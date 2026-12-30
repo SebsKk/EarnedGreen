@@ -1,0 +1,134 @@
+{
+  "slice": "A4-tools",
+  "cards": [
+    {
+      "id": "tool-awbp-check",
+      "ok": true,
+      "problems": [
+        "Verified (no defect): 9/9 quotes found at their locators, all section_hash current, validate_card clean. START-HERE '4. Loop until green' and 'step 4' are right after the renumbering. verification_loop.ingest_findings calls harness_checks.record_refreeze, which appends the step to the external anchor the suite points at (a WARNING and a suite-only record when the anchor file is missing or belongs to another task), so do[0] holds. loop-state.json is still touched only by verification_loop.step and never reset, so limits[2] holds. The 0.6.9 delta changes no module text; verification-loop.md is now also in Router/catalog/modules.json.",
+        "Minor, pre-existing, nothing false: awbp check (exit 3) and eg_verify_suite run only verify_suite_integrity (the suite's own digest). A suite whose admitted checks and refreezes record were removed and whose digest was reset passes both, and only the pre-submit gate (external anchor) catches it. The card routes every green to that gate, so no reader is misled."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-awbp-probe",
+      "ok": true,
+      "problems": [
+        "Verified (no defect): both quotes present under START-HERE '5. Prove the green was earned', the release_0_6_6_delta quote is current and all hashes match. necessity_probe.py is unchanged since round 2."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-awbp-adversary",
+      "ok": false,
+      "problems": [
+        "Labels, now wrong under the owner ruling: tier is still 'reference'. Knowledge/README.md defines reference cards as internals. knowledge.py find_guidance (eg_check_plan and find) never picks a reference card for a task unless scope is all; it only lists it in the menu. CONCERNS.md files it under 'Reference and Earned Green internals'. Summary and applies_when now say it is optional and highly recommended for complex or high-risk tasks, yet the card is never server-picked for those tasks. tool-awbp-probe is 'supporting', and so is the zero-lift tool-awbp-author-admit.",
+        "Verified otherwise: 3/3 quotes present and hashes current. START-HERE step 5 and Setup/earned-green.md agree with the new wording ('The third, adversarial review, is optional but highly recommended for complex or high-risk tasks'; the usage line reads '# optional'). check_adversary.py is unchanged. The router flag is a keyword match only."
+      ],
+      "fix": "Set tier to supporting (as on tool-awbp-probe), then run python awbp/knowledge.py build."
+    },
+    {
+      "id": "tool-awbp-author-admit",
+      "ok": true,
+      "problems": [
+        "Verified (no defect): 8/8 quotes present and hashes current. check_authoring.merge calls record_refreeze, and _append_anchor_step appends {from,to,by,added} to <AWBP_ANCHOR_DIR or ~/.earned-green/anchors>/<key>/anchor.json only when the suite's pointer key and id match. pre_submit_gate runs verify_external_anchor, where the suite's refreezes must equal the anchored chain and its digest must equal the chain's end, then verify_refreeze from the anchored digest. Removing admitted checks together with the in-suite record therefore FAILS. With no anchor file the gate prints the WARNING, and verify_refreeze against enforcement.json returns [] for an emptied chain back at the task-time digest, exactly as limits[2] says. The residual (the anchor is a copy, not a secret) matches the W2b decision."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-awbp-task",
+      "ok": true,
+      "problems": [
+        "Verified (no defect): prepare() calls _start_anchor for every task. On a lite task the previous anchor.json is renamed to anchor-<UTC>.json and no new record is written. An OSError returns a WARNING that prepare_context main prints to stderr, and the gate later falls back. anchor_root honours AWBP_ANCHOR_DIR. No other write outside the repository was found in prepare_context, adaptive_router, oracle_plan, execution_strategy or harness_checks. compile_check_suite still adds the detected command only when baseline_run.green is True (limits[1]). cmd_task now hands propose() only counted sources; the card does not describe this and states nothing false.",
+        "Outside the card: cmd_task's 'Prepared. Next:' still suggests 'awbp author', a step START-HERE no longer has (owner decision 2)."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-awbp-init",
+      "ok": true,
+      "problems": [
+        "Verified (no defect): project_detect.baseline_command adds -rA to pytest (unless an -r flag is already present) and -v to unittest and go test. init records baseline_run.per_test (or 'per-test results unavailable'), command_run and recorded_at. main prints 'per test ...' whenever the run ran. cmd_init's red branch prints per_test_note ('Per test: the N tests green at baseline still count as an oracle; ... (named in .agentic/project.json)'). In oracle_plan.read_baseline, no init or --no-verify is not-recorded (row available, counts_as_oracle False), green and partly-red are counted, and all-red, red-unknown and not-run are unavailable. Claims [4] and [5] are true of the code.",
+        "Minor, pre-existing: do[1] 'proceed knowing there is no acceptance check' repeats cmd_init's own wording. On a red baseline with a tests/ folder, however, compile_check_suite still freezes 'python3 -m unittest discover -s tests' as public-tests (tool-awbp-task limits[1] says so)."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-api-catalog",
+      "ok": true,
+      "problems": [
+        "Verified (no defect): the CAPABILITIES.md E row is quoted verbatim, eg_api_catalog is registered in mcp_capabilities (h_api_catalog), and the evidence now matches. The router behaviour flag is a keyword false positive (include_router)."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-calibration-gate",
+      "ok": true,
+      "problems": [
+        "Verified (no defect): the BENCHMARKS.md row reads 'measured by construction; earned by 5 instrument defects in one day', and manifest 0.6.3 reads 'Earned by five instrument defects in one day, three of which produced plausible numbers'. Evidence, limits[0] and claims[5] agree with both. The meta-result quote (claims[4]) survived the 'thirteen' edit. calibration_gate.py is unchanged."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-commit-miner",
+      "ok": true,
+      "problems": [
+        "Verified (no defect): Setup/oracle-guide.md reads '`awbp/commit_miner.py` ranks candidates, you choose.' The CAPABILITIES A row still reads 'yes, same 2 families (it chose the commits)'. Hashes are current."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-execution-strategy",
+      "ok": true,
+      "problems": [
+        "Verified (no defect): the heading 'The execution-strategy benchmark (first half)' holds the unchanged quote. cmd_task passes only sources with counts_as_oracle to propose(), so an unrecorded or red repo-tests baseline no longer argues for solo. 'Proposes solo or reviewed from the task text and oracle plan (council and full only when declared)' is still accurate and matches CAPABILITIES C."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-fact-ledger",
+      "ok": true,
+      "problems": [
+        "Verified (no defect): BENCHMARKS.md reads '| data-provenance fact ledger | validated on one deliverable |' verbatim. The card never used the removed 100% figure; CAPABILITIES C still carries it, but the card does not quote it. The meta-result quote about 947 rows is present."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-facts-store",
+      "ok": true,
+      "problems": [
+        "Verified (no defect): CAPABILITIES B now names the snapshot cap as the only writer, and the code agrees: outside tests, only harness_checks.snapshot_baseline calls .record. The facts subparser still accepts only --close while cmd_task prints 'awbp facts --report', so limits[1] is right."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-awbp-status",
+      "ok": true,
+      "problems": [
+        "Ack right: both quotes are present under START-HERE 'If something breaks'; that section's edit only changed the model-call sentence (step 5). cmd_status still reads only project.json and check-suite.json and writes nothing.",
+        "Minor, nothing false: after W2b, deleting .agentic also leaves the task's external anchor record in ~/.earned-green/anchors, which the next awbp task retires."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-claims-ledger",
+      "ok": true,
+      "problems": [
+        "Ack right: the claims_ledger row in CAPABILITIES E is unchanged and the quote holds. I agree with the recorded disagreement: the row says 'nothing calls it' while mcp_capabilities.h_claims_ledger runs it on request (eg_claims_ledger, which the card's do names). The phrase is attributed to CAPABILITIES.md, so the card states nothing false as its own claim."
+      ],
+      "fix": "Optional: evidence could read 'CAPABILITIES.md: nothing calls it (no automatic caller; eg_claims_ledger runs it on request)'."
+    },
+    {
+      "id": "tool-coverage-manifest",
+      "ok": true,
+      "problems": [
+        "Ack right: the edit to BENCHMARKS 'How to read this' added `finding` to rank 3, which do[1] already lists. The independence-floor quote is unchanged, coverage_manifest.py is unchanged, and W2a does not touch declared provenance."
+      ],
+      "fix": ""
+    }
+  ],
+  "summary": {
+    "n": 15,
+    "all_ok": 14
+  }
+}

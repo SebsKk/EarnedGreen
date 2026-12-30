@@ -1,0 +1,103 @@
+{
+  "id": "rule-settle-domain-invariants-up-front",
+  "type": "rule",
+  "title": "Settle domain invariants (cumulative vs flow, dedup, restatement) up front",
+  "summary": "Building on records whose meaning is unsettled: decide first whether each quantity is cumulative or per period, how duplicates are found and how restatements replace values; found mid-flight these destabilize everything built earlier, as when amendments double-counted about 3% in one real build.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Risk-discovery module of the stable Core: seed examples from one real product postmortem with 22 defects in one build."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "numbers could double count or mix running totals with per period values unless what records mean is settled first: code, reports or pipelines with duplicates, re-listed items, amendments or restated figures",
+  "situations": [
+    "build a revenue report from monthly filings that sometimes restate earlier months",
+    "the totals came out about 3 percent too high because amendments were counted twice",
+    "summing the year to date column per month double counts everything",
+    "decide whether the CSV values are running totals or per period amounts",
+    "the same listing reappears with a new id after it is relisted",
+    "the dashboard mixes cumulative installs with daily installs",
+    "how should a corrected invoice replace the original in the ledger?",
+    "a deduplication rule changed halfway through and earlier aggregates were wrong",
+    "aggregate inventory snapshots, which are stock levels, not movements",
+    "the analytics pipeline gets late corrections to event counts days later",
+    "the KPI went negative because deltas were computed across restated documents"
+  ],
+  "concerns": [
+    "data-semantics",
+    "spec-ambiguity"
+  ],
+  "phases": [
+    "plan"
+  ],
+  "do": [
+    "Before implementing, write down for each quantity whether it is cumulative or per-period, how duplicates and re-listed items are identified, and how restatements or amendments replace earlier values.",
+    "Record these decisions where later work will see them (in Earned Green's spec flow, convention_inventory and decision_points)."
+  ],
+  "check": [
+    {
+      "text": "Each quantity used has a recorded decision on cumulative or flow, deduplication and restatement.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "One seed example from a single postmortem; derive this task's own risks rather than treating seeds as a checklist."
+  ],
+  "claims": [
+    {
+      "text": "Semantics discovered mid-flight destabilize everything built before them.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "semantics discovered mid-flight destabilize everything built before them."
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "Amendments double-counted about 3%, one of the module's real cases.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "cross-document deltas were non-monotonic; amendments double-counted ~3%."
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "Up front.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "These belong in `convention_inventory` and `decision_points` up front."
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "Seeds are not a rubric.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "must never be treated as a rubric or a coverage checklist."
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "The module's seed examples come from a real product postmortem with 22 defects in one build.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "SEED EXAMPLES from a real product postmortem (22 defects in one"
+      },
+      "section_hash": "acc39b4e4d52d365"
+    }
+  ],
+  "related": [
+    "rule-failing-data-property-is-a-requirement"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-domain-invariants-up-front",
+    "definition-domain-invariants"
+  ],
+  "tool": null
+}

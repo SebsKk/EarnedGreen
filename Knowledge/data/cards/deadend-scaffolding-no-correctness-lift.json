@@ -1,0 +1,347 @@
+{
+  "id": "deadend-scaffolding-no-correctness-lift",
+  "type": "dead-end",
+  "title": "Scaffolding, loops and authored checks: no correctness lift on in-context tasks",
+  "summary": "Adding process to make an agent's work more correct on a task it sees whole (scaffolding, verification loops, check authoring, notes, admission gates): release 0.6.0 retracted every such claim for frontier models; lift came on two hard tasks, from a loop over frozen history-derived predicates.",
+  "status": "current",
+  "evidence": {
+    "strength": "measured-null",
+    "detail": "Release 0.6.0 notes: measured null on two independent task families, replicated at every intervention level, including a loop carrying perfect mechanical predicates on a saturated task. Release 0.6.2 refines rather than replaces this: on globex-era-v3-gen4 and portal-insights-era-v1 (3 trials per arm) a forcing loop over frozen diff-derived predicates beat a well-configured agent. BENCHMARKS.md release history: the correctness-lift framing was retracted after the null replicated twice."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "planning extra process to make an agent's work more correct: added planning steps, check writing, notes, gates or a verification or retry loop, on tasks the agent can see whole in context",
+  "situations": [
+    "add a planning step and a verification loop so the agent gets the small fix right",
+    "wrap the agent in a retry loop that reruns tests until they pass",
+    "the task fits in context and the bare agent already solves it, but we want more process",
+    "require the agent to write checks and notes before every change to improve quality",
+    "the loop with perfect tests scored the same as a single attempt",
+    "add gates and a self review stage to the code generation pipeline",
+    "the extra process roughly doubled the cost and the defect count did not change",
+    "build a multi step agent workflow with checklists for a single file bug fix",
+    "plan a verify and retry loop with no reliable test to drive it",
+    "is it worth adding a planner agent before the coder agent for these tickets",
+    "the scaffolded agent and the plain one both scored 100 on the ETL ticket",
+    "keep the new review stage only if it beats a well configured baseline",
+    "add extra review steps when a pull request touches more than twenty files",
+    "classify each ticket as low, medium or high risk and scale the ceremony to match",
+    "we added a new gate to CI, expecting the agent's code quality to improve",
+    "is this mechanism changing what the model does or only what gets reported",
+    "make the agent fill in a checklist of evidence rows for each requirement as it works",
+    "the agent spends most of its budget on paperwork instead of the code change"
+  ],
+  "concerns": [
+    "process-overhead",
+    "evaluation-validity"
+  ],
+  "phases": [
+    "plan",
+    "configure"
+  ],
+  "do": [
+    "Invest in the oracle (history-derived predicates, data queries, extracted conventions) rather than in more instructions or ceremony.",
+    "Add a loop only when the task is hard and a valid mechanical instrument exists for it to enforce.",
+    "Measure a new process step against a well-configured baseline before keeping it.",
+    "If one step is added anyway, prefer a separate critic that runs its own checks and returns findings for repair, the addition with the largest average gains in one outside study (finding-separate-critic-raises-accuracy), over asking the agent to check itself again.",
+    "If a mechanism is added for another reason, say whether it changes what the agent does or only what is reported and refused; add review and approval steps for consequence, cost and honest reporting, not for correctness; and let the harness record check runs instead of having the agent write them up."
+  ],
+  "check": [
+    {
+      "text": "Each added process step names the measurement that justifies it, or is labelled unmeasured.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "The null concerns correctness of new behaviour on in-context tasks. Regression protection was measured separately (release 0.6.0: silent_defect_rate 0.0 vs 0.25 on medi-ny, envelope pins green on 11/11 real implementations); the reporting and refusal mechanisms of release 0.6.3 were promoted without a correctness-lift claim, and CAPABILITIES.md lists coverage_manifest and calibration_gate with no A/B.",
+    "Even a loop with perfect predicates showed nothing on a task the agent already solved. Routing tasks to heavier or lighter process by risk (the mode ladder) also measured zero on every family, and breadth predicted nothing where a sweep checked every consumer; no per family numbers are published. An earlier design that had the agent write its evidence spent its turns on paperwork and scored 88 (one score; task and trial count not recorded).",
+    "Outside evidence on other models and public benchmarks differs from this null: a separate critic raised average accuracy there (SRC-73). It is not an Earned Green measurement, and this null did not test that design."
+  ],
+  "claims": [
+    {
+      "text": "Release 0.6.0 retracts every claim that scaffolding, verification loops, check authoring, notes or admission gates improve correctness of new behaviour for frontier models on in-context tasks.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "Release 0.6.0 is THE HONEST MAP: it retracts every claim that scaffolding, verification loops, check authoring, notes or admission gates improve CORRECTNESS OF NEW BEHAVIOUR for frontier models on in-context tasks"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "Replicated at every level, including perfect predicates on a saturated task.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "replicated at every intervention level, including a loop carrying PERFECT mechanical predicates on a saturated task"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "Release 0.6.2 refines it.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "This claim REFINES, not replaces, the 0.6.0 three-regime map"
+      },
+      "section_hash": "06a531eafc7ccf8e"
+    },
+    {
+      "text": "Release history.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Release history",
+        "quote": "| 0.6.0 | correctness-lift framing **retracted** after the null replicated twice;"
+      },
+      "section_hash": "1cc1996e2f519085"
+    },
+    {
+      "text": "BENCHMARKS.md results table: on the ETL runner ticket every arm scored 100 on the first attempt, including a loop carrying perfect predicates.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Results",
+        "quote": "| | ETL runner robustness ticket, single file, Python | repair | 4 | 4 × 1 (canary + probe) | **NULL, saturated**: every arm 100 on the first attempt, including a loop carrying perfect predicates |"
+      },
+      "section_hash": "bc53de87a64515b3"
+    },
+    {
+      "text": "Regression protection is measured: silent_defect_rate 0.0 vs 0.25 on medi-ny, envelope pins green on 11/11.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "silent_defect_rate 0.0 vs 0.25 on the real medi-ny campaign; envelope pins green on 11/11 real implementations"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "Release 0.6.3: these mechanisms were promoted without a correctness-lift claim.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "They are therefore promoted WITHOUT a correctness-lift claim, and none is implied."
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "Release 0.6.3: its mechanisms change what gets reported and when grading is refused.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "They change WHAT GETS REPORTED and WHEN WE REFUSE TO GRADE."
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "On globex-era-v3-gen4 a verification loop against a frozen suite of 30 diff-derived relational predicates beat well-configured vanilla 88.7 vs 33.3 over 3 valid trials per arm.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "verification loop iterating against a frozen suite of 30 gen-4 diff-derived relational predicates — beat WELL-CONFIGURED VANILLA 88.7 vs 33.3 mean over 3 valid trials per arm"
+      },
+      "section_hash": "06a531eafc7ccf8e"
+    },
+    {
+      "text": "The first family was globex-era-v3-gen4, a hard, wide, underspecified rework.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "on a hard, wide, underspecified rework (globex-era-v3-gen4"
+      },
+      "section_hash": "06a531eafc7ccf8e"
+    },
+    {
+      "text": "On portal-insights-era-v1 the oracle loop scored a mean 71.3 vs well-configured vanilla 43.0 over 3 valid trials per arm.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "oracle-loop mean 71.3 vs well-configured vanilla 43.0 over 3 valid trials per arm"
+      },
+      "section_hash": "06a531eafc7ccf8e"
+    },
+    {
+      "text": "The forcing-value claim stands on two measured-hard families.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "The recipe's forcing-value claim now stands on TWO measured-hard families"
+      },
+      "section_hash": "06a531eafc7ccf8e"
+    },
+    {
+      "text": "The release 0.6.0 null was measured on two independent task families.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "(measured null on two independent task families, replicated at every intervention level"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "CAPABILITIES.md: calibration_gate has no A/B.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "C. Wired, unmeasured",
+        "quote": "| **`calibration_gate`** — refuse to grade until good and hollow separate | no A/B |"
+      },
+      "section_hash": "8dbf44b10731c7ec"
+    },
+    {
+      "text": "CAPABILITIES.md: coverage_manifest has no A/B.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "C. Wired, unmeasured",
+        "quote": "| **`coverage_manifest`** — uncovered-first report, independence score | no A/B |"
+      },
+      "section_hash": "8dbf44b10731c7ec"
+    },
+    {
+      "text": "Outside study: a separate critic raised average accuracy on Terminal-Bench by 5.9 to 9.5 points and on SWE-bench Verified by 3.9 to 6.6.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "7. Added on 26 December 2026: critics, reward hacking, memory, loops and retries",
+        "quote": "raised average accuracy by 5.9 to 9.5 points on Terminal-Bench and 3.9 to 6.6 on SWE-bench Verified"
+      },
+      "section_hash": "5823d918c2488cb2"
+    },
+    {
+      "text": "Mode ladders measured at exactly zero.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "the three mechanisms this programme measured at exactly zero (mode ladders, agent-authored check ceremonies, notes-as-code)"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "Zero lift across every family measured.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Null 2 — the mode ladder",
+        "quote": "**The result.** Zero correctness lift across every family it was measured on. The"
+      },
+      "section_hash": "f6309ff1fa1d19e3"
+    },
+    {
+      "text": "Retained as scoping only.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "What is measured, what is wired, what is neither",
+        "quote": "| mode ladder | **measured zero**; retained as scoping only |"
+      },
+      "section_hash": "039c16f0f8e4e228"
+    },
+    {
+      "text": "Modes exist for cost and governance.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "The three modes",
+        "quote": "Modes exist for **cost** and **governance**. They do not exist to make the model smarter — that job belongs to the loop."
+      },
+      "section_hash": "8e53109fa75aff9b"
+    },
+    {
+      "text": "Breadth is telemetry only: a 30-file rename is ordinary standard work because the symbol sweep covers the consumer surface mechanically, and width was measured and predicts nothing.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "The three modes",
+        "quote": "**Breadth is telemetry only**: a 30-file rename is ordinary `standard` work, because the symbol sweep covers the consumer surface mechanically — width was measured and predicts nothing."
+      },
+      "section_hash": "8e53109fa75aff9b"
+    },
+    {
+      "text": "The release 0.6.3 mechanisms change reporting and refusal, not model behaviour.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "none of them tries to change what the model does. They change WHAT GETS REPORTED and WHEN WE REFUSE TO GRADE."
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "The three zeros tried to change behaviour.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "the three mechanisms this programme measured at exactly zero (mode ladders, agent-authored check ceremonies, notes-as-code) all tried to change model behaviour"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "Reporting and refusal mechanisms cannot improve an output.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "These cannot improve an output; they can only stop us announcing a green we did not earn."
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "On one client-document task a plain house-style instruction was enough.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Client-facing document, three arms",
+        "quote": "*The house-style instruction needed no loop.* Zero violations in every arm,"
+      },
+      "section_hash": "7c569746f34a97ee"
+    },
+    {
+      "text": "Violations went down from 52 in the canary; telling the model was sufficient for this surface convention.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Client-facing document, three arms",
+        "quote": "down from 52 in the canary. Telling the model was sufficient for this surface"
+      },
+      "section_hash": "7c569746f34a97ee"
+    },
+    {
+      "text": "BENCHMARKS.md: the loop is not raising a ceiling; it is refusing to let the work stop early.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Family 3 — analytics era rework on an existing API surface (Python)",
+        "quote": "raising a ceiling; it is refusing to let the work stop early."
+      },
+      "section_hash": "96d5053ac8d23ee0"
+    },
+    {
+      "text": "Paperwork burned the budget.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "Evidence is generated, not transcribed",
+        "quote": "Measurement killed that design: the heavyweight scaffold burned its turn budget on paperwork and ran out mid-fix, scoring 88 with a gate that honestly refused to certify it."
+      },
+      "section_hash": "fab490014ad8f3e6"
+    },
+    {
+      "text": "Since the harness re-executes every check, the harness writes the evidence.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "Evidence is generated, not transcribed",
+        "quote": "Since the harness re-executes every check anyway, **the harness writes the evidence**."
+      },
+      "section_hash": "fab490014ad8f3e6"
+    }
+  ],
+  "related": [
+    "finding-forcing-loop-hard-families",
+    "deadend-prose-instruction-inert",
+    "finding-separate-critic-raises-accuracy",
+    "rule-no-default-execution-strategy",
+    "tool-route-context-pack"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "deadend-scaffolding-no-correctness-lift-in-context",
+    "deadend-loop-with-perfect-predicates-on-saturated-task",
+    "deadend-mode-ladder-zero-lift",
+    "deadend-mode-ladder-zero",
+    "deadend-breadth-predicts-nothing",
+    "guidance-modes-for-cost-and-governance",
+    "lesson-surviving-mechanisms-change-reporting-not-behaviour",
+    "deadend-behaviour-changing-mechanisms-measured-zero",
+    "finding-reporting-changes-survive-behaviour-changes-dont",
+    "finding-three-ideas-measured-zero",
+    "deadend-agent-transcribed-evidence",
+    "guidance-harness-writes-evidence"
+  ],
+  "tool": null,
+  "last_review": "2026-12-26"
+}

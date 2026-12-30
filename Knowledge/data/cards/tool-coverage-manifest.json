@@ -1,0 +1,332 @@
+{
+  "id": "tool-coverage-manifest",
+  "type": "tool",
+  "title": "Open every report with what the checks did not cover",
+  "summary": "Reporting on work whose requirements may lack checks: coverage_manifest builds the report from requirements and checks, opening with every requirement no certifying check covers, then the share of checks from sources the agent could not invent (rank 3 or above, spec excluded), then what is green.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "In the pre-submit gate since release 0.6.0, where the report itself only informs. Release 0.6.3 set the provenance ranks and the independence floor above spec, and made the report open with the gap after an idea-tracker build where a correctly rejected predicate left its dimension in the unverified column, nobody read it because the summary opened with green, and the owner found that defect by eye. The gate takes the manifest's verified list as proof of each requirement and fails on a requirement nothing proves. CAPABILITIES.md files it as a reporting change with no correctness claim and no A/B test."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "writing a completion report, status update or test summary for work with several requirements, where some requirements may have no check behind them (coverage_manifest)",
+  "situations": [
+    "write the status update for a feature with eight requirements where two have no test behind them",
+    "the test summary opens with all green and nobody reads the unverified column below",
+    "list which requirements no independent check covers before reporting what passed",
+    "half the checks were written by the agent that wrote the code; how independent is the green",
+    "a reviewer's opinion was counted as verification for the accessibility requirement",
+    "release report for the migration: show the uncovered requirements first, by name",
+    "the gate fails on a requirement that no check covers and no evidence row proves",
+    "a check claims to cover a requirement id that is not in the requirement list",
+    "QA sign off summary for the mobile release lists passed tests but hides untested flows",
+    "the covers list on one broad test inflates coverage across five requirements",
+    "write the PR description for this change; some requirements were not tested",
+    "the summary opened with all green and nobody read the unverified section",
+    "status update for the client: tests pass, but the mobile overflow was not checked",
+    "write a handover note whose first lines say what was not verified",
+    "the owner found the defect listed in the unverified column the report buried"
+  ],
+  "concerns": [
+    "honest-reporting",
+    "false-completion"
+  ],
+  "phases": [
+    "report",
+    "verify"
+  ],
+  "do": [
+    "List each requirement as {id, statement}: the statement is what the report prints, and bare ids tell the reader something is uncovered but not what. List each check as {id, covers: [requirement ids], provenance}.",
+    "Provenance: diff-derived, data, repo-tests (rank 4); host, relation, acceptance, finding (3); spec (2); authored, council (1); reviewed-unverified (0). Only rank 3 and above counts as independent, and reviewed-unverified never moves a requirement into the verified column.",
+    "Run python -B <earned-green>/awbp/coverage_manifest.py --dimensions dims.json --checks checks.json (files hold {dimensions:[...]} and {checks:[...]}; --output F also writes the manifest); exit 1 flags a check claiming an undeclared requirement, and a duplicate requirement id, an id-less check or an unknown provenance stops it with an error. MCP: eg_coverage_manifest.",
+    "Put the NOT MECHANICALLY COVERED block first in the report, by name, before any green result; then the share of checks from independent sources, then what passed. A report written without the tool keeps the same order."
+  ],
+  "check": [
+    {
+      "text": "The report's first section names each uncovered requirement in plain words.",
+      "kind": "judgement"
+    },
+    {
+      "text": "Every requirement is backed by a named certifying check or listed as uncovered.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "A reporting change: it cannot make work more correct, only stop green from claiming what nothing checked.",
+    "It trusts the covers and provenance you declare; a mislabelled provenance or an over-broad covers list inflates coverage and independence.",
+    "In the pre-submit gate the manifest is built from the check suite's checks, and a check covers a requirement only through covers or requirement_ref (the repo's own public-tests check names none). A requirement it leaves unverified fails the gate unless an evidence row proves it (recorded with the evidence requirement command: verified by a command the gate re-runs, plus a file for each other kind the ledger row names, such as documentation, or not applicable with a reason). The failure prints the command that records the proof when the row is missing, pending or lacks a kind the ledger names; a row whose recorded command fails when the gate re-runs it, or whose file is missing, is named with what failed instead."
+  ],
+  "claims": [
+    {
+      "text": "The report opens with the gap.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "THE REPORT OPENS WITH THE GAP (coverage_manifest.render): first line is 'NOT MECHANICALLY COVERED"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "Why: the unverified column was not read.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "the machinery worked perfectly and nobody read it, because the summary opened with green; the owner found that exact defect by eye minutes later."
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "The ranks.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "host/relation/acceptance/finding=3, spec=2, authored/council=1, model-review=0"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "The independence floor sits above spec.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "How to read this",
+        "quote": "The independence floor sits at 3, deliberately **above** `spec`."
+      },
+      "section_hash": "8e85a9645eaff4b0"
+    },
+    {
+      "text": "A model's review is never verification.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "a model's review never moves a dimension into the verified column"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "The manifest only reports; the gate blocks through the requirement-proof rule.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_coverage",
+        "quote": "itself only reports (a bookkeeping defect is its one failure); what blocks"
+      },
+      "section_hash": "1a8563416ad41879"
+    },
+    {
+      "text": "The gate fails while a requirement has no proof, and the failure prints the command that records one.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "6. Run the pre-submit gate",
+        "quote": "gate fails while any of them has no proof, and the failure prints the command that records it."
+      },
+      "section_hash": "71a499189701d59b"
+    },
+    {
+      "text": "A verified evidence row must also carry each other kind its ledger row names in evidence_required.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_requirement_row",
+        "quote": "required = set(req.get(\"evidence_required\", [])) - {\"behavior\"}"
+      },
+      "section_hash": "c2739802787ddb39"
+    },
+    {
+      "text": "A documentation kind is recorded with the file that shows it.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "6. Run the pre-submit gate",
+        "quote": "`documentation`) also needs that kind, recorded with the file that shows it:"
+      },
+      "section_hash": "71a499189701d59b"
+    },
+    {
+      "text": "A recorded command that fails when the gate re-runs it is named with the observed exit and the command.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_verify_command_entry",
+        "quote": "failures.append({\"id\": scope_id, \"reason\": f\"re-execution failed (observed exit {actual_exit}): {command}\"})"
+      },
+      "section_hash": "6f82a946ed619e42"
+    },
+    {
+      "text": "A recorded evidence file that is missing is named as missing.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_requirement_row",
+        "quote": "failures.append({\"id\": req[\"id\"], \"reason\": f\"evidence path missing: {item['path']}\"})"
+      },
+      "section_hash": "c2739802787ddb39"
+    },
+    {
+      "text": "The failure for a requirement nothing proves prints the commands that record it verified or not applicable.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "UNPROVEN",
+        "quote": "fails without it, which runs now and which the gate re-runs:  {verify}  ; or record it not applicable:  "
+      },
+      "section_hash": "7a9b508eaae37fa5"
+    },
+    {
+      "text": "A row that is not verified (pending) gets a failure naming the command that records it.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_requirement_row",
+        "quote": "failures.append({\"id\": req[\"id\"], \"reason\": f\"status is {status or 'missing'}, not verified; record it: \""
+      },
+      "section_hash": "c2739802787ddb39"
+    },
+    {
+      "text": "Release 0.6.0 also promoted the coverage manifest into the pre-submit gate, informational in that release.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "coverage manifest in the pre-submit gate (typed verdict: EARNED GREEN per named dimension with provenance + NAMED unverified; informational in 0.6.0)"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "Release 0.6.3's mechanisms were earned by the idea-tracker build, the first from-scratch regime measured.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "earned by family-4 (idea-tracker, the first from-scratch regime measured)"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "On the idea-tracker build a correctly rejected predicate left its dimension in the unverified column.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "on family-4 a viewport-overflow predicate was written, was CORRECTLY rejected as vacuous, and its dimension CORRECTLY landed in the unverified column"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "CAPABILITIES.md files coverage_manifest as a reporting change with no correctness claim and no A/B test.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "C. Wired, unmeasured",
+        "quote": "| **`coverage_manifest`** — uncovered-first report, independence score | no A/B | reporting change, no correctness claim made |"
+      },
+      "section_hash": "8dbf44b10731c7ec"
+    },
+    {
+      "text": "The provenance ladder in one wording: rank 4 diff-derived, data, repo-tests; 3 host, relation, acceptance, finding; 2 spec; 1 authored, council; 0 reviewed-unverified.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.0.md",
+        "locator": "Release 0.7.0",
+        "quote": "4 diff-derived, data, repo-tests; 3 host, relation, acceptance, finding; 2 spec; 1 authored, council; 0 reviewed-unverified; the independence floor is 3."
+      },
+      "section_hash": "b4aab4cce27e2606"
+    },
+    {
+      "text": "reviewed-unverified is the non-certifying provenance.",
+      "source": {
+        "path": "awbp/coverage_manifest.py",
+        "locator": "NON_CERTIFYING_PROVENANCE",
+        "quote": "NON_CERTIFYING_PROVENANCE = {\"reviewed-unverified\"}"
+      },
+      "section_hash": "5d4c1129f5c69d86"
+    },
+    {
+      "text": "Only checks with a certifying provenance count toward a dimension's verification.",
+      "source": {
+        "path": "awbp/coverage_manifest.py",
+        "locator": "build",
+        "quote": "return [r for r in rows if r[\"provenance\"] not in NON_CERTIFYING_PROVENANCE]"
+      },
+      "section_hash": "cdd1b0f5d04cb87b"
+    },
+    {
+      "text": "A check covering an undeclared dimension is recorded as a dangling claim.",
+      "source": {
+        "path": "awbp/coverage_manifest.py",
+        "locator": "build",
+        "quote": "dangling.append({\"check\": check[\"id\"], \"claims\": dim})"
+      },
+      "section_hash": "cdd1b0f5d04cb87b"
+    },
+    {
+      "text": "The CLI exits 1 when there is a dangling claim, otherwise 0.",
+      "source": {
+        "path": "awbp/coverage_manifest.py",
+        "locator": "main",
+        "quote": "raise SystemExit(0 if not manifest[\"dangling_claims\"] else 1)"
+      },
+      "section_hash": "421bcfca3914d337"
+    },
+    {
+      "text": "build refuses a dimension or check without an id and a duplicate dimension id.",
+      "source": {
+        "path": "awbp/coverage_manifest.py",
+        "locator": "build",
+        "quote": "to fix: a dimension or check without an id, a duplicate dimension id, a"
+      },
+      "section_hash": "cdd1b0f5d04cb87b"
+    },
+    {
+      "text": "The gate builds the manifest's checks from the check suite's checks.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_coverage",
+        "quote": "for row in check_suite.get(\"checks\", []):"
+      },
+      "section_hash": "1a8563416ad41879"
+    },
+    {
+      "text": "The public-tests check is built with an id, a kind and an author,",
+      "source": {
+        "path": "awbp/prepare_context.py",
+        "locator": "compile_check_suite",
+        "quote": "checks.append({\"id\": \"public-tests\", \"kind\": \"acceptance\", \"authored_by\": \"harness\","
+      },
+      "section_hash": "b828d559a7d8beda"
+    },
+    {
+      "text": "build also refuses a provenance outside the ladder.",
+      "source": {
+        "path": "awbp/coverage_manifest.py",
+        "locator": "build",
+        "quote": "provenance outside the ladder (the message lists the allowed ones), or a"
+      },
+      "section_hash": "cdd1b0f5d04cb87b"
+    },
+    {
+      "text": "and its command, which closes the check with no covers.",
+      "source": {
+        "path": "awbp/prepare_context.py",
+        "locator": "compile_check_suite",
+        "quote": "\"command\": list(repo_tests[\"command\"])})"
+      },
+      "section_hash": "b828d559a7d8beda"
+    }
+  ],
+  "related": [
+    "tool-pre-submit-gate",
+    "rule-verify-final-state",
+    "deadend-model-review-not-certifying",
+    "lesson-error-in-check-fails-it",
+    "tool-mcp-server"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-mcp-coverage-manifest",
+    "tool-coverage-manifest-cli",
+    "mechanism-report-opens-with-gap",
+    "mechanism-coverage-manifest-names-unverified",
+    "mechanism-provenance-rank-independence-floor",
+    "mechanism-model-review-non-certifying",
+    "lesson-bare-ids-withhold-what-is-uncovered",
+    "definition-provenance-rank-authored",
+    "definition-provenance-rank-diff-derived",
+    "lesson-nobody-read-unverified-column"
+  ],
+  "tool": {
+    "cli": "python -B <earned-green>/awbp/coverage_manifest.py --dimensions F --checks F",
+    "mcp_tool": "eg_coverage_manifest",
+    "read_only": true,
+    "platform": "any"
+  },
+  "last_review": "2026-12-26"
+}

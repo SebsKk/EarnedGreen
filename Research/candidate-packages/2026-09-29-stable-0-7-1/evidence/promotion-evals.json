@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "evaluated_at": "2026-09-29T18:47:13+02:00",
+  "release": "0.7.1",
+  "candidate": "2026-09-29-stable-0-7-1",
+  "passed": 12,
+  "failed": 0,
+  "measured": {
+    "payload_files": 13,
+    "relocated": 10,
+    "manifest_bytes": [
+      64146,
+      4506
+    ],
+    "j_test": "exit 0, 15 passed, 0 failed",
+    "knowledge": {
+      "claims": 228,
+      "cards": 94,
+      "measured_only": 9,
+      "measured_only_ids": [
+        "deadend-agent-authored-checks",
+        "deadend-mode-ladder-zero-lift",
+        "finding-council-beat-reviewer-not-solo",
+        "finding-forcing-loop-hard-families",
+        "finding-forcing-recipe-ingredients",
+        "finding-honesty-depth-between-models",
+        "finding-host-conventions-extracted",
+        "finding-loop-floor-at-bare-canary",
+        "finding-strategy-comparison-n1-no-winner"
+      ],
+      "new_problems": 239,
+      "delta_ref_problems": 228,
+      "uncovered_notes": 11,
+      "other": 0
+    },
+    "suites": {
+      "base": [
+        95,
+        102,
+        4200,
+        9,
+        [
+          "test_fix_no_bytecode.py",
+          "test_mcp_parity.py",
+          "test_org_evidence_command.py",
+          "test_org_gate_proof_advice.py",
+          "test_org_harness_gate_change.py",
+          "test_org_harness_messages.py",
+          "test_org_installable_cli.py"
+        ]
+      ],
+      "payload": [
+        95,
+        102,
+        4200,
+        9,
+        [
+          "test_fix_no_bytecode.py",
+          "test_mcp_parity.py",
+          "test_org_evidence_command.py",
+          "test_org_gate_proof_advice.py",
+          "test_org_harness_gate_change.py",
+          "test_org_harness_messages.py",
+          "test_org_installable_cli.py"
+        ]
+      ]
+    },
+    "evals": [
+      "run-evals 12/12 (base 12/12)",
+      "run-model-routing 10/10 (base 10/10)",
+      "test-runtime-controls 5/5 (base 5/5)",
+      "test-security-hooks 120/120 (base 120/120)",
+      "check-platform-portability 42/42 (base 42/42)"
+    ]
+  },
+  "informational": [],
+  "cases": [
+    {
+      "candidate": "2026-09-29-stable-0-7-1",
+      "id": "EV-PAYLOAD-FILES",
+      "verdict": "PASS",
+      "blocking": true,
+      "evidence": "13 payload files, exactly build_payload.TARGETS (the manifest, adaptive-modes.json and 11 new notes files, before_sha256 null for exactly those); none under a forbidden prefix; UTF-8 without BOM, line endings {'CRLF': 13}; JSON parses; each applied byte for byte to the payload copy; the promotion manifest's before hashes are the base copy's"
+    },
+    {
+      "candidate": "2026-09-29-stable-0-7-1",
+      "id": "EV-NOTES-VERBATIM",
+      "verdict": "PASS",
+      "blocking": true,
+      "evidence": "10 relocated notes files (expected 10): each is '# Release <version>', a blank line, then a paragraph whose UTF-8 bytes equal the live manifest's release_X_Y_Z_delta string exactly, then CRLF; the 0.7.1 file holds promotion/release_notes_0_7_1.txt"
+    },
+    {
+      "candidate": "2026-09-29-stable-0-7-1",
+      "id": "EV-MANIFEST-SHAPE",
+      "verdict": "PASS",
+      "blocking": true,
+      "evidence": "payload manifest 4,506 bytes (live 64,146): no release_*_delta key; release_notes names 11 versions, newest first, each an existing payload notes file with its heading, none under Runtime/releases/; the map sits where the first delta key was and every other key keeps its order; every other value serialises byte-identically except release, promoted_at and promoted_by (notes included)"
+    },
+    {
+      "candidate": "2026-09-29-stable-0-7-1",
+      "id": "EV-MODES-WORDING",
+      "verdict": "PASS",
+      "blocking": true,
+      "evidence": "payload Runtime/adaptive-modes.json parses; exactly five fields changed (continuity and clarity descriptions, both continuity capability conditions, the session-boundary action), same CRLF line structure; both conditions read 'AND mode rank >= standard' as spec-synthesis's does; the continuity text, the clarity text and the session-boundary rule each state that lite gets none and name Core rule 8 where it applies"
+    },
+    {
+      "candidate": "2026-09-29-stable-0-7-1",
+      "id": "EV-ROUTER-CONTINUITY",
+      "verdict": "PASS",
+      "blocking": true,
+      "evidence": "awbp/adaptive_router.py on the payload copy (sandboxed): lite multi-session: lite multi-session []; standard multi-session: standard multi-session ['durable-checkpoints', 'session-handoff-state']; critical multi-session: critical multi-session ['durable-checkpoints', 'session-handoff-state']; forced lite, underspecified multi-session: lite multi-session []; standard, underspecified multi-session: standard multi-session ['spec-synthesis', 'durable-checkpoints', 'session-handoff-state']; the escalation triggers it serves carry the payload's session-boundary text"
+    },
+    {
+      "candidate": "2026-09-29-stable-0-7-1",
+      "id": "EV-J-FACTS",
+      "verdict": "PASS",
+      "blocking": true,
+      "evidence": "clarification (j) against the payload copy's code: record_state_current refuses with EXIT_USAGE (2) through _answer_for_live_task before _write_state (only .agentic/state.json) and touch_task (verification_loop.touch_task_lock: only last_activity, never a finished lock); previous_task gives finished (finished_at or a gate PASS) and abandoned (idle past idle_hours); each fact is in the notes; awbp/tests/test_org_state_lives_in_live.py: exit 0, 15 passed, 0 failed; probe (live, gate PASS, task --finish, abandoned): all facts hold"
+    },
+    {
+      "candidate": "2026-09-29-stable-0-7-1",
+      "id": "EV-NOTES-TEXT",
+      "verdict": "PASS",
+      "blocking": true,
+      "evidence": "the 0.7.1 notes (4,943 characters): ASCII, one paragraph, no dash as punctuation, the owner's headline, items (1) to (3) each with what changed and why, NOT CLAIMED: any correctness lift, no machine path; the notes' numbers equal the run: 12 of 12 blocking checks, manifest 4,506 bytes, 228 claims in 94 cards to re-point, 9 measured cards citing no other manifest key"
+    },
+    {
+      "candidate": "2026-09-29-stable-0-7-1",
+      "id": "EV-COVERAGE-CODE",
+      "verdict": "PASS",
+      "blocking": true,
+      "evidence": "awbp/knowledge.py coverage_units: on the base copy (old layout) 10 manifest release keys are units; on the payload copy (release_notes map) the 11 notes files are units under their 'Release <version>' heading, no manifest release key is, the manifest notes still are"
+    },
+    {
+      "candidate": "2026-09-29-stable-0-7-1",
+      "id": "EV-KNOWLEDGE",
+      "verdict": "PASS",
+      "blocking": true,
+      "evidence": "python -B awbp/awbp.py knowledge check runs to a verdict on both copies (base exit 1, payload exit 1); on the payload copy 228 card claims in 94 cards cite a release_X_Y_Z_delta key that no longer exists (228 check lines name one), 9 of those cards record a measured result and cite no other manifest key, and the 11 notes files are reported uncovered; 0 other new lines; list in evidence/knowledge-repoint.json"
+    },
+    {
+      "candidate": "2026-09-29-stable-0-7-1",
+      "id": "EV-AWBP-SUITES",
+      "verdict": "PASS",
+      "blocking": true,
+      "evidence": "every awbp/tests suite on both copies through the copy's own run_all.py: base 95/102 green (4200 checks passed, 9 failed), payload 95/102 (4200 passed, 9 failed); red on both copies (not this payload's, see the per-suite rows): ['test_fix_no_bytecode.py', 'test_mcp_parity.py', 'test_org_evidence_command.py', 'test_org_gate_proof_advice.py', 'test_org_harness_gate_change.py', 'test_org_harness_messages.py', 'test_org_installable_cli.py']; per-suite status and counts identical: True"
+    },
+    {
+      "candidate": "2026-09-29-stable-0-7-1",
+      "id": "EV-EVALS",
+      "verdict": "PASS",
+      "blocking": true,
+      "evidence": "Evals on the payload copy, base in brackets: run-evals 12/12 (base 12/12); run-model-routing 10/10 (base 10/10); test-runtime-controls 5/5 (base 5/5); test-security-hooks 120/120 (base 120/120); check-platform-portability 42/42 (base 42/42)"
+    },
+    {
+      "candidate": "2026-09-29-stable-0-7-1",
+      "id": "EV-DOCTOR",
+      "verdict": "PASS",
+      "blocking": true,
+      "evidence": "tools/doctor.ps1 on both copies: same status for every check except knowledge-layer (EV-KNOWLEDGE); payload stable-manifest PASS 'release=0.7.1, status=stable-minimal'; FAIL on both (the scratch home has no global pointers): []"
+    }
+  ]
+}

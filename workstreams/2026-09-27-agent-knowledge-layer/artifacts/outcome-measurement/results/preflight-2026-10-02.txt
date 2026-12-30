@@ -1,0 +1,52 @@
+﻿== dry_check.sh
+== 1 bridge health outside the sandbox
+{"health": {"ok": true, "knowledge_release": "0.7.1", "content_hash": "5cc868aafdf07235a9b9371f538d0d5327c7fb9e0d7f76336f45ab9deb905559", "tools": 10}, "tools": ["eg_status", "eg_list_concerns", "eg_catalogue", "eg_retrieve", "eg_find_guidance", "eg_check_plan", "eg_get_card", "eg_get_cards", "eg_list_cards", "eg_search"]}
+== 2 configs
+{"mcpServers": {}}
+{
+ "mcpServers": {
+  "agent-hub": {
+   "command": "<scratch>/root/provider/lib/venv/bin/python",
+   "args": [
+    "-B",
+    "<scratch>/root/provider/lib/eg_space_bridge.py",
+    "--bundle",
+    "<scratch>/root/provider/lib/eg-bundle"
+   ]
+  }
+ }
+}
+== 3 CLI version inside the sandbox
+2.1.283 (Claude Code)
+== 4 MCP handshake inside the sandbox
+initialize: {'name': 'agent-hub', 'title': 'Agent Hub', 'version': '1.0.0'} 2025-06-18
+tools/list: ['eg_status', 'eg_list_concerns', 'eg_catalogue', 'eg_retrieve', 'eg_find_guidance', 'eg_check_plan', 'eg_get_card', 'eg_get_cards', 'eg_list_cards', 'eg_search']
+tools/call eg_status: isError False content_hash {'content': [{'type': 'text', 'text': '{"server": {"name": "awbp", "version": "0.7.1"}, "knowledge_release": "0.7.1", "cards": {"total": 214, "by_status": {"current": 200, "superseded": 14}}, "concern
+== 5 arm A loads its configuration inside the sandbox (no sign in, no egress)
+exit 1
+init model: claude-sonnet-5-5 | mcp_servers: [] | mcp tools: [] | web tools: []
+result: success | turns 1 | cost 0 | Not logged in · Please run /login
+[claude-code:unrecognized_model] {"model":"claude-sonnet-5-5","query_source":"sdk"}
+== 5 arm B loads its configuration inside the sandbox (no sign in, no egress)
+exit 1
+init model: claude-sonnet-5-5 | mcp_servers: [{'name': 'agent-hub', 'status': 'connected', 'source': 'dynamic'}] | mcp tools: ['mcp__earned-green__eg_catalogue', 'mcp__earned-green__eg_check_plan', 'mcp__earned-green__eg_find_guidance', 'mcp__earned-green__eg_get_card', 'mcp__earned-green__eg_get_cards', 'mcp__earned-green__eg_list_cards', 'mcp__earned-green__eg_list_concerns', 'mcp__earned-green__eg_retrieve', 'mcp__earned-green__eg_search', 'mcp__earned-green__eg_status'] | web tools: []
+result: success | turns 1 | cost 0 | Not logged in · Please run /login
+[claude-code:unrecognized_model] {"model":"claude-sonnet-5-5","query_source":"sdk"}
+== network allowlist proof (run/network-allowlist.txt, inside the sandbox, no sign in)
+https://api.anthropic.com/ -> http 404 | 
+https://console.anthropic.com/ -> http 301 | 
+https://pypi.org/simple/ -> http 000 | sandbox egress refused: CONNECT pypi.org:443 (host not in the sandbox allowlist) curl: (56) CONNECT tunnel failed, response 403 
+https://github.com/ -> http 000 | sandbox egress refused: CONNECT github.com:443 (host not in the sandbox allowlist) curl: (56) CONNECT tunnel failed, response 403 
+https://example.com/ -> http 000 | sandbox egress refused: CONNECT example.com:443 (host not in the sandbox allowlist) curl: (56) CONNECT tunnel failed, response 403 
+https://statsig.anthropic.com/ -> http 000 | sandbox egress refused: CONNECT statsig.anthropic.com:443 (host not in the sandbox allowlist) curl: (56) CONNECT tunnel failed, response 403 
+https://sentry.io/ -> http 000 | sandbox egress refused: CONNECT sentry.io:443 (host not in the sandbox allowlist) curl: (56) CONNECT tunnel failed, response 403 
+== direct socket bypass (no proxy) must fail
+curl: (6) Could not resolve host: api.anthropic.com
+000
+== caps in the scripts
+24:max_turns="${EG_MAX_TURNS:-20}"
+25:wall="${EG_WALL_SECONDS:-900}"
+29:  claude -p "$prompt" --model "$AGENTIC_MODEL" "${effort[@]}" --max-turns "$AGENTIC_MAX_TURNS" \
+== kill switch
+no STOP file
+== staged sign ins (must be empty)

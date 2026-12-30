@@ -1,0 +1,60 @@
+{
+  "owner": "Q pack-derived: three code defects the round-4 card re-audit reproduced (reaudit4-A4-tools.json tool-awbp-task; reaudit4-A8-procedures-definitions.json definition-eg-check-kinds, procedure-oracle-cli-pins; scratchpad ra4a8-oracle-m5)",
+  "date": "2026-09-28",
+  "rules_followed": "Edited awbp/awbp.py, awbp/prepare_context.py, awbp/harness_checks.py and new awbp/tests/test_org_pack_derived.py only. No Stable, no Knowledge/, no git, python -B. Every awbp run had AWBP_ANCHOR_DIR, HOME/USERPROFILE and LOCALAPPDATA in temp folders and a throwaway repository as working directory. Red before: the new suite run on the checkout before any edit (originals kept in scratchpad q-pack-derived/orig). Bite: scratchpad q-pack-derived/bite.py copies the checkout to a temp folder, undoes ONE fix there and runs the new suite (results in bite-results.json); the live checkout was never reverted.",
+  "scope_note": "harness_checks.py was to be edited only if item 2 needed it. Item 2 did (suite_owned_paths, below). Item 3 could NOT be done by copying: relation_oracle does not exist in awbp/, only in the unpromoted candidate Research/candidate-packages/2026-07-14-adaptive-agent-modes-v2/implementation/, and copying candidate code into users' packs would ship unpromoted code. The reproduced failure used oracle_cli pins, which never need relation_oracle: _check_derived imported it before looking at the pins. So _check_derived was also changed (a few lines); flagged here for the lead.",
+  "items": [
+    {
+      "n": 1,
+      "defect": "An ADVISORY lite `awbp task` printed a Next list with 'implement the change' and the pre-submit gate (.agentic/run-pre-submit.ps1), which its pack never has.",
+      "files": {
+        "awbp/awbp.py": ["advisory_pack (new)", "ADVISORY_NO_GATE (new)", "next_steps", "_say_prepared", "_say_advisory (new)", "_ask_where_state_lives", "task_verdicts", "lite_hint", "cmd_status next_command"],
+        "awbp/tests/test_org_pack_derived.py": ["test_advisory_next_steps"]
+      },
+      "decision": "Decided from prepare_context.prepare: an advisory route (analysis.advisory and no --force-mode) returns after routing, so its pack is mode-decision.json, agent_prompt_appendix.txt ('Do not mutate files; answer with sources'), plus task.md, task.lock, oracle-plan.json, execution-strategy.json, project.json. Honest steps: 1 read the appendix (change no file), 2 answer from the code naming files and lines, 3 awbp task --finish. An optional line gives the way to a full pack if it needs a change after all (--finish, then task --force-mode standard). advisory_pack() = mode-decision says advisory AND no enforcement.json (a forced task has a full pack).",
+      "red_before": "10 checks red on the original code: next_steps [read, implement, gate, finish]; the gate command failed as printed ('The argument .agentic/run-pre-submit.ps1 to the -File parameter does not exist'); --json next_command was that gate and files named enforcement.json (absent); awbp status next_command was the missing gate; --finish warned 'the pre-submit gate never ran ... Run it: <missing script>'; the printed output said 'Only the pre-submit gate applies' and asked the read-only task to write .agentic/state.json.",
+      "after": "Advisory Next list is read / answer / finish, every named file exists and every command runs (exit 0); --json files lists only existing files and detail.advisory=true (verdict still prepared-without-suite); status next_command is task --finish; --finish and status say 'Last gate not applicable: an advisory (read-only) task has no pre-submit gate' with no warning; the state question is skipped for advisory; lite_hint says ADVISORY. Control: a non-advisory lite task still lists implement and the gate, whose launcher exists.",
+      "bite": "awbp.py restored alone: 10 item-1 checks red, every item-2/3 check green.",
+      "consumers": "next_steps: test_org_cli_runnable (standard pack, unchanged), test_fix_batch2_followups; verdict prepared-without-suite: awbp.py only; gate verdict 'not applicable' is new and appears only for advisory packs. All pass."
+    },
+    {
+      "n": 2,
+      "defect": "A derived check's pins file was sha-pinned only when the check's files list named it; compile_check_suite added files only for a row naming a script, so emptying the predicates of a harness-checks.json derived row's pins still PASSED.",
+      "files": {
+        "awbp/prepare_context.py": ["compile_check_suite (calls the new step)", "_pin_derived_inputs (new)", "_same_file (new)", "main (a RuntimeError is printed as one line, exit 1 as before)"],
+        "awbp/harness_checks.py": ["suite_owned_paths", "_check_derived docstring"],
+        "awbp/tests/test_org_pack_derived.py": ["test_derived_pins_are_pinned", "test_existing_pack_rows_still_run"]
+      },
+      "decision": "At freeze time every frozen derived row pins its pins file (and its corpus, when named) by path and sha256, whatever the declaration names: a files entry the declaration gives for the same file is kept (sha filled only when missing), others are kept too, a script row keeps its script entry. A relative path is resolved against the declaring folder (workspace or harness_dir) and written back absolute, so the check reads the pinned file from any current directory. A pins file that does not exist cannot be pinned: the task refuses to freeze it (exit 1, names the file), like a missing script. Only harness-authored rows compiled here are frozen derived rows (awbp admit cannot add kind derived: check_authoring._ALLOWED_KINDS). suite_owned_paths now keeps workspace-relative paths only (an absolute path inside the workspace is made relative; one outside is skipped): with an absolute pins entry, check_adversary._install_checks copied the pins file onto itself (SameFileError).",
+      "red_before": "10 checks red: no row carried a pins entry; predicates emptied -> PASS exit 0 (the re-audit's reproduction); file emptied -> FAIL only as a JSON parse error; expectation edited -> FAIL only as a violated predicate; relative pins read from another folder -> FileNotFoundError; a missing pins file froze without complaint.",
+      "after": "Each tamper FAILS as 'check script was modified after freeze: <path>' (awbp check exit 1); untouched pins PASS from the workspace and from another folder; a declared data.txt entry is kept; suite_owned_paths lists oracle/pins-c.json and no absolute path; the adversary install copies the in-workspace pins and skips the outside ones. Existing packs: already frozen suites are untouched and a derived row without a files entry still PASSES in a pack.",
+      "bite": "pin step removed: 10 item-2 checks red; suite_owned_paths restored alone: 2 red (absolute paths listed; SameFileError in _install_checks).",
+      "consumers": "files entries: harness_checks._verify_check_files, suite_owned_paths -> necessity_probe, check_adversary (protected paths, _install_checks), awbp._edited_after, harness_checks measure_change; pre_submit_gate reads only layer. All suites pass."
+    },
+    {
+      "n": 3,
+      "defect": "A frozen derived check of layer relation failed in the task pack: 'oracle modules unavailable here' (No module named 'relation_oracle').",
+      "files": {
+        "awbp/harness_checks.py": ["_check_derived (imports diff_oracle only)", "RELATION_CORPUS_UNSHIPPED (new)"],
+        "awbp/prepare_context.py": ["_imported, _local_calls, derived_check_modules (new)", "PACK_MODULES (diff_oracle no longer hand-listed; the computed modules are added)"],
+        "awbp/tests/test_org_pack_derived.py": ["test_derived_path_imports_are_carried", "test_relation_layer_runs_in_pack"]
+      },
+      "decision": "derived_check_modules() computes, from the code, the modules a derived check needs: run_suite's branch for kind 'derived', every harness_checks function it reaches, every import in them (lazy and guarded), then each awbp module's imports transitively; names that are neither stdlib nor beside harness_checks are returned as unshipped (the test keeps that empty). They go into EVERY pack, a superset of 'when the suite has derived checks': modules are copied before the suite is compiled, and an agent may append a derived check after the freeze (test_fix_pack_imports does). _check_derived imports diff_oracle only: self-describing pins run under either layer (the layer names the provenance: diff-derived vs relation in the coverage manifest); the relation layer's corpus form needs relation_oracle, which no awbp release ships, and now fails closed saying so instead of 'No module named'.",
+      "red_before": "relation check FAIL 'No module named relation_oracle' in the pack (with oracle_cli derive --relational pins, the re-audit's setup); static: the derived path imports relation_oracle, neither stdlib nor awbp, reached also through pre_submit_gate and verification_loop; test_org_cli_pack's closure only walks awbp's own module names, so it never saw it (the new suite's fixture proves its walk flags the old guarded import and ignores the acceptance path).",
+      "after": "relation and diff checks PASS in the pack on the fixed code and FAIL 'derived predicate violated' on the before code (not vacuous); every module a pack carries imports only stdlib or pack modules; prepare_context's computed set equals the test's independent walk; a synthetic harness with a new derived-path module and a lazy import is picked up without a hand list; a real pack carries and stamps diff_oracle.",
+      "bite": "relation_oracle import restored: 6 item-3 checks red; computed modules dropped from PACK_MODULES: 9 red (diff_oracle missing, every derived check fails closed)."
+    }
+  ],
+  "suites": {
+    "new_suite": "awbp/tests/test_org_pack_derived.py: 26 of 41 red before, 43 passed, 0 failed after (about 20 s)",
+    "run_all": "python -B awbp/tests/run_all.py after the last edit: 89 rows, 85 PASS, 1 SKIP (test_org_platform_eol: Git Bash ignores CR on this host), 3 FAIL, suite checks 3630 passed, 1 failed. The 3 FAIL rows are the three under knowledge_check and not_caused_here; every code suite passes.",
+    "evals": "Evals/run-evals.ps1 routing 12/12 passed; -Mode validate 12/12 passed",
+    "knowledge_check": "4 drift caused by this change, quotes intact, need `knowledge ack` after a re-read: rule-eg-frozen-suite-add-only claims[10] and [20] (prepare_context compile_check_suite), rule-eg-loop-exit-codes claims[14] (awbp lite_hint), tool-instrument-hygiene claims[2] (prepare_context PACK_MODULES; the literal list keeps the name so the quote is still located). The other knowledge problems at the time were 'generated file out of date' from the card agent's edits in flight.",
+    "not_caused_here": "test_org_mcp_knowledge_drift.py 1 failed ('each whole-file code claim ... listed as a WARN' needs at least one warning; the live cards have no whole-file claim left): identical on the original three files. tracked files: untracked working tree awaiting the owner's commit (includes the new suite)."
+  },
+  "handoff": [
+    "Card texts now false or obsolete (card agent): procedure-oracle-cli-pins limits[2] and tool-awbp-check (relation layer 'always fails closed'); definition-eg-check-kinds do[4] fix text ('sha-pinned only when the files list names it'); tool-awbp-task do[1] (an advisory task now says it has no gate); Knowledge/data/issues.json issue-awbp-derived-check-fails-in-pack can be retired (only the corpus form of the relation layer stays candidate-only).",
+    "CONTRIBUTING.md:126 cites awbp/prepare_context.py:54 for PACK_MODULES; it is now line 122 (plus line 134, the computed modules).",
+    "Residual, outside this brief: the capture script a self-describing pins file runs is not pinned; a capture inside the workspace is agent-editable, so 'agent-tamper-proof' in Setup/oracle-guide.md holds for the pins, not for a capture kept in the repository. Pinning existing files named in capture_command at freeze time is the same mechanism."
+  ]
+}

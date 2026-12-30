@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "objective_id": "OBJ-20260712-agentic-work-best-practices",
+  "task": "Promote the pending research into the repo as release 0.6.8: the source-registry patches of candidates 2026-07-30, 2026-09-20 and 2026-09-21 plus the re-verified model catalog. Also reverted the unrequested Docker isolation adapter and repaired the verification-criterion-presence fixture.",
+  "status": "in_progress",
+  "updated_at": "2026-09-26T20:24:43+02:00",
+  "decisions": [
+    {
+      "id": "DEC-STARTUP-001",
+      "decision": "A lightweight core preflight runs at the start of substantive sessions; setup is not rerun after a normal reboot.",
+      "reason": "Carried forward unchanged from 2026-07-12; tools/preflight.ps1 -Mode core still implements exactly this and was re-run today."
+    },
+    {
+      "id": "DEC-STARTUP-002",
+      "decision": "Benchmark preflight additionally performs live provider-login and WSL-isolation checks immediately before paid runs.",
+      "reason": "Carried forward unchanged from 2026-07-12; tools/preflight.ps1 -Mode benchmark still implements this and remains untriggered pending AgenticBench provisioning."
+    },
+    {
+      "id": "DEC-EVAL-004",
+      "decision": "Provider-spend benchmark campaigns (the real-world battery, calibration probes, etc.) stay gated behind separately-approved stages; no automatic promotion follows screening.",
+      "reason": "Carried forward from 2026-07-12/13; still the operative rule and still unexercised further pending AgenticBench WSL provisioning (separate, human-driven track) and the Models/providers.json refresh (separate, currently in-progress candidate 2026-09-21-023354)."
+    },
+    {
+      "id": "DEC-LEDGER-001",
+      "decision": "Objective requirement statuses were changed ONLY where this session re-ran a real check script or directly re-exercised current-day code and got a fresh PASS/FAIL; 11 of 31 requirements changed status (2 pending->verified, 6 pending->in_progress, 3 partial->in_progress). No requirement was marked verified or complete on prose/inference alone.",
+      "reason": "Per Core/runtime.md rule 10 (be honest; PASS/FAIL/BLOCKED with evidence) and this task's explicit instruction not to rubber-stamp the ledger."
+    },
+    {
+      "id": "DEC-LEDGER-002",
+      "decision": "REQ-EVAL-001 and REQ-EVAL-003 were left at in_progress rather than force-fit to verified or retired, with a note flagging that their 2026-07-12 premise (prove scaffolding/Router/enforcement improves outcomes) is superseded by Stable's own 0.6.0 'honest map' retraction and every 0.6.x delta since.",
+      "reason": "Whether to reword, split-by-regime, or retire these requirements (and whether to close OBJ-20260712 and open a new 0.6.x-era objective) is an explicit human call per this task's instructions, not something this session should decide unilaterally."
+    },
+    {
+      "id": "DEC-LEDGER-003",
+      "decision": "REQ-DOG-001 stays pending: tools/doctor.ps1 run today FAILs (missing global ~/.codex/AGENTS.md pointer), which is a direct, current, reproduced failure of the requirement's own first acceptance criterion ('self-doctor is green'). Fixing the global pointer itself is out of this session's mandate (hard constraint: do not touch global pointers).",
+      "reason": "Honesty over convenience; the fix is real but belongs to a session/task allowed to touch ~/.codex, not this one."
+    },
+    {
+      "id": "DEC-PROMO-001",
+      "decision": "Release 0.6.8 is staged in Research/candidate-packages/2026-09-21-023354/promotion (payload: Research/sources/registry.json 21->96 sources, Models/providers.json re-verified 2026-09-26, Runtime/stable/manifest.json 0.6.7->0.6.8) and passes the promote-candidate.ps1 dry run.",
+      "reason": "Owner asked on 2026-09-26 to introduce the three pending research items; the repo's promotion tool gives a rollback copy and a record."
+    },
+    {
+      "id": "DEC-PROMO-002",
+      "decision": "The final promote-candidate.ps1 -Approve step is left to the owner. release-gate -Mode full fails 7 checks that predate this release, so promotion needs the tool's owner-only -SkipReleaseGate path, and the session's safety classifier refused an agent-run skip.",
+      "reason": "The tool states the skip path exists only for the human owner."
+    },
+    {
+      "id": "DEC-PROMO-003",
+      "decision": "The 2026-09-20 candidate's two conditional doc notes are not promoted, and max/ultra are not encoded in the Codex effort list.",
+      "reason": "Doc note 2's condition is unmet; note 1 lacks eval evidence (REQ-EVAL-003; the 2026-09-20 pilot found no difference at n=2). max/ultra: blocking eval EV-REJ forbade them; the new config-reference evidence is recorded in the catalog for the next refresh."
+    },
+    {
+      "id": "DEC-SCOPE-001",
+      "decision": "The Docker isolation adapter (commit 72f63b6) is reverted in the working tree; benchmark infrastructure is out of scope for research intake.",
+      "reason": "Owner, 2026-09-26: 'we are not building any docker'."
+    },
+    {
+      "id": "DEC-PROMO-004",
+      "decision": "Release 0.6.8 also carries one agent-facing finding: a 'Claude Code permission rules' section in Core/knowledge-modules/security-boundaries.md, plus router triggers (deny rule, allow rule, sandbox, *.claude/settings*) so permission tasks load that module.",
+      "reason": "Owner, 2026-09-26 ('ok lets do it'). Re-checked against the live permissions docs; promoted under REQ-EVAL-003 as a documented risk reduction (a deny rule written as Write(...) protects nothing)."
+    }
+  ],
+  "evidence": [
+    {
+      "claim": "Six Stable releases (0.6.1 through 0.6.7) shipped since the last handoff update and are real, not aspirational.",
+      "artifact": "Runtime/stable/manifest.json (release_0_6_1_delta through release_0_6_7_delta, each with a stated hypothesis and measured/falsifiable result)"
+    },
+    {
+      "claim": "The 0.6.x awbp test suites that back those release claims are green today when invoked correctly (python <file>.py, not pytest), and the counts match the manifest's own claimed numbers exactly.",
+      "artifact": "awbp/tests/test_test_discovery.py (40/40), test_fact_ledger_and_host_rules.py (32/32), test_mcp_server.py (46/46), test_oracle_plan_ownership.py (14/14), test_facts_store.py (19/19), test_independence_and_calibration.py (15/15), test_strategy_proposal.py (22/22), test_demo.py (27/27) -- all re-run 2026-09-21"
+    },
+    {
+      "claim": "Two research-candidate-and-eval cycles ran 2026-09-20/21 and were never logged as a workstream until now; both stayed candidate-only (isolated from Stable) as designed.",
+      "artifact": "Research/candidate-packages/2026-09-20-154105/{report.md,run-manifest.json,eval-results.md} (awaiting-eval; live stable-manifest SHA-256 re-verified to still match its recorded hash); Research/candidate-packages/2026-09-21-023354/run-manifest.json (candidate-initialized, topic model-catalog-refresh, a separate in-progress task not touched here)"
+    },
+    {
+      "claim": "The objective ledger (31 requirements, 9 pillars) was repaired against real re-run evidence today; 0 structural errors before or after.",
+      "artifact": "Objectives/active/OBJ-20260712-agentic-work-best-practices.json; tools/objective-check.ps1 -Json output 2026-09-21 (requirements=31, errors=0, complete=false both before and after)"
+    },
+    {
+      "claim": "Runtime/releases/ has full promotion-record.json audit trails for 0.2.0-0.5.0, an incomplete one for 0.6.1 (rollback backup, no record), and NONE at all for 0.6.2-0.6.7 -- a real, current governance-trail gap for the majority of what Stable claims today.",
+      "artifact": "Runtime/releases/{0.2.0,0.3.0,0.4.0,0.5.0}/promotion-record.json (present); Runtime/releases/0.6.1/ (rollback/ only, no record); absence of Runtime/releases/0.6.2 through 0.6.7 directories"
+    },
+    {
+      "claim": "current-workstream now passes preflight after this repair.",
+      "artifact": "tools/preflight.ps1 -Mode core -TargetRepo . -Json, re-run 2026-09-21 after this file was rewritten"
+    },
+    {
+      "claim": "Model catalog re-verified against live official sources at promotion time: 24/24 claims re-checked, 10 changed since 2026-09-21 and amended.",
+      "artifact": "Research/candidate-packages/2026-09-21-023354/evidence/promotion-reverification.json"
+    },
+    {
+      "claim": "Registry merge validated: unique ids and normalized URLs, 10 duplicate URLs folded, parses under PowerShell 5.1.",
+      "artifact": "Research/candidate-packages/2026-09-21-023354/promotion/registry-merge-report.json; Research/candidate-packages/2026-09-21-023354/promotion/build_registry.py"
+    },
+    {
+      "claim": "Blocking evals across the three candidates: 10 PASS, 0 FAIL, 6 not applicable with reasons.",
+      "artifact": "Research/candidate-packages/2026-09-21-023354/evidence/promotion-evals.json"
+    },
+    {
+      "claim": "verification-criterion-presence v2 restores the harness contract (starter public-green, hidden 61.54, reference 100).",
+      "artifact": "Evals/validate-outcome-harness.ps1 re-run 2026-09-26: 21/21"
+    },
+    {
+      "claim": "Routing for permission tasks: 5/5 probes load the security module on the staged catalog (2/5 live); README-typo and parser-allowlist controls stay out; existing 12-case routing suite passes.",
+      "artifact": "Research/candidate-packages/2026-09-21-023354/evidence/promotion-evals.json (EV-SECNOTE-*), computed by promotion/build_manifest.py"
+    }
+  ],
+  "blockers": [
+    "The global ~/.codex/AGENTS.md pointer is missing on this machine (tools/doctor.ps1 FAILs on it); this is a global-pointer fix outside this task's hard-constrained scope.",
+    "REQ-EVAL-001 and REQ-EVAL-003's original premise (prove scaffolding/Router/enforcement improves outcomes) is superseded by the Stable 0.6.0 honest-map retraction; a human decision on rewording/splitting/retiring them (and whether to close OBJ-20260712 in favor of a new 0.6.x-era objective) is still needed.",
+    "Release 0.6.8 PROMOTED 2026-09-27T18:06:52+02:00 (approved by Sebastian; record Runtime/releases/0.6.8/promotion-record.json; rollback copies verified). The release gate was skipped by the owner after release-gate -Mode full re-ran with the same 7 pre-existing failures (json-parse is still only package-lock.json). Post-promotion checks: all five files match the record; routing 12/12, model routing 10/10, security hooks 25/25; 7/7 independent permission-routing probes; model catalog now PASS (expires 2026-10-03); candidates marked promoted (2026-09-20-154105 partially). One regression the gate could not show (its doctor check was already red on the missing Codex pointer): the doctor's source-memory rule failed because the 0.6.8 registry holds reviewed versions of 18 migrated sources; the rule predated reviewing migrated sources and contradicted Research/engine/new-candidate.ps1's merge-by-URL, so tools/doctor.ps1 now requires no duplicate inside either inventory, the frozen 47, and the same id for a URL in both (proven on 5 planted cases); it WARNs on two URLs registered under two ids (openai-codex-config-reference, openai-codex-agentsmd-config), a data fix for the next research candidate.",
+    "Structural: release-gate -Mode full includes objective-complete and benchmark-environment checks, so it cannot pass on this machine and every promotion so far (0.2.0-0.5.0) has needed an operator skip.",
+    "After 0.6.8 lands, 66 active registry sources are past next_check; the recheck backlog is visible and owed to the next full weekly research run."
+  ],
+  "next_action": "0.6.8 is done. Next (workstreams/2026-09-27-agent-knowledge-layer): the knowledge-layer outcome test, retrieval v7 on a new sealed held-out set, a full card audit, and the awbp tool-defect fixes; the next weekly research run owes the 66-source recheck backlog and the two same-URL-two-ids registry entries.",
+  "changed_paths": [
+    "Evals/adapters/ (2 Docker files deleted)",
+    "Evals/fixtures/catalog.json",
+    "Evals/fixtures/verification-criterion-presence/public/src/chunker.py",
+    "Evals/fixtures/verification-criterion-presence/public/task.md",
+    "Objectives/active/OBJ-20260712-agentic-work-best-practices.json",
+    "Research/candidate-packages/2026-09-20-154105/eval-results.md",
+    "Research/candidate-packages/2026-09-20-154105/report.md",
+    "Research/candidate-packages/2026-09-20-154105/report.pdf",
+    "Research/candidate-packages/2026-09-21-023354/evidence/",
+    "Research/candidate-packages/2026-09-21-023354/promotion/",
+    "Setup/bootstrap/ (5 Docker files deleted)",
+    "tools/preflight.ps1",
+    "workstreams/2026-09-21-ledger-repair-and-0.6.x-catchup.md",
+    "workstreams/INDEX.md",
+    "workstreams/current.json"
+  ]
+}

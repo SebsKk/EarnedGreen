@@ -1,0 +1,133 @@
+{
+  "fixed": [
+    {
+      "id": "procedure-awbp-harness-workflow",
+      "what_changed": "limits[1]: dropped the false '.sh exits 49 under Git Bash'; both launchers try python3, python, py -3, each checked for 3.11+, so under Git Bash the .sh gate skips the Store alias and gates; exit 2 when no such Python. Evidence notes the Git Bash run and that START-HERE step 6 is stale. New claim on prepare_context.RUN_PRE_SUBMIT_SH. related += rule-prove-every-ledger-requirement, rule-protect-existing-test-files.",
+      "source_checked": "awbp/prepare_context.py RUN_PRE_SUBMIT_SH, RUN_PRE_SUBMIT_PS1, NO_PYTHON; START-HERE.md step 6. Ran on a throwaway repo from Git Bash (python3 = WindowsApps Store alias): init, task, check GREEN, probe EARNED, bash .agentic/run-pre-submit.sh ran the real gate, exit 1 on the unproven requirement."
+    },
+    {
+      "id": "definition-profile-architecture-high-risk",
+      "what_changed": "summary: needs tool use, coding and frontier reasoning (tool use was missing); 'serves up to critical risk' to stay under 300 characters.",
+      "source_checked": "Models/profiles.json profiles/3 minimum_capabilities [tool-use, coding, frontier-reasoning]."
+    },
+    {
+      "id": "procedure-model-decision-order",
+      "what_changed": "do[2]: on an expired catalogue a Claude slot keeps its family alias and notes the expiry; only a tier with no alias (an OpenAI tier) is named as the tier with a look-it-up note. Two claims on prepare_context._recommend.",
+      "source_checked": "awbp/prepare_context.py _recommend; Models/providers.json selector kinds (Claude: provider-current-alias; openai-codex: capability-selector). Called _recommend with an expired catalogue for opus and current-frontier-coding: 'opus' kept with an expiry note; 'frontier-coding tier' with a look-up note."
+    },
+    {
+      "id": "procedure-clone-to-ready-setup",
+      "what_changed": "limits[1]: without -GlobalPointers only AGENTS.md is refreshed when CLAUDE.md imports @AGENTS.md (Earned Green's does); every run writes Evals/local/setup-status.json, with usable WSL also isolation-proof.json and a provider-settings.json that benchmark preflight rejects, so run powershell -ExecutionPolicy Bypass -File Setup/benchmark.ps1 -RefreshProviderCatalog before the next benchmark. evidence.detail: exact files written, and the init.ps1 run.",
+      "source_checked": "tools/init.ps1 (lines 73-85), Setup/bootstrap/setup.ps1 (lines 114-173), tools/preflight.ps1 benchmark provider-record block, Earned Green CLAUDE.md (@AGENTS.md). Ran tools/init.ps1 -TargetRepo on two throwaway folders: CLAUDE.md with @AGENTS.md untouched, plain CLAUDE.md given the block, AGENTS.md written in both. setup.ps1 read, not run."
+    },
+    {
+      "id": "procedure-earned-green-startup",
+      "what_changed": "claims[2] re-quoted to the whole step-3 line of Claude/BOOTSTRAP.md, which carries both preflight and current.json (same section and hash).",
+      "source_checked": "Claude/BOOTSTRAP.md 'Claude Stable Bootstrap' step 3."
+    },
+    {
+      "id": "procedure-benchmark-environment",
+      "what_changed": "summary: preflight also verifies an unexpired provider snapshot. New do[1]: at least weekly and after a setup.ps1 run with usable WSL, powershell -ExecutionPolicy Bypass -File Setup/benchmark.ps1 -RefreshProviderCatalog. Evidence names the seven-day expiry and the rejected setup record. Two claims on Setup/benchmarking/benchmarking-handbook.md (Canary rule: expires after seven days; Subscription setup: preflight fails closed on expired snapshots).",
+      "source_checked": "Evals/tools/refresh-local-provider-settings.ps1 (TtlDays 7), Setup/benchmark.ps1 (rewrite only with -Create, -RefreshProviderCatalog or when missing), tools/preflight.ps1 provider-record block, Setup/bootstrap/setup.ps1 lines 154-157. Ran preflight's provider-record logic on three temp snapshots: fresh PASS, expired FAIL, setup's codex-wsl record FAIL. Preflight itself not run (it writes into the checkout)."
+    },
+    {
+      "id": "procedure-loop-manifest",
+      "what_changed": "summary: exits 4 on the call that stops the loop and on later status or start calls; 1 means refused. applies_when: dropped 'on Windows'. do[2]: what exit 1 means (progress or failure on a loop not running, missing -Fingerprint, complete without -Evidence, another loop's state file). limits[1]: complete is accepted in any state, even stopped (exit 0, stop reason kept). Evidence records the run.",
+      "source_checked": "tools/loop-checkpoint.ps1 in full. Ran 14 calls in a temp folder: progress before start 1, missing -Fingerprint 1, complete without -Evidence 1, the call reaching max_iterations 4, status 4, start 4, progress and failure on the stopped loop 1, complete 0 with status complete and stop_reason kept, then status 0 and start 0."
+    },
+    {
+      "id": "procedure-write-capture",
+      "what_changed": "claims[2].text: '10 to 30 inputs covering the behaviour's surface, not 3 clever ones.' New claim for documented examples (the bullet above). do[3]: unquoted, Windows PowerShell passes -encodedCommand arguments in place of {python}, so the capture cannot start. claims[5] re-quoted to the guide's 'written \"{python}\" with double quotes' line instead of its 'refuses the command' sentence, which is false.",
+      "source_checked": "Setup/oracle-guide.md 'The one thing you write: a capture'. Ran from Windows PowerShell 5.1: an argv printer received -encodedCommand <base64> ... -inputFormat xml -outputFormat text for a bare {python}; oracle_cli derive then died with FileNotFoundError, exit 1."
+    },
+    {
+      "id": "procedure-requirement-ledger",
+      "what_changed": "limits[0]: list items, '# Task:' and normative prose, all outside code fences (fenced lines and other headings skipped). New claim on objective_compiler.candidate_statements.",
+      "source_checked": "awbp/objective_compiler.py candidate_statements. Ran --task-file with a fenced bullet and a '## Task:' line: neither became a row; the plain bullet and '# Task:' did."
+    },
+    {
+      "id": "procedure-preregister-comparisons",
+      "what_changed": "claims[0].text now 'Predictions and arm definitions were written to a file.' (what its quote says); new claim with the next line's quote '*before* any spend. Where a prediction'. The re-auditor's quote '*before* any spend.' is 19 characters, under the 20-character minimum, so the claim was split rather than re-quoted.",
+      "source_checked": "BENCHMARKS.md 'How to read this' lines 16-18."
+    },
+    {
+      "id": "definition-eg-modes",
+      "what_changed": "summary: lite is advisory work and trivial narrow edits (at most 4 requirements, 2 changed files); dropped 'chosen only by consequence'. do[3]: breadth never raises a task above standard, but a doc or mechanical edit past the lite boundary routes standard. claims[1].text 'The lite row of the mode table.'; claims[3].text now the human-gate half. Claims on adaptive_router.analyze and prepare_context._route_within_scope. Evidence states the document says only consequence selects a mode and the card follows the code.",
+      "source_checked": "awbp/adaptive_router.py analyze, awbp/prepare_context.py _route_within_scope, Setup/adaptive-modes.md. Ran adaptive_router.py: 'Fix the typo in the docs' with 1 changed .md lite (narrow), with 3 standard (wide); a 5-item typo list standard (moderate); consequence low in all."
+    },
+    {
+      "id": "rule-prove-every-ledger-requirement",
+      "what_changed": "summary: GREEN and EARNED prove only the requirements a check names. do[1]: admit runs the check on the pre-change code; an appended check skips that and a requirement proven only by appended checks is marked weak. do[2]: keep kind test (only test and migration are re-run). do[4] and check[0]: report and account for requirement_proof.weak. check[1]: covers checks and row commands. limits[0]: what a check proof and a row proof really guarantee, and the new behaviour: in standard and critical tasks the gate still passes but names both weak proofs in requirement_proof.weak and a requirement-proof-weak warning with the remedy; lite gets no such warning. Evidence states the new gate behaviour and its reproduction. Claims: _RUN_KINDS, the _requirement_proof weak docstring, test_org_gate_weak_proof.end_to_end; claims[11] rehashed after re-reading _requirement_proof.",
+      "source_checked": "awbp/pre_submit_gate.py _RUN_KINDS, _requirement_row, _requirement_proof, validate (requirement-proof-weak warning); awbp/tests/test_org_gate_weak_proof.py; authored_by harness set by check_authoring/check_admission. Ran on a throwaway repo (.sh gate): an appended python3 -c pass check with requirement_ref gave PASS, by_check, weak by check and the warning; a verified row of kind manual whose command exits 1 gave PASS, by_evidence_row, weak by evidence row."
+    },
+    {
+      "id": "rule-protect-existing-test-files",
+      "what_changed": "do[1]: the frozen public-tests check runs a new test file only when init recorded the repository's tests green; otherwise freeze one with author then admit. New claim on START-HERE step 5.",
+      "source_checked": "START-HERE.md steps 1, 2 and 5."
+    },
+    {
+      "id": "tool-pre-submit-gate",
+      "what_changed": "related += rule-prove-every-ledger-requirement, rule-protect-existing-test-files (as the re-auditor suggested). Drift on claims[11] (_requirement_proof changed): re-read and rehashed; do[1] now names requirement_proof.weak and the requirement-proof-weak warning; do[3] says only test or migration evidence is re-run; evidence notes the weak-proof warning; new claim on the weak docstring.",
+      "source_checked": "awbp/pre_submit_gate.py _requirement_proof and validate; the two gate runs above."
+    },
+    {
+      "id": "finding-loop-floor-at-bare-canary",
+      "what_changed": "evidence: only the manifest gives the 57; BENCHMARKS.md gives no canary score on the instrument the loop trials were scored with (its row for the globex-era-v3-gen4 task on the first, exact-projection instrument has every arm, canary included, flat at 14). Same correction later in the detail. New claim on that BENCHMARKS.md Results row.",
+      "source_checked": "BENCHMARKS.md Results table and Family 3 section; manifest release_0_6_2_delta."
+    },
+    {
+      "id": "deadend-single-reference-oracle-wide-rework",
+      "what_changed": "do[0]: 'Add relational predicates to the derive', capture given as <abs-path>/capture.py, and the note that pins.json keeps the exact variant-filtered predicates too, so judge a wide rework by the relational ones (entries with a relation field). check[0] reworded to match (the re-auditor noted do[0]'s output could not meet it). Evidence and claims: oracle_cli.cmd_derive keeps derive's exact predicates; the measured suite was 30 relational predicates (manifest release_0_6_2_delta).",
+      "source_checked": "awbp/oracle_cli.py cmd_derive, awbp/diff_oracle.py derive, derive_relational, evaluate. Ran derive --relational --valid-ref on a throwaway repo from PowerShell: pins.json held 6 exact and 6 relational predicates."
+    },
+    {
+      "id": "tool-oracle-cli-derive",
+      "what_changed": "do[0]: an unquoted {python} is not refused; Windows PowerShell passes -encodedCommand arguments in its place, so the capture cannot start. Evidence records the run.",
+      "source_checked": "Same PowerShell 5.1 runs as procedure-write-capture; awbp/oracle_cli.py capture."
+    },
+    {
+      "id": "tool-oracle-cli-guards",
+      "what_changed": "do[0]: same correction as tool-oracle-cli-derive.",
+      "source_checked": "Same PowerShell 5.1 runs; oracle_cli.capture is shared by guards."
+    },
+    {
+      "id": "tool-vault-hygiene",
+      "what_changed": "do[0]: the launcher is named as powershell -ExecutionPolicy Bypass -File <earned-green>/tools/vault-hygiene.ps1 (pwsh -File on macOS, Linux and WSL).",
+      "source_checked": "tools/vault-hygiene.ps1; ran it with --help from a temp folder via powershell -ExecutionPolicy Bypass -File: arguments passed through, exit 0."
+    },
+    {
+      "id": "tool-mcp-server",
+      "what_changed": "After the lead's code fix: evidence says a hard-linked file is refused where a caller names a file and at fixed names, and skipped where the server looks for files (eg_host_rules discovery lists it SKIPPED, a hard link, not read; the API catalogue walk leaves it out). limits[1]: named file refused, discovery skips without reading; safe_paths itself notes oracle_plan and project_detect still read some files by name without the check (extracted facts only). Claims on mcp_capabilities.h_host_rules and tests/test_mcp_capabilities.test_hard_link_is_not_read.",
+      "source_checked": "awbp/mcp_capabilities.py h_host_rules, h_api_catalog, h_process_metrics; awbp/safe_paths.py module docstring, is_hard_linked, resolve_file_within; the new test. Ran h_host_rules on a temp repo whose tokens.json is hard-linked outside the allowed root: discovery printed 'SKIPPED (a hard link, not read)  tokens.json'; the named file was refused as a hard link."
+    }
+  ],
+  "disagreed": [
+    {
+      "id": "finding-loop-floor-at-bare-canary",
+      "why": "Partly: the re-auditor's replacement says BENCHMARKS.md 'gives none for a loop-tested family', but its Results row for the globex-era-v3-gen4 task on the first, exact-projection instrument (run as a canary and a one-trial probe) has every arm flat at 14. The card now says BENCHMARKS.md gives none on the instrument the loop trials were scored with, and cites that row."
+    },
+    {
+      "id": "procedure-preregister-comparisons",
+      "why": "Only the form: the proposed quote '*before* any spend.' is 19 characters and knowledge.py requires 20 to 400, so claims[0] keeps its quote with corrected text and a new claim quotes '*before* any spend. Where a prediction'."
+    }
+  ],
+  "pending": [
+    {
+      "ids": [
+        "tool-agentic-dispatcher",
+        "tool-api-catalog",
+        "tool-awbp-status",
+        "tool-awbp-task",
+        "tool-eg-doctor",
+        "tool-eg-preflight",
+        "tool-fact-ledger",
+        "tool-execution-strategy",
+        "tool-awbp-check",
+        "tool-bootstrap-init",
+        "tool-commit-miner",
+        "tool-facts-store"
+      ],
+      "why": "A4 re-audit cards delegated to a helper agent still running at hand-back; its log will be at scratchpad/r4d-a4/a4-fixes.json and must be merged here and re-checked with knowledge check."
+    }
+  ]
+}

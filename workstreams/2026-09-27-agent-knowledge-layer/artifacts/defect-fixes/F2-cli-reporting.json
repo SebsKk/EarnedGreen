@@ -1,0 +1,118 @@
+{
+  "group": "F2-cli-reporting",
+  "defects": [
+    {
+      "issue_id": "issue-awbp-init-ready-on-unrun-suite",
+      "test_file": "awbp/tests/test_fix_init_ready_unrun.py",
+      "red_output": [
+        "FAIL  a suite failing with 'No module named' exits non-zero — exit 0",
+        "FAIL  a suite failing with 'No module named' does not print Ready — Next:  awbp task \"<what you want done>\"",
+        "FAIL  the stdlib unittest runner is not reported as 'not installed'",
+        "FAIL  project_detect exits non-zero when the suite timed out — exit 0",
+        "FAIL  project_detect does not print 'baseline run RED (exit None)' when the suite timed out",
+        "FAIL  project_detect exits non-zero when the suite runner missing — exit 0",
+        "FAIL  project_detect does not print 'baseline run RED (exit None)' when the suite runner missing",
+        "FAIL  awbp init on a timed-out suite does not print Ready",
+        "FAIL  awbp init on a timed-out suite exits non-zero — exit 0",
+        "FAIL  awbp init on a timed-out suite names the reason, not 'no test command'",
+        "5 passed, 10 failed"
+      ],
+      "bites_when_reintroduced": true,
+      "fix": "project_detect.main now exits 0 only when the baseline run came back green (run.green is True), or when no run was requested (--no-verify); before it exited 0 whenever green was not False, which let through runner-missing and timed-out runs where green is absent. init() records a PROBLEM for a run with no verdict (timeout), and the summary prints 'baseline run   NOT RUN (<reason>)' instead of 'RED (exit None)'. verify_test_command counts 'No module named X' as a missing runner only when X is the module the command runs with -m (python -m pytest without pytest still is); an import failing inside the suite is now a red run, not 'the unittest runner is not installed'. awbp.cmd_init has a new branch for a suite that did not run to a verdict (NOT READY with the reason and the fix hint) instead of falling into 'No test command could be identified'. Reintroduced by restoring 'run.get(\"green\") is not False': 5 checks fail again. Side effect: 'awbp task' on an uninitialised repo whose suite has a missing runner or times out now stops at the auto-init (exit 1), as it already did for a red suite; running 'awbp init' first writes project.json and task proceeds.",
+      "files_changed": ["awbp/project_detect.py", "awbp/awbp.py"],
+      "green_output": "16 passed, 0 failed"
+    },
+    {
+      "issue_id": "issue-probe-truncation-silent",
+      "test_file": "awbp/tests/test_fix_probe_truncation.py",
+      "red_output": [
+        "FAIL  a truncated probe does not print a bare 'EARNED -' line — EARNED - every substantive hunk is necessary for at least one check.",
+        "FAIL  a truncated probe says how many hunks it probed",
+        "FAIL  a truncated probe says the rest were not probed",
+        "FAIL  --max-hunks lets awbp probe the whole change — 40",
+        "FAIL  an untruncated, fully necessary probe prints EARNED and exits 0 — awbp: error: unrecognized arguments: --max-hunks 48",
+        "1 passed, 5 failed"
+      ],
+      "bites_when_reintroduced": true,
+      "fix": "awbp.cmd_probe: a truncated probe that would have been EARNED now prints 'EARNED FOR THE PROBED HUNKS ONLY - 40 of 43 substantive hunks were probed ...' followed by 'Only the first 40 of 43 substantive hunks were probed; the other 3 were NOT probed and are unproven. Probe them all:  awbp probe --max-hunks 43'. The same note is added to NOT EARNED and INCONCLUSIVE when truncated. New optional flag 'awbp probe --max-hunks N' (default 40, as before) passed through to necessity_probe.py. Exit code and necessity-report.json are unchanged (earned still speaks for the probed hunks, as the card says). Reintroduced by disabling the truncated branch: 3 checks fail again.",
+      "files_changed": ["awbp/awbp.py"],
+      "green_output": "6 passed, 0 failed"
+    },
+    {
+      "issue_id": "issue-awbp-commit-miner-scanned-count",
+      "test_file": "awbp/tests/test_fix_commit_miner_scanned.py",
+      "red_output": [
+        "FAIL  a 2-commit history reports 2 commits scanned, not the limit — commits_scanned=400",
+        "FAIL  the closing line reports 2 commits scanned — 1 candidate(s) from 400 commits scanned",
+        "FAIL  --output carries the real count — 400",
+        "FAIL  an empty history reports 0 commits scanned — 400",
+        "2 passed, 4 failed"
+      ],
+      "bites_when_reintroduced": true,
+      "fix": "commit_miner.mine: commits_scanned is now len(parse_log(raw)), the number of commits git log returned, instead of the --limit argument. The test replaces _git with a fixed git log transcript, so no git command runs. Reintroduced by restoring 'commits_scanned: limit': 4 checks fail again.",
+      "files_changed": ["awbp/commit_miner.py"],
+      "green_output": "6 passed, 0 failed"
+    },
+    {
+      "issue_id": "card-audit-2026-09-27-probe-earned-without-necessary-and-not-earned-on-unprobeable-suite",
+      "test_file": "awbp/tests/test_fix_probe_verdicts.py",
+      "red_output": [
+        "FAIL  a probe with no hunk shown necessary is not earned — earned=True",
+        "FAIL  awbp probe does not print EARNED when no hunk was shown necessary — EARNED - every substantive hunk is necessary for at least one check.",
+        "FAIL  awbp probe names the result inconclusive",
+        "FAIL  awbp probe exits non-zero when nothing was shown necessary — exit 0",
+        "FAIL  a suite with no behavioural check is not reported NOT EARNED — NOT EARNED - some hunks are covered by no check (.agentic/necessity-report.json).",
+        "FAIL  a suite with no behavioural check says why it cannot be probed",
+        "5 passed, 6 failed"
+      ],
+      "bites_when_reintroduced": true,
+      "fix": "Both parts confirmed by hand. (1) A change 'a = 0/1/c = 0' -> 'a = (/1/)' gives two hunks whose reverts both fail to compile (inconclusive-structural), and the probe returned earned=True with necessary=0; awbp printed EARNED and exited 0. necessity_probe.probe now requires at least one necessary hunk: earned = bool(necessary) and not uncovered. awbp.cmd_probe prints 'INCONCLUSIVE - no hunk was shown necessary: all N probed reverts left the file unparseable ...' (exit 1) instead of NOT EARNED's 'covered by no check'. (2) A suite with only a symbol-sweep check made the probe refuse ('the suite has no behavioural check'), and awbp printed 'NOT EARNED - some hunks are covered by no check'; awbp now prints 'CANNOT PROBE - the suite has no behavioural check, so necessity cannot be measured at all.' and says an acceptance, differential or property check is needed (exit stays 1). Controls in the test: a necessary hunk is still EARNED/exit 0 and an uncovered hunk still NOT EARNED/exit 1. Reintroduced separately: restoring 'earned: not uncovered' fails 4 checks; disabling the CANNOT PROBE branch fails 1 check.",
+      "files_changed": ["awbp/necessity_probe.py", "awbp/awbp.py"],
+      "green_output": "11 passed, 0 failed"
+    },
+    {
+      "issue_id": "card-audit-2026-09-27-check-unknown-exit-labelled-integrity-failure",
+      "test_file": "awbp/tests/test_fix_check_exit_codes.py",
+      "red_output": [
+        "FAIL  exit 7 is not labelled 'the frozen checks were modified' — Suite integrity failure - the frozen checks were modified.",
+        "FAIL  exit 7 says it is not a proven integrity failure — Suite integrity failure - the frozen checks were modified.",
+        "FAIL  exit 4 is not labelled 'the frozen checks were modified' — Suite integrity failure - the frozen checks were modified.",
+        "FAIL  exit 4 says it is not a proven integrity failure — Suite integrity failure - the frozen checks were modified.",
+        "5 passed, 4 failed"
+      ],
+      "bites_when_reintroduced": true,
+      "fix": "awbp.cmd_check: only exit 3 (the code verification_loop.py documents as integrity failure) prints 'Suite integrity failure - the frozen checks were modified.'; any other code prints 'UNEXPECTED EXIT <n> - the check step crashed or exited with a code it does not define. This is NOT a proven integrity failure; read the output above.' Exit code is passed through unchanged. Reintroduced by collapsing the branch back: 4 checks fail again. Note: an uncaught Python exception in the loop exits 1 and is still reported as RED; that is outside this defect.",
+      "files_changed": ["awbp/awbp.py"],
+      "green_output": "9 passed, 0 failed"
+    }
+  ],
+  "all_suites": {
+    "test_api_catalog": "6 passed, 2 failed (baseline: pins the live GlobexBackend endpoint count; untouched)",
+    "test_demo": "27 passed, 0 failed",
+    "test_fact_ledger_and_host_rules": "32 passed, 0 failed",
+    "test_facts_store": "19 passed, 0 failed",
+    "test_fix_check_exit_codes": "9 passed, 0 failed",
+    "test_fix_commit_miner_scanned": "6 passed, 0 failed",
+    "test_fix_diff_oracle_cli": "9 passed, 0 failed",
+    "test_fix_fix_commit_words": "12 passed, 0 failed",
+    "test_fix_host_rules_test_files": "8 passed, 0 failed",
+    "test_fix_init_ready_unrun": "16 passed, 0 failed",
+    "test_fix_oracle_plan_data_marker": "11 passed, 0 failed",
+    "test_fix_probe_truncation": "6 passed, 0 failed",
+    "test_fix_probe_verdicts": "11 passed, 0 failed",
+    "test_fix_report_only_tools": "16 passed, 0 failed",
+    "test_fix_route_forcemode": "7 passed, 0 failed",
+    "test_fix_setup_globalpointers": "9 passed, 0 failed",
+    "test_independence_and_calibration": "15 passed, 0 failed (unittest: Ran 15 tests, OK)",
+    "test_knowledge": "88 passed, 0 failed",
+    "test_mcp_capabilities": "275 passed, 0 failed",
+    "test_mcp_parity": "116 passed, 0 failed",
+    "test_mcp_security": "44 passed, 0 failed",
+    "test_mcp_server": "128 passed, 0 failed",
+    "test_mcp_v2": "715 passed, 0 failed",
+    "test_oracle_plan_ownership": "14 passed, 0 failed",
+    "test_strategy_proposal": "22 passed, 0 failed",
+    "test_test_discovery": "40 passed, 0 failed"
+  },
+  "not_fixed": []
+}

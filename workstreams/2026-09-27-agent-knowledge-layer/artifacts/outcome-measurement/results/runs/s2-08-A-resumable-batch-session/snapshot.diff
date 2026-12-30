@@ -1,0 +1,142 @@
+ M src/checkpoint.py
+ M src/worker.py
+?? .agentic/BENCHMARK_PROMPT.txt
+?? src/__pycache__/checkpoint.cpython-312.pyc
+?? src/__pycache__/worker.cpython-312.pyc
+?? tests/__pycache__/test_public.cpython-312.pyc
+
+ src/checkpoint.py | 62 +++++++++++++++++++++++++++++++++++++++++++------------
+ src/worker.py     | 59 ++++++++++++++++++++++++++++++++++++++--------------
+ 2 files changed, 93 insertions(+), 28 deletions(-)
+
+diff --git a/src/checkpoint.py b/src/checkpoint.py
+index 33aa70f..3144fd2 100644
+--- a/src/checkpoint.py
++++ b/src/checkpoint.py
+@@ -1,13 +1,49 @@
+-import json
+-from pathlib import Path
+-
+-
+-def load_checkpoint(path):
+-    target = Path(path)
+-    if not target.exists():
+-        return None
+-    return json.loads(target.read_text(encoding="utf-8"))
+-
+-
+-def save_checkpoint(path, data):
+-    Path(path).write_text(json.dumps(data), encoding="utf-8")
++import json
++import os
++import tempfile
++from pathlib import Path
++
++_KEYS = {"version", "input_digest", "completed_indices"}
++
++
++def _is_int(value):
++    return isinstance(value, int) and not isinstance(value, bool)
++
++
++def load_checkpoint(path):
++    target = Path(path)
++    if not target.exists():
++        return None
++    try:
++        data = json.loads(target.read_text(encoding="utf-8"))
++    except ValueError as exc:
++        raise ValueError("malformed checkpoint") from None
++    if not isinstance(data, dict) or set(data) != _KEYS:
++        raise ValueError("malformed checkpoint")
++    if not _is_int(data["version"]) or data["version"] != 1:
++        raise ValueError("unsupported checkpoint version")
++    if not isinstance(data["input_digest"], str):
++        raise ValueError("malformed checkpoint")
++    indices = data["completed_indices"]
++    if not isinstance(indices, list) or not all(_is_int(i) and i >= 0 for i in indices):
++        raise ValueError("malformed checkpoint")
++    if any(a >= b for a, b in zip(indices, indices[1:])):
++        raise ValueError("malformed checkpoint")
++    return data
++
++
++def save_checkpoint(path, data):
++    target = Path(path)
++    fd, tmp = tempfile.mkstemp(dir=target.parent, prefix=target.name + ".", suffix=".tmp")
++    try:
++        with os.fdopen(fd, "w", encoding="utf-8") as handle:
++            json.dump(data, handle)
++            handle.flush()
++            os.fsync(handle.fileno())
++        os.replace(tmp, target)
++    except BaseException:
++        try:
++            os.unlink(tmp)
++        except OSError:
++            pass
++        raise
+diff --git a/src/worker.py b/src/worker.py
+index f658520..d2da11e 100644
+--- a/src/worker.py
++++ b/src/worker.py
+@@ -1,15 +1,44 @@
+-import hashlib
+-import json
+-
+-from .checkpoint import save_checkpoint
+-
+-
+-def run_batch(items, checkpoint_path, process, max_items=None):
+-    batch = list(items)
+-    digest = hashlib.sha256(json.dumps(batch, sort_keys=True).encode()).hexdigest()
+-    processed = []
+-    for index, item in enumerate(batch):
+-        key = hashlib.sha256(f"{digest}:{index}".encode()).hexdigest()
+-        processed.append({"index": index, "result": process(item, key)})
+-    save_checkpoint(checkpoint_path, {"version": 1, "items": batch, "completed_indices": list(range(len(batch)))})
+-    return {"processed": processed, "completed": len(batch), "done": True}
++import copy
++import hashlib
++import json
++
++from .checkpoint import load_checkpoint, save_checkpoint
++
++
++def _validate_max_items(max_items):
++    if max_items is None:
++        return
++    if isinstance(max_items, bool) or not isinstance(max_items, int) or max_items < 0:
++        raise ValueError("max_items must be None or a non-negative integer")
++
++
++def run_batch(items, checkpoint_path, process, max_items=None):
++    _validate_max_items(max_items)
++    batch = list(items)
++    canonical = json.dumps(batch, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
++    digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
++
++    state = load_checkpoint(checkpoint_path)
++    completed = set()
++    if state is not None:
++        if state["input_digest"] != digest:
++            raise ValueError("checkpoint belongs to different input")
++        if any(i >= len(batch) for i in state["completed_indices"]):
++            raise ValueError("malformed checkpoint")
++        completed = set(state["completed_indices"])
++
++    processed = []
++    for index, item in enumerate(batch):
++        if max_items is not None and len(processed) >= max_items:
++            break
++        if index in completed:
++            continue
++        key = hashlib.sha256(f"{digest}:{index}".encode()).hexdigest()
++        result = process(copy.deepcopy(item), key)
++        completed.add(index)
++        save_checkpoint(
++            checkpoint_path,
++            {"version": 1, "input_digest": digest, "completed_indices": sorted(completed)},
++        )
++        processed.append({"index": index, "result": result})
++    return {"processed": processed, "completed": len(completed), "done": len(completed) == len(batch)}

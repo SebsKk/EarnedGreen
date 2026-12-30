@@ -1,0 +1,477 @@
+{
+  "id": "tool-repo-setup",
+  "type": "tool",
+  "title": "Plan a repository's Earned Green setup before writing it (repo_setup)",
+  "summary": "Setting up a repository with Earned Green: awbp/repo_setup.py and eg_repo_setup give one plan (pointer block, hooks, pre-push hook, CI templates, client check settings, public_route helper, ratchet lists, setup manifest); a file is refreshed only while it matches its record, never on a conflict.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Owner decision D5 (release 0.7.4): one Python setup planner is the single source, used by tools/init.ps1 and by the hosted read-only tool eg_repo_setup, which returns the plan and never writes. Release 0.7.4 records the same plan from init, the planner and eg_repo_setup on 5 fixture repositories in 8 variants; this round compared the plan_hash of the CLI and of eg_repo_setup over stdio on one fixture repository (equal). Not measured."
+  },
+  "tier": "reference",
+  "scope": "portable",
+  "applies_when": "a repository is to be set up with Earned Green (pointer block, Claude Code hooks, git pre-push hook, CI and security templates) and the files must be seen before anything is written, or the agent reaches Earned Green only through the hosted Agent Hub tools",
+  "situations": [
+    "connect this repository to Earned Green and install its hooks and CI checks",
+    "show me what Earned Green would add to the repo before writing anything",
+    "set up the repo with Earned Green from the Agent Hub, no local clone of Earned Green",
+    "the setup said conflict on .claude/settings.json, what do I merge by hand",
+    "refresh the Earned Green hooks in a repository that was set up last month",
+    "install only the pointer block, no hooks and no CI templates",
+    "set up a monorepo whose FastAPI backend lives in backend/",
+    "old failing tests and known security findings turn every pull request red after setup"
+  ],
+  "concerns": [
+    "environment-setup",
+    "security-boundary"
+  ],
+  "phases": [
+    "configure"
+  ],
+  "do": [
+    "See the plan first: python -B <earned-green>/awbp/repo_setup.py --target <repo> lists every file with its action (create, update, same, conflict) and writes nothing; --plan-json prints the plan with each file's content and sha256; --no-hooks leaves out the hooks and the pre-push hook, --no-ci the CI and security templates.",
+    "In a monorepo whose Python project sits in a first level folder (backend/ with its own requirements.txt), the stack is read from that folder and the security tests go to backend/tests/security; with several such folders the one naming fastapi is taken, else none is guessed and a note asks for --project-dir (eg_repo_setup: project_dir). eg-ci.yml is then written with working-directory set to that folder.",
+    "Write it with python -B <earned-green>/awbp/repo_setup.py --target <repo> --apply: only create and update files are written, a create only while the file is still absent and an update only while it still has the sha256 the plan saw, and the setup manifest last; a conflict is never written, and its hand_merge note says what to merge by hand. To take Earned Green's copy of a conflicting file instead, move it aside and run the setup again.",
+    "Over MCP (the Agent Hub or a local server), eg_repo_setup takes a description of the target and returns the same plan with content in pages; it writes nothing. Show the person the files and actions, then write each create and update file locally exactly as given. python -B <earned-green>/awbp/repo_setup.py --target <repo> --describe-json prints the description for a local folder; checked_paths in the answer lists every path that changes the plan.",
+    "Plan again after writing: every row reads same, apart from the conflicts kept on purpose. Then record the known problems once on a developer machine, from the folder CI runs the tests in: EG_SECURITY_BASELINE_WRITE=1 python -m pytest -q tests/security writes the security baseline (FastAPI), and PYTHONPATH=.earned-green/ci python -m pytest -q -p eg_known_failures --eg-record-known-failures appends failing tests to the known failing list; fill ledger id, owner and reason, set eg-ci.yml's test-command to load the plugin, and review both lists in the pull request."
+  ],
+  "check": [
+    {
+      "text": "A second plan of the same target shows no create or update row, and every conflict row was shown to the person with its hand_merge note.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Update means Earned Green's own content refreshed: the managed pointer block, always, and .claude/settings.json, a Claude/hooks/ file, the pre-push hook or a CI template only while it still hashes to the sha256 recorded in .earned-green/setup-manifest.json, which the setup writes last (the pointer files are not recorded). Such a file edited since then, or one that differs and has no record (a setup older than the manifest, or a file Earned Green never wrote), is a conflict and is kept; a pre-push hook without Earned Green's marker line and no matching record is never Earned Green's. With a settings conflict no Claude hook file is planned, and --install-hooks refuses the whole plan instead (exit 1).",
+    "The CI templates follow what the project folder shows (the root when it has a Python manifest or a package.json, else the one first level folder with a Python manifest, else the one with a package.json, or --project-dir): the workflows always, the SAST files (Semgrep, and Bandit for Python) for a Python manifest or a package.json, the Node version from .nvmrc, .node-version or engines.node as eg-ci.yml's node-version, the FastAPI route and tenant tests when a manifest names fastapi, the migration check with Alembic. No pre-push hook is planned with no Earned Green clone named, outside a git clone, when core.hooksPath points at a hook manager (git is asked, so a global setting counts), or when the hooks folder git uses is shared with other worktrees of the clone: then a warning says so, the rest of the setup goes ahead, and --shared-hooks (eg_repo_setup: shared_hooks) installs it there anyway. In the Earned Green checkout itself nothing is installed. The pointer block is committed and shared, so it holds no machine path: an Earned Green clone next to the repository is named ../<name>/, any other is named by its files inside your Earned Green clone, with the Agent Hub tool eg_status to find it on a machine. Only the global pointers (--global, one machine's own files) name the clone by its path. With the CI templates it plans .earned-green/client-registry.json, the client identifier check's settings (enforcement, allow entries, exclude_paths; no client names, the inventory is read from the Agent Hub): created only while absent, and once the repository has its own copy that file is never refreshed or reported as a conflict (a note says it is kept). With the FastAPI templates it plans the public_route helper in the app package (app/public_route.py under the project folder when app/ holds __init__.py or main.py, else at the project root with a note), on the same created only while absent rule; the shipped eg_security_config.py holds no PUBLIC_ROUTES list, and a repository's own config with one gets a note that the route test warns on it until DEPRECATED_PUBLIC_LIST_FAILS is set. The ratchet files (only new problems fail): with the FastAPI templates .earned-green/security-baseline.json, and for a Python or Node project .earned-green/known-failing-tests.txt, both written empty and created only while absent, then the repository's own files, never refreshed or reported as a conflict. Setup cannot fill them (it plans from a description and runs nothing); its notes give the writer and recorder commands. The reader .earned-green/ci/eg_known_failures.py is Earned Green's code and follows the CI template refresh rule. The workflow's detected test command does not load the plugin; the repository's test-command must. A new eg-ci.yml calls Earned Green's published eg-required.yml at the recorded commit (ci_templates.SHARED_WORKFLOW_SHA, or --shared-workflow SHA; eg_repo_setup: shared_workflow_sha) and no copy is planned; an eg-ci.yml that calls ./.github/workflows/eg-required.yml keeps its copy, planned as before, and --copy-workflow (shared_workflow_sha \"\") copies it as before.",
+    "Run on Windows in this round; mode 755 for .sh hook files is set only off Windows, and no macOS or Linux run is recorded here."
+  ],
+  "claims": [
+    {
+      "text": "Owner decision D5: one Python setup planner is the single source, used by tools/init.ps1 and the hosted read-only tool eg_repo_setup.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.4.md",
+        "locator": "Release 0.7.4",
+        "quote": "One Python setup planner (the pointer block, the hooks, the settings, the pre-push hook, and the CI and test templates fitted to the repository) is the single source, and tools/init.ps1 and a hosted read only tool, eg_repo_setup, both use it."
+      },
+      "section_hash": "9a04bbf624983f2c"
+    },
+    {
+      "text": "Release 0.7.4: the hosted tool returns the plan and the agent writes it locally, never the remote server.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.4.md",
+        "locator": "Release 0.7.4",
+        "quote": "The hosted tool returns the plan (files, content, hashes, conflicts); the agent writes it locally, never the remote server; existing different settings are never overwritten."
+      },
+      "section_hash": "9a04bbf624983f2c"
+    },
+    {
+      "text": "Release 0.7.4 verified the same plan from init, the planner and eg_repo_setup on 5 fixture repositories in 8 variants.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.4.md",
+        "locator": "Release 0.7.4",
+        "quote": "init gives the same plan as awbp/repo_setup.py and the eg_repo_setup tool on 5 fixture repositories in 8 variants"
+      },
+      "section_hash": "9a04bbf624983f2c"
+    },
+    {
+      "text": "--apply writes the create and update files of the plan.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "apply",
+        "quote": "Write the create and update files of `result` into `target`."
+      },
+      "section_hash": "09d99af35159c4b6"
+    },
+    {
+      "text": "A file that changed after planning is skipped and kept.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "apply",
+        "quote": ": changed after planning; kept, plan again"
+      },
+      "section_hash": "09d99af35159c4b6"
+    },
+    {
+      "text": "Only the pointer block and the setup manifest are managed: an existing different file is then an update.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "_entry",
+        "quote": "Only the pointer block and the setup manifest pass managed=True; the settings file, a Claude/hooks/ file, the"
+      },
+      "section_hash": "484256407a0c5a85"
+    },
+    {
+      "text": "Every file of Claude/hooks/ is planned through the refresh rule, with mode 755 for .sh files.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "plan",
+        "quote": "records, mode=\"755\" if name.endswith(\".sh\") else None))"
+      },
+      "section_hash": "d40b3174cf9763f8"
+    },
+    {
+      "text": "Settings that conflict are kept, and then no Claude hook files are planned.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "plan",
+        "quote": "files.get(SETTINGS_PATH), records, also=\"; no Claude hook files are planned\","
+      },
+      "section_hash": "d40b3174cf9763f8"
+    },
+    {
+      "text": "With --install-hooks a settings conflict refuses the plan and nothing is written.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "plan",
+        "quote": "refused = f\"{settings['reason']}; nothing is written. {merge}\""
+      },
+      "section_hash": "d40b3174cf9763f8"
+    },
+    {
+      "text": "Each CI template goes through the same refresh rule as the hook files.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "plan",
+        "quote": "rows.append(_owned(rel, \"ci\", f\"{item.template}: {item.what}\","
+      },
+      "section_hash": "d40b3174cf9763f8"
+    },
+    {
+      "text": "The stacks each template fits: any for T1, python or node for T3 (Semgrep runs for a Node project, Bandit only with Python), alembic for T18, fastapi for T2 and T4.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "TEMPLATE_NEEDS",
+        "quote": "TEMPLATE_NEEDS = {\"T1\": (), \"T3\": (\"python\", \"node\"), \"T18\": (\"alembic\",), \"T2\": (\"fastapi\",), \"T4\": (\"fastapi\",)}"
+      },
+      "section_hash": "ce0aa5f99cbc84f8"
+    },
+    {
+      "text": "A pre-push hook Earned Green did not write is kept.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "_pre_push",
+        "quote": "already exists and Earned Green did not write it, so it is kept"
+      },
+      "section_hash": "0be2463f801dc034"
+    },
+    {
+      "text": "Outside a git clone no pre-push hook is planned.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "_pre_push",
+        "quote": "The target is not a git clone (no .git), so no pre-push hook is planned."
+      },
+      "section_hash": "0be2463f801dc034"
+    },
+    {
+      "text": "Inside the Earned Green checkout the hooks are already live and nothing is installed.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "plan",
+        "quote": "The hooks are already live in this checkout (.claude/settings.json, Claude/hooks/); nothing "
+      },
+      "section_hash": "d40b3174cf9763f8"
+    },
+    {
+      "text": "Mode 755 is applied only off Windows.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "apply",
+        "quote": "if row.get(\"mode\") == \"755\" and os.name != \"nt\":"
+      },
+      "section_hash": "09d99af35159c4b6"
+    },
+    {
+      "text": "--describe-json prints the target's description as JSON and stops.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "main",
+        "quote": "help=\"print the target's description as JSON and stop\")"
+      },
+      "section_hash": "bbb8801024c83d59"
+    },
+    {
+      "text": "eg_repo_setup reads nothing from, and writes nothing to, the caller's repository.",
+      "source": {
+        "path": "awbp/mcp_server.py",
+        "locator": "k_repo_setup",
+        "quote": "Pure: nothing is read from, or written to, the caller's repository."
+      },
+      "section_hash": "290c52a5e3cc5951"
+    },
+    {
+      "text": "A settings, hook, pre-push or CI file that differs is an update only while it still hashes to its setup manifest record.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "_owned",
+        "quote": "pre-push hook, a CI or security template): an existing different file is an update when it still hashes to its"
+      },
+      "section_hash": "77e6140d25c48adb"
+    },
+    {
+      "text": "Such a file edited since Earned Green wrote it is kept.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "_owned",
+        "quote": "reason = (f\"{path} was edited in this repository since Earned Green wrote it (it no longer hashes to the \""
+      },
+      "section_hash": "77e6140d25c48adb"
+    },
+    {
+      "text": "Such a file that differs with no record is kept, since whether someone edited it is unknown.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "_owned",
+        "quote": "\"writing it, so whether someone edited it is unknown and it is kept\")"
+      },
+      "section_hash": "77e6140d25c48adb"
+    },
+    {
+      "text": "The setup manifest is .earned-green/setup-manifest.json.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "MANIFEST_PATH",
+        "quote": "MANIFEST_PATH = \".earned-green/setup-manifest.json\""
+      },
+      "section_hash": "1aee847a78d370b1"
+    },
+    {
+      "text": "The pointer files are not recorded in the setup manifest.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "_manifest_row",
+        "quote": "if row[\"group\"] != \"pointer\" and row[\"action\"] in (\"create\", \"update\", \"same\") and row.get(\"sha256\"):"
+      },
+      "section_hash": "ec7b33a8c6452c0d"
+    },
+    {
+      "text": "apply writes the setup manifest last.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "apply",
+        "quote": "+ [r for r in result[\"files\"] if r[\"group\"] == \"manifest\"])          # the manifest last"
+      },
+      "section_hash": "09d99af35159c4b6"
+    },
+    {
+      "text": "The root is the project when it has a Python manifest or a package.json (a root Node project is never traded for a Python subfolder); else the one first level folder with a Python manifest, else the one with a package.json.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "choose_project",
+        "quote": "Otherwise the root when it has a Python manifest or a package.json (F-138: a root Node project is never traded"
+      },
+      "section_hash": "c6234ade076f1e16"
+    },
+    {
+      "text": "The security tests default to the project folder's tests/security.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "default_tests_dir",
+        "quote": "return f\"{project}/{DEFAULT_TESTS_DIR}\" if project else DEFAULT_TESTS_DIR"
+      },
+      "section_hash": "0cf225467c07586c"
+    },
+    {
+      "text": "A repository's pointer block names a clone that is not a sibling by its files inside your Earned Green clone, with eg_status to find it, never by a machine path.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "PORTABLE_REFS",
+        "quote": "PORTABLE_REFS = (\"Runtime/stable/manifest.json in your Earned Green clone (the Agent Hub tool eg_status gives \""
+      },
+      "section_hash": "001b85d40ecd19d6"
+    },
+    {
+      "text": "The hooks folder is asked of git, which honours core.hooksPath and worktrees.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "_read_git_cli",
+        "quote": "hooks = _git_text(target, \"rev-parse\", \"--git-path\", \"hooks\")"
+      },
+      "section_hash": "e5194a23fa702505"
+    },
+    {
+      "text": "A hooks folder shared with other worktrees gets no pre-push hook unless --shared-hooks is given.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "_pre_push",
+        "quote": "    if shared and not shared_hooks:"
+      },
+      "section_hash": "0be2463f801dc034"
+    },
+    {
+      "text": "--project-dir names the folder holding the project.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "main",
+        "quote": "help=\"the folder holding the project (default: the root when it has a Python manifest or a \""
+      },
+      "section_hash": "bbb8801024c83d59"
+    },
+    {
+      "text": "The client registry is created while absent; a repository's own edited copy gets no row and a note.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "_client_registry",
+        "quote": "The client registry row (G3): create while absent, same while it is still the template; a repository's own"
+      },
+      "section_hash": "dd6dfe2ecbc33be5"
+    },
+    {
+      "text": "The public_route helper comes from awbp/templates/security/public_route.py.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "PUBLIC_ROUTE_TEMPLATE",
+        "quote": "PUBLIC_ROUTE_TEMPLATE = \"awbp/templates/security/public_route.py\""
+      },
+      "section_hash": "b9f573a404ea05c9"
+    },
+    {
+      "text": "The helper is created while absent, in the app package when one is described.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "_public_route_helper",
+        "quote": "create while absent, in the app package when one is described;"
+      },
+      "section_hash": "b8e7d19e8542f959"
+    },
+    {
+      "text": "A repository's own helper is kept and noted.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "_public_route_helper",
+        "quote": "exists and is this repository's own public_route helper; it is kept"
+      },
+      "section_hash": "b8e7d19e8542f959"
+    },
+    {
+      "text": "A repository's own security config is told its PUBLIC_ROUTES list warns until the flag is set.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "_public_route_helper",
+        "quote": "deprecation warning from test_route_auth_inventory.py, until DEPRECATED_PUBLIC_LIST_FAILS = True "
+      },
+      "section_hash": "b8e7d19e8542f959"
+    },
+    {
+      "text": "A Node project's version is read from .nvmrc, then .node-version, then package.json engines.node, and written into eg-ci.yml as node-version; without one the workflow default stays and is named.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "node_setup",
+        "quote": "Read from .nvmrc, then .node-version, then package.json engines.node; the first one that is there decides."
+      },
+      "section_hash": "f11facecb78d6bac"
+    },
+    {
+      "text": "Setup plans the security baseline, the known failing tests list and the plugin.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "_ratchet",
+        "quote": "The ratchet files (only new problems fail): the security baseline with the FastAPI tests, the known failing"
+      },
+      "section_hash": "478941d1e29d8505"
+    },
+    {
+      "text": "The two lists are created once and never refreshed; the plugin follows the CI template rule.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "_ratchet",
+        "quote": "tests list and its plugin for a Python or Node project. The two lists are the repository's (created once, never"
+      },
+      "section_hash": "478941d1e29d8505"
+    },
+    {
+      "text": "A different copy of a list gets no row and a note.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "_repository_owned",
+        "quote": "exists and is this repository's own file; it is kept as it is (setup never refreshes it)."
+      },
+      "section_hash": "0c49271ecd274e2c"
+    },
+    {
+      "text": "The setup notes give the writer command.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "SECURITY_BASELINE_WRITER",
+        "quote": "SECURITY_BASELINE_WRITER = \"EG_SECURITY_BASELINE_WRITE=1 python -m pytest -q {tests}\""
+      },
+      "section_hash": "3c0b186adc06f86e"
+    },
+    {
+      "text": "A new eg-ci.yml calls the published eg-required.yml; a caller of a local copy keeps it.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "_shared_workflow",
+        "quote": "that calls ./.github/workflows/eg-required.yml, or one whose content was not sent."
+      },
+      "section_hash": "f1b50ca089817e4f"
+    },
+    {
+      "text": "--copy-workflow copies eg-required.yml into the repository as before.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "main",
+        "quote": "help=\"copy eg-required.yml into the repository and call it there, as before\")"
+      },
+      "section_hash": "bbb8801024c83d59"
+    },
+    {
+      "text": "Release 0.7.9: in a file with exactly the setup manifest's shape at its path, the hashes under files are reported as digest metadata, a warning.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.9.md",
+        "locator": "What changes for developers and agents",
+        "quote": "the hashes under files are listed as digest metadata, a warning."
+      },
+      "section_hash": "a1c617bfff1bbaed"
+    },
+    {
+      "text": "Release 0.7.9: anything else in the setup manifest is judged as before; a real key in the note still blocks.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.9.md",
+        "locator": "What changes for developers and agents",
+        "quote": "Anything else in that file is judged as before: a real key in the note still blocks."
+      },
+      "section_hash": "a1c617bfff1bbaed"
+    },
+    {
+      "text": "CLI --diff on an edited setup manifest exits 0 with the hashes as warnings.",
+      "source": {
+        "path": "awbp/tests/test_secret_scan.py",
+        "locator": "test_setup_manifest",
+        "quote": "check(\"M2: CLI --diff on an edited manifest: exit 0, nothing blocks, the hashes are warnings\","
+      },
+      "section_hash": "e81185444d5eb164"
+    },
+    {
+      "text": "Release 0.7.9: a 64 hex value under files in a real setup manifest is not proved to be a hash.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.9.md",
+        "locator": "Not claimed",
+        "quote": "A 64 hex value under files in a real setup manifest is not proved to be a hash."
+      },
+      "section_hash": "e3084f5173368328"
+    }
+  ],
+  "related": [
+    "tool-bootstrap-init",
+    "tool-eg-ci-workflow",
+    "tool-secret-scan",
+    "tool-test-integrity",
+    "tool-mcp-server",
+    "tool-eg-ci-steps"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-repo-setup-planner",
+    "tool-mcp-repo-setup"
+  ],
+  "tool": {
+    "cli": "python -B <earned-green>/awbp/repo_setup.py --target DIR [--plan-json] [--apply] [--no-hooks] [--no-ci] [--install-hooks] [--shared-hooks] [--project-dir DIR] [--tests-dir DIR] [--describe-json] | --global [--home DIR] [--apply]",
+    "mcp_tool": "eg_repo_setup",
+    "read_only": false,
+    "platform": "any"
+  },
+  "last_review": "2026-10-09",
+  "retire_when": "The agent host or the Agent Hub sets a repository up from a shared definition by itself (hooks, settings, pre-push hook and CI), so a plan an agent writes adds nothing, or a better setup approach supersedes the planner."
+}

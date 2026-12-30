@@ -1,0 +1,81 @@
+{
+  "owner": "R small fixes: four defects the independent card re-auditors reproduced (final-reaudit-part1/2/3-result.json and the part-2 helpers)",
+  "date": "2026-09-28",
+  "rules_followed": "Edited only Setup/bootstrap/setup.ps1, tools/init.ps1, tools/route.ps1, Setup/README.md, Setup/oracle-guide.md and the new awbp/tests/test_org_platform_r_small_fixes.py. setup.ps1 (root) and tools/release-gate.ps1 were not needed and are unchanged. No Stable, no Knowledge/, no git, python -B. Every run had HOME, USERPROFILE, LOCALAPPDATA, APPDATA, TEMP/TMP and AWBP_ANCHOR_DIR in temp folders and a throwaway working directory; setup.ps1 only ever ran on a sandbox copy with stubs, or on a full scratch copy of the checkout. Originals kept in scratchpad r-small-fixes/originals. Test-first: the suite was run on the unedited files first (21 passed, 20 failed: every targeted check red, every regression guard green). Bite: scratchpad r-small-fixes/bite.py copies the checkout, undoes ONE part of a fix in the copy and runs the suite there (bite-results.json); the live checkout was never reverted.",
+  "items": [
+    {
+      "n": 1,
+      "defect": "Owner intent O5/P1: WSL, Codex in WSL and its login are optional and never decide core readiness. But setup.ps1 (without -SkipSelfTest) ran tools/release-gate.ps1 -Mode infrastructure and recorded infrastructure-gate PASS only when the whole gate passed, so a usable WSL distribution that failed the isolation proof (the gate's wsl-isolation check, Evals/test-wsl-isolation.ps1) made core_ready false and exit 1. The gate also probes the WSL default distribution, while setup's own proof honours -Distro.",
+      "files": {
+        "Setup/bootstrap/setup.ps1": [
+          "header: states exactly what decides core_ready (the four rows that can be FAIL, what each checks) and that the gate's wsl-isolation check is not counted while the gate itself is unchanged",
+          "self-test block: reads the gate's report (stdout only, 2>$null, ErrorActionPreference Continue, JSON from the first '{'); infrastructure-gate is FAIL when any check other than wsl-isolation failed or no valid report came back; message 'N/M core checks passed[; failed: ids]; wsl-isolation not counted (optional, see its own row; the gate's run passed|failed)'",
+          "pointer step: tools/init.ps1's exit code is read; non-zero is a repo-pointers FAIL naming init's first output line (it was always PASS, so the header's 'pointers decide core_ready' was not true; item 2 showed init can fail)"
+        ],
+        "Setup/README.md": [
+          "Clone-to-ready: new paragraph and list saying exactly what decides core_ready (command:git, command:python, repo-pointers, infrastructure-gate minus wsl-isolation; -SkipSelfTest leaves the gate out; no other row can be FAIL), how the optional isolation proof is reported (wsl-isolation WARN, optional_failed, next_action when the core is ready), that the release gate itself, run alone and as -Mode full for promotion, still fails on the proof, and what benchmark_ready needs. 'proves mount-namespace isolation' became 'runs the optional mount-namespace isolation proof'. The three card-quoted sentences are kept verbatim."
+        ],
+        "tools/release-gate.ps1": ["unchanged: the promotion gate keeps wsl-isolation as it is (a suite check pins this)"]
+      },
+      "decision": "Setup-side exclusion, not a gate change: setup already runs the isolation proof itself (for the chosen -Distro) and reports it as the optional wsl-isolation row, so it counts every gate check except wsl-isolation. Any other failed gate check, or a gate that prints no valid report, is still infrastructure-gate FAIL. The gate's own wsl-isolation result is named in the infrastructure-gate message; setup's own row stays the authority for optional_failed and benchmark_ready.",
+      "consumers": "setup-status.json core_ready is read by tools/preflight.ps1 (local-setup): it can now only become false in one new case (tools/init.ps1 failed), and true in the case this item fixes. The infrastructure-gate message changed format (was 'N/M'); grep found no code that parses it. test_fix_setup_globalpointers.py pins the repo-pointers PASS messages; both are unchanged."
+    },
+    {
+      "n": 2,
+      "defect": "tools/init.ps1: an existing empty (0-byte) AGENTS.md or CLAUDE.md stopped it with 'You cannot call a method on a null-valued expression', exit 1, even with -WhatIf (Get-Content -Raw returns nothing for an empty file in Windows PowerShell 5.1). The @AGENTS.md rule for CLAUDE.md was undocumented.",
+      "files": {
+        "tools/init.ps1": [
+          "comment-based help (Get-Help): what the block is, that a missing file is created and an empty (0-byte) file is empty text, that CLAUDE.md is left alone only when one of its lines is exactly @AGENTS.md (spaces around it allowed, nothing else on the line), -Global, -WhatIf, two examples",
+          "Read-TextOrEmpty (new): '' for a missing or empty file; used for the existing text in Set-ManagedBlock and for the @AGENTS.md test (rule unchanged: (?m)^\\s*@AGENTS\\.md\\s*$)"
+        ]
+      },
+      "decision": "A plain [string] cast is not enough: [string](Get-Content -Raw <empty file>) is still $null in Windows PowerShell 5.1 (measured), so the helper tests for $null explicitly. The two card-quoted lines of Set-ManagedBlock are kept verbatim."
+    },
+    {
+      "n": 3,
+      "defect": "tools/route.ps1: ValidateSet ignores case, so -ForceMode Lite passed it and was then refused by prepare_or_route.py's argparse choices (exit 2).",
+      "files": {"tools/route.ps1": ["adaptive path: --force-mode gets $ForceMode.ToLowerInvariant()"]},
+      "decision": "Normalise at the hand-off. Routing decisions are unchanged: -ForceMode Lite now gives exactly the JSON -ForceMode lite gives; unknown modes are still refused by ValidateSet; the classic path still refuses -ForceMode."
+    },
+    {
+      "n": 4,
+      "defect": "Setup/oracle-guide.md said a bare {python} makes PowerShell refuse the command. Reproduced in Windows PowerShell 5.1: on a derive or guards line PowerShell passes -encodedCommand <base64> in its place and appends -inputFormat xml -outputFormat xml to the line (oracle_cli then tries to start a program named -encodedCommand: FileNotFoundError, exit 1, no pins); it refuses (ParameterBindingException) only when the line also holds an argument it takes for -Command, such as the -c of a '{python} -c \"...\"' capture. cmd.exe and bash pass both forms as the text {python}.",
+      "files": {"Setup/oracle-guide.md": ["The one thing you write: a capture: the sentence replaced with what happens and the quoting; the card-quoted line 'a portable interpreter reference, written \"{python}\" with double quotes:' kept verbatim"]},
+      "decision": "The guide states the Windows PowerShell 5.1 behaviour as reproduced (no pwsh on this machine to check PowerShell 7) and the double-quoted form that works in PowerShell, cmd.exe and bash. The suite reproduces the three behaviours in Windows PowerShell each run (SKIP elsewhere) and runs oracle_cli guards both ways."
+    }
+  ],
+  "test": {
+    "file": "awbp/tests/test_org_platform_r_small_fixes.py (new; run_all --only platform picks it up)",
+    "red_before": "21 passed, 20 failed on the unedited files (scratchpad red-before.txt)",
+    "green_after": "43 passed, 0 failed",
+    "found_during_green": "Reading init's exit code first used $initArgs = if (...) { @('-Global') } ...: a one-item array assigned from an if is a string, and a string splatted to a native command arrives one character per argument, so -GlobalPointers passed '-','G','l',... to init.ps1. The existing test_fix_setup_globalpointers.py caught it (6 passed, 3 failed); fixed with @(if ...) and a check added to the new suite (both modes log init's exact arguments).",
+    "bite_by_revert": {
+      "setup.ps1 whole file original": "9 failed",
+      "setup.ps1 gate block only reverted": "6 failed (core_ready, gate row, WARN reporting, core-failure naming, no-report case)",
+      "setup.ps1 pointer check only reverted": "2 failed",
+      "setup.ps1 init arguments as a string": "1 failed (-GlobalPointers arguments)",
+      "init.ps1 whole file original": "4 failed",
+      "init.ps1 empty-file read only reverted": "3 failed",
+      "init.ps1 help only removed": "1 failed",
+      "route.ps1 original": "4 failed",
+      "oracle-guide.md original": "2 failed",
+      "Setup/README.md original": "1 failed"
+    }
+  },
+  "suites": {
+    "run_all --only platform": "7 rows: 6 PASS, 1 SKIP (test_org_platform_eol: Git Bash ignores CR, allowed), 283 checks, 0 failed, exit 0. A first run from the deep scratchpad TEMP failed two hook suites because the copied hook path passed 260 characters (cmd.exe reported run-hook.cmd missing) and timed out test_org_platform_reports at 900 s; rerun from a short temp root with --timeout 2400: all green (reports 70.7 s). Environmental, not these edits.",
+    "Evals/run-evals.ps1": "12/12",
+    "Evals/test-security-hooks.ps1": "120/120",
+    "Evals/test-runtime-controls.ps1": "5/5",
+    "consumer suites of the edited files": "test_fix_setup_globalpointers 9/0, test_fix_route_forcemode 7/0, test_owner_router_signals 17/0, test_owner_security_slot 54/0, test_org_routing_signals 18/0, test_org_routing_model_route 5/0, test_mcp_parity 135/0, test_mcp_capabilities 277/0, test_org_harness_messages 18/0, test_org_pack_derived 70/0",
+    "end_to_end": "The real setup.ps1 -SkipSelfTest on a full scratch copy with real WSL (Ubuntu): exit 0, core_ready true, wsl-isolation PASS on this machine, codex-wsl WARN (not installed); again with 0-byte AGENTS.md and CLAUDE.md in the copy: exit 0, repo-pointers PASS, both files got one block (the old init.ps1 crashed there while setup still said PASS).",
+    "checkout": "No file appeared or changed in the checkout except the six edited or new files (listed by mtime)."
+  },
+  "handoff": [
+    "Card agent: knowledge check shows 15 drift problems from these edits, 0 broken (every quote intact): procedure-clone-to-ready-setup claims[0-2] and rule-run-preflight-yourself claims[8] (Setup/README.md Clone-to-ready), procedure-write-capture claims[0,1,2,3,6] (oracle-guide capture section), tool-bootstrap-init claims[2,3] (init.ps1 Set-ManagedBlock). Card text can now say: core_ready is the four rows, with the infrastructure gate minus its wsl-isolation check; init.ps1 treats an empty file as empty text and documents the @AGENTS.md rule in its help; route.ps1 -ForceMode takes any case.",
+    "Owner: the new suite awbp/tests/test_org_platform_r_small_fixes.py is untracked; the full gate's tracked-files row needs it committed.",
+    "Not in scope (awbp/oracle_cli.py): when the capture program cannot start, oracle_cli dies with a Python traceback (FileNotFoundError) instead of a one-line message naming the command.",
+    "Seen, not from this round: a repo-root Microsoft/Windows/PowerShell/ModuleAnalysisCache folder created 2026-09-28 18:43 (PLAN says it was removed earlier); CONTRIBUTING.md changed 20:15 by another owner.",
+    "The 0.7.0 candidate's battery (Research/candidate-packages/2026-09-28-stable-0-7-0, 20:03-20:10) predates these edits (20:26-20:52)."
+  ]
+}

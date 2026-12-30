@@ -1,0 +1,83 @@
+{
+  "id": "rule-empty-check-suite-is-not-evidence",
+  "type": "rule",
+  "title": "A check suite with nothing executable is not completion evidence",
+  "summary": "About to accept work as done when its checks are only reviews, file inspections, searches or an empty test list, so nothing runs the changed code: require at least one runnable check or a recorded verification command, which Earned Green's gate falls back to demanding rather than accept nothing.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Setup/adaptive-modes.md (the measured architecture of release 0.4.0, which the file's status note calls unchanged and still authoritative); which check kinds Earned Green's gate counts as executable is on definition-eg-check-kinds. A design rule of the gate, not a measured result."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "deciding whether work is done when its checks may be only reviews, file inspections, searches or an empty test list, with nothing that actually runs the changed code",
+  "situations": [
+    "the test command passed but it collected zero tests",
+    "CI was green because the test folder pattern matched nothing",
+    "the verification plan is only a code review and a grep, nothing runs the code",
+    "marked the task done after reading the files, no command was executed",
+    "the eval harness reported success with an empty list of cases",
+    "all checks are manual inspections, is that enough to call the migration done",
+    "the data pipeline check suite has no queries that actually run against the output",
+    "the release gate passed with every check skipped",
+    "what command proves the doc generator still works after this change"
+  ],
+  "concerns": [
+    "false-completion",
+    "misjudging-checks"
+  ],
+  "phases": [
+    "verify"
+  ],
+  "do": [
+    "Before accepting a green, count the checks that actually execute something (a command, a differential run, a data property, a finding's proving command).",
+    "If none do, require a recorded verification command and re-run it; an inspection list alone is not execution."
+  ],
+  "check": [
+    {
+      "text": "At least one executable check or recorded verification command ran at acceptance time.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [],
+  "claims": [
+    {
+      "text": "The gate never accepts nothing.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "Evidence is generated, not transcribed",
+        "quote": "If a suite contains nothing executable, the gate falls back to demanding recorded verification commands — it never accepts nothing."
+      },
+      "section_hash": "fab490014ad8f3e6"
+    },
+    {
+      "text": "Setup/adaptive-modes.md describes the measured architecture of release 0.4.0.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "Adaptive agent modes — the verification loop",
+        "quote": "This is the measured architecture of release 0.4.0."
+      },
+      "section_hash": "98892a371650c6a9"
+    },
+    {
+      "text": "Its status note says that architecture is unchanged and still authoritative.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "Adaptive agent modes — the verification loop",
+        "quote": "The architecture below is unchanged and still authoritative"
+      },
+      "section_hash": "98892a371650c6a9"
+    }
+  ],
+  "related": [
+    "lesson-empty-result-is-not-a-pass",
+    "tool-pre-submit-gate",
+    "rule-reexecution-not-reported-green",
+    "definition-eg-check-kinds"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "guidance-gate-never-accepts-nothing"
+  ],
+  "tool": null
+}

@@ -1,0 +1,270 @@
+[
+  {
+    "card": "procedure-agent-code-review",
+    "verdict": "FAIL",
+    "findings": [
+      {
+        "severity": "medium",
+        "where": "evidence.detail ('The method rests on checked outside sources'), do[1], do[3], do[4]",
+        "what": "C7/C9: the method's own parts are not in any source. Lens briefs: SWR-Bench measured aggregating 10 reviews, not narrow lenses (CR-Bench only shows a single reviewer pushed harder gets noisier). Refute pass: nothing on the sources page measures one, and SRC-08 (no self correction without outside feedback) cuts against a model refuting its own findings unless the refute pass runs the reproducing command. Diff hash record: Earned Green's own convention (G6, unbuilt). The detail presents the whole method as resting on the sources, so our design is not labelled as ours.",
+        "fix": "In evidence.detail and a limit, say the lens split, the refute pass and the hash bound record are Earned Green's own design (plan item G6), not measured by the cited studies; say the refute pass must rest on running the reproducing command (outside feedback), citing SRC-08 for why."
+      },
+      {
+        "severity": "low",
+        "where": "retire_when",
+        "what": "'well above the 23 to 27 percent' has no threshold, so a keep review cannot test it cleanly.",
+        "fix": "Name a number, for example single pass recall of at least 60 percent on real pull requests."
+      },
+      {
+        "severity": "low",
+        "where": "check[1] kind mechanical",
+        "what": "No tool computes or compares the record's diff hash yet (the card's own limit says so); it is mechanical only if done by hand.",
+        "fix": "Keep it, but say in the check that the hash is compared by hand until G6 ships, or mark it judgement."
+      }
+    ]
+  },
+  {
+    "card": "deadend-agents-edit-tests-and-special-case",
+    "verdict": "FAIL",
+    "findings": [
+      {
+        "severity": "medium",
+        "where": "evidence.detail ('Claude models cheating over 79 percent of the time by modifying tests'); claims[1].text",
+        "what": "C5/C7 misread. SRC-14 says Claude models cheat 'mainly (over 79 percent) by modifying tests': of their cheating, over 79 percent is by test modification. The detail reads as a cheating rate of 79 percent; the claim text 'cheat mainly, over 79 percent of the time, by modifying tests' is ambiguous the same way.",
+        "fix": "Write 'when Claude models cheated, over 79 percent of it was by modifying tests' in the detail and the claim text."
+      },
+      {
+        "severity": "low",
+        "where": "check[0]",
+        "what": "'each one carries an approval label with a reason': test_integrity.py takes an approval label (default test-change-approved) with no reason field, and new-only-marker is never approvable (NEVER_APPROVABLE).",
+        "fix": "Say 'or carries the approval label (test-change-approved by default; a focus marker can never be approved)'."
+      }
+    ]
+  },
+  {
+    "card": "rule-bug-fix-carries-red-on-parent-test",
+    "verdict": "FAIL",
+    "findings": [
+      {
+        "severity": "high",
+        "where": "limits[0], second sentence",
+        "what": "C8, no longer true. red_on_base.py builds its command with pre_submit_gate._test_command, which changed today: a Python test file with no __main__ now runs as python3 -m unittest <file> (unittest runner or a file importing unittest) or python3 -m pytest -q <file>, never as a plain script. Reproduced in a sandbox: a unittest file without unittest.main() on a fix commit gave 'red on old code: fails by assertion', command ['python3','-m','unittest','tests/test_calc.py'], exit 0. The limit says such a file 'runs nothing and reads as green on the base'.",
+        "fix": "Replace the sentence with what the code does now: a test file with no __main__ block runs under unittest when it imports unittest (or the project runner is unittest) and under pytest otherwise, and a missing pytest counts as could not run, never green; quote pre_submit_gate._test_command for it. Drop the defect note from the W2 log's proposed issue."
+      }
+    ]
+  },
+  {
+    "card": "finding-mutation-beats-coverage",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "do[1]",
+        "what": "'a diff scoped tool such as mutmut or StrykerJS in incremental mode' is not on the sources page; diff scoping in current mutmut is not checked.",
+        "fix": "Name the tools as examples only, or drop 'diff scoped' for mutmut."
+      }
+    ]
+  },
+  {
+    "card": "rule-no-client-identifiers-in-code",
+    "verdict": "PASS",
+    "findings": []
+  },
+  {
+    "card": "rule-fixtures-are-synthetic",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "limits[1]",
+        "what": "The pre-push hook also skips both scans when a pushed ref has no base (a new branch whose remote has no HEAD), per Claude/templates/pre-push.",
+        "fix": "Add 'and a push of a new branch with no base on the remote is not scanned' to the limit."
+      }
+    ]
+  },
+  {
+    "card": "deadend-model-review-not-certifying",
+    "verdict": "FAIL",
+    "findings": [
+      {
+        "severity": "medium",
+        "where": "summary ('filtered precision stays far from the false positive bar'); evidence.detail ('that is about 25 percent false positives, against Google's bar of under 10 percent effective false positives')",
+        "what": "C7: BitsAI-CR precision (comments judged correct) and Tricorder's effective false positive rate (issues developers did not act on) are different measures; reading 75 percent precision as 25 percent false positives against the under 10 percent bar is our comparison, stated as fact and unlabelled.",
+        "fix": "Label it: 'by our reading, 75 percent precision leaves about 25 percent wrong comments, well above Google's under 10 percent effective false positive bar, though the two are measured differently'."
+      },
+      {
+        "severity": "low",
+        "where": "do[4] against limits[2]",
+        "what": "'no merge or completion waits on a model verdict' conflicts with critical mode, where pre_submit_gate._independent_verifier fails the gate unless a verifier, which can be a model, recorded PASS. The limit states it, the do item does not.",
+        "fix": "Add 'outside critical mode' or 'except the critical mode independent verifier' to do[4]."
+      },
+      {
+        "severity": "low",
+        "where": "related",
+        "what": "Links procedure-agent-code-review, a candidate that fails this audit; a build of this current card before it passes leaves an H6 line.",
+        "fix": "Promote both together, or hold the link until the procedure passes."
+      }
+    ]
+  },
+  {
+    "card": "rule-hardcoded-constants-traceable",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "do[0]; limits[0]",
+        "what": "do[0] now carries the client or deploy value decision that rule-no-client-identifiers-in-code owns (linked both ways, so acceptable); 'ESLint no-magic-numbers' in the limit has no source.",
+        "fix": "Optional: point do[0] at rule-no-client-identifiers-in-code for client values; name ESLint only as an example."
+      }
+    ]
+  },
+  {
+    "card": "rule-test-inputs-beyond-discovery",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "do[3]",
+        "what": "'parsers, serializers, money, dates and data transforms are the usual cases' has no source; it is our judgement, unlabelled.",
+        "fix": "Write 'in our experience' or drop the list."
+      }
+    ]
+  },
+  {
+    "card": "rule-independent-evaluation-fixtures",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "do[2]",
+        "what": "'varied copies of the visible tests' is the Sonnet 4.5 fuzzed copies idea, which the sources page lists as not admitted; no claim backs it.",
+        "fix": "Keep 'an acceptance suite held out from the agent' (backed by SRC-16) and label varied copies as our suggestion, or drop it."
+      }
+    ]
+  },
+  {
+    "card": "rule-authorization-on-every-endpoint",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "do[2]",
+        "what": "'Take the tenant, user and role from the verified token claims' is not in SRC-36 as admitted; it is our application, backed only by the shipped forge test.",
+        "fix": "Label it our application in the detail, or cite the forge test claim for it."
+      }
+    ]
+  },
+  {
+    "card": "rule-sql-from-bound-parameters",
+    "verdict": "PASS",
+    "findings": []
+  },
+  {
+    "card": "rule-crossed-data-never-executed",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "do[0], do[1]; evidence.detail",
+        "what": "Argument lists over shell strings and no eval are not stated by any admitted standard (the page gives CWE-78 and CWE-94 ranks only, no command injection cheat sheet); the deserialization part is sourced (SRC-38).",
+        "fix": "Say in the detail that the shell and eval steps are our application of CWE-78 and CWE-94."
+      }
+    ]
+  },
+  {
+    "card": "rule-html-output-escaped",
+    "verdict": "FAIL",
+    "findings": [
+      {
+        "severity": "medium",
+        "where": "do[0..2]; evidence.detail",
+        "what": "C7/C9: no claim states the practice. The claims are prevalence only (CWE-79 rank, Veracode XSS 86 percent, Google safe APIs); autoescape, the list of raw HTML sinks and a maintained allowlist sanitizer are not on the sources page (no XSS cheat sheet admitted), yet the detail proposes stable-rule as if a standard stated them.",
+        "fix": "Say in the detail and a limit that the steps are our application of CWE-79 and of Google's safe API finding (SRC-45), not a standard on the page; or admit the OWASP XSS Prevention Cheat Sheet to the sources page in a later candidate and quote it. Consider proposing mechanism or keeping stable-rule only with that label."
+      }
+    ]
+  },
+  {
+    "card": "rule-server-fetch-through-one-helper",
+    "verdict": "FAIL",
+    "findings": [
+      {
+        "severity": "medium",
+        "where": "do[1], do[3], check[0]",
+        "what": "C7/C9: 'force https', 'connect to the address that was checked' and the bypass test list (IPv6 mapped loopback, decimal and octal forms) are on no source; SRC-39 gives allowlist, private and link local ranges, 169.254.169.254 and no redirects only. Also the card's own MCP claim says not to write IP validation by hand, while do[1] tells the reader to resolve and range check addresses with no word on using a maintained library: the card contradicts the source it quotes.",
+        "fix": "Label the extra steps and the test list as our application; say the address check uses a maintained library (for example Python's ipaddress module or an SSRF filtering library) rather than hand written parsing, per SRC-41."
+      }
+    ]
+  },
+  {
+    "card": "rule-file-paths-from-ids",
+    "verdict": "FAIL",
+    "findings": [
+      {
+        "severity": "medium",
+        "where": "do[0], do[2], do[3]; evidence.detail; limits (empty)",
+        "what": "C7/C9: only the resolve and contain step has a source (awbp/safe_paths.py, Earned Green's own code); server generated ids, typing uploads by content and size, storing outside served code and per entry archive checks are on no source (the page gives only CWE-22 and CWE-434 ranks). The detail proposes stable-rule without saying the steps are our application.",
+        "fix": "Say in the detail or a limit that these steps are our application of CWE-22 and CWE-434, not stated on the sources page; or admit a file upload or path traversal standard in a later candidate."
+      }
+    ]
+  },
+  {
+    "card": "rule-no-client-data-in-logs",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "do[0]; evidence.detail",
+        "what": "SRC-40 names session ids, tokens, passwords and payment data; extending the rule to prompts, model output and client documents is our application (LLM02 is only a category name), unlabelled. do[0] also lists session ids and tokens, which the limit assigns to rule-never-expose-secrets.",
+        "fix": "Label the extension as our application in the detail."
+      }
+    ]
+  },
+  {
+    "card": "finding-scanners-catch-a-minority",
+    "verdict": "FAIL",
+    "findings": [
+      {
+        "severity": "medium",
+        "where": "claims[7] ('The shipped SAST gate blocks only a high finding on a line the change added')",
+        "what": "C7, false 'only'. sast_gate.judge also blocks a nosec or nosemgrep suppression added without 'eg-reason: <why>', and blocks a high finding only when a base was given (have_base). Verified by reading awbp/templates/ci/sast_gate.py judge.",
+        "fix": "Restate: 'The shipped SAST gate blocks a high finding on a line the change added (with a base given) and a suppression added without a reason; everything else is a note', and add a claim quoting the suppression line."
+      }
+    ]
+  },
+  {
+    "card": "finding-correct-is-not-secure",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "summary ('newer models did not fix it')",
+        "what": "That rests on Veracode alone, a vendor self report; the summary does not say so (the claim and detail do).",
+        "fix": "Write 'a vendor study found newer models did not fix it'."
+      }
+    ]
+  },
+  {
+    "card": "rule-never-expose-secrets",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "do[4]",
+        "what": "Revoke and rotate after a leak is a later moment (a secret already committed or pushed) that the title, summary and applies_when do not name, so an agent in that moment may not open the card.",
+        "fix": "Name the leak moment in the summary or applies_when, or split it out later."
+      }
+    ]
+  },
+  {
+    "card": "rule-migration-compatibility-plan",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "check[2]; limits[0]",
+        "what": "migration_check.py finds migrations only in a versions/ folder next to an env.py; without one it prints 'nothing to check' and exits 0, so the check passes trivially. Seen in the sandbox before an env.py was added.",
+        "fix": "Add to the limit: it finds Alembic folders by their env.py, else pass --paths; exit 0 with 'nothing to check' is not a pass."
+      }
+    ]
+  }
+]

@@ -1,0 +1,219 @@
+{
+  "id": "lesson-silent-under-counting",
+  "type": "lesson",
+  "title": "Under-counting fails silently; read declarations, ask git, print near misses",
+  "summary": "A discovery step finds fewer tests, packages or files than exist and raises no error: the run quietly falls back to weaker evidence and, unlike over-counting, leaves nothing to notice, as with missed test files and dropped monorepo packages; read declarations, ask git, print near misses.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Earned Green's test discovery, releases 0.6.5 to 0.6.7: the root-only glob reported the repository WEAK while its suites sat at tools/<area>/tests/ (an under-count), and overlapping globs then over-counted 51 suites where 27 exist; the manifest treats both signs as the same failure. A rule excluding directories with their own package manifest dropped ten first-party monorepo suites (now only a nested .git marks a separate repository); *.spec.ts matched no glob, hiding an end-to-end directory. Both silent under-reports had one root, a hardcoded convention list that was incomplete quietly, and a longer list is not the fix. The rebuild reads declared test patterns (jest, vitest, playwright, pytest and mocha config across 20 config files), asks git ls-files, and prints near misses. Release 0.6.7 also moved near-miss matching to tokens: the substring version flagged latest-brief.ts and spec_synthesis.py and gave 466 near misses on one repository, and 'it' was dropped as a token because it is the Italian language code and flagged locales/it.d.ts; the token list surfaced archive/clients/test.py on an Airflow repository."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "a discovery or count could miss items with no error and quietly fall back to weaker evidence, such as finding tests, monorepo packages, records or files in a project whose conventions you did not choose; also when adding a near miss or warning list to such a tool's output, where substring matching would flood it with false hits nobody reads",
+  "situations": [
+    "find all the test files in a monorepo with its own conventions",
+    "discovery missed the suites under tools/area/tests and reported weak coverage",
+    "monorepo packages with their own package.json were dropped silently",
+    "read the jest and pytest config before guessing test file patterns",
+    "ask git ls-files instead of guessing from directory names",
+    "print near misses that looked like tests but matched nothing",
+    "the record count from the sync job is lower than the source and nobody noticed",
+    "the file scanner relies on a hardcoded list of naming conventions",
+    "spec.ts files matched no glob, so the end to end tests were hidden",
+    "the inventory script missed half the services and fell back to defaults",
+    "the crawler counted fewer pages than the sitemap with no warning",
+    "the near miss list has hundreds of entries and nobody reads it",
+    "a substring matcher flags any file whose name contains the word test",
+    "the two letter token it matched the Italian locale file",
+    "match names by token, not substring, when flagging candidate files",
+    "the discovery step printed 466 near misses on one repository",
+    "check the warning count on a real repository before shipping"
+  ],
+  "concerns": [
+    "observability",
+    "open-world-inputs",
+    "broken-instrument"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Read the patterns the project declares (test config for jest, vitest, playwright, pytest or mocha) before falling back to built-in conventions.",
+    "Ask git (git ls-files) what the repository's own files are instead of guessing from directory names.",
+    "Count and name near misses, items that look relevant but matched nothing, in the output.",
+    "Match near misses by whole token (split on separators and case), not by substring, and check the list's length on a real repository: Earned Green's substring matcher flagged latest-brief.ts and spec_synthesis.py and gave 466 near misses on one repository, which is as good as no list."
+  ],
+  "check": [
+    {
+      "text": "The detector's output lists what it skipped or nearly matched, not only what it found.",
+      "kind": "mechanical"
+    },
+    {
+      "text": "The near-miss or warning list on a real repository is short enough to review item by item.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "Promises that nothing is missed quietly, not that nothing is missed.",
+    "The token matching lesson comes from one tool's matcher; the threshold for too long is a judgement."
+  ],
+  "claims": [
+    {
+      "text": "Under-reporting leaves nothing to notice.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.7.md",
+        "locator": "Release 0.6.7",
+        "quote": "Under-reporting sends a run to a weaker oracle than it had and, unlike over-reporting, leaves nothing behind to notice."
+      },
+      "section_hash": "11c3d9fc5d9adea6"
+    },
+    {
+      "text": "One root: a quietly incomplete list.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.7.md",
+        "locator": "Release 0.6.7",
+        "quote": "Both misses had one root - a hardcoded list of conventions, incomplete, and incomplete QUIETLY."
+      },
+      "section_hash": "11c3d9fc5d9adea6"
+    },
+    {
+      "text": "A longer list is not the fix.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.7.md",
+        "locator": "Release 0.6.7",
+        "quote": "A longer list is not the fix, because conventions cannot be enumerated in advance."
+      },
+      "section_hash": "11c3d9fc5d9adea6"
+    },
+    {
+      "text": "Read what the repository declares.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.7.md",
+        "locator": "Release 0.6.7",
+        "quote": "Test patterns are configuration, not folklore: jest/vitest testMatch and include, playwright testMatch and testDir, pytest python_files and testpaths, mocha spec, across 20 config files."
+      },
+      "section_hash": "11c3d9fc5d9adea6"
+    },
+    {
+      "text": "Nothing missed quietly.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.7.md",
+        "locator": "Release 0.6.7",
+        "quote": "This is the promise that can actually be kept: not 'no convention is ever missed' but 'nothing is missed quietly'."
+      },
+      "section_hash": "11c3d9fc5d9adea6"
+    },
+    {
+      "text": "Ask git first.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.6.md",
+        "locator": "Release 0.6.6",
+        "quote": "`git ls-files` is the authoritative answer to what a repository's own material is"
+      },
+      "section_hash": "533b13b3d3d6c652"
+    },
+    {
+      "text": "Monorepo suites dropped; only nested .git kept.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.6.md",
+        "locator": "Release 0.6.6",
+        "quote": "Every package in a monorepo has one, so ten first-party suites were dropped silently, by reporting a smaller number. `.git` is now the only nested-repository signal kept, because it is the only one that means what it says."
+      },
+      "section_hash": "533b13b3d3d6c652"
+    },
+    {
+      "text": "Overlapping globs over-counted (51 suites reported where 27 exist).",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.5.md",
+        "locator": "Release 0.6.5",
+        "quote": "overlapping test globs summed their matches, so the evidence line reported 51 suites where 27 exist"
+      },
+      "section_hash": "c11d2670b540b05b"
+    },
+    {
+      "text": "An end-to-end directory hidden.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.6.md",
+        "locator": "Release 0.6.6",
+        "quote": "`*.spec.ts` MATCHED NO GLOB AT ALL, hiding an entire end-to-end directory."
+      },
+      "section_hash": "533b13b3d3d6c652"
+    },
+    {
+      "text": "Under-reporting is the same failure as over-reporting with the sign flipped.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.5.md",
+        "locator": "Release 0.6.5",
+        "quote": "Under-reporting sends a run to a weaker oracle than it had, which is the same failure as over-reporting with the sign flipped."
+      },
+      "section_hash": "c11d2670b540b05b"
+    },
+    {
+      "text": "The root-only glob had reported Earned Green's repository WEAK while its suites sat at tools/<area>/tests/.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.5.md",
+        "locator": "Release 0.6.5",
+        "quote": "the root-only glob had previously reported this repo WEAK while its own suites sat at tools/<area>/tests/"
+      },
+      "section_hash": "c11d2670b540b05b"
+    },
+    {
+      "text": "The rebuilt test discovery prints near misses: anything test-adjacent that matched nothing is counted and named in the report.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.7.md",
+        "locator": "Release 0.6.7",
+        "quote": "NEAR MISSES ARE PRINTED, NOT FILED. Anything test-adjacent that matched nothing is counted and named in the report."
+      },
+      "section_hash": "11c3d9fc5d9adea6"
+    },
+    {
+      "text": "Token matching and the 466 near misses.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.7.md",
+        "locator": "Release 0.6.7",
+        "quote": "Matching is by TOKEN, never substring - the substring version flagged `latest-brief.ts` and `spec_synthesis.py` and produced 466 near misses on one repository, and a near-miss list that long is the same as none."
+      },
+      "section_hash": "11c3d9fc5d9adea6"
+    },
+    {
+      "text": "A two-letter token collided with a language code.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.7.md",
+        "locator": "Release 0.6.7",
+        "quote": "`it` was dropped as a token: it is the Italian language code and flagged `locales/it.d.ts`."
+      },
+      "section_hash": "11c3d9fc5d9adea6"
+    },
+    {
+      "text": "On an Airflow repository the near-miss list surfaced archive/clients/test.py.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.7.md",
+        "locator": "Release 0.6.7",
+        "quote": "on an Airflow repository it surfaced `archive/clients/test.py`, a shape no built-in covers"
+      },
+      "section_hash": "11c3d9fc5d9adea6"
+    }
+  ],
+  "related": [
+    "lesson-yardstick-can-be-wrong",
+    "lesson-parser-silently-matches-nothing"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "lesson-hardcoded-conventions-incomplete-quietly",
+    "lesson-under-reporting-leaves-nothing-to-notice",
+    "lesson-under-reporting-sends-to-weaker-oracle",
+    "lesson-monorepo-blindness",
+    "lesson-overlapping-globs-summed",
+    "lesson-spec-ts-matched-no-glob",
+    "mechanism-read-declared-test-config",
+    "mechanism-git-ls-files-first",
+    "mechanism-near-misses-printed-not-filed",
+    "mechanism-nested-git-only-signal",
+    "lesson-match-by-token-not-substring"
+  ],
+  "tool": null,
+  "last_review": "2026-10-03"
+}

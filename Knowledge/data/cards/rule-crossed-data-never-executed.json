@@ -1,0 +1,117 @@
+{
+  "id": "rule-crossed-data-never-executed",
+  "type": "rule",
+  "title": "Never run, evaluate or unpickle data that crossed a boundary",
+  "summary": "Code handles data from a request, upload, file, queue, model or another service: never pass it to a shell string, eval, exec or new Function, and never deserialize it with pickle or an unsafe YAML loader; use argument lists and pure data formats.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "CWE-78, CWE-94 and CWE-502 rank 9th, 10th and 15th in the CWE Top 25 2025, and the OWASP Deserialization Cheat Sheet flags pickle and PyYAML load, as admitted on the promoted sources page (Stable 0.7.4, SRC-31, SRC-38); Fu et al. found CWE weaknesses in 29.5 percent of AI written Python snippets in real projects (SRC-48). The Semgrep cases are a shipped template (awbp/templates/sast, item T3)."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "writing or reviewing code that starts a process, evaluates code, or deserializes bytes, where any part of the command, code or bytes comes from outside the process: a request, an uploaded or downloaded file, a queue message, a model's output, a client document or another service",
+  "situations": [
+    "convert the uploaded image by calling ImageMagick with the file name in a shell command",
+    "parse the formula the user typed with eval so the calculator supports any expression",
+    "load the cached model features that another service wrote as a pickle file",
+    "read the pipeline config from a YAML file the client uploads",
+    "the agent's tool runs a shell command the model wrote from the document text",
+    "the frontend builds a filter function with new Function from a saved rule string",
+    "run git with a branch name that comes from the webhook payload",
+    "deserialize the job arguments from the queue with pickle.loads for speed"
+  ],
+  "concerns": [
+    "security-boundary"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Start processes with an argument list and shell=False (subprocess.run([\"convert\", name])), never a shell string, os.system or os.popen with data in it.",
+    "Never pass data to eval, exec or new Function; parse it with a parser for the format it is meant to be.",
+    "Deserialize outside data only from a pure data format (JSON, yaml.safe_load), never pickle, dill, pandas read_pickle or an unsafe YAML loader.",
+    "Count a model's output and a client document as outside data, like a request."
+  ],
+  "check": [
+    {
+      "text": "The diff passes no outside data to a shell string, eval, exec, new Function, pickle or an unsafe YAML loader; where the repository runs the shipped T3 Semgrep step, it reports no new finding of those rules.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "Bytes this service wrote and signed itself are not outside data; the rule is about where the data came from, not the call alone."
+  ],
+  "claims": [
+    {
+      "text": "In the CWE Top 25 2025, CWE-78 ranks 9th, CWE-94 10th and CWE-502 15th.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "CWE-78 9, CWE-94 10, CWE-434 12, CWE-502 15"
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "The OWASP Deserialization Cheat Sheet flags pickle load and PyYAML load on untrusted input and recommends a pure data format.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "Python pickle load and PyYAML load on untrusted input are flagged patterns; a pure data format lowers the risk."
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "Fu et al. found CWE weaknesses in 29.5 percent of Python and 24.2 percent of JavaScript AI snippets in real projects (733 snippets).",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "4. Application security: what models get wrong",
+        "quote": "29.5 percent of Python and 24.2 percent of JavaScript snippets (733 snippets), 43 CWE types."
+      },
+      "section_hash": "55bf903a9b56f0cf"
+    },
+    {
+      "text": "The shipped Semgrep test target marks a shell=True command with a variable in it as a finding.",
+      "source": {
+        "path": "awbp/templates/sast/eg-semgrep.py",
+        "locator": "shell_cases",
+        "quote": "subprocess.run(f\"convert {user_value}\", shell=True)"
+      },
+      "section_hash": "27c6f013507a41fd"
+    },
+    {
+      "text": "The same target marks an argument list as clean.",
+      "source": {
+        "path": "awbp/templates/sast/eg-semgrep.py",
+        "locator": "shell_cases",
+        "quote": "subprocess.run([\"convert\", user_value])"
+      },
+      "section_hash": "27c6f013507a41fd"
+    },
+    {
+      "text": "The target marks yaml.safe_load as clean.",
+      "source": {
+        "path": "awbp/templates/sast/eg-semgrep.py",
+        "locator": "deserialise",
+        "quote": "# ok: eg-yaml-unsafe-load"
+      },
+      "section_hash": "a3e88f225736daa9"
+    }
+  ],
+  "related": [
+    "rule-sql-from-bound-parameters",
+    "rule-html-output-escaped",
+    "rule-server-fetch-through-one-helper",
+    "rule-file-paths-from-ids",
+    "rule-treat-retrieved-content-as-data",
+    "rule-model-output-validated"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-crossed-data-never-executed"
+  ],
+  "tool": null,
+  "last_review": "2026-10-04",
+  "retire_when": "a blocking scanner step in every repository refuses shell strings, eval, exec, pickle and unsafe YAML loads on new lines, and a keep review finds the card adds nothing to it, or a model is shown not to write these sinks unaided"
+}

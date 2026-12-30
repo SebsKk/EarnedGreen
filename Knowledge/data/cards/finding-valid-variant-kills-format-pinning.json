@@ -1,0 +1,140 @@
+{
+  "id": "finding-valid-variant-kills-format-pinning",
+  "type": "finding",
+  "title": "A second valid implementation filters out format-pinning predicates",
+  "summary": "Checks derived from one reference fix may fail correct work that differs only in formatting or ordering: requiring each to also pass on an independent valid implementation removed 40 of 70 format-pinning candidates on the first fixture, and with no valid variant nothing guards against such pins.",
+  "status": "superseded",
+  "evidence": {
+    "strength": "measured-positive",
+    "detail": "Release 0.6.0 notes and Setup/oracle-guide.md: with one valid variant (--valid-ref), 40 of 70 candidates died as format-pinning on the first fixture; with none, the pins file carries an explicit warning. One fixture. Superseded 2026-10-03 by tool-oracle-cli-derive: merged in the keep review (review-2026-10-03)."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "checks derived from one reference solution or past fix could fail correct work that differs only in formatting, ordering or other incidental details; a second valid implementation filters those out",
+  "situations": [
+    "checks derived from the reference fix fail a correct solution that only orders the keys differently",
+    "snapshot assertions taken from one implementation reject valid output with different whitespace",
+    "derived tests pin incidental formatting of the reference, such as decimal places in a log line",
+    "another engineer fixed the same bug differently; use their version to filter over strict checks",
+    "no second valid implementation exists in history, so the derived pins may be over constrained",
+    "the grader marks a correct answer wrong because it differs in capitalization from the gold output",
+    "review each failing derived pin on correct looking code before calling it a defect",
+    "tests derived from last year's fix pin the exact error message text, not the behaviour"
+  ],
+  "concerns": [
+    "misjudging-checks",
+    "no-ground-truth"
+  ],
+  "phases": [
+    "verify"
+  ],
+  "do": [
+    "Pass --valid-ref for every known-valid alternative implementation when running python -B <earned-green>/awbp/oracle_cli.py derive.",
+    "If history holds no valid variant, treat the derived pins as possibly over-constrained and review each failure on correct-looking work before calling it a defect."
+  ],
+  "check": [
+    {
+      "text": "The derive run used at least one --valid-ref, or the report says none was available.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "One fixture; the 40 of 70 ratio will differ elsewhere."
+  ],
+  "claims": [
+    {
+      "text": "Release 0.6.0 manifest notes: the valid-variant filter killed format-pinning, 40 of 70 candidates on first use.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "the valid-variant filter kills format-pinning (40 of 70 candidates on first use)"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "Setup/oracle-guide.md: candidates died as format-pinning on the first fixture; it then states what happens with no valid variant.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "Layer 1 — predicates from your git history (`derive`)",
+        "quote": "70 candidates died as format-pinning on our first fixture; with none, nothing"
+      },
+      "section_hash": "3deaa56408884a7d"
+    },
+    {
+      "text": "Setup/oracle-guide.md: derive gives predicates that are red on the before-state and green on the after state.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "Layer 1 — predicates from your git history (`derive`)",
+        "quote": "What you get: predicates that are red on the before-state, green on the after"
+      },
+      "section_hash": "3deaa56408884a7d"
+    },
+    {
+      "text": "Setup/oracle-guide.md: they must also be green on every --valid-ref, the over-constraint filter.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "Layer 1 — predicates from your git history (`derive`)",
+        "quote": "and green on every `--valid-ref` — the over-constraint filter."
+      },
+      "section_hash": "3deaa56408884a7d"
+    },
+    {
+      "text": "oracle_cli derive writes a warning into the pins file when no --valid-ref is given: nothing then filters predicates that pin incidental formatting.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "cmd_derive",
+        "quote": "\"warning\": (\"with no --valid-ref, nothing filters predicates that pin incidental formatting; \""
+      },
+      "section_hash": "3e37879d1d4b1478"
+    },
+    {
+      "text": "oracle_cli derive takes --valid-ref, repeatable, for additional known-valid refs.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "main",
+        "quote": "help=\"additional KNOWN-VALID refs (over-constraint filter); repeatable\")"
+      },
+      "section_hash": "f4636663397c2f66"
+    },
+    {
+      "text": "Setup/oracle-guide.md gives the derive command as python -B <earned-green>/awbp/oracle_cli.py derive with --valid-ref.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "Layer 1 — predicates from your git history (`derive`)",
+        "quote": "python -B <earned-green>/awbp/oracle_cli.py derive --repo <your-repo> --before-ref <fix>~1 --after-ref <fix> --valid-ref <valid>"
+      },
+      "section_hash": "3deaa56408884a7d"
+    },
+    {
+      "text": "With no valid variant, nothing protects against pinning incidental choices, and the pins file carries an explicit warning.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "Layer 1 — predicates from your git history (`derive`)",
+        "quote": "protects you from pinning incidental choices (the pins file carries an explicit"
+      },
+      "section_hash": "3deaa56408884a7d"
+    },
+    {
+      "text": "The pins file carries an explicit warning in that case.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "Layer 1 — predicates from your git history (`derive`)",
+        "quote": "warning in that case)."
+      },
+      "section_hash": "3deaa56408884a7d"
+    }
+  ],
+  "related": [
+    "finding-diff-derived-predicates-narrow",
+    "lesson-instrument-pins-reference-quirks",
+    "tool-oracle-cli-derive"
+  ],
+  "superseded_by": "tool-oracle-cli-derive",
+  "covers": [
+    "mechanism-valid-variant-filter",
+    "finding-valid-ref-filters-format-pinning",
+    "guidance-give-valid-ref"
+  ],
+  "tool": null,
+  "last_review": "2026-10-03"
+}

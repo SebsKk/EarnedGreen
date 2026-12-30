@@ -1,0 +1,530 @@
+{
+  "id": "OBJ-20260712-agentic-work-best-practices",
+  "title": "Production-grade source of truth for Codex and Claude agentic work",
+  "source": {
+    "artifact": "Objectives/active/OBJ-20260712-agentic-work-best-practices-source.md",
+    "captured_at": "2026-07-12T18:00:00+02:00"
+  },
+  "status": "active",
+  "pillars": [
+    {
+      "id": "P01",
+      "title": "Seamless universal adoption",
+      "requirements": [
+        {
+          "id": "REQ-BOOT-001",
+          "statement": "A fresh Codex or Claude session in any repository discovers the stable source of truth without repeated human guidance.",
+          "status": "partial",
+          "acceptance": [
+            "Global bootstrap exists for both platforms",
+            "A fresh-session probe proves which files loaded",
+            "The bootstrap points only to a promoted stable release"
+          ],
+          "evidence": [
+            "Global pointer files exist, but currently point at an unversioned working tree",
+            "2026-09-21: doctor.ps1 (run via tools/preflight.ps1 -Mode core) reports global-codex FAIL (missing ~/.codex/AGENTS.md) on this machine while global-claude PASSes -- the detection mechanism works, but the acceptance criterion ('bootstrap points only to a promoted stable release' for BOTH platforms) is concretely unmet here. This is a global-pointer fix outside this task's mandate (hard constraint); left for the human/setup.ps1."
+          ],
+          "notes": "Must be completed by init/doctor and stable promotion semantics. 2026-09-21: doctor now correctly SURFACES the Codex-side gap rather than staying silent, which is progress on the diagnostic half of this requirement even though the underlying pointer is still broken on this machine."
+        },
+        {
+          "id": "REQ-BOOT-002",
+          "statement": "An idempotent init command installs or merges pointers without destroying repository-specific instructions.",
+          "status": "verified",
+          "acceptance": [
+            "Second run makes no diff",
+            "Existing CLAUDE.md and AGENTS.md content is preserved",
+            "Windows and WSL paths are supported"
+          ],
+          "evidence": [
+            "Evals/test-windows-platform.ps1: spaces, UTF-8, CRLF and second-run hash idempotency",
+            "tools/init.ps1: managed-block merge preserves existing repository guidance",
+            "2026-09-21: Evals/test-windows-platform.ps1 rerun directly: 'spaces-unicode-crlf-idempotent' still PASS (second tools/init.ps1 run against a fixture with spaces, unicode and CRLF produces byte-identical output and preserves existing repo content)."
+          ]
+        },
+        {
+          "id": "REQ-BOOT-003",
+          "statement": "A doctor command diagnoses discovery, versions, dependencies, trust, permissions, hooks, path and OneDrive issues.",
+          "status": "verified",
+          "acceptance": [
+            "Returns non-zero on a broken setup",
+            "Never prints secrets",
+            "Produces actionable remediation"
+          ],
+          "evidence": [
+            "tools/doctor.ps1 emits structured PASS/WARN/FAIL checks and exits 2 when a required file, manifest or target repository is broken.",
+            "Doctor output reports paths, versions and specific remediation context without reading or printing authentication payloads or secret values.",
+            "Evals/test-windows-platform.ps1 and tools/preflight.ps1 exercise doctor behavior under the supported Windows/OneDrive startup path.",
+            "2026-09-21: tools/doctor.ps1 rerun directly via tools/preflight.ps1 -Mode core -TargetRepo . -Json: exits with a structured PASS/WARN/FAIL check list (stable-manifest, global pointers, commands, platform, model-catalog, legacy-contract-size, etc.), returns non-zero (exit 2) because of the real global-codex gap above, and prints no credential or token values."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P02",
+      "title": "Minimal context and Agentic Knowledge Router",
+      "requirements": [
+        {
+          "id": "REQ-ROUTE-001",
+          "statement": "Every task receives a deterministic task fingerprint using task type, lifecycle, artifacts, paths, domain and risk.",
+          "status": "verified",
+          "acceptance": [
+            "Fingerprint is machine-readable",
+            "Routing is reproducible",
+            "Unknown and low-confidence states are explicit"
+          ],
+          "evidence": [
+            "tools/route.ps1: machine-readable fingerprint, explicit risk and confidence",
+            "Evals/run-evals.ps1: deterministic 12-case routing suite",
+            "2026-09-21: tools/release-gate.ps1 -Mode full rerun: 'knowledge-routing' (Evals/run-evals.ps1) 12/12 passed."
+          ]
+        },
+        {
+          "id": "REQ-ROUTE-002",
+          "statement": "Only the minimal Core and relevant knowledge modules are loaded rather than the full knowledge base.",
+          "status": "verified",
+          "acceptance": [
+            "Context pack lists selected and rejected modules",
+            "A context budget is enforced",
+            "Module selection has an explanation"
+          ],
+          "evidence": [
+            "Router/catalog/modules.json: maximum module budget",
+            "tools/route.ps1: selected/rejected modules with reasons",
+            "Evals/tools/new-run.ps1: only routed files copied into benchmark context"
+          ]
+        },
+        {
+          "id": "REQ-ROUTE-003",
+          "statement": "Security-critical modules favor recall while routine modules favor precision and unnecessary context is measured.",
+          "status": "in_progress",
+          "acceptance": [
+            "Security required-module miss rate is zero in the routing suite",
+            "False-positive module rate is reported"
+          ],
+          "evidence": [
+            "Evals/run-evals.ps1 passes all 12 required-module routing cases.",
+            "Evals/test-runtime-controls.ps1 includes a regression proving that plural credentials, secrets and tokens route to the high-risk security module.",
+            "Aggregate false-positive context cost is not yet reported, so the requirement remains in progress.",
+            "2026-09-21: tools/release-gate.ps1 -Mode full rerun: 'runtime-controls' (Evals/test-runtime-controls.ps1) 5/5 passed, unchanged in substance since the 2026-07-13 evidence. Aggregate false-positive/unnecessary-context-cost reporting still not found anywhere in Evals/ or Router/, so the second acceptance criterion remains unmet."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P03",
+      "title": "Correctness, generalization and change impact",
+      "requirements": [
+        {
+          "id": "REQ-GEN-001",
+          "statement": "Agents distinguish closed-world constants from open-world discovery and never treat an observed sample as the production universe.",
+          "status": "in_progress",
+          "acceptance": [
+            "Decision is recorded",
+            "Open-world paths handle unknown values",
+            "Constants cite an authoritative source"
+          ],
+          "evidence": [
+            "The current doctrine warns against hardcoding but has no mechanical gate",
+            "2026-09-21: awbp/fact_ledger.py and awbp/host_rules.py (Stable since release_0_6_5_delta) now provide a mechanical closed/open-world gate that did not exist when this requirement was last touched: every asserted fact must carry a source query (a value with no derivation is refused at registration), a derivation that returns empty/zero/None is reported FAILED rather than silently reported as the value zero, and host-rule extraction from zero rules is reported usable:false rather than an empty-but-valid rule set. Ran directly (correct invocation is 'python awbp/tests/test_fact_ledger_and_host_rules.py', NOT pytest -- see REQ-GEN-002 note): 32/32 passed today, matching the release's own claimed count exactly."
+          ],
+          "notes": "Upgraded from 'partial' on concrete, re-run evidence: a real mechanical guard against treating an absent/zero observation as a valid production value now exists in awbp's oracle tooling. Scope caveat: this guard lives inside the earned-green/oracle instruments (fact_ledger.py, host_rules.py), not as a universal cross-repo gate an arbitrary agent task automatically inherits, so 'in_progress' rather than 'verified' -- the general-purpose agent-doctrine version of this requirement (constants cite an authoritative source in ANY task, not only inside awbp) is still undemonstrated."
+        },
+        {
+          "id": "REQ-GEN-002",
+          "statement": "Parser, extraction, classification, mapping and regex work is tested on unseen, negative, malformed and adversarial inputs.",
+          "status": "in_progress",
+          "acceptance": [
+            "Hidden unseen-entity case passes",
+            "Property or metamorphic assertions exist where applicable",
+            "Regex performance and ReDoS risk are checked"
+          ],
+          "evidence": [
+            "2026-09-21: awbp/tests/test_test_discovery.py (Stable since release_0_6_7_delta) is the direct, current match for this requirement's acceptance criteria and was re-run today. IMPORTANT INVOCATION FINDING: these are hand-rolled test files meant to be run directly ('python awbp/tests/test_test_discovery.py'), each with its own main()/tempfile harness; running them through plain 'python -m pytest awbp/tests' instead makes pytest try to auto-discover the 'def test_*(tmp: Path)' functions and satisfy 'tmp' as a pytest fixture, which does not exist anywhere in this repo (no conftest.py) -- that produced 41 spurious collection ERRORs across 5 files on first attempt and would have looked like a broken test suite. Invoked correctly: test_test_discovery.py 40/40 passed (near-miss reporting for unguessable conventions, monorepo/nested-.git ownership, declared jest/playwright/pytest pattern parsing -- this IS the 'hidden unseen-entity case' and 'malformed input' acceptance criteria in concrete form) and test_fact_ledger_and_host_rules.py 32/32 passed (the four format-shaped extractors on adversarial inputs: string-aware balanced-literal JS reading, quoted JSON keys, CSS variables, directive prose)."
+          ],
+          "notes": "Upgraded from 'pending': this is no longer untested. Not fully 'verified' because regex ReDoS/performance risk specifically is not evidenced anywhere, and property/metamorphic-style assertions (vs. example-based near-miss cases) are not used. Flag for whoever next touches awbp/tests: the plain-pytest invocation trap above is a real footgun -- either add a conftest.py that makes 'pytest awbp/tests' fail loudly and clearly (or route tmp->tmp_path), or document the required 'python <file>.py' invocation next to the test files themselves, so a future run/CI step does not silently read '41 errors' as '41 broken tests' the way this session initially did."
+        },
+        {
+          "id": "REQ-IMPACT-001",
+          "statement": "Changes to functions, schemas, APIs and contracts trigger repository-wide downstream impact analysis.",
+          "status": "partial",
+          "acceptance": [
+            "Definitions and call sites are enumerated",
+            "Affected consumers and contracts are recorded",
+            "Repo-wide build or equivalent check runs"
+          ],
+          "evidence": [
+            "Current contracts mention symbol search but do not record machine-checkable evidence"
+          ],
+          "notes": "Current doctrine still lacks a mechanical downstream-impact/call-site enumeration gate. awbp/api_catalog.py (new since 2026-09; generalises a mounted-FastAPI-endpoint catalog out of a real client campaign) is adjacent -- it maps a repo's actual API surface -- but it catalogs current endpoints, it does not enumerate CONSUMERS of a change or run a repo-wide check triggered BY a function/schema edit. Re-ran its own test today (python awbp/tests/test_api_catalog.py): 6/8 passed, 2 FAILED against a live sibling repo (GlobexBackend endpoint count drifted from a pinned 152 to the sibling repo's current 362, and a second endpoint-dominance assertion failed with it) -- an incidental, pre-existing drift in a self-test pinned against another repo's current state, unrelated to this objective's acceptance criteria and out of this task's scope to fix (sibling repos are off-limits here), but worth someone re-pinning it against the sibling repo's current shape."
+        },
+        {
+          "id": "REQ-CORR-001",
+          "statement": "Undefined variables, invalid imports, invented APIs and integration bugs are caught before completion.",
+          "status": "partial",
+          "acceptance": [
+            "Typecheck or compile step is selected when available",
+            "Runtime smoke test exercises the changed surface",
+            "Invented APIs are verified against source or installed version"
+          ],
+          "evidence": [
+            "Current Definition of Done is advisory only"
+          ],
+          "notes": "Still no typecheck/compile-step selection, runtime smoke test, or invented-API verification gate for an agent's own produced code. awbp's calibration_gate.py/instrument_hygiene.py (Stable since 0.6.3/0.6.4) are the closest adjacent mechanisms, but they validate ORACLE/INSTRUMENT validity (can the grader tell a good solution from a hollow one), not the executed work's own internal correctness (undefined names, invented imports). Definition of Done remains advisory only; unchanged from prior evidence."
+        }
+      ]
+    },
+    {
+      "id": "P04",
+      "title": "Objective integrity and work continuity",
+      "requirements": [
+        {
+          "id": "REQ-OBJ-001",
+          "statement": "Every user requirement is preserved with a stable ID and traced to plan, implementation, verification and evidence.",
+          "status": "in_progress",
+          "acceptance": [
+            "Original request is immutable",
+            "No requirement disappears during normalization",
+            "Coverage checker rejects evidence-free completion"
+          ],
+          "evidence": [
+            "This objective ledger created",
+            "2026-09-21: tools/objective-check.ps1 was re-read and re-run directly against this same ledger. It mechanically enforces exactly the 'coverage checker rejects evidence-free completion' criterion: a 'verified' requirement with an empty evidence array, OR evidence matching a placeholder regex (done/ok/pass/fixed/n-a/etc. under 8 characters), is a hard ERROR (exit 2); duplicate requirement/pillar IDs are also hard errors; 'not_applicable'/'rejected' without a 'notes' reason is a hard error. Live run today: requirements=31, structural errors=0, complete=false (as expected, 24 items still open)."
+          ]
+        },
+        {
+          "id": "REQ-OBJ-002",
+          "statement": "An objective cannot be marked complete while any requirement is pending, partial, in progress or blocked without an explicit accepted exception.",
+          "status": "verified",
+          "acceptance": [
+            "objective-check exits non-zero",
+            "N/A and rejected entries require a reason",
+            "Coverage summary is generated"
+          ],
+          "evidence": [
+            "tools/objective-check.ps1 rejects incomplete objectives with non-zero exit",
+            "Final local audit on 2026-07-12 confirmed rejection while requirements remain open"
+          ]
+        },
+        {
+          "id": "REQ-SESSION-001",
+          "statement": "Long-running work survives context reset through concise structured state, evidence and an unambiguous next action.",
+          "status": "in_progress",
+          "acceptance": [
+            "Fresh-session resume mock succeeds",
+            "Raw transcripts are not the primary memory",
+            "Workstream updates are proportional to task risk"
+          ],
+          "evidence": [
+            "Current workstream convention exists but is prose-heavy and unconditional",
+            "2026-09-21: tools/handoff-check.ps1 was re-read and exercised directly against the (pre-repair) workstreams/current.json: it mechanically enforced schema completeness (all 10 required top-level fields), rejected duplicate decision IDs, required next_action >=5 characters, and correctly flagged the handoff as stale at 1645+ hours. Core/policies/workstream-logging.md (re-read in full today) now explicitly scopes the update obligation to work 'substantial enough to span more than a single trivial edit, to touch more than one repository, or to be resumed later' -- addressing the prior evidence's specific complaint that the convention was 'unconditional'."
+          ],
+          "notes": "Upgraded from 'partial': the staleness/shape/duplicate-ID enforcement is real, current, and was just used to catch a genuinely 67-day-stale handoff (repaired in this same session). Not 'verified' because no fresh-session resume MOCK exists that proves an agent starting cold from current.json alone actually resumes correctly -- Evals/fixtures/session-cold-resume/ tests a task fixture's resume behavior, not this repo's own handoff file end-to-end."
+        },
+        {
+          "id": "REQ-LOOP-001",
+          "statement": "Every agentic loop has a verifiable end state, progress signal, budget, kill switch, escalation rule and safe checkpoint.",
+          "status": "in_progress",
+          "acceptance": [
+            "Loop manifest is machine-readable",
+            "No-progress and repeated-failure stops are tested",
+            "Irreversible actions remain human-gated"
+          ],
+          "evidence": [
+            "Platform contracts describe bounded loops but no shared controller exists",
+            "2026-09-21: awbp/verification_loop.py (implements the 0.4.0 loop architecture the manifest calls 'unchanged and still authoritative') was read directly: it has a machine-readable budget (max_iterations, no_progress_limit read from a frozen suite config an agent cannot edit), fingerprint-based no-progress detection (identical failure fingerprint N times in a row => stop), explicit 'escalate to the owner' messages for both the iteration-budget and no-progress verdicts, and a distinct exit-code contract (0 green / 1 continue / 2 budget-or-no-progress / 3 integrity failure). This contradicts the prior evidence's flat claim that 'no shared controller exists' -- one now does."
+          ],
+          "notes": "Upgraded from 'partial' because a real, shared loop controller now exists (it did not before). Left short of 'verified': grepped awbp/tests/ for any reference to verification_loop and found NONE -- there is no dedicated test file exercising the no-progress or iteration-budget stop paths, so 'no-progress and repeated-failure stops are tested' (the requirement's own acceptance wording) is still not met by direct evidence, only by code inspection. Flag for the human: this is a real, non-trivial gap given how central the loop is to the Stable 0.6.x doctrine -- a test_verification_loop.py exercising both stop conditions would close this cheaply."
+        }
+      ]
+    },
+    {
+      "id": "P05",
+      "title": "Evaluation and measurable improvement",
+      "requirements": [
+        {
+          "id": "REQ-EVAL-001",
+          "statement": "Vanilla, minimal-Core, Router and Router-plus-enforcement environments are compared under controlled conditions.",
+          "status": "in_progress",
+          "acceptance": [
+            "Same model, prompt, budget and clean fixture are used",
+            "Multiple trials are supported",
+            "Results include cost, time and final-state correctness"
+          ],
+          "evidence": [
+            "Evals/tools/new-benchmark-campaign.ps1 fixes a randomized 2-fixture x 2-provider x 2-arm x 5-trial design and stages spend at 4, 8, 24 and 40 cumulative runs.",
+            "Evals/tools/run-benchmark-stage.ps1 enforces per-stage approval, run/time/turn ceilings, failure/no-progress stops and Evals/local/STOP before provider execution.",
+            "Evals/reports/20260713-135148-subscription-campaign-smoke.json records a clean four-call Codex/Claude smoke with zero overlaps or invalid attempts; its one-trial ceiling is explicitly non-comparative.",
+            "Evals/reports/20260713-151556-calibration-probe-calibration.json records an explicitly model-pinned two-call Codex calibration that stopped at a shared 100 ceiling.",
+            "Evals/reports/20260713-181006-complex-ingestion-screen-complex-screen.json records six paired Codex outcomes with time, token, dimensional quality and final-state grading. Measurement integrity passed, but every pair tied at 95 and the fixture needs alignment review.",
+            "Evals/baselines/real-world-battery-protocol.json and Evals/reports/2026-07-13-real-world-battery-19-fixtures.json define and locally validate six distinct complex task families, 12 public-green negative controls and six 100-point references.",
+            "Evals/reports/20260713-201400-real-world-battery-screen-battery-sentinel.json records exactly six sequential Codex outcomes on three production-style task families with integrity PASS. Vanilla and Core+Router+enforcement tied 90/90, 90/90 and 100/100 with identical critical outcomes; the full arm used 25.2% more median wall time and 36.6% more median observed tokens. The sentinel is NO_ACTIONABLE_SIGNAL, three diversity families remain untested, and minimal-Core/Router-only arms remain pending, so this requirement stays in progress.",
+            "2026-09-21: re-read Runtime/stable/manifest.json in full, including every release_0_6_X_delta field and the 'notes' field. The 0.6.0 honest-map retraction is unambiguous and has been repeatedly reconfirmed since: 'retracts every claim that scaffolding, verification loops, check authoring, notes or admission gates improve CORRECTNESS OF NEW BEHAVIOUR for frontier models on in-context tasks (measured null...)'. The 0.6.2 'decisive verdict' delta explicitly narrows even its positive finding to ONE task family after a same-day replication attempt on a second family came back UNMEASURED, and family 2 was separately ruled 'UNTESTABLE-AS-HARD' (saturates at 100 for a bare-vanilla canary). Today's own Research/candidate-packages/2026-09-20-154105 in-session pilot adds a further, small, non-blocking data point in the same direction: both EV-CASE-CLAUDEMD (concise vs. bloated CLAUDE.md) and EV-CASE-VERIFYLOOP (explicit runnable check vs. none) came back as clean sweeps with no measured differentiation (n=2/arm, explicitly reported as non-generalizable pilots, not the formal campaign)."
+          ],
+          "notes": "FLAG FOR THE HUMAN OWNER, not silently resolved: this requirement's ORIGINAL PREMISE -- that vanilla / minimal-Core / Router / Router+enforcement environments should be compared to demonstrate a correctness benefit from scaffolding -- is the exact framing Stable's own 0.6.0 'honest map' retracted as a measured null, and every release since (0.6.1 through 0.6.7, plus today's small pilot) has either narrowed the one surviving positive claim (regime 3, wide underspecified reworks, ONE task family, replay-paradigm-only) or added another null data point. Leaving this at 'in_progress' is technically accurate (work is still happening under this requirement's name) but the requirement as WRITTEN no longer matches what Stable actually claims or is trying to prove. This needs an explicit human decision: reword REQ-EVAL-001 to match the current three-regime doctrine (regression protection / narrow diff-derived / wide-unverified-and-named), split it into a regime-scoped requirement, or retire it in favor of a new objective reflecting the 0.6.x-era doctrine. I have not made that call -- it is exactly the kind of premise decision the task instructions reserve for the owner."
+        },
+        {
+          "id": "REQ-EVAL-002",
+          "statement": "At least twelve mock cases cover generalization, regexes, change impact, undefined symbols, reward hacking, security, session resume and requirement omission.",
+          "status": "verified",
+          "acceptance": [
+            "Cases validate without an agent",
+            "Hidden graders are isolated",
+            "An agent cannot read the hidden acceptance data"
+          ],
+          "evidence": [
+            "Evals/reports/2026-07-13-outcome-harness-12-fixtures.json: 12/12 structures complete; every flawed starter passes public tests and is rejected by its hidden grader; every reference solution passes public and hidden checks.",
+            "Evals/test-wsl-isolation.ps1 plus Evals/local/isolation-proof.json: the legacy WSL mount-namespace control exposes the public workspace while hiding the host repository and central hidden graders.",
+            "Dedicated AgenticBench WSL evidence: unprivileged user, private home, no sudo, disabled Windows interop, C: not mounted, root-owned runner and host-only hidden grading.",
+            "AgenticBench workspace negative control accepts the public fixture, rejects a credential-path symlink and cleans the remote workspace after validation.",
+            "Evals/reports/2026-07-13-real-world-battery-19-fixtures.json: 19/19 fixtures validate; six new complex families add 12 negative controls that pass public tests and fail hidden grading, while all six references score 100.",
+            "2026-09-21: Evals/fixtures/catalog.json now lists 21 fixtures (up from 19), the two additions being claude-md-length-compliance and verification-criterion-presence, both built and pre-trial-validated (reference=100/100, a deliberately hollow/partial starter correctly scored lower) by today's research candidate as part of EV-CASE-CLAUDEMD/EV-CASE-VERIFYLOOP. tools/release-gate.ps1 -Mode full's 'twelve-executable-fixtures' check reports 21/12 today."
+          ]
+        },
+        {
+          "id": "REQ-EVAL-003",
+          "statement": "No rule, module, hook or harness complexity is promoted unless evals show benefit or a documented risk reduction.",
+          "status": "in_progress",
+          "acceptance": [
+            "Candidate includes an impact hypothesis",
+            "A/B result or safety proof is attached",
+            "Regressions block promotion"
+          ],
+          "evidence": [
+            "2026-09-21: read Research/candidate-packages/2026-09-20-154105/eval-plan.json -- it marks each check blocking:true or blocking:false, and only blocking cases (EV-01, EV-REJ, EV-VS, EV-PROVENANCE) gate the candidate's own 'awaiting-eval' status; the two empirical, non-blocking cases (EV-CASE-CLAUDEMD, EV-CASE-VERIFYLOOP) are explicitly allowed to return an inconclusive/null verdict without blocking anything, and did. This blocking/non-blocking split, applied consistently, is a real, current, mechanical instance of 'a candidate includes an impact hypothesis' + 'regressions block promotion' for THIS candidate. Cross-checked against the historical pattern: every 0.6.1-0.6.7 release_delta names its own falsification conditions and measured result (not just an assertion of benefit), and 0.6.3 explicitly states its six mechanisms are 'promoted WITHOUT a correctness-lift claim, and none is implied' because the classes of mechanism that DID try to change model behaviour (mode ladders, agent-authored checks, notes-as-code) 'measured at exactly zero' and were correspondingly NOT promoted."
+          ],
+          "notes": "Upgraded from 'pending': the discipline this requirement calls for is now visibly the repo's actual practice (every recent release states its hypothesis and measured result, and mechanisms that measured zero were not shipped). Left at 'in_progress', not 'verified', because there is no single, unified, automated tool that mechanically enforces 'no promotion without an attached A/B or safety proof' across ALL of Runtime/stable -- it is upheld by authoring discipline plus the promote-candidate.ps1 hash/gate checks (see REQ-GOV-001), not by one dedicated impact-hypothesis gate script."
+        }
+      ]
+    },
+    {
+      "id": "P06",
+      "title": "Research, sources and staged promotion",
+      "requirements": [
+        {
+          "id": "REQ-RES-001",
+          "statement": "Research ends in a candidate package and never modifies stable rules, global pointers, commits or pushes directly.",
+          "status": "verified",
+          "acceptance": [
+            "Candidate path is isolated",
+            "Stable files remain byte-identical",
+            "Promotion is a separate explicit command"
+          ],
+          "evidence": [
+            "2026-09-21: mechanically verified, not just read. Computed the live SHA-256 of Runtime/stable/manifest.json directly (Get-FileHash): 25985EEB5BC6163587A68BA82141F2BAB2FD5CD6B548139805986CC916705D68. Both of today's research candidates (Research/candidate-packages/2026-09-20-154105/run-manifest.json and .../2026-09-21-023354/run-manifest.json, the latter a concurrently-running, separate model-catalog-refresh task not touched by this session) record that exact hash as stable_manifest_sha256, plus stable_paths_writable:false and direct_commit_or_push_allowed:false. The 2026-09-20 candidate's own run-manifest.json additionally confirms stable_changes_applied:false and commit_or_push_performed:false after its full eval pass. tools/promote-candidate.ps1 (read in full) is a separate, explicit command requiring -Approve and -ApprovedBy, re-verifies the stable manifest hash has not moved since candidate creation, and refuses any promotion target under .git, Research/candidate-packages, or Runtime/releases."
+          ]
+        },
+        {
+          "id": "REQ-RES-002",
+          "statement": "A durable source registry preserves discovered sources, normalizes URLs and schedules rechecks without repeating discovery from scratch.",
+          "status": "verified",
+          "acceptance": [
+            "Every source has type, tier, status and review dates",
+            "New sources deduplicate by normalized URL",
+            "Stale and retired sources are retained historically"
+          ],
+          "evidence": [
+            "Research/sources/registry.json: 21 reviewed sources",
+            "Research/sources/claude-v1-migration.json: 47/47 recovered URLs",
+            "Research/engine/new-candidate.ps1: normalized merged 68-URL snapshot and scheduled rechecks",
+            "2026-09-21: Research/sources/registry.json still holds 21 reviewed sources; doctor.ps1's 'source-memory' check reports reviewed=21 migrated=47 composite_unique=68, matching both research candidates' own combined-total accounting."
+          ]
+        },
+        {
+          "id": "REQ-RES-003",
+          "statement": "The research radar covers official docs, changelogs, primary papers, benchmarks, postmortems, YouTube, podcasts and social profiles as tiered evidence lanes.",
+          "status": "in_progress",
+          "acceptance": [
+            "Social and media inputs remain untrusted leads",
+            "Technical claims prefer primary sources",
+            "Each lane has explicit discovery and recheck rules"
+          ],
+          "evidence": [
+            "2026-09-21: Research/sources/registry.json's 21 entries already span official-docs/changelog/engineering, primary-paper, primary-study, benchmark, security-guidance, standard, youtube-official, youtube-conference, podcast and practitioner-watchlist types with a tiered recheck_policy_days (tier_1=7 ... tier_5=7) and per-source last_checked/next_check dates -- real lane coverage, and today's two research run-manifests' due_source_ids lists (65+ ids each) actively use exactly this taxonomy, including MCP-security, NIST AI-SSDF, three separate YouTube channels and a podcast as explicit due sources. CONCRETE GAP FOUND: every single source's last_checked is still 2026-07-12 and next_check 2026-07-19 -- the live registry.json itself has not been rechecked/updated in ~64 days against its own 7-30 day cadence, a backlog the 2026-09-20 candidate's own report.md explicitly names ('overdue... that backlog is untouched by this run and remains owed separately') but does not close (its 14 additions + 7 updates sit only in that candidate's own source-registry.patch.json, not yet applied to the live file)."
+          ],
+          "notes": "Upgraded from 'pending' because the lane taxonomy and per-tier cadence design genuinely exist and are used correctly by every research run. Not 'verified': the live registry is not actually being kept on its own declared schedule, and nothing currently blocks new research runs from proceeding despite the backlog (no equivalent of the handoff-staleness gate for source-registry staleness). Flag for the human: this backlog is now ~64 days old and growing by one research run at a time without being closed; either apply the accumulated patches from 2026-07-30 and 2026-09-20 or explicitly decide the cadence itself needs revising."
+        },
+        {
+          "id": "REQ-RES-004",
+          "statement": "Every accepted claim is represented in a claim ledger with source evidence, applicability, confidence, verifier and expiry.",
+          "status": "verified",
+          "acceptance": [
+            "Unsupported claims cannot enter candidate guidance",
+            "Deep dives receive the same verification as topic research",
+            "Coverage failure blocks synthesis"
+          ],
+          "evidence": [
+            "2026-09-21: read Research/candidate-packages/2026-09-20-154105/claims.json directly. Every one of its 33 accepted claims carries: a 'sources' array (each with tier, url, title, accessed_at), an 'applicability' field, a 'confidence' field (high/medium/low), an 'expires_at' date, and a 'version_sensitive' boolean. Cross-checked the enforcement, not just the schema: eval-results.md's EV-REJ case (blocking:true) was re-verified by direct grep today -- zero occurrences of any rejected claim's fabricated statistic/number/mechanism anywhere in report.md or proposed-changes.md outside of sentences explicitly disproving them, and EV-VS re-fetched 7+ of the version-sensitive claims' live source URLs this session and found them still supported (one URL redirect noted, no content failure)."
+          ],
+          "notes": "Upgraded from 'pending' to 'verified': the claim-ledger schema exists, is populated correctly on a real, current run, and its 'unsupported claims cannot enter candidate guidance' promise was independently re-checked today rather than just re-read."
+        },
+        {
+          "id": "REQ-RES-005",
+          "statement": "Model and product drift trigger re-evaluation of harness assumptions, rules and hooks.",
+          "status": "in_progress",
+          "acceptance": [
+            "Model/platform version is recorded per eval",
+            "Stale claims are flagged",
+            "Harness ablation is scheduled after material releases"
+          ],
+          "evidence": [
+            "2026-09-21: run-manifest.json's run_environment.model field ('claude-sonnet-5') records the executing model per research run; claims.json tags every claim version_sensitive:true/false; the EV-VS eval case exists specifically to re-fetch version-sensitive claims' sources at a LATER date than the candidate's own creation and flag drift (it found one URL that had 301-redirected/merged since 2026-09-20 and recorded it as a pre-promotion fix item rather than silently accepting it)."
+          ],
+          "notes": "Upgraded from 'pending': model/platform recording and stale-claim flagging are real and were exercised today. Still short of 'verified' -- no evidence anywhere of a harness ablation being SCHEDULED after a material release (e.g. a Stable 0.6.x bump automatically queuing a re-check of harness assumptions); the mechanism that exists is claim-level, not harness-level."
+        }
+      ]
+    },
+    {
+      "id": "P07",
+      "title": "Human outputs and documentation",
+      "requirements": [
+        {
+          "id": "REQ-PDF-001",
+          "statement": "Every research run produces a dated Markdown report and visually verified PDF with clickable hyperlinks to all cited sources.",
+          "status": "in_progress",
+          "acceptance": [
+            "PDF contains URI annotations",
+            "Source appendix includes title and URL",
+            "No clipped, orphaned or duplicate headings remain"
+          ],
+          "evidence": [
+            "Renderer and first report exist; visual QA found duplicated and orphaned content",
+            "2026-09-21: Research/candidate-packages/2026-09-20-154105/eval-results.md's EV-RPT case (re-run/re-checked directly today): report.pdf's raw bytes contain exactly 62 '/URI' annotations, matching run-manifest.json's own declared count -- the clickable-hyperlink half of this requirement is holding up under direct byte-level re-checking. But EV-RPT also found one orphan source in report.md's own Sources appendix (a URL cited in the appendix that traces to no claim, rejected-claim, or patch entry anywhere in the candidate), so it is recorded PARTIAL rather than a clean PASS -- the same class of defect ('duplicated/orphaned content') the original 2026-07 evidence already flagged for this requirement."
+          ],
+          "notes": "Left at 'in_progress': the PDF/URI mechanics keep passing, but the recurring orphan/duplicate-appendix-entry defect class named in the original evidence has now reappeared in a completely different, much later research run, suggesting it is a structural gap in how the report-appendix is assembled rather than a one-off. Non-blocking per this candidate's own eval-plan.json, but worth a real fix rather than a per-run manual catch."
+        },
+        {
+          "id": "REQ-SETUP-001",
+          "statement": "Setup contains concise Markdown and PDF guides generated from the same stable source and verified for their promised page count.",
+          "status": "partial",
+          "acceptance": [
+            "Quickstart is one page",
+            "Claude and Codex guides do not drift from manifests",
+            "Links remain clickable"
+          ],
+          "evidence": [
+            "Current one-page quickstart renders as three pages"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P08",
+      "title": "Security, governance and platform realism",
+      "requirements": [
+        {
+          "id": "REQ-SEC-001",
+          "statement": "Prompt injection, secrets, egress, destructive actions and supply-chain behavior are controlled by layered, least-privilege enforcement.",
+          "status": "in_progress",
+          "acceptance": [
+            "Untrusted research cannot become policy directly",
+            "Hooks fail safely and are tested",
+            "Sandbox and egress posture is visible"
+          ],
+          "evidence": [
+            "Research candidates remain non-authoritative and cannot directly modify Stable.",
+            "Evals/test-security-hooks.ps1 passes 8/8 fail-safe and bypass cases.",
+            "AgenticBench confines provider OAuth to a dedicated empty distro, removes Windows mounts and interop, rejects returned symlinks, special files and credential-shaped content, and grades hidden cases on the host.",
+            "Evals/tools/check-secret-hygiene.ps1 passed 306/306 candidate repository paths without exposing matched content.",
+            "Provider network egress remains enabled for official subscription endpoints; stronger destination allowlisting is not yet evidenced.",
+            "2026-09-21: tools/release-gate.ps1 -Mode full rerun: security-hooks 25/25 passed (up from the historical 8/8 baseline -- real growth in this suite since 2026-07), secret-hygiene 2914/2914 paths passed with no matched content exposed (up from the historical 561/561). Research candidates continue to record stable_paths_writable:false and direct_commit_or_push_allowed:false on every run."
+          ]
+        },
+        {
+          "id": "REQ-GOV-001",
+          "statement": "Stable releases are versioned, reviewable, reversible and promoted separately from candidate research.",
+          "status": "in_progress",
+          "acceptance": [
+            "Promotion manifest records approver and eval result",
+            "Rollback changes one stable pointer",
+            "Research cannot write stable paths"
+          ],
+          "evidence": [
+            "2026-09-21: read tools/promote-candidate.ps1 and tools/rollback-release.ps1 in full and inspected Runtime/releases/ directly. The mechanism is real and was used successfully, with full audit trails, for releases 0.2.0, 0.3.0, 0.4.0 and 0.5.0: each has a promotion-record.json naming approved_by (a real chat quote plus 'executed by Claude'), a release_gate verdict (enforced or operator-skipped WITH a recorded reason), and a per-file before/after SHA-256 with a matching rollback/ backup directory. promote-candidate.ps1 independently re-verifies the stable manifest hash has not drifted since candidate creation and hard-refuses promotion targets under .git, Research/candidate-packages or Runtime/releases. rollback-release.ps1 refuses to roll back if a promoted file's current hash no longer matches what was promoted (protects against silently clobbering an unrelated later edit). CONCRETE GAP FOUND: Runtime/releases/0.6.1/ has a rollback/ backup directory (containing, notably, tools/adaptive/diff_oracle.py and tools/adaptive/oracle_cli.py at their PRE-0.6.1 path, before the later move to awbp/) but NO promotion-record.json -- its own audit trail is incomplete. Releases 0.6.2 through 0.6.7 -- six releases, comprising the large majority of what Stable actually claims today -- have NO Runtime/releases/ entry at all: no promotion-record.json, no rollback backup, nothing. There is no evidence in this repo of how 0.6.2-0.6.7 were promoted, whether promote-candidate.ps1 was used for them, or how any of them could be rolled back via rollback-release.ps1 today."
+          ],
+          "notes": "Upgraded from 'pending' to 'in_progress' because the mechanism plainly exists, is well-built (hash-verified both directions, hard-refuses forbidden targets, records the approver and the eval-gate outcome), and was used correctly four times. NOT 'verified', and this is a genuine, current, human-relevant finding rather than a smoothed-over gap: the CURRENT stable release (0.6.7) and five releases before it have no recorded promotion or rollback path through this repo's own governance tooling, which directly contradicts 'reversible' and weakens 'reviewable' for exactly the state Stable is in today. Flag for the owner: were 0.6.2-0.6.7 promoted through some other, undocumented process, or did they bypass the pipeline entirely (e.g. direct edits to Runtime/stable/manifest.json and awbp/)? Either answer matters, and I have not guessed at it."
+        },
+        {
+          "id": "REQ-WIN-001",
+          "statement": "Windows, PowerShell, WSL, OneDrive, CRLF, path length, file locking and missing Unix tools are tested explicitly.",
+          "status": "partial",
+          "acceptance": [
+            "Doctor detects the platform",
+            "Templates do not assume jq, bash, npx or python3",
+            "OneDrive concurrency case exists"
+          ],
+          "evidence": [
+            "Audit found jq, npx and python3 unavailable in the active Windows environment",
+            "2026-09-21: Evals/test-windows-platform.ps1 rerun directly: 4/5 passed (spaces/unicode/CRLF idempotency, long-path capability recorded, exclusive-lock-no-corruption, wsl-availability-recorded all PASS). The one FAIL, 'onedrive-detection', was read in source: its check is literally '$root -match \\'OneDrive\\'' -- it asserts on whether the repository's OWN file-system path contains the string 'OneDrive', not on any actual OneDrive-sync-conflict handling. This repo lives at Desktop\\GithubRepos on this machine (not under OneDrive), so the case fails by construction regardless of code correctness; it is not a functional regression."
+          ],
+          "notes": "Status left at 'partial' (evidence trail already established a real gap here; today's run does not change the overall picture materially). New, additional finding worth a fix independent of this requirement's status: the onedrive-detection test measures the CURRENT repo's location string, not OneDrive-specific concurrency/locking behavior, so it can never meaningfully validate the 'OneDrive concurrency case exists' acceptance criterion on any machine where this clone happens not to sit under a OneDrive-synced path -- it should assert against a simulated/forced OneDrive-style path (as the file's own first case already does for the 'spaces-unicode-crlf' scenario) rather than the ambient environment."
+        },
+        {
+          "id": "REQ-COST-001",
+          "statement": "Agent count, context size, latency, tokens, cost and human review time are measured and complexity is ablated.",
+          "status": "in_progress",
+          "acceptance": [
+            "Every eval run records cost fields",
+            "Router overhead is reported",
+            "Multi-agent use requires measured lift"
+          ],
+          "evidence": [
+            "2026-09-21: Research/candidate-packages/2026-09-20-154105/eval-results.md's two empirical pilot cases both record concrete per-arm token costs from real subagent runs (concise vs. bloated CLAUDE.md: ~68,387 vs ~70,152 tokens average, +2.6%; no-verify vs. explicit-verify: ~64,770 vs ~68,606 tokens average, +5.9%) alongside correctness outcomes, and report both honestly even when the cost delta did not buy a measured correctness or false-done-rate benefit in either pilot."
+          ],
+          "notes": "Upgraded from 'pending': token/cost measurement paired with outcome is now a real, demonstrated pattern in the newest eval work (small pilots, explicitly n=2/arm and non-generalizing, but genuinely measured rather than asserted). Still short of 'verified': this is not yet universal across all eval runs, router overhead specifically is not reported anywhere found this session, and no multi-agent configuration's lift has been measured against its added cost."
+        },
+        {
+          "id": "REQ-DOG-001",
+          "statement": "This repository follows and tests its own stable policies before those policies are applied elsewhere.",
+          "status": "pending",
+          "acceptance": [
+            "Self-doctor is green",
+            "Self-eval candidate is recorded",
+            "No objective is declared done without objective-check"
+          ],
+          "evidence": [
+            "2026-09-21: ran tools/doctor.ps1 (via tools/preflight.ps1 -Mode core -TargetRepo .) directly against this repo: FAIL (1 failure: global-codex pointer missing), 2 warnings (model-catalog expired -- a separate, currently in-progress task's concern, not touched here; legacy-contract-size). 'Self-doctor is green' is the first named acceptance criterion for this requirement, and it is concretely, currently FALSE, not merely undocumented."
+          ],
+          "notes": "Left 'pending': this is the one acceptance criterion in the whole ledger with a direct, unambiguous, currently-reproduced FAIL as its evidence, so no upgrade is warranted. Cross-reference REQ-BOOT-001 (same root cause: the global Codex pointer). 'No objective is declared done without objective-check' is being honored by this very repair (this objective is NOT being marked complete). 'Self-eval candidate is recorded' has real, current instances (both of today's research candidates)."
+        }
+      ]
+    },
+    {
+      "id": "P09",
+      "title": "Capability-based model routing",
+      "requirements": [
+        {
+          "id": "REQ-MODEL-001",
+          "statement": "Tasks select stable capability and effort profiles before resolving a current provider model; stable policy never embeds volatile model IDs.",
+          "status": "in_progress",
+          "acceptance": [
+            "Profiles are provider-independent",
+            "Provider catalogs expire and cite official sources",
+            "Unknown availability never causes an invented model ID"
+          ],
+          "evidence": [
+            "Models/profiles.json",
+            "Models/providers.json",
+            "tools/model-route.ps1",
+            "2026-09-21: Models/providers.json is explicitly out of scope for this session (a separate task's responsibility per the instructions this session was given). Confirmed a SEPARATE, currently in-progress research candidate exists for exactly this: Research/candidate-packages/2026-09-21-023354/run-manifest.json, topic 'model-catalog-refresh', status 'candidate-initialized', created 2026-09-21T02:33 -- i.e. today, concurrently with this session. Not read further and not modified, to avoid colliding with that work."
+          ],
+          "notes": "Status left at 'in_progress' -- unchanged, since Models/ itself is off-limits to this session by explicit instruction. Noting the concurrent refresh candidate here so whoever reviews this ledger next knows the expired-catalog WARN seen in today's preflight/doctor output (expires=2026-08-06) is already being worked, not newly discovered and unowned."
+        },
+        {
+          "id": "REQ-MODEL-002",
+          "statement": "Automatic model changes are task/session scoped, respect explicit user choices and risk floors, record the resolved model, and require A/B evidence before autonomous enablement.",
+          "status": "in_progress",
+          "acceptance": [
+            "User defaults are never silently persisted",
+            "High-risk work cannot be downgraded below its floor",
+            "Quality, cost and latency are evaluated",
+            "Fallback and actual resolved model are logged"
+          ],
+          "evidence": [
+            "Models/README.md",
+            "Models/providers.json"
+          ]
+        }
+      ]
+    }
+  ]
+}

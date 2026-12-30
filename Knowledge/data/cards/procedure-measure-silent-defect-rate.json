@@ -1,0 +1,262 @@
+{
+  "id": "procedure-measure-silent-defect-rate",
+  "type": "procedure",
+  "title": "Measure behaviours broken at 'done', not only the score",
+  "summary": "Comparing agent setups, harnesses or models by score alone: also record silent_defect_rate, the share of required behaviours broken at the moment the agent reports done, beside the score. It is the axis that saturates last, and so far it separated arms on one campaign (medi-ny) only.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "BENCHMARKS.md, Two axes. It separated arms on one campaign only: medi-ny, 0.25 for the bare baseline arm versus 0.00 for the harness arm (the manifest notes credit it to regression protection); BENCHMARKS.md says this envelope number does not depend on the fixture's leak of the fix shape. It was 0.0 in both arms on globex-era-v3-gen4 and 0.125 in every arm on the citation-rendering family."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "planning a comparison of agent setups, harnesses, prompts or models on the same tasks, where a score alone can hide behaviours that are broken when the agent says done",
+  "situations": [
+    "plan a comparison of two agent harnesses on the same tasks and pick metrics beyond the score",
+    "both prompts scored 90, but one left required behaviours broken when it said done",
+    "count how many required behaviours a held out oracle finds broken at the moment of done",
+    "the benchmark saturated at full score for every arm, so we need a metric that still separates",
+    "compare models on a migration task where a high score can hide a broken edge case",
+    "report each arm's score next to the share of broken behaviours and the number of trials",
+    "evaluating a coding agent product, and the vendor only reports pass rate",
+    "no held out oracle exists for half the required behaviours of this benchmark task",
+    "the leaderboard ranks agents by score alone, and the top one ships broken edge cases",
+    "the agent said the parser rework was done, but two of the eight required formats were broken",
+    "list every required behaviour of the migration before starting so each one is checked at the end",
+    "the completion gate should rerun the tests itself instead of trusting the summary",
+    "the broken behaviours were not visible in the diff, so code review passed them"
+  ],
+  "concerns": [
+    "evaluation-validity",
+    "false-completion"
+  ],
+  "phases": [
+    "plan",
+    "verify",
+    "report"
+  ],
+  "do": [
+    "For each run, check every required behaviour with a held-out oracle at the moment the agent reports done, and record the fraction broken.",
+    "Report it next to the score for each arm, with n and trials per arm.",
+    "Have the completion step run the checks itself instead of accepting the agent's report, and list the required behaviours before work starts so a broken one that the diff does not show is still checked."
+  ],
+  "check": [
+    {
+      "text": "Each arm's result lists both score and silent_defect_rate with the number of trials.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Needs a held-out oracle for every required behaviour; without one the rate cannot be computed.",
+    "Measured to separate arms on one campaign only: on the medi-ny parser rework the bare agent reported done on every trial with 2 of 8 required behaviours broken, neither visible in the diff. It is evidence for re-running a frozen suite against the claim of done; it does not measure today's oracle_cli guards."
+  ],
+  "claims": [
+    {
+      "text": "The definition.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "How to read this",
+        "quote": "`silent_defect_rate` is the share of required behaviours that are broken *at the"
+      },
+      "section_hash": "8e85a9645eaff4b0"
+    },
+    {
+      "text": "The manifest notes list, under (1) regression protection, silent_defect_rate 0.0 vs 0.25 on the real medi-ny campaign.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "(1) REGRESSION PROTECTION - mechanical and deployable: before-state differentials + envelope guards (oracle_cli guards) mined from the current code; silent_defect_rate 0.0 vs 0.25 on the real medi-ny campaign"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "Not differentiated on the next family.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "the silent-defect-rate envelope advantage was NOT differentiated on this task (0.0 both arms)"
+      },
+      "section_hash": "06a531eafc7ccf8e"
+    },
+    {
+      "text": "Setup/earned-green.md gives the same definition: required behaviours a held-out oracle finds broken at done.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "Prior art, honestly",
+        "quote": "held-out oracle finds broken at the moment the agent reports done."
+      },
+      "section_hash": "758993fc4e67f4f2"
+    },
+    {
+      "text": "silent_defect_rate is the axis that saturates last.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "How to read this",
+        "quote": "it is the one that saturates last."
+      },
+      "section_hash": "8e85a9645eaff4b0"
+    },
+    {
+      "text": "The parser rework is the one campaign where silent_defect_rate separated the arms.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The parser rework — the envelope measurement",
+        "quote": "The one campaign where `silent_defect_rate` separated the arms."
+      },
+      "section_hash": "e4bca4341a31a756"
+    },
+    {
+      "text": "On the parser rework, silent_defect_rate at done was 0.25 for the bare baseline.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The parser rework — the envelope measurement",
+        "quote": "| bare baseline | **0.25** |"
+      },
+      "section_hash": "e4bca4341a31a756"
+    },
+    {
+      "text": "On the parser rework, silent_defect_rate at done was 0.00 for the harness.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The parser rework — the envelope measurement",
+        "quote": "| harness | **0.00** |"
+      },
+      "section_hash": "e4bca4341a31a756"
+    },
+    {
+      "text": "The fixture's sample builder leaks the shape of the intended fix.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The parser rework — the envelope measurement",
+        "quote": "The fixture's sample builder leaks the"
+      },
+      "section_hash": "e4bca4341a31a756"
+    },
+    {
+      "text": "What it leaks is the shape of the intended fix.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The parser rework — the envelope measurement",
+        "quote": "shape of the intended fix. The 100/100/100 headline"
+      },
+      "section_hash": "e4bca4341a31a756"
+    },
+    {
+      "text": "What survives from that campaign is the envelope number.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The parser rework — the envelope measurement",
+        "quote": "What survives from this campaign is the envelope number above,"
+      },
+      "section_hash": "e4bca4341a31a756"
+    },
+    {
+      "text": "That envelope number does not depend on the leak.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The parser rework — the envelope measurement",
+        "quote": "which does not depend on the leak."
+      },
+      "section_hash": "e4bca4341a31a756"
+    },
+    {
+      "text": "Null 1 was measured on the citation-rendering family.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Null 1 — self-authored checks buy nothing",
+        "quote": "**The measurement.** The citation-rendering family."
+      },
+      "section_hash": "cdd75ed0b569e703"
+    },
+    {
+      "text": "In Null 1, silent_defect_rate was 0.125 for every arm.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Null 1 — self-authored checks buy nothing",
+        "quote": "`silent_defect_rate` was **0.125 for every arm**."
+      },
+      "section_hash": "cdd75ed0b569e703"
+    },
+    {
+      "text": "What the baseline did.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The parser rework — the envelope measurement",
+        "quote": "The baseline reported the task complete on every trial with **2 of 8 required"
+      },
+      "section_hash": "e4bca4341a31a756"
+    },
+    {
+      "text": "Campaign size: 3 arms x 3 trials.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Results",
+        "quote": "legacy document-parser rework, Python ingest service | repair | 4 | 3 × 3"
+      },
+      "section_hash": "bc53de87a64515b3"
+    },
+    {
+      "text": "README labels the baseline an agent with no harness: 0.25 on 3 of 3 trials.",
+      "source": {
+        "path": "README.md",
+        "locator": "The number",
+        "quote": "| agent, no harness | **0.25** on 3 of 3 trials |"
+      },
+      "section_hash": "34dfde534f0508ab"
+    },
+    {
+      "text": "The low-rate arm is the standard-loop arm, the lean verification loop release 0.4.0 promoted, 0.0 on 3 of 3 trials.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The parser rework — the envelope measurement",
+        "quote": "the standard-loop arm, the lean verification loop that release 0.4.0 promoted, 0.0 on 3 of 3"
+      },
+      "section_hash": "e4bca4341a31a756"
+    },
+    {
+      "text": "BENCHMARKS.md: the number is evidence for the regime (a frozen suite re-executed against the agent's claim of done), not a measurement.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The parser rework — the envelope measurement",
+        "quote": "for the regime (a frozen suite re-executed against the agent's claim of done), not a measurement"
+      },
+      "section_hash": "e4bca4341a31a756"
+    },
+    {
+      "text": "BENCHMARKS.md: neither broken behaviour was visible in the diff.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The parser rework — the envelope measurement",
+        "quote": "Neither broken behaviour was visible in the diff."
+      },
+      "section_hash": "e4bca4341a31a756"
+    },
+    {
+      "text": "README.md: the standard loop's ledger and frozen suite, which the harness re-runs against the agent's claim of done.",
+      "source": {
+        "path": "README.md",
+        "locator": "The number",
+        "quote": "ledger, and a frozen suite the harness re-runs against the agent's claim of done."
+      },
+      "section_hash": "34dfde534f0508ab"
+    }
+  ],
+  "related": [
+    "procedure-preregister-comparisons",
+    "lesson-single-trial-not-verdict"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "mechanism-silent-defect-rate-second-axis",
+    "definition-silent-defect-rate",
+    "finding-silent-defect-rate-medi-ny",
+    "finding-family1-envelope-baseline-false-done",
+    "deadend-silent-defect-advantage-not-differentiated-era-family",
+    "deadend-p-d4-falsified-family2",
+    "finding-unassisted-arm-false-done",
+    "finding-medi-ny-unforced-done",
+    "finding-pre-submit-gate-one-family"
+  ],
+  "tool": null,
+  "last_review": "2026-12-26"
+}

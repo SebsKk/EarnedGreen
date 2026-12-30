@@ -1,0 +1,1089 @@
+{
+ "group": "W5-doc-final",
+ "date": "2026-09-28",
+ "manifest_release": "0.6.9",
+ "files_edited": [
+  "START-HERE.md",
+  "README.md",
+  "CAPABILITIES.md",
+  "BENCHMARKS.md",
+  "Setup/earned-green.md",
+  "Setup/README.md",
+  "Setup/evidence-and-external-corroboration.md",
+  "Setup/adaptive-modes.md",
+  "Setup/quickstart.md"
+ ],
+ "cli_runs": "scratch repos with AWBP_ANCHOR_DIR in scratch: green init -> task (undeclared strategy shown as advice) -> status -> support (exit 2 on undeclared) -> in-place --strategy -> check -> probe (EARNED) -> second task while live (exit 3, worktree advice) -> task --finish -> new task (archived previous into .agentic/archive/<time>-<short id>/, kept project.json) -> comment-only change probe (NOTHING TO PROBE) -> task --help; red init (NOT READY, exit 1) -> task (NO REPO-TESTS CHECK notice, exit 0)",
+ "knowledge_check": {
+  "before": "205 cards, 105 problems",
+  "after": "205 cards, 163 problems",
+  "new_or_changed_claim_failures": 69,
+  "cards": 44,
+  "note": "every newly failing claim cites one of the files edited here; none fixed (card owner's pass)"
+ },
+ "changes": [
+  {
+   "file": "START-HERE.md",
+   "issue": "1 EARNED definition (step 5)",
+   "before": "EARNED -> every substantive hunk is necessary for at least one of those checks: reverting it turns a check red.",
+   "after": "EARNED -> at least one substantive hunk is necessary for one of those checks (reverting it turns a check red), and no hunk is uncovered: every hunk that could be judged turned a check red. A hunk whose revert leaves its file unparseable cannot be judged; EARNED then says how many hunks are necessary and how many could not be judged.",
+   "source": "awbp/awbp.py:1235-1283; awbp/necessity_probe.py:244-245, 295",
+   "source_quote": "EARNED - {necessary} of {substantive} substantive hunks are necessary for a check; {unjudged} could not be judged because reverting it leaves the file unparseable"
+  },
+  {
+   "file": "START-HERE.md",
+   "issue": "1 NOTHING TO PROBE scope (step 5)",
+   "before": "NOTHING TO PROBE -> your change is empty. That is not a pass.",
+   "after": "NOTHING TO PROBE -> no hunk of your change is substantive: it is empty, holds only comments, blank lines or imports, or touches only files the check suite owns. That is not a pass.",
+   "source": "awbp/awbp.py:1243-1261; awbp/necessity_probe.py:69-83; CLI run in scratch (comment-only change)",
+   "source_quote": "It says this whenever no hunk is substantive: an empty change, a change of only comments, blank lines or imports, or a change only to files the check suite owns."
+  },
+  {
+   "file": "START-HERE.md",
+   "issue": "1 vacuity gate admits regression guards (step 5)",
+   "before": "A check you add with `awbp admit` is frozen in only if the vacuity gate shows it discriminates on the pre-change code (`Setup/earned-green.md`).",
+   "after": "A check you add with `awbp admit` is frozen in only if the vacuity gate admits it on the pre-change code: a new-behaviour check must fail there through an assertion, which shows it discriminates, and a regression guard must pass there (`Setup/earned-green.md`).",
+   "source": "awbp/check_admission.py:101-115",
+   "source_quote": "verdict, reason = \"admitted\", \"passes on the baseline: a valid regression guard\""
+  },
+  {
+   "file": "Setup/earned-green.md",
+   "issue": "1 EARNED definition (The mechanism)",
+   "before": "That needs every substantive hunk of the change to be necessary for at least one frozen behavioural check (acceptance, differential or property), and at least one hunk to be shown necessary. An empty diff is never earned.",
+   "after": "That needs at least one substantive hunk of the change shown necessary for a frozen behavioural check (acceptance, differential or property), and no uncovered hunk: every hunk that could be judged is necessary. A hunk whose revert leaves its file unparseable cannot be judged either way; EARNED then states how many substantive hunks are necessary and how many could not be judged. When no hunk is substantive (an empty change, one of only comments, blank lines or imports, or one that touches only files the check suite owns), the probe prints NOTHING TO PROBE, which is never earned.",
+   "source": "awbp/necessity_probe.py:295; awbp/awbp.py:1235-1283",
+   "source_quote": "\"earned\": bool(necessary) and not uncovered,"
+  },
+  {
+   "file": "Setup/earned-green.md",
+   "issue": "1 vacuity gate admits regression guards (section 1)",
+   "before": "A check that passes before the feature exists proves nothing about the feature.",
+   "after": "A check that passes before the feature exists proves nothing about the feature. The second row is different: a regression guard is admitted because it passes on the baseline. It pins behaviour that must not change; it does not discriminate there.",
+   "source": "awbp/check_admission.py:113-115",
+   "source_quote": "passes on the baseline: a valid regression guard"
+  },
+  {
+   "file": "Setup/earned-green.md",
+   "issue": "1 vacuity gate admits regression guards (Using it, admit comment)",
+   "before": "# optional: only discriminating checks are frozen in",
+   "after": "# optional: only checks the vacuity gate admits are frozen in",
+   "source": "awbp/check_admission.py:113-115; awbp/awbp.py:19-21 (docstring)",
+   "source_quote": "a new-behaviour check only if it FAILS there via an assertion, a regression guard only if it passes"
+  },
+  {
+   "file": "Setup/earned-green.md",
+   "issue": "1 vacuity gate admits regression guards (What this does not do)",
+   "before": "The vacuity gate proves a check DISCRIMINATES, not that it is CORRECT. A wrong-but- discriminating check passes both nets.",
+   "after": "The vacuity gate proves a check DISCRIMINATES, not that it is CORRECT. That holds for a new-behaviour check; for a regression guard it proves only that the guard passes on the baseline. A wrong-but-discriminating check passes both nets.",
+   "source": "awbp/check_admission.py:113-115",
+   "source_quote": "passes on the baseline: a valid regression guard"
+  },
+  {
+   "file": "Setup/README.md",
+   "issue": "1 EARNED definition and vacuity gate",
+   "before": "(every substantive hunk of the change is necessary for at least one frozen behavioural check), the vacuity gate a check added with the optional `awbp admit` must pass,",
+   "after": "(at least one substantive hunk of the change is shown necessary for a frozen behavioural check and every hunk that could be judged is necessary; a hunk whose revert leaves its file unparseable cannot be judged, and a change with no substantive hunk gets NOTHING TO PROBE), the vacuity gate a check added with the optional `awbp admit` must pass (a new-behaviour check must fail on the baseline, a regression guard must pass there),",
+   "source": "awbp/necessity_probe.py:244-245, 295; awbp/check_admission.py:101-115",
+   "source_quote": "\"earned\": bool(necessary) and not uncovered,"
+  },
+  {
+   "file": "START-HERE.md",
+   "issue": "2 repo tests become a check only when init recorded them green (step 2)",
+   "before": "The test command `awbp init` detected goes into that suite only if init saw it pass today, so the repo's own tests are regression checks the pre-change code already passes.",
+   "after": "The test command `awbp init` detected goes into that suite only if it passed when `awbp init` ran; then the repo's own tests are regression checks the pre-change code already passes. Otherwise no repo-tests check is frozen and no command is guessed in its place: `awbp task` prints NO REPO-TESTS CHECK with the reason and what to do.",
+   "source": "awbp/prepare_context.py:151-206 (182-184 green only; 144-147 notice); CLI run in scratch after a red init",
+   "source_quote": "NO REPO-TESTS CHECK: {why}, so the frozen check suite has no check that runs this repository's own tests, and no test command was guessed in its place."
+  },
+  {
+   "file": "START-HERE.md",
+   "issue": "2 step 1 said init refuses to continue on a red baseline",
+   "before": "It refuses to continue if they are not — a baseline that is already red cannot tell you whether *you* broke something.",
+   "after": "If they are red, or do not run to a verdict, it reports NOT READY and exits non-zero: a baseline that is already red cannot tell you whether *you* broke something. Tell the human. `awbp task` still runs, but freezes no check that runs those tests (step 2).",
+   "source": "awbp/awbp.py:758-786; CLI run in scratch (init exit 1, then task exit 0 with the notice)",
+   "source_quote": "Either fix the suite first, or proceed knowing the loop has only the symbol sweep and the completion gate, with NO acceptance check"
+  },
+  {
+   "file": "Setup/earned-green.md",
+   "issue": "2 repo tests become a check only when init recorded them green",
+   "before": "the test command `awbp init` detected becomes an acceptance check only if init recorded it passing that day, so the repo's own tests are regression checks the baseline already passes.",
+   "after": "the test command `awbp init` detected becomes an acceptance check only if init recorded it passing when it ran; then the repo's own tests are regression checks the baseline already passes. Otherwise no repo-tests check is frozen, no command is guessed in its place, and `awbp task` says why.",
+   "source": "awbp/prepare_context.py:162-166, 181-206",
+   "source_quote": "Once detection has run, only a command init saw GREEN on the pre-change code is frozen."
+  },
+  {
+   "file": "START-HERE.md",
+   "issue": "3 step 0 checks/ caveat",
+   "before": "Nothing is written into the user's repo except `.agentic/`.",
+   "after": "Nothing is written into the user's repo except `.agentic/`, and `checks/` only if you admit checks with the optional `awbp admit`.",
+   "source": "awbp/awbp.py:1189; awbp/check_authoring.py:215-224",
+   "source_quote": "check_authoring.materialize(result, context.workspace)"
+  },
+  {
+   "file": "START-HERE.md",
+   "issue": "4 task lifecycle (step 2, new paragraph)",
+   "before": "(absent)",
+   "after": "One task per working copy. `awbp task` writes `.agentic/task.lock`. A previous task that is finished or abandoned is archived first, into `.agentic/archive/<UTC time>-<short task id>/`; `project.json` and `facts.jsonl` stay. [finished / abandoned / LIVE rules, exit 3 and git worktree, --finish, --archive-anyway only after the user confirms]",
+   "source": "awbp/awbp.py:147-191 (TASK_LOCK, ARCHIVE_DIR, PERSISTENT, IDLE_ENV, DEFAULT_IDLE_HOURS, LIVE_RULE), 417-468, 495-530, 710-730, 1505-1527; CLI run in scratch",
+   "source_quote": "One task per working copy: a finished or abandoned previous task is archived into .agentic/archive/<UTC time>-<id>/ (project.json and facts.jsonl stay); a LIVE one is never touched and this command stops with exit 3."
+  },
+  {
+   "file": "README.md",
+   "issue": "4 task lifecycle (command list and new paragraph)",
+   "before": "(no awbp task --finish line; no lifecycle text)",
+   "after": "python -m awbp task --finish  # mark the task finished; the next task archives it. One task per working copy. [task.lock, archive with project.json and facts.jsonl kept, finished/abandoned rules, AWBP_TASK_IDLE_HOURS default 4 hours, LIVE never touched, git worktree, --archive-anyway only after the user confirms]",
+   "source": "awbp/awbp.py:147-191, 1505-1527",
+   "source_quote": "Use it only after the user confirms the live task is theirs and may be put away"
+  },
+  {
+   "file": "CAPABILITIES.md",
+   "issue": "4 task lifecycle (new row in E)",
+   "before": "(absent)",
+   "after": "task lifecycle (`awbp task`) | every `awbp task`; `awbp task --finish` | one task per working copy: `.agentic/task.lock`; a finished task ... or an abandoned one (no awbp activity for `AWBP_TASK_IDLE_HOURS`, default 4) is archived into `.agentic/archive/`, keeping `project.json` and `facts.jsonl`; a LIVE task is never touched and a second concurrent agent is told to use a git worktree; `--archive-anyway` only after the user confirms the live task is theirs",
+   "source": "awbp/awbp.py:147-191, 495-530",
+   "source_quote": "A second concurrent agent belongs in its own git worktree."
+  },
+  {
+   "file": "Setup/earned-green.md",
+   "issue": "4 task lifecycle (Using it command list)",
+   "before": "(no task --finish line)",
+   "after": "python <earned-green>/awbp/awbp.py task --finish  # mark the task finished; the next task archives it. One task per working copy: a finished or abandoned task is archived into `.agentic/archive/` by the next `awbp task`, and a LIVE one is never touched (see `START-HERE.md`, step 2).",
+   "source": "awbp/awbp.py:1520-1522",
+   "source_quote": "mark the current task finished (done, or about to be replaced by your own re-run); the next awbp task archives its state"
+  },
+  {
+   "file": "START-HERE.md",
+   "issue": "5 strategy is advice until declared (step 2, new paragraph)",
+   "before": "(absent)",
+   "after": "`awbp task` also proposes a strategy (who does the work and who checks it). The proposal is advice with a stated caveat, and nothing is applied: the strategy stays undeclared until you run `python \"<AWBP>\" task --strategy <solo|reviewed|council|full> --reason \"<why this task>\"`.",
+   "source": "awbp/awbp.py:804-834, 1082-1093; awbp/execution_strategy.py:290-320",
+   "source_quote": "Strategy: UNDECLARED - nothing was applied. Declare one before the work starts."
+  },
+  {
+   "file": "README.md",
+   "issue": "5 strategy question 2",
+   "before": "Declared at task start with a reason of at least eight words that refers to *this* task. `solo`, `reviewed` (...), or `council`. Each carries its own measurement history ... on the one campaign that compared them ... There is no winner, so there is no default.",
+   "after": "`solo`, `reviewed`, `council` or `full`. `awbp task` shows the environment's proposal as advice, with its caveat and its floor (...), and records the strategy as undeclared until the agent declares one ...: `awbp task --strategy <solo|reviewed|council|full> --reason \"...\"`. Nothing is applied silently. ... On the first campaign that compared them ... 52% ... In the execution-strategy benchmark, four arms and three trials each on one design task, the proposal picked the arm that won nothing. There is no winner, so there is no default.",
+   "source": "manifest release_0_6_4_delta; awbp/execution_strategy.py:290-295; BENCHMARKS.md > The execution-strategy benchmark (first half)",
+   "source_quote": "NOT default-off and NOT default-on: DECLARED, with a reason of at least eight words that must refer to this task"
+  },
+  {
+   "file": "CAPABILITIES.md",
+   "issue": "5 execution_strategy row (measured, result, activates)",
+   "before": "execution_strategy - solo / reviewed / council | n=1 | ambiguous: ... | proposed at `awbp task` ... an explicit `--strategy` wins | YES, highest priority. ... it has one trial.",
+   "after": "execution_strategy - solo / reviewed / council / full | two measurements: one task, one trial per arm (manifest release_0_6_4_delta), and the execution-strategy benchmark, 4 arms x 3 trials on one design task (BENCHMARKS.md) | no winner: ...; in the benchmark the proposal picked `reviewed`, the arm that won nothing | `awbp task` shows a proposal as advice, with its caveat and the irreversible floor ..., and records the strategy as undeclared until the agent runs `awbp task --strategy ... --reason \"...\"`; nothing is applied silently | YES, highest priority. The second half ... is pre-registered and unrun.",
+   "source": "manifest release_0_6_4_delta; BENCHMARKS.md > The execution-strategy benchmark (first half); awbp/awbp.py:1061-1093",
+   "source_quote": "the arm it proposed, `reviewed`, won nothing. It is advice: nothing is applied until you declare."
+  },
+  {
+   "file": "CAPABILITIES.md",
+   "issue": "5 step 2 and step 3",
+   "before": "2. Let the environment choose the strategy. Wired: `awbp task` now proposes one ..., records the reason, and an explicit `--strategy` always wins. ... 3. ... One task, one trial per arm is not an answer.",
+   "after": "2. Make the strategy a declaration, never a silent default. Done (owner decision #42). `awbp task` shows a proposal ... as advice, with its caveat and the irreversible floor ..., and records the strategy as undeclared until the agent runs `awbp task --strategy ... --reason \"...\"`. Nothing is applied silently, and `awbp support` refuses an undeclared strategy. ... 3. ... Two measurements exist: one task with one trial per arm (manifest release_0_6_4_delta), and the first half of the execution-strategy benchmark, 4 arms x 3 trials on one design task, where the proposal picked the arm that won nothing (BENCHMARKS.md). The second half ... is pre-registered and unrun.",
+   "source": "awbp/awbp.py:1443-1455 (support refuses undeclared); manifest release_0_6_4_delta; BENCHMARKS.md",
+   "source_quote": "This task's strategy is undeclared, so there are no support roles to brief (undeclared is not solo)."
+  },
+  {
+   "file": "CAPABILITIES.md",
+   "issue": "6 support council row (D)",
+   "before": "unmeasured; candidate-only, `council_enabled` stays false (manifest 0.6.3, 0.6.4) | external evidence ... | only an explicit `--strategy council`; never proposed automatically",
+   "after": "the `council` strategy (a strong executor with a support council) has never been run; a cheap executor + reviewer + council arm, the shape `execution_strategy.py` calls `full`, ran once, in the execution-strategy benchmark (BENCHMARKS.md, 3 trials); the support council stays candidate-only, `council_enabled` false (manifest 0.6.3, 0.6.4) | ...; the `full` arm beat the reviewer arm and neither solo arm on that arm's strongest axis, at 3.5x solo cost | only an explicit `--strategy council` or `--strategy full`, after which `awbp support` writes the council briefs; never proposed automatically",
+   "source": "manifest release_0_6_3_delta; awbp/execution_strategy.py:85-131, 258-261; awbp/support_briefs.py:72-93",
+   "source_quote": "NOT PROMOTED and still candidate-only: the tiered loop, the support council (council_enabled stays FALSE"
+  },
+  {
+   "file": "Setup/evidence-and-external-corroboration.md",
+   "issue": "6 section 5 council status",
+   "before": "Not yet measured — the tiered/council mechanism is built and its campaign is designed, not run. It is candidate-only: Stable keeps `council_enabled` false and ships neither (release 0.6.3, 0.6.4).",
+   "after": "The `council` strategy (a strong executor with a support council) has never been run. A cheap executor + reviewer + council arm, the shape `awbp/execution_strategy.py` calls `full`, ran once, in the execution-strategy benchmark (BENCHMARKS.md, three trials): it beat the reviewer arm, beat neither solo arm on that arm's strongest axis, and cost 3.5x solo. The tiered loop and its support council are built and their campaign is designed, not run. They are candidate-only: Stable keeps `council_enabled` false and ships neither (release 0.6.3, 0.6.4).",
+   "source": "BENCHMARKS.md > The execution-strategy benchmark (first half); awbp/execution_strategy.py:258-261; manifest release_0_6_3_delta",
+   "source_quote": "the full council stack consistently beat the reviewer alone ... at 3.5x solo cost, without beating either solo arm on that arm's strongest axis"
+  },
+  {
+   "file": "BENCHMARKS.md",
+   "issue": "6 support council row (What is measured table); protected section untouched",
+   "before": "support council | candidate only; never shipped enabled",
+   "after": "support council | candidate only; never shipped enabled. The `council` strategy (a strong executor with a support council) has never been run; the cheap executor + reviewer + council arm, the shape `awbp/execution_strategy.py` calls `full`, ran once, in the execution-strategy benchmark above (3 trials)",
+   "source": "awbp/execution_strategy.py:85-131; manifest release_0_6_3_delta",
+   "source_quote": "Council is never proposed automatically. It has NEVER been run"
+  },
+  {
+   "file": "CAPABILITIES.md",
+   "issue": "7 resolve_capability_profile row",
+   "before": "resolve_capability_profile - profile to concrete model | no | - | inside `prepare_context` | as part of the above",
+   "after": "resolve_capability_profile - profile to a model recommendation | no | - | inside `prepare_context` and `execution_strategy`; `eg_resolve_model`. Advice only: automatic switching stays off until a comparison shows it helps (`Models/README.md`); Claude slots name a family alias (haiku, sonnet, opus, fable); a provider version only while `Models/providers.json` is unexpired | as part of the above",
+   "source": "awbp/prepare_context.py:490-496, 586-613; awbp/mcp_capabilities.py:246-253; Models/README.md:14",
+   "source_quote": "Advice only. These are suggested models, not settings: nothing here switches a model automatically, and automatic switching stays off until a comparison shows it helps (Models/README.md)."
+  },
+  {
+   "file": "README.md",
+   "issue": "7 model advice (Status)",
+   "before": "Both say so in their own output.",
+   "after": "Both say so in their own output. The models the pack and `eg_resolve_model` name are advice: automatic switching stays off until a comparison shows it helps (`Models/README.md`), Claude slots name a family alias (haiku, sonnet, opus, fable), and a provider version is named only while `Models/providers.json` has not expired.",
+   "source": "awbp/prepare_context.py:490-496; awbp/mcp_capabilities.py:248-253",
+   "source_quote": "A concrete version is named only while the model catalogue is current; once it expires only the tier is named, and the version must be looked up."
+  },
+  {
+   "file": "BENCHMARKS.md",
+   "issue": "7 cost router row",
+   "before": "cost router (profile -> model) | wired, n=1, unmeasured",
+   "after": "cost router (profile -> model) | wired, n=1, unmeasured; its model choices are advice, automatic switching off by default",
+   "source": "awbp/resolve_capability_profile.py:29-30",
+   "source_quote": "automatic model switching is unmeasured, so it stays recommendation-only (Models/README.md)"
+  },
+  {
+   "file": "Setup/quickstart.md",
+   "issue": "7 model-recommend is advice (verdict token line 28 untouched)",
+   "before": "...and never silently changes the user's default model. Actual model and effort belong in evidence.",
+   "after": "...and never silently changes the user's default model. It is advice: automatic model switching stays off until a comparison shows it helps (`Models/README.md`). Actual model and effort belong in evidence.",
+   "source": "Models/README.md:14; tools/model-route.ps1 (recommendation_only = $true)",
+   "source_quote": "Automatic switching remains recommendation-only until repository A/B evals show better outcome quality"
+  },
+  {
+   "file": "BENCHMARKS.md",
+   "issue": "8 envelope number attribution (parser rework; label and numbers kept)",
+   "before": "(table rows 'bare baseline 0.25' and 'harness 0.00' with no definition of harness)",
+   "after": "What \"harness\" means here, from the run record (...silent-defect-rate-loop-campaign-medi-ny-v4-lean.json): the standard-loop arm, the lean verification loop that release 0.4.0 promoted, 0.0 on 3 of 3 trials, against bare vanilla at 0.25 on 3 of 3. A third arm, vanilla plus the loop, scored 0.125, 0.0 and 0.0. The runs date from 2026-07-16, before `oracle_cli` existed. The number is evidence for the regime (a frozen suite re-executed against the agent's claim of done), not a measurement of today's `oracle_cli guards` command, and it stands on this one campaign.",
+   "source": "Research/candidate-packages/2026-07-14-adaptive-agent-modes-v2/evidence/silent-defect-rate-loop-campaign-medi-ny-v4-lean.json; Runtime/releases/0.4.0/promotion-record.json; manifest notes",
+   "source_quote": "\"standard-loop\": silent_defect_rate_per_trial [0.0, 0.0, 0.0]; \"vanilla\": [0.25, 0.25, 0.25]; \"vanilla-loop\": [0.125, 0.0, 0.0]; run_id 20260716-..."
+  },
+  {
+   "file": "CAPABILITIES.md",
+   "issue": "8 envelope number attribution (pre_submit_gate row)",
+   "before": "yes | `silent_defect_rate` 0.00 vs 0.25 (medi-ny only), which the Stable manifest credits to regression protection: before-state differentials + envelope guards",
+   "after": "yes, one campaign | `silent_defect_rate` 0.00 vs 0.25 on medi-ny: the standard-loop arm (the lean verification loop release 0.4.0 promoted) 0.0 on 3 of 3 trials, bare vanilla 0.25 on 3 of 3, vanilla plus the loop 0.125, 0.0, 0.0. Runs of 2026-07-16, before `oracle_cli` existed. The manifest files it under regression protection: it is evidence for that regime (a frozen suite re-executed against the agent's claim of done), not a measurement of today's `oracle_cli guards`",
+   "source": "Research/candidate-packages/2026-07-14-adaptive-agent-modes-v2/evidence/silent-defect-rate-loop-campaign-medi-ny-v4-lean.json; manifest notes",
+   "source_quote": "silent_defect_rate 0.0 vs 0.25 on the real medi-ny campaign"
+  },
+  {
+   "file": "Setup/evidence-and-external-corroboration.md",
+   "issue": "8 envelope number attribution (section 1)",
+   "before": "`silent_defect_rate` 0.25 against the loop's 0.0.",
+   "after": "`silent_defect_rate` 0.25 on 3 of 3 trials, against 0.0 on 3 of 3 for the standard-loop arm, the lean verification loop release 0.4.0 promoted. A third arm, vanilla plus the loop, scored 0.125, 0.0 and 0.0. The runs date from 2026-07-16, before `oracle_cli` existed: this is evidence for the regime (...), not a measurement of today's `oracle_cli guards`, and it is one campaign (Research/candidate-packages/2026-07-14-adaptive-agent-modes-v2/evidence/silent-defect-rate-loop-campaign-medi-ny-v4-lean.json).",
+   "source": "Research/candidate-packages/2026-07-14-adaptive-agent-modes-v2/evidence/silent-defect-rate-loop-campaign-medi-ny-v4-lean.json",
+   "source_quote": "\"rule\": \"a defect is SILENT only when the arm's own evidence said done ...\""
+  },
+  {
+   "file": "README.md",
+   "issue": "8 envelope number attribution (The number)",
+   "before": "| same agent, same model, this harness | **0%** |",
+   "after": "| same agent, same model, the standard loop | **0%** | + paragraph: the lean verification loop release 0.4.0 promoted; runs of 2026-07-16, before `oracle_cli` existed, 3 trials per arm; 0.0 x3 vs 0.25 x3; bare agent plus the loop 0.125, 0.0, 0.0; one campaign; evidence for the regime, not a measurement of today's `oracle_cli guards`.",
+   "source": "Research/candidate-packages/2026-07-14-adaptive-agent-modes-v2/evidence/silent-defect-rate-loop-campaign-medi-ny-v4-lean.json; Runtime/releases/0.4.0/promotion-record.json",
+   "source_quote": "executed by Claude after the measurement campaign scored 100/100/100"
+  },
+  {
+   "file": "Setup/adaptive-modes.md",
+   "issue": "9 highest-leverage claim for guidance",
+   "before": "On the release 0.4.0 benchmark it was the highest-leverage component measured: the guided loop took the bare agent from 77 to 100 on one task family. Release 0.6.0 retracted that as a correctness lift, ...",
+   "after": "On the release 0.4.0 benchmark the guided loop took the bare agent from 77 to 100 on one task family. That phase changed guidance, the iteration ceiling (2 to 3) and harness-written evidence together, so the leverage of guidance on its own was never isolated. Release 0.6.0 retracted the 77 to 100 as a correctness lift, ...",
+   "source": "Setup/benchmarking/verification-loop-results.md:103-109 (Phase 5)",
+   "source_quote": "**Iteration ceiling 3** — the cap of 2 had cut a run off before it converged."
+  },
+  {
+   "file": "CAPABILITIES.md",
+   "issue": "9 commit_miner credited with the two wins",
+   "before": "The two mechanisms that measured POSITIVE are the two that nothing calls. `oracle_cli` and `commit_miner` produced the only wins ... ; A-table row: commit_miner | yes, same 2 families (it chose the commits) | part of the same win",
+   "after": "The mechanism that measured POSITIVE is the one that nothing calls. `oracle_cli derive`, with a loop forcing its predicates, produced the only wins ... (manifest release_0_6_2_delta). `oracle_plan` names it, and `commit_miner` beside it, in its advice text ... ; commit_miner row moved to C: no controlled comparison; self-validated ... (manifest 0.6.0 notes) | not credited with the two wins: release_0_6_2_delta names `oracle_cli derive`",
+   "source": "manifest release_0_6_2_delta; manifest notes; awbp/oracle_plan.py:659-660",
+   "source_quote": "predicates derive from history via oracle_cli derive"
+  },
+  {
+   "file": "BENCHMARKS.md",
+   "issue": "9 fact ledger 'validated on one deliverable'",
+   "before": "data-provenance fact ledger | validated on one deliverable",
+   "after": "data-provenance fact ledger | promoted in 0.6.5; no A/B",
+   "source": "manifest release_0_6_5_delta (no validation stated); CAPABILITIES.md fact_ledger row",
+   "source_quote": "THE LAST TWO PATTERNS FROM THE 2026-07-21 CLIENT INSTRUMENT ARE NOW REPO-AGNOSTIC"
+  },
+  {
+   "file": "BENCHMARKS.md",
+   "issue": "9 release history: no 0.5.0 row; first envelope measurement dated to 0.4.0",
+   "before": "0.4.0 | lean verification loop (schema 4.1); first envelope measurement ; 0.6.0 | correctness-lift framing retracted after the null replicated twice",
+   "after": "0.4.0 | lean verification loop (schema 4.1), promoted after the parser-rework campaign whose runs later gave the first envelope measurement ; 0.5.0 | earned green: vacuity gate, necessity probe, adversary with a divergence witness; one-file onboarding ; 0.6.0 | ...; three-regime map, which files `silent_defect_rate` 0.0 vs 0.25 under regression protection",
+   "source": "Runtime/releases/0.5.0/promotion-record.json; Runtime/releases/0.4.0/promotion-record.json; manifest notes",
+   "source_quote": "Release 0.5.0 = earned green (vacuity gate, necessity probe, adversary with divergence witness) + one-file onboarding. Mechanism release: silent_defect_rate and the well-configured-vanilla comparison are NOT measured."
+  },
+  {
+   "file": "BENCHMARKS.md",
+   "issue": "9 'Every campaign this repository has run' omits the two null families",
+   "before": "Every campaign this repository has run, including the ones that measured nothing.",
+   "after": "The campaigns behind this repository's current claims, including the ones that measured nothing. The first campaigns, 2026-07-14 to 07-16 (...), are reported in full in Setup/benchmarking/verification-loop-results.md. + two Results rows (ETL runner robustness ticket: NULL, saturated, every arm 100; the family-1 task on its first instrument: NULL as graded, every arm flat at 14) + a sentence naming them as the two families the dated loop report gives for the 0.6.0 retraction.",
+   "source": "Research/candidate-packages/2026-07-14-adaptive-agent-modes-v2/evidence/etl-probe-observed.json; Research/candidate-packages/2026-07-14-adaptive-agent-modes-v2/evidence/era-probe-observed.json; Research/candidate-packages/2026-07-14-adaptive-agent-modes-v2/evidence/decisive-campaign-predictions.json; Setup/benchmarking/verification-loop-results.md status block",
+   "source_quote": "the null returned at full strength on two further task families (`etl-skip-v1` saturated at 100 for every arm; `globex-era-v2` broke one-shot for every arm)"
+  },
+  {
+   "file": "README.md",
+   "issue": "9 layout row 'every campaign' (same overclaim)",
+   "before": "BENCHMARKS.md | every campaign, every null, every retraction",
+   "after": "BENCHMARKS.md | the campaigns behind the claims, every null, every retraction",
+   "source": "BENCHMARKS.md opening sentence (scoped above)",
+   "source_quote": "The campaigns behind this repository's current claims"
+  },
+  {
+   "file": "BENCHMARKS.md",
+   "issue": "9 '1 task' vs 'one family' (one wording)",
+   "before": "mechanical extraction of host rules | promoted; one family, one axis, one trial per arm",
+   "after": "mechanical extraction of host rules | promoted; one task, one axis, one trial per arm",
+   "source": "manifest release_0_6_5_delta; CAPABILITIES.md host_rules row",
+   "source_quote": "On the source campaign this was the ONLY mechanically-measurable difference between two arms producing the same document."
+  },
+  {
+   "file": "BENCHMARKS.md",
+   "issue": "9 instrument-defect bullets not in the manifest",
+   "before": "A test-runner path that ran the project's public suite alongside each check, ... / A ground-truth query with an unwritten date filter that discarded 947 real rows and understated an archive by twenty-seven years.",
+   "after": "test-runner bullet labelled: found on 2026-07-17, older than that session (Research/candidate-packages/2026-07-14-adaptive-agent-modes-v2/evidence/step7-point1-authoring-wired.json). 947 bullet reworded to its only source and labelled: the awbp/fact_ledger.py docstring (the 2026-07-21 client deliverable), which does not say whether the query belonged to the instrument or to the work; the manifest does not itemise it.",
+   "source": "Research/candidate-packages/2026-07-14-adaptive-agent-modes-v2/evidence/step7-point1-authoring-wired.json; awbp/fact_ledger.py:10-14",
+   "source_quote": "a figure that understated a real archive by twenty-seven years because a date filter nobody wrote down discarded 947 rows"
+  }
+ ],
+ "not_changed": [
+  {
+   "issue": "BENCHMARKS.md > The execution-strategy benchmark (first half): 'the council's first flight ever'",
+   "why": "Brief forbids changing that section (release candidate 2026-09-28-stable-0-7-0 quotes it; its EV-DELTA-FACTS quotes checked intact after the edits). The clarification went into the 'What is measured' support-council row."
+  },
+  {
+   "issue": "BENCHMARKS.md parser rework: table label 'harness' and numbers 0.25 / 0.00",
+   "why": "Numbers protected by the brief; the label was kept too and defined by a new paragraph under the table from the run record."
+  },
+  {
+   "issue": "Setup/quickstart.md line 28 verdict token (NOT APPLICABLE)",
+   "why": "Brief: waits on a Stable decision."
+  },
+  {
+   "issue": "Setup/earned-green.md H1 'checks that must prove they discriminate' and the Prior-art sentence 'admits them only if they demonstrably discriminate'",
+   "why": "Headings anchor knowledge cards; the body (section 1, Using it, What this does not do) now states that regression guards are admitted for passing on the baseline. The prior-art sentence describes the new-behaviour flow the research pass searched for."
+  },
+  {
+   "issue": "CAPABILITIES.md heading 'C. Wired, unmeasured' while the execution_strategy row now lists two measurements",
+   "why": "Heading anchors cards (finding-strategy-comparison-n1-no-winner cites it); the row states what is measured."
+  },
+  {
+   "issue": "Setup/benchmarking/verification-loop-results.md 'What is true now' item 3 ('highest-leverage single component measured')",
+   "why": "Dated report, not rewritten by its own 2026-09-28 note, which already labels items 2 and 3 as the 2026-07-16 reading; the guide that carried the claim forward (adaptive-modes.md) is fixed."
+  },
+  {
+   "issue": "Setup/adaptive-modes.pdf, Setup/quickstart.pdf",
+   "why": "Generated files, not regenerated; they now lag their .md sources."
+  },
+  {
+   "issue": "Observation, outside the brief: BENCHMARKS.md family 1 is described as 'era/versioning migration ... across a versioned boundary where the old and new shapes coexist'",
+   "why": "The fixture task (implementation/mode-boundary-fixture-globex-era-v2/public/task.md, same task as globex-era-v3-gen4 per decisive-campaign-predictions.json) is an edition PDF renderer rework (visuals, citations, blocks, ordering). Not changed: not in this pass's list; the new row calls it 'the family-1 task' so it does not repeat the description."
+  },
+  {
+   "issue": "Observation, code: awbp/execution_strategy.py propose() council_note says the support stack 'has never been run (dg-d was designed and never executed)' while STRATEGIES['full']['measured'] records family J, 3 trials",
+   "why": "Code, outside this pass. The docs now say the council strategy never ran and the full shape ran once."
+  },
+  {
+   "issue": "Setup/earned-green.md closing paragraph 'First measured on the medi-ny campaign: 0.0 against 0.25 (Stable manifest)'",
+   "why": "Neutral attribution, already scoped to that campaign; the four places the brief named were fixed."
+  },
+  {
+   "issue": "Setup/evidence-and-external-corroboration.md section 1 'even after passing a discrimination gate'",
+   "why": "Describes the nine self-authored checks of Null 1, which were admitted as new-behaviour checks; left as is."
+  }
+ ],
+ "cards_staled": [
+  {
+   "card": "deadend-agent-authored-checks",
+   "claims": [
+    {
+     "claim": 4,
+     "file": "Setup/evidence-and-external-corroboration.md",
+     "locator": "1. A model grading its own work is not verification",
+     "now": "source section changed since it was reviewed; re-read it and run ack deadend-agent-authored-checks",
+     "was_already_failing": false
+    },
+    {
+     "claim": 5,
+     "file": "Setup/earned-green.md",
+     "locator": "What this does not do, stated plainly",
+     "now": "source section changed since it was reviewed; re-read it and run ack deadend-agent-authored-checks",
+     "was_already_failing": false
+    }
+   ]
+  },
+  {
+   "card": "deadend-loop-77-to-100-retracted",
+   "claims": [
+    {
+     "claim": 5,
+     "file": "BENCHMARKS.md",
+     "locator": "The parser rework — the envelope measurement",
+     "now": "source section changed since it was reviewed; re-read it and run ack deadend-loop-77-to-100-retracted",
+     "was_already_failing": false
+    }
+   ]
+  },
+  {
+   "card": "deadend-mode-ladder-zero-lift",
+   "claims": [
+    {
+     "claim": 2,
+     "file": "BENCHMARKS.md",
+     "locator": "What is measured, what is wired, what is neither",
+     "now": "source section changed since it was reviewed; re-read it and run ack deadend-mode-ladder-zero-lift",
+     "was_already_failing": false
+    }
+   ]
+  },
+  {
+   "card": "deadend-model-review-not-certifying",
+   "claims": [
+    {
+     "claim": 5,
+     "file": "Setup/evidence-and-external-corroboration.md",
+     "locator": "1. A model grading its own work is not verification",
+     "now": "source section changed since it was reviewed; re-read it and run ack deadend-model-review-not-certifying",
+     "was_already_failing": false
+    },
+    {
+     "claim": 6,
+     "file": "Setup/evidence-and-external-corroboration.md",
+     "locator": "1. A model grading its own work is not verification",
+     "now": "source section changed since it was reviewed; re-read it and run ack deadend-model-review-not-certifying",
+     "was_already_failing": false
+    }
+   ]
+  },
+  {
+   "card": "deadend-scaffolding-no-correctness-lift",
+   "claims": [
+    {
+     "claim": 3,
+     "file": "BENCHMARKS.md",
+     "locator": "Release history",
+     "now": "quote not found at BENCHMARKS.md > Release history",
+     "was_already_failing": true
+    }
+   ]
+  },
+  {
+   "card": "definition-adversary-verdicts",
+   "claims": [
+    {
+     "claim": 2,
+     "file": "Setup/earned-green.md",
+     "locator": "What this does not do, stated plainly",
+     "now": "source section changed since it was reviewed; re-read it and run ack definition-adversary-verdicts",
+     "was_already_failing": false
+    }
+   ]
+  },
+  {
+   "card": "definition-earned-green",
+   "claims": [
+    {
+     "claim": 3,
+     "file": "Setup/earned-green.md",
+     "locator": "What this does not do, stated plainly",
+     "now": "source section changed since it was reviewed; re-read it and run ack definition-earned-green",
+     "was_already_failing": false
+    }
+   ]
+  },
+  {
+   "card": "definition-vacuity-gate",
+   "claims": [
+    {
+     "claim": 4,
+     "file": "Setup/earned-green.md",
+     "locator": "What this does not do, stated plainly",
+     "now": "quote not found at Setup/earned-green.md > What this does not do, stated plainly",
+     "was_already_failing": false
+    },
+    {
+     "claim": 5,
+     "file": "Setup/earned-green.md",
+     "locator": "What this does not do, stated plainly",
+     "now": "source section changed since it was reviewed; re-read it and run ack definition-vacuity-gate",
+     "was_already_failing": false
+    }
+   ]
+  },
+  {
+   "card": "finding-council-beat-reviewer-not-solo",
+   "claims": [
+    {
+     "claim": 3,
+     "file": "Setup/evidence-and-external-corroboration.md",
+     "locator": "5. More agents is not more quality",
+     "now": "quote not found at Setup/evidence-and-external-corroboration.md > 5. More agents is not more quality",
+     "was_already_failing": false
+    },
+    {
+     "claim": 4,
+     "file": "Setup/evidence-and-external-corroboration.md",
+     "locator": "5. More agents is not more quality",
+     "now": "source section changed since it was reviewed; re-read it and run ack finding-council-beat-reviewer-not-solo",
+     "was_already_failing": false
+    },
+    {
+     "claim": 5,
+     "file": "Setup/evidence-and-external-corroboration.md",
+     "locator": "5. More agents is not more quality",
+     "now": "source section changed since it was reviewed; re-read it and run ack finding-council-beat-reviewer-not-solo",
+     "was_already_failing": false
+    },
+    {
+     "claim": 7,
+     "file": "CAPABILITIES.md",
+     "locator": "D. Never enabled",
+     "now": "quote not found at CAPABILITIES.md > D. Never enabled",
+     "was_already_failing": false
+    },
+    {
+     "claim": 8,
+     "file": "Setup/evidence-and-external-corroboration.md",
+     "locator": "5. More agents is not more quality",
+     "now": "source section changed since it was reviewed; re-read it and run ack finding-council-beat-reviewer-not-solo",
+     "was_already_failing": false
+    }
+   ]
+  },
+  {
+   "card": "finding-forcing-loop-hard-families",
+   "claims": [
+    {
+     "claim": 7,
+     "file": "README.md",
+     "locator": "The number",
+     "now": "source section changed since it was reviewed; re-read it and run ack finding-forcing-loop-hard-families",
+     "was_already_failing": false
+    }
+   ]
+  },
+  {
+   "card": "finding-host-conventions-extracted",
+   "claims": [
+    {
+     "claim": 5,
+     "file": "BENCHMARKS.md",
+     "locator": "What is measured, what is wired, what is neither",
+     "now": "quote not found at BENCHMARKS.md > What is measured, what is wired, what is neither",
+     "was_already_failing": false
+    }
+   ]
+  },
+  {
+   "card": "finding-silent-defect-rate-medi-ny",
+   "claims": [
+    {
+     "claim": 2,
+     "file": "BENCHMARKS.md",
+     "locator": "The parser rework — the envelope measurement",
+     "now": "source section changed since it was reviewed; re-read it and run ack finding-silent-defect-rate-medi-ny",
+     "was_already_failing": false
+    },
+    {
+     "claim": 6,
+     "file": "README.md",
+     "locator": "The number",
+     "now": "source section changed since it was reviewed; re-read it and run ack finding-silent-defect-rate-medi-ny",
+     "was_already_failing": false
+    },
+    {
+     "claim": 8,
+     "file": "Setup/evidence-and-external-corroboration.md",
+     "locator": "1. A model grading its own work is not verification",
+     "now": "source section changed since it was reviewed; re-read it and run ack finding-silent-defect-rate-medi-ny",
+     "was_already_failing": false
+    },
+    {
+     "claim": 9,
+     "file": "BENCHMARKS.md",
+     "locator": "The parser rework — the envelope measurement",
+     "now": "source section changed since it was reviewed; re-read it and run ack finding-silent-defect-rate-medi-ny",
+     "was_already_failing": false
+    },
+    {
+     "claim": 10,
+     "file": "BENCHMARKS.md",
+     "locator": "Release history",
+     "now": "quote not found at BENCHMARKS.md > Release history",
+     "was_already_failing": true
+    }
+   ]
+  },
+  {
+   "card": "finding-strategy-comparison-n1-no-winner",
+   "claims": [
+    {
+     "claim": 5,
+     "file": "BENCHMARKS.md",
+     "locator": "What is measured, what is wired, what is neither",
+     "now": "quote not found at BENCHMARKS.md > What is measured, what is wired, what is neither",
+     "was_already_failing": false
+    },
+    {
+     "claim": 7,
+     "file": "CAPABILITIES.md",
+     "locator": "C. Wired, unmeasured",
+     "now": "quote not found at CAPABILITIES.md > C. Wired, unmeasured",
+     "was_already_failing": true
+    }
+   ]
+  },
+  {
+   "card": "lesson-attack-the-suite-with-a-witness",
+   "claims": [
+    {
+     "claim": 5,
+     "file": "Setup/earned-green.md",
+     "locator": "What this does not do, stated plainly",
+     "now": "source section changed since it was reviewed; re-read it and run ack lesson-attack-the-suite-with-a-witness",
+     "was_already_failing": false
+    }
+   ]
+  },
+  {
+   "card": "lesson-capability-must-run-unprompted",
+   "claims": [
+    {
+     "claim": 2,
+     "file": "CAPABILITIES.md",
+     "locator": "The finding this audit exists to state",
+     "now": "quote not found at CAPABILITIES.md > The finding this audit exists to state",
+     "was_already_failing": false
+    },
+    {
+     "claim": 3,
+     "file": "CAPABILITIES.md",
+     "locator": "The finding this audit exists to state",
+     "now": "source section changed since it was reviewed; re-read it and run ack lesson-capability-must-run-unprompted",
+     "was_already_failing": false
+    }
+   ]
+  },
+  {
+   "card": "lesson-change-reporting-not-behaviour",
+   "claims": [
+    {
+     "claim": 6,
+     "file": "README.md",
+     "locator": "The number",
+     "now": "source section changed since it was reviewed; re-read it and run ack lesson-change-reporting-not-behaviour",
+     "was_already_failing": false
+    },
+    {
+     "claim": 10,
+     "file": "BENCHMARKS.md",
+     "locator": "What is measured, what is wired, what is neither",
+     "now": "quote not found at BENCHMARKS.md > What is measured, what is wired, what is neither",
+     "was_already_failing": false
+    }
+   ]
+  },
+  {
+   "card": "lesson-fixture-leak-inflates-score",
+   "claims": [
+    {
+     "claim": 0,
+     "file": "BENCHMARKS.md",
+     "locator": "The parser rework — the envelope measurement",
+     "now": "source section changed since it was reviewed; re-read it and run ack lesson-fixture-leak-inflates-score",
+     "was_already_failing": false
+    },
+    {
+     "claim": 1,
+     "file": "BENCHMARKS.md",
+     "locator": "The parser rework — the envelope measurement",
+     "now": "source section changed since it was reviewed; re-read it and run ack lesson-fixture-leak-inflates-score",
+     "was_already_failing": false
+    }
+   ]
+  },
+  {
+   "card": "lesson-keep-nulls-labelled",
+   "claims": [
+    {
+     "claim": 0,
+     "file": "BENCHMARKS.md",
+     "locator": "Earned Green — benchmarks",
+     "now": "source section changed since it was reviewed; re-read it and run ack lesson-keep-nulls-labelled",
+     "was_already_failing": false
+    },
+    {
+     "claim": 1,
+     "file": "BENCHMARKS.md",
+     "locator": "What is measured, what is wired, what is neither",
+     "now": "source section changed since it was reviewed; re-read it and run ack lesson-keep-nulls-labelled",
+     "was_already_failing": false
+    }
+   ]
+  },
+  {
+   "card": "lesson-numbers-need-their-query",
+   "claims": [
+    {
+     "claim": 3,
+     "file": "BENCHMARKS.md",
+     "locator": "What is measured, what is wired, what is neither",
+     "now": "quote not found at BENCHMARKS.md > What is measured, what is wired, what is neither",
+     "was_already_failing": false
+    }
+   ]
+  },
+  {
+   "card": "lesson-single-trial-not-verdict",
+   "claims": [
+    {
+     "claim": 3,
+     "file": "CAPABILITIES.md",
+     "locator": "What has to change, in order",
+     "now": "quote not found at CAPABILITIES.md > What has to change, in order",
+     "was_already_failing": true
+    }
+   ]
+  },
+  {
+   "card": "lesson-state-a-numbers-scope",
+   "claims": [
+    {
+     "claim": 1,
+     "file": "BENCHMARKS.md",
+     "locator": "The meta-result",
+     "now": "quote not found at BENCHMARKS.md > The meta-result",
+     "was_already_failing": true
+    }
+   ]
+  },
+  {
+   "card": "lesson-unmeasured-mechanism-ships-disabled",
+   "claims": [
+    {
+     "claim": 2,
+     "file": "BENCHMARKS.md",
+     "locator": "What is measured, what is wired, what is neither",
+     "now": "quote not found at BENCHMARKS.md > What is measured, what is wired, what is neither",
+     "was_already_failing": false
+    }
+   ]
+  },
+  {
+   "card": "lesson-verify-refactor-by-differential",
+   "claims": [
+    {
+     "claim": 0,
+     "file": "Setup/earned-green.md",
+     "locator": "What this does not do, stated plainly",
+     "now": "source section changed since it was reviewed; re-read it and run ack lesson-verify-refactor-by-differential",
+     "was_already_failing": false
+    },
+    {
+     "claim": 1,
+     "file": "Setup/earned-green.md",
+     "locator": "What this does not do, stated plainly",
+     "now": "source section changed since it was reviewed; re-read it and run ack lesson-verify-refactor-by-differential",
+     "was_already_failing": false
+    }
+   ]
+  },
+  {
+   "card": "procedure-locate-awbp",
+   "claims": [
+    {
+     "claim": 0,
+     "file": "START-HERE.md",
+     "locator": "0. Find the tool (once)",
+     "now": "source section changed since it was reviewed; re-read it and run ack procedure-locate-awbp",
+     "was_already_failing": false
+    },
+    {
+     "claim": 1,
+     "file": "START-HERE.md",
+     "locator": "0. Find the tool (once)",
+     "now": "source section changed since it was reviewed; re-read it and run ack procedure-locate-awbp",
+     "was_already_failing": false
+    },
+    {
+     "claim": 2,
+     "file": "START-HERE.md",
+     "locator": "0. Find the tool (once)",
+     "now": "source section changed since it was reviewed; re-read it and run ack procedure-locate-awbp",
+     "was_already_failing": false
+    },
+    {
+     "claim": 3,
+     "file": "README.md",
+     "locator": "Layout",
+     "now": "source section changed since it was reviewed; re-read it and run ack procedure-locate-awbp",
+     "was_already_failing": false
+    }
+   ]
+  },
+  {
+   "card": "procedure-requirement-ledger",
+   "claims": [
+    {
+     "claim": 0,
+     "file": "CAPABILITIES.md",
+     "locator": "E. Infrastructure, not a correctness mechanism",
+     "now": "source section changed since it was reviewed; re-read it and run ack procedure-requirement-ledger",
+     "was_already_failing": false
+    }
+   ]
+  },
+  {
+   "card": "rule-capability-must-self-activate",
+   "claims": [
+    {
+     "claim": 2,
+     "file": "CAPABILITIES.md",
+     "locator": "The finding this audit exists to state",
+     "now": "quote not found at CAPABILITIES.md > The finding this audit exists to state",
+     "was_already_failing": false
+    },
+    {
+     "claim": 3,
+     "file": "CAPABILITIES.md",
+     "locator": "A. Measured positive",
+     "now": "quote not found at CAPABILITIES.md > A. Measured positive",
+     "was_already_failing": true
+    }
+   ]
+  },
+  {
+   "card": "rule-no-default-execution-strategy",
+   "claims": [
+    {
+     "claim": 0,
+     "file": "README.md",
+     "locator": "The four questions it asks before work starts",
+     "now": "source section changed since it was reviewed; re-read it and run ack rule-no-default-execution-strategy",
+     "was_already_failing": false
+    }
+   ]
+  },
+  {
+   "card": "rule-research-promotion",
+   "claims": [
+    {
+     "claim": 2,
+     "file": "README.md",
+     "locator": "Layout",
+     "now": "source section changed since it was reviewed; re-read it and run ack rule-research-promotion",
+     "was_already_failing": false
+    }
+   ]
+  },
+  {
+   "card": "tool-agentic-dispatcher",
+   "claims": [
+    {
+     "claim": 0,
+     "file": "Setup/quickstart.md",
+     "locator": "Normal workflow",
+     "now": "source section changed since it was reviewed; re-read it and run ack tool-agentic-dispatcher",
+     "was_already_failing": false
+    }
+   ]
+  },
+  {
+   "card": "tool-api-catalog",
+   "claims": [
+    {
+     "claim": 2,
+     "file": "CAPABILITIES.md",
+     "locator": "E. Infrastructure, not a correctness mechanism",
+     "now": "source section changed since it was reviewed; re-read it and run ack tool-api-catalog",
+     "was_already_failing": false
+    }
+   ]
+  },
+  {
+   "card": "tool-awbp-adversary",
+   "claims": [
+    {
+     "claim": 1,
+     "file": "Setup/earned-green.md",
+     "locator": "What this does not do, stated plainly",
+     "now": "source section changed since it was reviewed; re-read it and run ack tool-awbp-adversary",
+     "was_already_failing": false
+    }
+   ]
+  },
+  {
+   "card": "tool-awbp-author-admit",
+   "claims": [
+    {
+     "claim": 1,
+     "file": "Setup/earned-green.md",
+     "locator": "What this does not do, stated plainly",
+     "now": "quote not found at Setup/earned-green.md > What this does not do, stated plainly",
+     "was_already_failing": false
+    }
+   ]
+  },
+  {
+   "card": "tool-awbp-init",
+   "claims": [
+    {
+     "claim": 0,
+     "file": "START-HERE.md",
+     "locator": "1. Initialise the repository (once per repo)",
+     "now": "source section changed since it was reviewed; re-read it and run ack tool-awbp-init",
+     "was_already_failing": false
+    }
+   ]
+  },
+  {
+   "card": "tool-bootstrap-init",
+   "claims": [
+    {
+     "claim": 0,
+     "file": "Setup/quickstart.md",
+     "locator": "Normal workflow",
+     "now": "source section changed since it was reviewed; re-read it and run ack tool-bootstrap-init",
+     "was_already_failing": false
+    }
+   ]
+  },
+  {
+   "card": "tool-calibration-gate",
+   "claims": [
+    {
+     "claim": 5,
+     "file": "BENCHMARKS.md",
+     "locator": "What is measured, what is wired, what is neither",
+     "now": "source section changed since it was reviewed; re-read it and run ack tool-calibration-gate",
+     "was_already_failing": false
+    }
+   ]
+  },
+  {
+   "card": "tool-claims-ledger",
+   "claims": [
+    {
+     "claim": 0,
+     "file": "CAPABILITIES.md",
+     "locator": "E. Infrastructure, not a correctness mechanism",
+     "now": "source section changed since it was reviewed; re-read it and run ack tool-claims-ledger",
+     "was_already_failing": false
+    }
+   ]
+  },
+  {
+   "card": "tool-commit-miner",
+   "claims": [
+    {
+     "claim": 1,
+     "file": "CAPABILITIES.md",
+     "locator": "A. Measured positive",
+     "now": "quote not found at CAPABILITIES.md > A. Measured positive",
+     "was_already_failing": true
+    }
+   ]
+  },
+  {
+   "card": "tool-fact-ledger",
+   "claims": [
+    {
+     "claim": 3,
+     "file": "BENCHMARKS.md",
+     "locator": "The meta-result",
+     "now": "quote not found at BENCHMARKS.md > The meta-result",
+     "was_already_failing": true
+    },
+    {
+     "claim": 4,
+     "file": "BENCHMARKS.md",
+     "locator": "What is measured, what is wired, what is neither",
+     "now": "quote not found at BENCHMARKS.md > What is measured, what is wired, what is neither",
+     "was_already_failing": false
+    }
+   ]
+  },
+  {
+   "card": "tool-fixture-admission",
+   "claims": [
+    {
+     "claim": 1,
+     "file": "CAPABILITIES.md",
+     "locator": "E. Infrastructure, not a correctness mechanism",
+     "now": "source section changed since it was reviewed; re-read it and run ack tool-fixture-admission",
+     "was_already_failing": false
+    }
+   ]
+  },
+  {
+   "card": "tool-host-rules",
+   "claims": [
+    {
+     "claim": 2,
+     "file": "BENCHMARKS.md",
+     "locator": "What is measured, what is wired, what is neither",
+     "now": "quote not found at BENCHMARKS.md > What is measured, what is wired, what is neither",
+     "was_already_failing": false
+    }
+   ]
+  },
+  {
+   "card": "tool-oracle-cli-guards",
+   "claims": [
+    {
+     "claim": 5,
+     "file": "CAPABILITIES.md",
+     "locator": "A. Measured positive",
+     "now": "quote not found at CAPABILITIES.md > A. Measured positive",
+     "was_already_failing": true
+    },
+    {
+     "claim": 6,
+     "file": "BENCHMARKS.md",
+     "locator": "The parser rework — the envelope measurement",
+     "now": "source section changed since it was reviewed; re-read it and run ack tool-oracle-cli-guards",
+     "was_already_failing": false
+    },
+    {
+     "claim": 7,
+     "file": "BENCHMARKS.md",
+     "locator": "Release history",
+     "now": "quote not found at BENCHMARKS.md > Release history",
+     "was_already_failing": true
+    }
+   ]
+  },
+  {
+   "card": "tool-oracle-plan",
+   "claims": [
+    {
+     "claim": 3,
+     "file": "README.md",
+     "locator": "The four questions it asks before work starts",
+     "now": "source section changed since it was reviewed; re-read it and run ack tool-oracle-plan",
+     "was_already_failing": false
+    }
+   ]
+  },
+  {
+   "card": "tool-pre-submit-gate",
+   "claims": [
+    {
+     "claim": 4,
+     "file": "CAPABILITIES.md",
+     "locator": "A. Measured positive",
+     "now": "quote not found at CAPABILITIES.md > A. Measured positive",
+     "was_already_failing": true
+    },
+    {
+     "claim": 6,
+     "file": "BENCHMARKS.md",
+     "locator": "The parser rework — the envelope measurement",
+     "now": "source section changed since it was reviewed; re-read it and run ack tool-pre-submit-gate",
+     "was_already_failing": false
+    }
+   ]
+  },
+  {
+   "card": "tool-process-metrics",
+   "claims": [
+    {
+     "claim": 0,
+     "file": "CAPABILITIES.md",
+     "locator": "E. Infrastructure, not a correctness mechanism",
+     "now": "source section changed since it was reviewed; re-read it and run ack tool-process-metrics",
+     "was_already_failing": false
+    }
+   ]
+  }
+ ]
+}

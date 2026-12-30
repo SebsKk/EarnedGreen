@@ -1,0 +1,71 @@
+{
+  "slice": "A2-rules",
+  "round": 3,
+  "auditor": "independent re-auditor (round 3), read-only",
+  "method": "Every claim on the 6 in-scope cards (4 changed, plus both acked_only, since only 2 exist) was located with knowledge.located_section, and section_hash was recomputed from a scratch script that imports awbp/knowledge.py with bytecode off. All 38 quotes are verbatim at their locators, every hash matches, and validate_card returns [] for all 6. The behaviour statements were read against the code and the manifest: Router/catalog/modules.json and adaptive-modules.json (entries, keywords, no risk-discovery in adaptive, instruction-precedence in neither catalog), tools/route.ps1 (Test-Term plural variants, the unified security riskMap, the reserved slot at lines 155-178, the -Repo and -NoWrite parameters, and the default output to Runtime/session/context-pack.json), awbp/adaptive_router.py (contains() plurals, the security list, security_signal and reserve_security_slot, spec-synthesis only when underspecified and mode is standard or higher), awbp/prepare_context.py lines 287-293 (copies modules/risk-discovery.md, which is byte-identical to the Core file, when spec_first), awbp/coverage_manifest.py (council rank 1, INDEPENDENCE_FLOOR 3, NON_CERTIFYING only reviewed-unverified), manifest release_0_6_3/0_6_4/0_6_9 deltas, Setup/evidence-and-external-corroboration.md section 2, Setup/adaptive-modes.md, Setup/benchmarking/verification-loop-results.md phases 3 and 4, and owner decisions W1 and W3b. Live route.ps1 probes could not run because the shell permission check returned no verdict, so the router conclusions come from reading the code.",
+  "cards": [
+    {
+      "id": "rule-load-only-routed-context",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "Current against 0.6.9. limits[0] matches the catalogs: classic now has objective-integrity, reliability-contract, verification-loop and risk-discovery, adaptive has workstream-logging and frontend-runtime, adaptive has no risk-discovery, and neither lists instruction-precedence. The evidence.detail line about both routers keeping a security slot matches route.ps1 and adaptive_router.py. The five release_0_6_9_delta claims are verbatim. do[0] is runnable as written: -Repo exists and the classic path writes to <clone>/Runtime/session/context-pack.json unless -NoWrite is given. Non-blocking: limits[1] ('fire on phrases such as ...') is literally true, but the new reliability-contract entry also fires on single words (retry, timeout, backoff, ttl, idempotent), and since the post-promotion signal fix it fires on their plurals too. The card does not claim otherwise, and 'such as' covers it."
+    },
+    {
+      "id": "rule-make-io-failures-loud",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "The old line saying 'in no router catalogue' is gone. The classic entry fires on 'failure modes', 'silent failure' and 'pre-mortem' (all are keywords), and the adaptive catalog has no entry. All five risk-discovery quotes and the '22 defects' fact are verbatim. Non-blocking precision point: prepare_context copies the module only when spec-synthesis is active, which means underspecified AND standard or critical mode (never lite). 'For underspecified tasks' is a fair short form."
+    },
+    {
+      "id": "lesson-model-agreement-is-not-evidence",
+      "ok": false,
+      "problems": [
+        "claims[0].text reads 'Council agreement is not evidence; invariants stay provisional.' Its quote does not say that invariants stay provisional. The same source section limits the provisional step to the candidate oracle_bootstrap. So this claim text still states, without the scope, the candidate-only behaviour that this round corrected in claims[1]/[2], limits[0] and evidence.detail (minor, but a faithfulness gap)."
+      ],
+      "fix": "claims[0].text: 'Council agreement is not evidence: two strong models agreeing does not make the invariants right.' The quote and hash stay the same.",
+      "notes": "Everything else holds. Section 2 now reads 'In Stable a council's predicate ranks 1, below the independence floor (release 0.6.3). In the candidate oracle_bootstrap (not promoted) ...', which matches claims[1]/[2] and limits[0] ('in Stable the provisional marking is a manual practice'). No release from 0.6.5 to 0.6.9 promotes the council or oracle_bootstrap. The coverage_manifest facts in limits[1] and the detail are correct (council 1, floor 3, only reviewed-unverified is non-certifying)."
+    },
+    {
+      "id": "rule-model-agreement-is-not-evidence",
+      "ok": false,
+      "problems": [
+        "This card has the same claims[0].text as the lesson ('...; invariants stay provisional'), unscoped although the source limits it to the candidate oracle_bootstrap. The card is superseded and is not served by find_guidance, and no current card links to it, so this is low impact."
+      ],
+      "fix": "claims[0].text: 'Council agreement is not evidence: two strong models agreeing does not make the invariants right.' Keep it identical to the lesson.",
+      "notes": "The detail no longer merges the council into model review: it says council ranks 1 and model review never verifies. limits[0] names the council and oracle_bootstrap as candidate-only. status is superseded, and superseded_by resolves to the current lesson."
+    },
+    {
+      "id": "lesson-keep-checks-hidden-from-compared-arms",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "The ack was correct. The change in 'What we still do not know' is W3b's rewrite of the first bullet (the 77 to 100 did not replicate). The quoted bullet about 'three trials were invalidated' is unchanged, and limits[1] still states it correctly. 'Benchmark protocol' is unchanged. In evidence.detail, 'nine runs, all 88, same dimension, eleven calls discarded' matches verification-loop-results.md Phase 3, and 'bare arm 77 and 62' matches Phase 4. adaptive-modes.md still says 'release 0.4.0'. The round-2 regression (the unsourced 'never measured' clause) is resolved."
+    },
+    {
+      "id": "rule-keep-checks-hidden-from-compared-arms",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "The ack was correct, for the same reason as the lesson: the quoted bullet is unchanged, and only a sibling bullet in the section was rewritten. The card is superseded by the lesson, and no current card links to it."
+    }
+  ],
+  "disagreement_rulings": [
+    {
+      "about": "Knowledge/data/issues.json issue-modules-unreachable-by-router",
+      "ruling": "Upheld. The detail still says 'Router is unchanged until the owner promotes it', but 0.6.9 is promoted and the live catalogs now have the six entries. It is outside this slice and needs updating by whoever owns issues.json."
+    }
+  ],
+  "out_of_scope_notes": [
+    "The generated knowledge files were not rebuilt after the round-3 edits or after 0.6.9. Knowledge/index.json has knowledge_release '0.6.8'. Knowledge/cards/rule-make-io-failures-loud.md still says '(release 0.6.8)' and 'is in no router catalogue', and rule-load-only-routed-context.md still says '(release 0.6.8)'. Agents read those .md files (awbp/knowledge.py header), and the 0.6.9 delta itself asks for 'python awbp/knowledge.py build' after promotion.",
+    "rule-instruction-precedence (reviewed_no_change): the claims are verbatim and the substance is current, but evidence.detail still says 'stable Core (release 0.6.8)'. The policy is unchanged in 0.6.9, so this is only a label bump."
+  ],
+  "summary": {
+    "n": 6,
+    "all_ok": false,
+    "ok_count": 4,
+    "quotes_verified": "38 of 38 claims verbatim at their locators with matching section_hash; validate_card clean for all 6",
+    "most_consequential": "Both model-agreement cards keep an unscoped 'invariants stay provisional' in claims[0].text, which conflicts with the candidate-only scope this round introduced. The fix is one line of text per card."
+  }
+}

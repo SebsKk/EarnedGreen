@@ -1,0 +1,205 @@
+{
+  "id": "rule-migration-compatibility-plan",
+  "type": "rule",
+  "title": "Plan a live schema migration: risk, expand/contract, recovery, real scale",
+  "summary": "About to change a schema or backfill data on a database still in use: classify compatibility and data-loss risk, prefer expand/migrate/contract, write the recovery path, test old and new app versions, and check locks, cost and constraints on production-scale real data, not fixtures.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Database-migration module of the stable Core; the mechanical side is the shipped migration check template awbp/templates/ci/migration_check.py (item T18 of the review and security plan). The rehearsal warning is one company incident of 2026-12-13. The safe rehearsal steps are our judgement from it."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "changing a database schema or its stored data on a system in use: adding, renaming or dropping a column, table, index or constraint, backfilling or reshaping data, while the app keeps running, including when a migration that ran fine on local fixtures could lock for long, run for hours or fail on the real row counts, nulls or duplicates",
+  "situations": [
+    "rename a column in the users table while the app is running",
+    "drop an unused index on the orders table in production",
+    "backfill a new non null column on a large table",
+    "the deploy broke because old pods still read the dropped column",
+    "there is no way back if this migration fails halfway",
+    "the new app version and the old one will both run during rollout",
+    "the migration deleted data that the rollback could not restore",
+    "move user settings from a JSON blob into their own table",
+    "add a NOT NULL constraint to the orders.customer_id column in Postgres",
+    "create an index on the events table, which has about 400 million rows in production",
+    "the migration ran in two seconds against the seed database, so I plan to ship it tonight",
+    "the ALTER TABLE might hold an exclusive lock on the payments table for minutes",
+    "production may have duplicate emails that the new unique index will reject",
+    "the deploy hung because the migration locked the users table and requests piled up",
+    "the constraint failed in production on legacy rows with nulls the fixtures never had",
+    "add a foreign key from invoices to customers; old rows may point at deleted customers",
+    "change a varchar column to an enum, though real values may include spellings we never saw",
+    "the backfill was estimated at minutes but ran for nine hours on the live replica",
+    "new query filters on tenant_id and created_at but no index covers that access path",
+    "run a schema migration on the mobile app's SQLite store for users with years of local data"
+  ],
+  "concerns": [
+    "irreversible-action",
+    "change-impact",
+    "performance"
+  ],
+  "phases": [
+    "plan",
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Classify the migration: backward compatible or not, and whether it can lose data.",
+    "On a live system, add the new structure, migrate data and readers, and only then remove the old (expand, migrate, contract).",
+    "Write the rollback or forward-recovery step before running the migration.",
+    "Before a rehearsal that must not stick, read the SQL file for its own BEGIN and COMMIT, which make it real. Rehearse on a copy. Only where the database can roll back schema changes (PostgreSQL mostly can, MySQL cannot), strip them, run inside your own transaction, roll back, and confirm from a new connection that nothing changed. Where old and new app versions run side by side, test both against the migrated schema.",
+    "Before scheduling, check the migration against production-scale real data: estimate or measure run time and lock duration, check that new constraints hold on the real rows and that indexes exist for the new access paths, and profile the real data (nulls, duplicates, value ranges) instead of assuming it looks like the fixtures."
+  ],
+  "check": [
+    {
+      "text": "The migration has a stated data-loss risk and a written rollback or forward-recovery path.",
+      "kind": "judgement"
+    },
+    {
+      "text": "Lock duration and run time were estimated from production-scale data, and new constraints were checked against the real rows.",
+      "kind": "judgement"
+    },
+    {
+      "text": "For Alembic migrations, python -B <earned-green>/awbp/templates/ci/migration_check.py --root <repo> --base <ref> exits 0: a drop table or column, a narrowing type change, a NOT NULL column without a server default, an empty or missing downgrade or destructive raw SQL blocks unless the migration file records its expand and contract plan in a line # eg-allow: <kind> -- <plan of 20 characters or more>.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "The migration check reads Alembic migrations only, not plain .sql files, and cannot see table size, lock time, code still reading a dropped column or whether downgrade() really reverses upgrade(); the judgement checks still apply."
+  ],
+  "claims": [
+    {
+      "text": "Classify first.",
+      "source": {
+        "path": "Core/knowledge-modules/database-migration.md",
+        "locator": "Database Migration Safety",
+        "quote": "Classify compatibility and data-loss risk before editing."
+      },
+      "section_hash": "c9213ec92a558292"
+    },
+    {
+      "text": "Expand, migrate, contract.",
+      "source": {
+        "path": "Core/knowledge-modules/database-migration.md",
+        "locator": "Database Migration Safety",
+        "quote": "Prefer expand/migrate/contract for live systems."
+      },
+      "section_hash": "c9213ec92a558292"
+    },
+    {
+      "text": "Recovery.",
+      "source": {
+        "path": "Core/knowledge-modules/database-migration.md",
+        "locator": "Database Migration Safety",
+        "quote": "Define rollback or forward-recovery behavior."
+      },
+      "section_hash": "c9213ec92a558292"
+    },
+    {
+      "text": "Old and new versions.",
+      "source": {
+        "path": "Core/knowledge-modules/database-migration.md",
+        "locator": "Database Migration Safety",
+        "quote": "Test old and new application versions where staged rollout matters."
+      },
+      "section_hash": "c9213ec92a558292"
+    },
+    {
+      "text": "Production-scale cost.",
+      "source": {
+        "path": "Core/knowledge-modules/database-migration.md",
+        "locator": "Database Migration Safety",
+        "quote": "Check constraints, indexes, locks and production-scale execution cost."
+      },
+      "section_hash": "c9213ec92a558292"
+    },
+    {
+      "text": "Not from fixtures.",
+      "source": {
+        "path": "Core/knowledge-modules/database-migration.md",
+        "locator": "Database Migration Safety",
+        "quote": "Never infer production data shape only from local fixtures."
+      },
+      "section_hash": "c9213ec92a558292"
+    },
+    {
+      "text": "The migration check blocks drop table, drop column, type narrowing and NOT NULL without a default.",
+      "source": {
+        "path": "awbp/templates/ci/migration_check.py",
+        "locator": "BLOCK_KINDS",
+        "quote": "BLOCK_KINDS = (\"drop_table\", \"drop_column\", \"type_narrowing\", \"not_null_without_default\","
+      },
+      "section_hash": "ef77fae864a06c71"
+    },
+    {
+      "text": "It also blocks a missing downgrade and destructive raw SQL.",
+      "source": {
+        "path": "awbp/templates/ci/migration_check.py",
+        "locator": "BLOCK_KINDS",
+        "quote": "\"missing_downgrade\", \"raw_sql_destructive\")"
+      },
+      "section_hash": "ef77fae864a06c71"
+    },
+    {
+      "text": "A block is accepted when the migration file records the plan in an eg-allow line.",
+      "source": {
+        "path": "awbp/templates/ci/migration_check.py",
+        "locator": "ALLOW_RE",
+        "quote": "ALLOW_RE = re.compile(r\"#\\s*eg-allow:\\s*([a-z_]+)\\s*--\\s*(.+)$\", re.M)"
+      },
+      "section_hash": "89c1764b0d3502b3"
+    },
+    {
+      "text": "Any remaining block makes it exit 1.",
+      "source": {
+        "path": "awbp/templates/ci/migration_check.py",
+        "locator": "main",
+        "quote": "return 1 if any(f.level == \"BLOCK\" for f in findings) else 0"
+      },
+      "section_hash": "6f691c093e998da2"
+    },
+    {
+      "text": "It reads Alembic versions folders.",
+      "source": {
+        "path": "awbp/templates/ci/migration_check.py",
+        "locator": "main",
+        "quote": "migration check: no Alembic versions/ folder found; nothing to check"
+      },
+      "section_hash": "6f691c093e998da2"
+    },
+    {
+      "text": "It does not check table size, lock time or code still reading dropped columns, among others.",
+      "source": {
+        "path": "awbp/templates/ci/migration_check.py",
+        "locator": "main",
+        "quote": "not checked: dynamic operations, runtime SQL, table size and lock time"
+      },
+      "section_hash": "6f691c093e998da2"
+    },
+    {
+      "text": "A rehearsal of a schema change on production committed for real because the SQL file carried its own COMMIT.",
+      "source": {
+        "path": "Setup/working-lessons.md",
+        "locator": "Databases",
+        "quote": "a rehearsal of a schema change on production committed for real, because the SQL file carried its own COMMIT."
+      },
+      "section_hash": "864cce747e3ef5ab"
+    }
+  ],
+  "related": [
+    "rule-human-approval-irreversible-actions",
+    "rule-analyze-change-impact"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-classify-migration-risk-first",
+    "rule-prefer-expand-migrate-contract",
+    "rule-define-rollback-or-recovery",
+    "rule-test-old-and-new-app-versions",
+    "rule-check-constraints-locks-cost",
+    "rule-no-prod-data-shape-from-fixtures"
+  ],
+  "tool": null,
+  "last_review": "2026-12-26",
+  "retire_when": "the database platform refuses destructive DDL outside an approved change window, tested once there, and a model is shown to plan live migrations unaided; the mechanical check retires with the first condition alone"
+}

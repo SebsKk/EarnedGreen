@@ -1,0 +1,68 @@
+{
+  "id": "rule-map-failure-behaviour-separately",
+  "type": "rule",
+  "title": "Specify and test failure behaviour separately from success",
+  "summary": "Only the normal path has been thought through: map what should happen on success and on each failure as separate behaviours, and test fresh, boundary, expired, duplicate, interrupted and recovery states rather than the normal path alone.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Reliability-contract module of the stable Core."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "only the normal path has been thought through, and failure, timeout, expiry, duplicates or a rerun after interruption have no behaviour of their own, in code with I/O, saved state, time, retries or external services",
+  "situations": [
+    "implement token refresh for the API client",
+    "what happens if the job is killed halfway through the import",
+    "the same webhook from the payment provider can be delivered twice",
+    "we never decided what the service does when the cache is expired",
+    "add a payment retry after a network timeout",
+    "the resumed batch processed half the records a second time",
+    "design the file sync to recover after the laptop goes offline",
+    "tests only cover the first run, not a rerun on existing data",
+    "the subscription renewal at exactly the expiry time behaves oddly",
+    "the CLI leaves a half written file when interrupted",
+    "what should the scheduler do when the upstream service is down",
+    "the eval harness crashed mid run and restarting double counted results"
+  ],
+  "concerns": [
+    "misjudging-checks",
+    "false-completion"
+  ],
+  "phases": [
+    "plan",
+    "verify"
+  ],
+  "do": [
+    "Write down the expected behaviour for success and for each failure mode separately.",
+    "Add tests for the fresh, boundary, expired, duplicate, interrupted and recovery states that apply."
+  ],
+  "check": [
+    {
+      "text": "Each identified failure mode has a test or a stated reason it cannot occur.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [],
+  "claims": [
+    {
+      "text": "Success and failure mapped separately.",
+      "source": {
+        "path": "Core/knowledge-modules/reliability-contract.md",
+        "locator": "Reliability Contract",
+        "quote": "Map success and failure behavior separately. Test fresh, boundary, expired, duplicate, interrupted and recovery states."
+      },
+      "section_hash": "599d68d458249d75"
+    }
+  ],
+  "related": [
+    "rule-green-covers-only-what-it-exercises",
+    "rule-retry-only-transient-failures"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-map-success-failure-separately",
+    "rule-test-lifecycle-states"
+  ],
+  "tool": null
+}

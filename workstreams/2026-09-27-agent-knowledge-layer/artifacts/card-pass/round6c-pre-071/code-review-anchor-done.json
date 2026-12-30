@@ -1,0 +1,67 @@
+{
+  "reviewed": "Change A (recorded_evidence_findings gate_dir, awbp evidence done) and Change B (baseline.json protected-file digest pinned in the external anchor), uncommitted, 2026-09-29",
+  "method": "read the diffs; ran test_owner_external_anchor.py (38/38) and test_org_evidence_command.py (104/104); mutation runs on scratch copies of the repo; sandbox git repos with HOME/USERPROFILE/APPDATA/LOCALAPPDATA/TEMP/TMP and AWBP_ANCHOR_DIR redirected, driving python -B awbp/awbp.py init/task/evidence and the real .agentic/run-pre-submit.ps1",
+  "findings": [
+    {
+      "change": "B",
+      "severity": "high",
+      "problem": "A second awbp task launders a weakened test using only the CLI the agent is told to use. The new task re-snapshots tests/ as they are now into a fresh baseline.json and pins that fresh digest in a new anchor. The retired anchor is kept but never consulted, so the edited test becomes the new truth and the gate passes. B only stops hand-editing baseline.json; it does not stop an agent re-basing onto its own edits.",
+      "reproduction": "sandbox repo with tests/test_a.py committed; awbp task --force-mode standard; implement; record evidence; gate PASS. Weaken tests/test_a.py (assertIn -> assertTrue(True)); gate FAIL 'protected file changed: tests/test_a.py'. Then awbp task --finish (exit 0), awbp task '<same text>' (exit 0), re-record evidence and done: gate exit 0, verdict PASS, no failures. The test file differs from git HEAD throughout.",
+      "fix": "When awbp task starts in a workspace, compare each protected file with its last pinned state: either the committed version (git show HEAD:<path>, when the workspace is a git repo) or the list the retired anchor pinned. Refuse, or carry the finding into the new task, when a file under tests/ differs without a commit. This needs the anchor to store the full protected list (path and sha256), not only a digest; see the low finding on the digest-only record."
+    },
+    {
+      "change": "B",
+      "severity": "medium",
+      "problem": "Removing only the protected_sha256 field from the anchor gives a silent PASS. The gate reads a record without the field as an anchor written before this change and reports nothing, not even a WARNING. Deleting the whole anchor folder also passes: the only WARNING is about the check-suite freeze and does not say that the protected files went unverified.",
+      "reproduction": "sandbox s1: weaken the test and rewrite its sha256 in .agentic/baseline.json, and the gate FAILs on the anchor (good). Pop protected_sha256 from <AWBP_ANCHOR_DIR>/<key>/anchor.json: gate exit 0, PASS, failures [], no WARNING line. Move the anchor folder away instead: gate exit 0, PASS; the warnings mention only the freeze anchor.",
+      "fix": "Write protected_sha256 on every new record, including a digest of an empty list, and bump the record's schema_version to 2. A record with schema_version >= 2 that lacks the field is then a FAIL, not 'old anchor'. When the anchor is missing, add a warning that baseline.json's protected files were checked only against the in-workspace copy. The anchor is still unauthenticated (an agent that writes outside the workspace can recompute the digest), so say so in the docstring rather than implying tamper-proofing."
+    },
+    {
+      "change": "B",
+      "severity": "medium",
+      "problem": "_protected_anchor skips silently when the pack's harness_checks has no verify_protected_anchor attribute. The pack copy lives in the workspace, so renaming or removing that one function in .agentic/harness_checks.py turns the new check off with no finding and no warning. Deleting the whole module is caught by the 'harness_checks module is unavailable' failure, but that path is never reached here. The wider issue, pack code being editable and unverified, predates this change, but the hasattr fallback adds a quiet off-switch.",
+      "reproduction": "sandbox h1: reach PASS, weaken the test and rewrite its sha256 in baseline.json. In .agentic/harness_checks.py rename def verify_protected_anchor( to def _off(: gate exit 0, PASS, failures [].",
+      "fix": "When a check suite is present and the anchor carries protected_sha256, treat a harness_checks without verify_protected_anchor as a failure ('the pack's harness_checks cannot verify the anchored protected files') instead of returning []. Keep the silent skip only when the anchor has no protected_sha256, which covers genuine old packs."
+    },
+    {
+      "change": "B",
+      "severity": "low",
+      "problem": "The new 'baseline.json is missing' message cannot be reached through the real launcher. run-pre-submit.ps1 and .sh always pass --baseline, and main() calls load(args.baseline) with no guard, so a deleted baseline.json crashes the gate with a FileNotFoundError traceback: exit 1, no pre-submit-result.json, verdict null. A malformed shape does the same: {\"protected_files\": 5} gives a TypeError in _protected_files. Neither is a false PASS, but the agent gets a traceback instead of a finding. [] and {} are handled and FAIL cleanly on the anchor.",
+      "reproduction": "sandbox s1: delete .agentic/baseline.json and run the gate: traceback FileNotFoundError '.agentic\\\\baseline.json', exit 1, no result JSON. Write {\"protected_files\": 5}: TypeError 'int' object is not iterable at pre_submit_gate.py _protected_files.",
+      "fix": "In main(), load --baseline defensively: a missing file becomes None, which verify_protected_anchor already reports, and a non-dict or non-list protected_files becomes a protected-files finding. Make _protected_files skip or flag rows that are not dicts."
+    },
+    {
+      "change": "B",
+      "severity": "low",
+      "problem": "The anchor stores only one digest of the protected list. A mismatch therefore cannot name the file that was rewritten or dropped, and the gate still judges file contents against the in-workspace baseline.json. The message's 'a pinned sha256 was rewritten or a file dropped' also fires for an added row or a changed path.",
+      "reproduction": "any relabel run: the finding says only that the lists differ; _protected_files stays silent because baseline.json now matches the edited file.",
+      "fix": "Store the protected list itself ([[path, SHA256], ...]) in the anchor and have the gate check each file against the anchored list directly. baseline.json then becomes informational, the failure names the path, and the retired-anchor comparison in the high finding becomes possible."
+    },
+    {
+      "change": "B",
+      "severity": "low",
+      "problem": "The new messages include the absolute anchor path when AWBP_ANCHOR_DIR lies outside the home folder: anchor_display falls back to str(path). That is a machine-specific path in a gate finding. Under the default root it prints ~/.earned-green/anchors/<key>/anchor.json, which is fine. The existing freeze-anchor messages share the same pattern.",
+      "reproduction": "sandbox with AWBP_ANCHOR_DIR outside HOME: the protected-files finding reads 'the anchor at C:\\\\Users\\\\...\\\\anchors\\\\7f1db...'.",
+      "fix": "Show a path under AWBP_ANCHOR_DIR as $AWBP_ANCHOR_DIR/<key>/anchor.json, or just the key, in messages."
+    },
+    {
+      "change": "A",
+      "severity": "low",
+      "problem": "Now that awbp evidence done reads the workspace's verifier-findings.json, a malformed file crashes done with a traceback instead of a refusal naming the file. Two cases fail this way: invalid JSON, and findings rows that are strings (AttributeError in _independent_verifier's set comprehension). The gate had the same crash already; done inherits it.",
+      "reproduction": "sandbox s3 (critical task): write '{not json' to .agentic/verifier-findings.json and run awbp evidence done --summary x: exit 1 with a JSONDecodeError traceback. Write {\"findings\": [\"VF-1\"]}: exit 1 with AttributeError 'str' object has no attribute 'get' at pre_submit_gate.py _independent_verifier.",
+      "fix": "In _independent_verifier, catch OSError and ValueError on load and skip non-dict rows, returning a finding with id verifier-findings and a reason that verifier-findings.json is unreadable or malformed. The gate and done then both refuse cleanly."
+    }
+  ],
+  "verified_ok": [
+    "A: recorded_evidence_findings has one caller (awbp.py _record_done), which now passes context.agentic; the gate's own validate() calls _independent_verifier with the default HERE, which is .agentic in a pack. Every caller works.",
+    "A: the test catches the removal. With context.agentic dropped from _record_done, test_org_evidence_command.py fails 'critical: done is refused on the same uningested verifier finding' (103 passed, 1 failed).",
+    "B: the test catches the removal. With _protected_anchor dropped from validate(), test_owner_external_anchor.py fails both the 'sha256 rewritten' and the 'dropped from baseline.json' checks (36 passed, 2 failed).",
+    "B: start_anchor's new parameter has a default, and prepare_context._start_anchor is its only caller. baseline.json is written by _write_protected_inputs before _start_anchor reads it.",
+    "B: harness_checks.py is in PACK_MODULES, so the pack copy in .agentic carries protected_digest and verify_protected_anchor (a sandbox anchor had protected_sha256 and the pack gate enforced it).",
+    "B: sandbox end to end with the real run-pre-submit.ps1: a clean task PASSes, and an edited test with its sha256 rewritten in baseline.json FAILs on the anchor. Replacing baseline.json with [] or {} also FAILs on the anchor.",
+    "B: no new false FAIL found for honest users. The digest is computed from the same baseline.json the gate later reads, so it has no cross-OS path or case dependence. tests/__pycache__ and .pyc files are excluded from the protected list. An honest task re-run writes a matching new baseline and anchor. A later lite task retires the anchor and the check then returns [].",
+    "B: an anchor written before this change (no protected_sha256) gives no finding on a clean workspace, as tested.",
+    "B: an old gate paired with the new harness_checks just skips the check, and a new gate paired with an old harness_checks skips it through hasattr. Neither crashes.",
+    "No fixture or sandbox run wrote under the real ~/.earned-green; all runs used AWBP_ANCHOR_DIR and HOME redirected into a scratch folder, since removed."
+  ]
+}

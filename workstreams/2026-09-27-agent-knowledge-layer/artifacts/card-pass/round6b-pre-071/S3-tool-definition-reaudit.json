@@ -1,0 +1,81 @@
+{
+  "slice": "S3-tool-definition",
+  "method": "Read Knowledge/AUTHORING.md, the brief, the fixer log and every audited card in full (all claims with their quotes). Versions: the audit began on awbp/awbp.py of 2026-09-29 19:50:35 (evidence subcommands inspected|requirement|ambiguity|run|done|list), awbp/pre_submit_gate.py 19:36:10 and START-HERE.md 19:46:17, the state the fixer worked on; knowledge check then printed only the lead's 'generated file out of date' lines for this slice. During the audit the checkout changed: START-HERE.md 20:12:53, awbp/pre_submit_gate.py 20:16:53 and awbp/awbp.py 20:17:04 added 'evidence approval --by --scope' and 'evidence verification --by --verdict --report [--profile]' (handlers _record_approval, _record_verification; START-HERE step 6 critical paragraph), moved the lean-mode verification-run failure into pre_submit_gate._lean_runs_missing and added recorded_evidence_findings. Verdicts are against the current checkout; for each card the note says what holds on the earlier version. Code read: awbp.py cmd_evidence, _record_requirement, _requirement_items, _run_now, _record_ambiguity, _record_run, _record_done, _evidence_list, _record_inspection, _run_prepare, build_parser (evidence subparsers); pre_submit_gate.py _requirement_row, _requirement_evidence, _ambiguities, _verification_runs, _lean_runs_missing, _completion_claim, _scope_approval, _independent_verifier, UNPROVEN, _requirement_proof, _verify_command_entry, _spec_first_checks; check_adversary _review, _run_witness; harness_checks _wait_until_ready; spec_synthesis main; oracle_plan find_tests, CODE_SUFFIXES, TEST_FILE; coverage_manifest PROVENANCE_RANK. Sandbox: a private folder under the system temp dir with HOME, USERPROFILE, TEMP, TMP, LOCALAPPDATA, APPDATA and AWBP_ANCHOR_DIR inside it; throwaway repositories without git (calc.py, tests/test_calc.py, README.md); every command run from folders outside the checkout; Windows PowerShell 5.1 and Git Bash, Python 3.11.9; no git, no setup.ps1, no -Approve. Runs (exit codes): init 0; task standard (behavior+documentation, one material ambiguity) 0; check 0 GREEN; probe 1 NOT EARNED (README hunk); gate 1 (ambiguity + unproven REQ, both printing commands); evidence requirement --command 0 (printed the --kind documentation --path command); gate 1 'missing evidence kinds: documentation'; evidence requirement --kind documentation --path README.md 0; evidence ambiguity 0; gate 0 PASS by_evidence_row; evidence list 0; evidence requirement --not-applicable after PASS 2; no-text --state-lives-in and --strategy on the finished task 2; task --finish 0; status 0; status in a folder never initialised 2. Second repo: no-text --state-lives-in with no task 2 (before and after init); task 0; blank answer 2; live answer 0; short reason 2; second task 3 with the worktree command; support undeclared 2, reviewed 0 (reviewer-brief.md), council 0 (council-brief-1/2.md); author 0; adversary 0; symbol sweep: check 1 naming tests/test_calc.py with the evidence inspected command, empty note 2, note 0 (consumer_inspections), check 0; admit import-failing reply 1 (suspicious), assertion reply 0 (admission-report.json); probe --max-hunks 1 and probe 0 EARNED. Lite: task 0 'Prepared WITHOUT a check suite'; evidence done early 2 naming the requirement and the missing run; requirement --command 0; run 0; failing run 1; done 0; PowerShell gate 0 PASS; bash gate 0; status 'its pre-submit gate PASS does not finish it'; probe 2 missing baseline-workspace; --force-mode bogus 2; restart --force-mode standard --max-baseline-bytes --strategy --state-lives-in 0 (standard, snapshot complete, archive). Advisory: pack holds appendix, mode-decision, task.md, task.lock, oracle-plan, strategy, project.json; finish and status print the gate not applicable. Standard repo 3: recorded a passing command, then broke the code: gate 1 with 'REQ-... | re-execution failed (observed exit 1): python3 -m unittest tests.test_subtract' and no recording command. facts: 0; --workspace before 0; after 2; --close nokey 1 NOT FOUND both forms; facts_store.py --report 0. spec_synthesis: compile 0; validate on the scaffold 1 (--task and --task-file); bare spec.json 1 FileNotFoundError; --output-dir 0. oracle_plan: tests/helpers.py counted, helper_data.txt and test_data.txt not; --out 0. Routers: adaptive_router --task/--task-file 0, --force-mode Lite 2; prepare_or_route --route-only 0 both; route.ps1 -Adaptive -NoWrite -ForceMode Lite 0, -TaskFile 0, -ForceMode without -Adaptive 1, classic -Repo -NoWrite 0 (nothing written), classic without -NoWrite 0 (context-pack.json in .agentic, Runtime/session untouched), adaptive write of an advisory task: appendix (one line), mode-decision.json, task-contract.md. coverage_manifest: 0 with the gap first; undeclared 1; duplicate dimension 1; id-less 1; unknown provenance 1; duplicate check id 0; --output 0. mcp --tools 0: 34 tools, 9 not listed. execution_strategy --list 0, --declare 0 (file written), short reason 2 (one line), --list --out 0 (nothing written). Sandbox removed after.",
+  "cards": [
+    {
+      "id": "tool-pre-submit-gate",
+      "ok": false,
+      "problems": [
+        "C7, do[1]: 'a failure named by a requirement id is a requirement nothing proves, and it prints the command that records the proof' is false when a requirement has a row whose check fails. Reproduced: a recorded passing command, then a code change; the gate failure was 'REQ-TASK-6A38D45CF2 | re-execution failed (observed exit 1): python3 -m unittest tests.test_subtract', a requirement with a row, and no recording command printed (pre_submit_gate.py > _verify_command_entry: 're-execution failed (observed exit {actual_exit}): {command}'; also 'verified without evidence', 'evidence path missing: ...' in _requirement_row print none). Holds on both versions.",
+        "C8 (current checkout only), limits[1]: 'no evidence subcommand records either, so evidence recorded by command alone does not bring a critical task to PASS' is false since awbp.py 20:17:04: build_parser adds 'approval' ('--by', '--scope') and 'verification' ('--by', '--verdict PASS|FAIL', '--report', '--profile'), and START-HERE.md step 6 now reads 'python -B <earned-green>/awbp/awbp.py evidence approval --by \"<who approved>\" --scope \"<what they approved>\"'. True on the 19:50:35 version the fixer read.",
+        "C1 (current checkout only): knowledge check prints 16 FAIL drift lines naming the card (claims 5, 8, 9, 21, 24, 25, 27 to 36); claim 36's quote ('inspected|requirement|ambiguity|run|done|list') no longer lists every subcommand, so its text is incomplete; re-read and re-quote, do not only ack."
+      ],
+      "advisory": [
+        "claims[20]: the quote 'Only a command that passes now {what}.' is _run_now's shared message (also used by evidence run); it names no subcommand. A quote from _requirement_items or START-HERE step 6 ('It runs now and is recorded only when it exits 0') would carry the text alone.",
+        "do[3] 'evidence list shows what is recorded': list prints a verified row's commands only; the documentation item (README.md) recorded with --path was not shown. A code gap for the lead, or say 'shows each row and its commands'."
+      ],
+      "fix": "do[1]: replace 'a failure named by a requirement id is a requirement nothing proves, and it prints the command that records the proof' with 'a failure named by a requirement id is a requirement the gate did not accept as proven: one with no covering check and no evidence row prints the commands that record a proof; one with a row names what failed, such as a recorded command that no longer passes when the gate re-runs it, a missing evidence kind (with the command that records it) or a missing file'. limits[1] (for the current code, after running it in a sandbox critical task): replace from 'A critical task also needs' to the end with 'A critical task also needs a named person's scope approval and an independent verifier's PASS with its profile (scope_approval, independent_verification in evidence.json); once they exist, record them with python -B <earned-green>/awbp/awbp.py evidence approval --by \"<who approved>\" --scope \"<what they approved>\" and python -B <earned-green>/awbp/awbp.py evidence verification --by \"<the verifier>\" --verdict PASS --report <its report file>, which record them and never grant or decide them.', re-quote claims 34 to 36 from START-HERE.md step 6 and build_parser, and re-read every drifted claim."
+    },
+    {
+      "id": "tool-coverage-manifest",
+      "ok": false,
+      "problems": [
+        "C1 (current checkout only): knowledge check prints 'FAIL tool-coverage-manifest: claims[6]' and 'claims[8]: source section changed since it was reviewed' (START-HERE.md step 6 edited at 20:12:53). Both quotes are still verbatim there and still carry their claims; the card's text is true on both versions, so re-read and ack is enough. On the 19:50 version the card passed every step."
+      ],
+      "advisory": [
+        "limits[2] '...and the failure prints that command' holds for a requirement with no row and for a missing kind, not for a recorded command that fails on re-run (see tool-pre-submit-gate)."
+      ],
+      "fix": "No text change; re-read START-HERE.md > 6. Run the pre-submit gate and re-hash claims 6 and 8."
+    },
+    {
+      "id": "tool-facts-store",
+      "ok": false,
+      "problems": [
+        "C1 (current checkout only): knowledge check prints 'FAIL tool-facts-store: claims[4]: source section changed' (build_parser gained the approval and verification subparsers at 20:17:04). The quote 'parser.add_argument(\"--workspace\", type=Path, default=Path.cwd(),' is still verbatim and --workspace is still top-level only (runs: before facts 0, after 2); re-read and ack. On the 19:50 version the card passed every step."
+      ],
+      "advisory": [],
+      "fix": "No text change; re-hash claims[4] after re-reading build_parser."
+    },
+    {
+      "id": "definition-eg-check-kinds",
+      "ok": false,
+      "problems": [
+        "C1 (current checkout only): 'FAIL definition-eg-check-kinds: claims[15]: quote not found at awbp/pre_submit_gate.py > _verification_loop': the text 'lean evidence requires an executable check in the suite or at least one recorded verification command' now sits in the new function _lean_runs_missing. Also claims[6] (cmd_evidence) drifted. limits[2] is still true (_lean_runs_missing: executable kinds acceptance, differential, property, finding). On the 19:50 version the card passed every step."
+      ],
+      "advisory": [],
+      "fix": "claims[15]: locator awbp/pre_submit_gate.py > _lean_runs_missing, quote 'lean evidence requires an executable check in the suite or at least', text unchanged, new hash; re-read and re-hash claims[6]."
+    },
+    {
+      "id": "definition-awbp-no-model-calls",
+      "ok": false,
+      "problems": [
+        "C1 (current checkout only): 'FAIL definition-awbp-no-model-calls: claims[9]: source section changed' (_verification_loop edited at 20:16:53); the quote 'report = harness_checks.run_suite(check_suite, workspace, evidence=evidence)' is still there. limits[0] is still complete: the new evidence approval and verification run nothing. On the 19:50 version the card passed every step (author, adversary, support, admit run with no key or provider)."
+      ],
+      "advisory": [
+        "summary 'never calls a model or the network': harness_checks._wait_until_ready polls an e2e check's ready_url with urllib.request.urlopen, an HTTP request awbp itself makes while running the suite. limits[0] covers suite runs ('Those may call the network'), so this is not a failure; limits[0] could add 'and an e2e check's readiness poll requests its ready_url'."
+      ],
+      "fix": "No text change required; re-hash claims[9] after re-reading _verification_loop."
+    },
+    {"id": "tool-spec-synthesis", "ok": true, "problems": [], "advisory": [], "fix": ""},
+    {"id": "tool-oracle-plan-test-discovery", "ok": true, "problems": [], "advisory": ["claims[6] quotes only 'elif (path.suffix.lower() in CODE_SUFFIXES'; the test-folder condition is on the next line of the same elif, so the quote alone carries half the text."], "fix": ""},
+    {"id": "tool-awbp-task", "ok": true, "problems": [], "advisory": [], "fix": ""},
+    {"id": "tool-route-context-pack", "ok": true, "problems": [], "advisory": ["The pwsh form is written out whole and marked untested; it was not run here either (no pwsh)."], "fix": ""},
+    {"id": "tool-awbp-probe", "ok": true, "problems": [], "advisory": [], "fix": ""},
+    {"id": "tool-awbp-status", "ok": true, "problems": [], "advisory": [], "fix": ""},
+    {"id": "tool-execution-strategy", "ok": true, "problems": [], "advisory": [], "fix": ""},
+    {"id": "tool-mcp-server", "ok": true, "problems": [], "advisory": [], "fix": ""},
+    {"id": "definition-vacuity-gate", "ok": true, "problems": [], "advisory": ["For the lead, not the card: awbp admit with a reply file that does not exist ends in an uncaught FileNotFoundError traceback."], "fix": ""},
+    {"id": "definition-eg-modes", "ok": true, "problems": [], "advisory": [], "fix": ""}
+  ],
+  "summary": {
+    "n": 15,
+    "ok": ["tool-spec-synthesis", "tool-oracle-plan-test-discovery", "tool-awbp-task", "tool-route-context-pack", "tool-awbp-probe", "tool-awbp-status", "tool-execution-strategy", "tool-mcp-server", "definition-vacuity-gate", "definition-eg-modes"],
+    "not_ok": ["tool-pre-submit-gate", "tool-coverage-manifest", "tool-facts-store", "definition-eg-check-kinds", "definition-awbp-no-model-calls"],
+    "not_audited": [
+      "tool-calibration-gate: reviewed without change by the fixer; not re-run (the brief asks for at least 5 such cards; 6 were audited)",
+      "definition-earned-green: same reason",
+      "definition-necessity-probe: same reason",
+      "tool-oracle-plan: same reason"
+    ]
+  }
+}

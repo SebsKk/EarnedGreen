@@ -1,0 +1,312 @@
+{
+  "id": "tool-dependency-names",
+  "type": "tool",
+  "title": "Check that every package a change adds exists in its registry (dependency_names)",
+  "summary": "A change adds a Python or npm package, or moves one to the public registry: awbp/dependency_names.py looks it up on PyPI or npm; missing blocks, under 7 days old or near a measured popular or existing name warns, and a failed lookup, the cap or an unreadable manifest is NOT CHECKED, never a pass.",
+  "status": "candidate",
+  "evidence": {
+    "strength": "candidate",
+    "detail": "Proposed strength: mechanism. Strength basis: shipped code and its suite (awbp/tests/test_dependency_names.py adds misspelled, brand new, offline, uv sourced, moved and unreadable manifests against a fake registry in a scratch repository and a gate workspace, written red first against GPT's RQ-001 counterexamples; no test reaches the network); measured on one 30 day sample of local company repositories. Why: 19.7 percent of 2.23 million generated package names did not exist (Spracklen et al., sources page SRC-52); the 7 day cooldown is judgement on 8 of 10 attacks (SRC-54). RQ-001 disproved the earlier claim that a check that could not run is never a pass (failed uv lookups, the cap and unreadable manifests passed); fixed and tested."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "a change adds a package to requirements*.txt, pyproject.toml or package.json, and the name should be confirmed to exist and to be the package meant before anyone installs it",
+  "situations": [
+    "the agent added a dependency I have never heard of to requirements.txt",
+    "check the new npm packages in this pull request before running npm install",
+    "pip install failed because the package name does not exist on PyPI",
+    "a dependency name looks like a misspelling of a popular library",
+    "a package in the change was first published two days ago",
+    "the registry could not be reached so the dependency check said not checked",
+    "an internal package is not on PyPI and the check flags it as missing"
+  ],
+  "concerns": [
+    "dependencies",
+    "security-boundary"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "From inside the repository (or with --root <repo>): before a push or pull request python -B <earned-green>/awbp/dependency_names.py --diff <base-ref>; before a commit python -B <earned-green>/awbp/dependency_names.py --staged; uncommitted edits python -B <earned-green>/awbp/dependency_names.py --working-tree.",
+    "Exit 1 means a package the change makes resolve from the public registry is missing there: fix the name. An internal package goes in dependency-names.json in the repository's .earned-green folder as {\"private\": [{\"name\": ..., \"reason\": ...}]}; an npm scope whose .npmrc registry is on another host is not looked up.",
+    "Read every warning: new (first published under 7 days ago), lookalike (one or two edits from a measured popular package or a dependency the repository already uses), not checked (the registry could not be asked, the lookup cap, a failed uv lookup, an unreadable manifest) and name free on PyPI (a [tool.uv.sources] package whose bare name nobody holds on PyPI). NOT CHECKED in the last line means unknown, not passed. Exit 2 means it could not run.",
+    "Refresh the popularity snapshot with python -B <earned-green>/awbp/refresh_popular_packages.py when the check reports it stale."
+  ],
+  "check": [
+    {
+      "text": "dependency_names.py --diff <base-ref> on the final change ends in PASS, or every warning it printed was looked at and every not checked package was confirmed by hand.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "It reads direct dependencies in requirements*.txt and requirements*.in, pyproject.toml (project, optional and group dependencies, Poetry and uv tables) and the four package.json dependency sections, and says so on every run; lockfiles, setup.py, transitive packages and other ecosystems are not read and a change to them is not flagged. URL, path and git sources are listed and not looked up.",
+    "Free public GETs to the PyPI JSON API and the npm registry, 8 seconds each, at most 40 a run (20 in the gate). When the manifest names an index on another host (hosts compared exactly), a name missing from PyPI only warns. The cooldown is the project's first publication, not the new version's.",
+    "Lookalikes compare with a dated measured snapshot (top 10000 PyPI packages by 30 day downloads and top 10000 npm packages by downloads, with source URLs, dates and sizes in awbp/popular-packages.json) and the repository's own dependency names; a typo of a package outside both is not seen, and names under 5 characters are not compared. In the pre-submit gate a missing package fails (dependency-not-in-registry) and --no-reexecute asks no registry."
+  ],
+  "claims": [
+    {
+      "text": "A package missing from its registry blocks.",
+      "source": {
+        "path": "awbp/dependency_names.py",
+        "locator": "check_manifests",
+        "quote": "notes.insert(0, (\"missing\", \"block\", f\"{where} has no package named {dep.name} ({found.detail}). \""
+      },
+      "section_hash": "6c80e6534b978d72"
+    },
+    {
+      "text": "A registry that could not be asked is not checked, a warning.",
+      "source": {
+        "path": "awbp/dependency_names.py",
+        "locator": "check_manifests",
+        "quote": "notes.insert(0, (\"not checked\", \"warn\", f\"could not ask {where} ({found.detail}); this package is NOT \""
+      },
+      "section_hash": "6c80e6534b978d72"
+    },
+    {
+      "text": "A uv sourced package whose lookup failed or was capped is not checked, never passed.",
+      "source": {
+        "path": "awbp/dependency_names.py",
+        "locator": "check_manifests",
+        "quote": "result.findings.append(dict(row, outcome=\"not checked\", severity=\"warn\", why=("
+      },
+      "section_hash": "6c80e6534b978d72"
+    },
+    {
+      "text": "A manifest or table that could not be read makes the verdict NOT CHECKED.",
+      "source": {
+        "path": "awbp/dependency_names.py",
+        "locator": "Result.verdict",
+        "quote": "if self.unchecked or self.not_checked:"
+      },
+      "section_hash": "d0364a10282f7043"
+    },
+    {
+      "text": "A name whose source moves to the public registry is looked up.",
+      "source": {
+        "path": "awbp/dependency_names.py",
+        "locator": "added_dependencies",
+        "quote": "elif dep.source == \"registry\" and old[key].source != \"registry\":"
+      },
+      "section_hash": "e5b3fad418fe4565"
+    },
+    {
+      "text": "Index hosts are compared exactly by parsed host name.",
+      "source": {
+        "path": "awbp/dependency_names.py",
+        "locator": "public_host",
+        "quote": "return bool(host) and host.lower().rstrip(\".\") in hosts"
+      },
+      "section_hash": "9bca013b0c1ed1f3"
+    },
+    {
+      "text": "A name missing from PyPI in a manifest naming another index only warns.",
+      "source": {
+        "path": "awbp/dependency_names.py",
+        "locator": "check_manifests",
+        "quote": "notes.insert(0, (\"not on PyPI\", \"warn\""
+      },
+      "section_hash": "6c80e6534b978d72"
+    },
+    {
+      "text": "The cooldown is 7 days.",
+      "source": {
+        "path": "awbp/dependency_names.py",
+        "locator": "COOLDOWN_DAYS",
+        "quote": "COOLDOWN_DAYS = 7                # a package first published fewer days ago than this warns as new"
+      },
+      "section_hash": "bbe385a1e6effa43"
+    },
+    {
+      "text": "A lookalike is one edit away for names up to 7 characters, two for longer.",
+      "source": {
+        "path": "awbp/dependency_names.py",
+        "locator": "lookalike_of",
+        "quote": "limit = 1 if len(key) <= 7 else 2"
+      },
+      "section_hash": "2c9ffd531fa88139"
+    },
+    {
+      "text": "Names under 5 characters are not compared.",
+      "source": {
+        "path": "awbp/dependency_names.py",
+        "locator": "lookalike_of",
+        "quote": "if key in names or len(key) < 5:"
+      },
+      "section_hash": "2c9ffd531fa88139"
+    },
+    {
+      "text": "The popular names live in awbp/popular-packages.json.",
+      "source": {
+        "path": "awbp/dependency_names.py",
+        "locator": "POPULAR_FILE",
+        "quote": "POPULAR_FILE = HERE / \"popular-packages.json\""
+      },
+      "section_hash": "61ea94f25c4442ef"
+    },
+    {
+      "text": "The popularity snapshot is the measured top PyPI packages dataset.",
+      "source": {
+        "path": "awbp/refresh_popular_packages.py",
+        "locator": "PYPI_SOURCE",
+        "quote": "PYPI_SOURCE = \"https://hugovk.github.io/top-pypi-packages/top-pypi-packages.min.json\""
+      },
+      "section_hash": "5bda0bf5be1bcb46"
+    },
+    {
+      "text": "The npm snapshot comes from the npm-high-impact package's download ordering.",
+      "source": {
+        "path": "awbp/refresh_popular_packages.py",
+        "locator": "NPM_FILE",
+        "quote": "NPM_FILE = \"https://unpkg.com/\" + NPM_PACKAGE + \"@{version}/lib/top-download.js\""
+      },
+      "section_hash": "949993eb584e649c"
+    },
+    {
+      "text": "A stale popularity snapshot is reported.",
+      "source": {
+        "path": "awbp/dependency_names.py",
+        "locator": "snapshot_age_problems",
+        "quote": "lookalikes are compared with old data"
+      },
+      "section_hash": "a6089581be058d01"
+    },
+    {
+      "text": "The repository's own dependency names are compared too.",
+      "source": {
+        "path": "awbp/dependency_names.py",
+        "locator": "check_manifests",
+        "quote": "near = lookalike_of(dep.ecosystem, dep.name, popular, others)"
+      },
+      "section_hash": "6c80e6534b978d72"
+    },
+    {
+      "text": "PyPI is asked through its JSON API.",
+      "source": {
+        "path": "awbp/dependency_names.py",
+        "locator": "PYPI_URL",
+        "quote": "PYPI_URL = \"https://pypi.org/pypi/{name}/json\""
+      },
+      "section_hash": "08e5fe892684102d"
+    },
+    {
+      "text": "npm is asked through the public registry.",
+      "source": {
+        "path": "awbp/dependency_names.py",
+        "locator": "NPM_URL",
+        "quote": "NPM_URL = \"https://registry.npmjs.org/{name}\""
+      },
+      "section_hash": "16a72fb2f82b3ffa"
+    },
+    {
+      "text": "Each registry call has an 8 second default timeout.",
+      "source": {
+        "path": "awbp/dependency_names.py",
+        "locator": "DEFAULT_TIMEOUT",
+        "quote": "DEFAULT_TIMEOUT = 8.0"
+      },
+      "section_hash": "4a4f65ef8252b1f0"
+    },
+    {
+      "text": "A uv sourced package whose name nobody holds on PyPI warns.",
+      "source": {
+        "path": "awbp/dependency_names.py",
+        "locator": "check_manifests",
+        "quote": "result.findings.append(dict(row, outcome=\"name free on PyPI\", severity=\"warn\", why=("
+      },
+      "section_hash": "6c80e6534b978d72"
+    },
+    {
+      "text": "At most 40 registry calls a run.",
+      "source": {
+        "path": "awbp/dependency_names.py",
+        "locator": "MAX_LOOKUPS",
+        "quote": "MAX_LOOKUPS = 40                 # registry calls per run; the rest are \"not checked (cap)\""
+      },
+      "section_hash": "8bf49d8c8e3cddb8"
+    },
+    {
+      "text": "Private names are declared in .earned-green/dependency-names.json.",
+      "source": {
+        "path": "awbp/dependency_names.py",
+        "locator": "REPO_CONFIG",
+        "quote": "REPO_CONFIG = \".earned-green/dependency-names.json\""
+      },
+      "section_hash": "b136e31559bd2ddf"
+    },
+    {
+      "text": "The gate fails a missing package as dependency-not-in-registry.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_dependency_names",
+        "quote": "failures = [{\"id\": \"dependency-not-in-registry\", \"reason\": ("
+      },
+      "section_hash": "e634a1c9fa6f2ecb"
+    },
+    {
+      "text": "The gate asks no registry under --no-reexecute.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_dependency_names",
+        "quote": "registry = module.default_registry(offline=not reexecute)"
+      },
+      "section_hash": "e634a1c9fa6f2ecb"
+    },
+    {
+      "text": "The gate makes at most 20 registry calls.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "DEPENDENCY_GATE_LOOKUPS",
+        "quote": "DEPENDENCY_GATE_LOOKUPS = 20"
+      },
+      "section_hash": "8545736b936ecd01"
+    },
+    {
+      "text": "In CI an older pinned release without the module reports NOT CHECKED, a warning, and the step passes.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "_client_and_dependency_steps",
+        "quote": "check(f\"G-001-11 {sid}: an older pinned release without {module} is NOT CHECKED, a warning, and passes\","
+      },
+      "section_hash": "d60a6a82e793dfdc"
+    },
+    {
+      "text": "19.7 percent of 2.23 million generated package names did not exist (Spracklen et al.).",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "4. Application security: what models get wrong",
+        "quote": "19.7 percent of 2.23 million generated package names (from 576,000 code samples) did not exist"
+      },
+      "section_hash": "55bf903a9b56f0cf"
+    },
+    {
+      "text": "8 of 10 notable attacks had windows of under a week.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "4. Application security: what models get wrong",
+        "quote": "8 of 10 notable attacks had windows of under a week."
+      },
+      "section_hash": "55bf903a9b56f0cf"
+    }
+  ],
+  "related": [
+    "rule-new-dependency-must-exist",
+    "rule-dependency-cooldown",
+    "tool-pre-submit-gate",
+    "tool-eg-ci-workflow"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-dependency-names-cli",
+    "mechanism-new-dependency-lookup"
+  ],
+  "tool": {
+    "cli": "python -B <earned-green>/awbp/dependency_names.py --diff BASE [--head REV] | --staged | --working-tree [--base REV] | --pre-push [--root DIR] [--offline] [--registry-fixture FILE] [--timeout 8] [--json]",
+    "mcp_tool": null,
+    "read_only": true,
+    "platform": "any"
+  },
+  "last_review": "2026-10-05",
+  "retire_when": "PyPI and npm, or GitHub dependency review, block unknown and newly registered package names for every company repository, or two keep reviews show no true finding across adopting repositories."
+}

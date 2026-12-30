@@ -1,0 +1,167 @@
+{
+  "id": "deadend-prose-instruction-inert",
+  "type": "dead-end",
+  "title": "Prompt-text scaffolding did not improve correctness",
+  "summary": "Adding rules, checklists or a longer system prompt to make an agent's output more correct: prompt-text scaffolding matched a bare prompt across five levels in three campaigns, the fullest at 10.7x the cost on the one real task, and was null on two further families; prose is inert for correctness.",
+  "status": "current",
+  "evidence": {
+    "strength": "measured-null",
+    "detail": "Release 0.6.0 notes: prose instruction measured inert. Setup/adaptive-modes.md: three earlier campaigns, six fixtures, 17 calls in total; stacking instructions, impact-map forms and threat-model templates gave identical scores at 4 to 10.7x the token cost; on the one real task the fullest level matched bare vanilla at 10.7x the cost. The per-arm trial count is not stated. Setup/evidence-and-external-corroboration.md: replicated as a null on two further families. External, secondhand and not re-checked here: 11 models, 16 tasks and 830+ invocations showed no significant compliance difference between verbose and compact instruction encodings, with about 71% fewer tokens; control-flow architecture, a different variable from prompt text, moved accuracy by up to 28 points within one model. For style the picture differs (finding-house-style-instruction-sufficient)."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "trying to make an agent's output more correct by adding prompt text: rules, instructions, checklists, templates, longer system prompts or more entries in an instruction file",
+  "situations": [
+    "add more rules to the system prompt so the agent stops making correctness mistakes",
+    "expand the instruction file with a checklist the agent must follow before submitting",
+    "add a threat model template to the prompt to get more secure code",
+    "the longer prompt costs ten times the tokens but scores the same as the bare one",
+    "we added a rule saying always handle null values, and the agent still did not",
+    "write a detailed prompt template for the data pipeline agent to reduce bugs",
+    "tune the eval prompt with more instructions to raise the model's accuracy on the benchmark",
+    "the agent ignored the instruction in AGENTS.md and committed the broken migration",
+    "plan: improve code quality by adding an impact map form to every task prompt",
+    "the instruction was in the prompt, but nothing checked that the output followed it",
+    "put more guidance about input validation into the mobile app agent's prompt",
+    "the prompt grew to three pages of rules and the defect rate did not move"
+  ],
+  "concerns": [
+    "process-overhead",
+    "cost-control"
+  ],
+  "phases": [
+    "plan",
+    "configure"
+  ],
+  "do": [
+    "Turn a rule that matters for correctness into a mechanical check the harness runs, rather than more prompt text.",
+    "Keep instruction files short and measure any added instruction against the unmodified prompt."
+  ],
+  "check": [
+    {
+      "text": "Each new instruction meant to improve correctness is paired with a check that detects its violation.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "Measured for correctness of new behaviour; the original null is small (17 calls across six fixtures).",
+    "External (secondhand): 11 models, 16 tasks and 830+ invocations showed no significant compliance difference between verbose and compact instruction encodings at about 71% fewer tokens; control-flow architecture, a different variable from prompt text, moved accuracy by up to 28 points within one model."
+  ],
+  "claims": [
+    {
+      "text": "Stable position.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "prose instruction measured inert"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "Three campaigns, six fixtures, 17 calls.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "What the measurements say",
+        "quote": "Three earlier campaigns (six fixtures, 17 calls) measured the opposite of what this environment used to believe: **prompt scaffolding bought nothing.**"
+      },
+      "section_hash": "bc5f11c2563fdfae"
+    },
+    {
+      "text": "Every arm including bare vanilla reached the same score, and on the one real task the fullest level, full, matched vanilla.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "3. Prompt-text scaffolding is overhead",
+        "quote": "bare vanilla reached the same score; on the one real task `full` matched vanilla"
+      },
+      "section_hash": "b86bbc567165b13a"
+    },
+    {
+      "text": "That match came at 10.7x the cost; replicated later as a null on two further families.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "3. Prompt-text scaffolding is overhead",
+        "quote": "at **10.7× the cost**. Replicated later as a null on two further families."
+      },
+      "section_hash": "b86bbc567165b13a"
+    },
+    {
+      "text": "External (secondhand): a near-exact independent replication over 11 models, 16 tasks and 830+ invocations.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "3. Prompt-text scaffolding is overhead",
+        "quote": "**Theirs.** A near-exact independent replication — 11 models, 16 tasks, 830+"
+      },
+      "section_hash": "b86bbc567165b13a"
+    },
+    {
+      "text": "External (secondhand): no significant compliance difference between verbose and compact encodings.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "3. Prompt-text scaffolding is overhead",
+        "quote": "invocations, **no significant compliance difference** between verbose and compact"
+      },
+      "section_hash": "b86bbc567165b13a"
+    },
+    {
+      "text": "External (secondhand): the compact encodings used about 71% fewer tokens.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "3. Prompt-text scaffolding is overhead",
+        "quote": "encodings, ~71% fewer tokens"
+      },
+      "section_hash": "b86bbc567165b13a"
+    },
+    {
+      "text": "External (secondhand): control-flow architecture is a different variable from prompt text.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "3. Prompt-text scaffolding is overhead",
+        "quote": "**The boundary, stated by both.** Control-flow **architecture** is a different"
+      },
+      "section_hash": "b86bbc567165b13a"
+    },
+    {
+      "text": "External (secondhand): architecture moves accuracy by up to 28 points within one model.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "3. Prompt-text scaffolding is overhead",
+        "quote": "variable and moves accuracy by up to 28 points within one model"
+      },
+      "section_hash": "b86bbc567165b13a"
+    },
+    {
+      "text": "Five levels of prompt scaffolding were measured over six fixtures.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "3. Prompt-text scaffolding is overhead",
+        "quote": "**Ours.** Five levels of prompt scaffolding, six fixtures: every arm including"
+      },
+      "section_hash": "b86bbc567165b13a"
+    },
+    {
+      "text": "Stacking instructions, impact-map forms and adversarial-threat-model templates produced identical scores at 4 to 10.7x the token cost.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "What the measurements say",
+        "quote": "Stacking instructions, impact-map forms and adversarial-threat-model templates produced identical scores at 4–10.7× the token cost."
+      },
+      "section_hash": "bc5f11c2563fdfae"
+    }
+  ],
+  "related": [
+    "deadend-scaffolding-no-correctness-lift",
+    "finding-house-style-instruction-sufficient",
+    "deadend-notes-transfer-style-only",
+    "rule-enforce-hard-boundaries-mechanically",
+    "lesson-change-reporting-not-behaviour"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "deadend-prose-instruction-inert",
+    "deadend-prompt-scaffolding-overhead",
+    "deadend-prompt-scaffolding-bought-nothing",
+    "extev-verbose-vs-compact-encodings",
+    "extev-control-flow-architecture-28pts"
+  ],
+  "tool": null
+}

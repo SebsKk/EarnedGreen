@@ -1,0 +1,70 @@
+{
+  "id": "rule-client-text-to-allowlisted-model-endpoints",
+  "type": "rule",
+  "title": "Send client text only to an allowlist of model endpoints",
+  "summary": "Product code sends client documents or prompts to a model provider: route every model call through one place that checks the endpoint against an allowlist, and have a test fail when any other endpoint would receive client text. Which providers and regions are allowed is a contract question.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Rests on the promoted sources page (OWASP LLM02, 2025, checked) and on our judgement about contract terms, stated as such. No Earned Green measurement."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "product code sends client text (documents, prompts, extracted fields) to a model provider, or adds a new provider, model or region",
+  "situations": [
+    "add a call to a new model provider for summaries",
+    "switch the extraction step to a cheaper model in another region",
+    "a library calls its own hosted model with the document text",
+    "the gateway lets the caller pass any base URL",
+    "a client contract limits where its data may be processed",
+    "a developer tests a new provider with real client files"
+  ],
+  "concerns": [
+    "privacy",
+    "security-boundary"
+  ],
+  "phases": [
+    "plan",
+    "implement",
+    "configure"
+  ],
+  "do": [
+    "Keep one allowlist of model endpoints (provider, model, region) approved for client text, in configuration, and route every model call through code that checks it.",
+    "Add a test that a call to an endpoint outside the list fails before any client text is sent.",
+    "Where client contracts set retention or region terms, record them per endpoint and build the allowlist from them; choosing the terms is the owner's contract decision, not a test."
+  ],
+  "check": [
+    {
+      "text": "A test calls the model client with an endpoint outside the allowlist and asserts it fails before sending.",
+      "kind": "mechanical"
+    },
+    {
+      "text": "No code path calls a model provider except through the checked client.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "That retention and region terms in insurance, legal and government contracts make the allowlist necessary is our judgement; no checked source measures it."
+  ],
+  "claims": [
+    {
+      "text": "OWASP's Top 10 for LLM Applications, 2025, names sensitive information disclosure as LLM02 (checked).",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "LLM02 Sensitive Information Disclosure"
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    }
+  ],
+  "related": [
+    "rule-gateway-tools-least-agency"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-model-endpoint-allowlist"
+  ],
+  "tool": null,
+  "last_review": "2026-10-04",
+  "retire_when": "the AI gateway refuses unlisted model endpoints for client text centrally, with its own tests"
+}

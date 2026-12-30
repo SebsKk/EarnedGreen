@@ -1,0 +1,77 @@
+{
+  "owner": "K card workflow",
+  "date": "2026-09-28",
+  "request": "Proper workflows and guidelines for creating, maintaining and retiring knowledge cards, based on what card rounds 1-4 and their re-audits taught today: Knowledge/AUTHORING.md, a `knowledge round` subcommand that writes the work list and per-slice fixer and re-auditor briefs, tests on a fixture repository, links from Knowledge/README.md, CONTRIBUTING.md and the weekly hygiene command.",
+  "learned_from": [
+    "README.md log of 2026-09-28 (card rounds 3, 4, 4b-4f, the final re-audit: 51 cards changed since their re-audit, 36 ok, 15 need fixes)",
+    "artifacts/card-pass/ROUND4-BRIEF.md and round4-problems.json (owner, problems per card from knowledge check, behaviour_review keyword scan, check_tail)",
+    "artifacts/card-pass/reaudit4-*.json, reaudit4b-new-cards.json, reaudit4c-A6-A7.json, final-reaudit-part{1,2,3}-result.json (digest of every problem line read)"
+  ],
+  "recurring_defects_to_checklist": {
+    "quote gone after a doc edit": "C1",
+    "whole-file hash on code": "C2",
+    "claim only half backed by its quote; duplicate claims (tool-awbp-status)": "C3 + hint H5",
+    "commands not runnable as written (-ExecutionPolicy Bypass, missing -TargetRepo/--valid-ref, relative capture path, bare {python}, no -B, no <earned-green> path, pwsh swap that breaks the command)": "C4 + hints H1-H4",
+    "numbers not exact to the run record (loop floor canary, notes-transfer n)": "C5",
+    "scope overclaims (portable vs internal; advisory/lite branches; pwsh untested)": "C6",
+    "only/every/never overclaims": "C7",
+    "cards stating old behaviour after a code change": "C8 + the round's behaviour review",
+    "fact credited to the wrong source (BENCHMARKS credited with the 57 canary)": "C9",
+    "evidence label vs source": "C10",
+    "duplicates and missing related links (capability-must-run-unprompted vs -self-activate)": "C11 + hints H6-H8",
+    "path tokens under git-ignored Evals/local (validates only where a run wrote it)": "C13 + hint H9",
+    "a re-audit that ran only the mechanical check counted as done (A8, final part 2)": "re-audit rule: not_audited, never ok"
+  },
+  "built": {
+    "Knowledge/AUTHORING.md (new)": "authority order; lifecycle table (candidate, current, superseded with superseded_by, withdrawn; never delete; retired cards keep validating, claims repointed to the manifest delta or the rollback copy when a source is gone); the fact that MCP serves card edits as soon as saved; event table (what creates, changes or retires a card, and what shows it); checklist C1-C13 (same ids, titles and text as knowledge.CARD_CHECKLIST); hints H1-H9; the independent re-audit rule (fresh, read-only, runs what the card states, not_audited is never ok); issues: open, cite, retire with a resolution archived in the round's log; the maintenance round and its commands.",
+    "awbp/knowledge.py": "new `round` subcommand and helpers only (CARD_CHECKLIST, HINT_RULES, RoundUsage, card_hints, source_symbols, changed_keywords, scan_sources, _git_changed via safe_git read-only, _since, plan_slices, round_plan, FIXER_BRIEF, REAUDITOR_BRIEF, ROUND_SUMMARY, write_round, _run_round); main gained the subparser and an `except RoundUsage` (exit 2) before the existing KnowledgeError clause; _run gained one branch; docstring gained the usage line. No existing function changed.",
+    "awbp/awbp.py": "not edited: `awbp knowledge round` already routes through the knowledge REMAINDER dispatcher (tested: `awbp.py knowledge round --help` exit 0).",
+    "awbp/tests/test_org_knowledge_round.py (new)": "fixture repository only; 12 tests, 220 checks",
+    "Knowledge/README.md": "Maintenance: one link paragraph to AUTHORING.md",
+    "CONTRIBUTING.md": "new section 'Writing, changing and retiring knowledge cards' between 'After a doc or code edit' and 'Changing Stable', placed so neither neighbouring section's text changed (verified: no card citing CONTRIBUTING.md drifted from it). Plus the lead's two requested fixes in 'The Python suites': the two Windows path notes merged into one paragraph (both quoted lines kept verbatim), and the stale WSL two-suites paragraph replaced by one sentence about SKIP (checked against run_all.judge: SKIP needs exit 0, no failures and a SKIP: line).",
+    "Claude/commands/weekly-hygiene.md": "card step: `python -B awbp/awbp.py knowledge round --since <last week's card-round folder, or none> --out research-outputs/hygiene/card-round-<date>`, report its summary, lead-only lines and changed-source issues; hard rule: the step writes only its --out folder, never cards or Knowledge/, never build/fmt/install-skill."
+  },
+  "round_command": {
+    "usage": "python -B awbp/awbp.py knowledge round [--since none|<git-ref>|<previous round folder>] [--slices N] [--out DIR] [--keywords a,b]",
+    "writes": ["worklist.json", "ROUND.md", "S<n>-<types>-fixer.md and -reauditor.md per slice", "sources-snapshot.json"],
+    "exit_codes": "0 written (also when there is no work: prints 'No card work'); 2 usage: --out inside Knowledge/, --out already holding a round, --slices < 0, --since neither none, a round folder nor a commit",
+    "work_list": "every knowledge check line grouped by card as broken/drift/warn with the exact lines; coverage gaps separate, assigned to the slice whose cards cite that file most, else the lightest; installed/generated/concerns/exclusion lines to lead_only; behaviour_review and hints per card; every issue with changed_sources and cited_by; slices",
+    "behaviour_review": "derived from what changed since --since: changed defs/classes/assignments (.py), functions (.ps1), top-level keys (.json) whose names have >= 4 characters and an inner underscore, dash or capital; flags gained or lost; the file name when code outside the symbols changed (always for documents); new files their name; deleted files name + symbols. Whole-word, case-sensitive. --keywords: case-sensitive substrings (as round 4's list implied).",
+    "slices": "cards in TYPE_ORDER then id, cut contiguously, heaviest slice minimised (binary search), exactly min(N, cards) slices; weight = 1 + check lines + hints + 1 for a behaviour review; --slices 0 = ceil(cards/15), at most 12"
+  },
+  "decisions": [
+    "A new card enters as status candidate with evidence.strength candidate (the schema couples them) and 'Proposed strength: <x>.' in evidence.detail; the lead sets current and the real strength after a passing re-audit. This reuses the existing status (menus, INDEX, MENU and concern leads already exclude candidates) instead of adding a draft field.",
+    "--since also accepts a previous round's folder (its sources-snapshot.json), not only a git ref: this checkout's last commit is 2026-09-26 and every round today ran on uncommitted state, so a git ref would flag nearly everything. Default --since none.",
+    "Hints H1-H4 scan only do, check and the tool block (C4's scope): on the real checkout, scanning claim text raised H3 on prose that only names {python}.",
+    "The round writes by default into a new folder under the temp directory, never into the checkout; the weekly command passes research-outputs/hygiene/card-round-<date> so the next week can use it as --since.",
+    "Git is read-only and only through awbp/safe_git.py (rev-parse, log --numstat, status --porcelain -z, show)."
+  ],
+  "verification": {
+    "red_before": "test_org_knowledge_round on the code before `round` existed: 16 passed (vacuous negatives), 32 failed",
+    "after": "220 passed, 0 failed (standalone, sandboxed HOME/USERPROFILE/LOCALAPPDATA/APPDATA/TEMP/AWBP_ANCHOR_DIR; the git path exercised)",
+    "bite": "7 planted defects in scratch copies of knowledge.py, each red: slices overlap 20 failed; fixer brief drops the build rule 9; drift filed as broken 1; --out guard removed 1; coverage dropped 2; H1 ignores -ExecutionPolicy 1; changed symbols ignored 6; unmutated control copy 220/0",
+    "run_all --only knowledge": "test_knowledge 88/0 PASS, test_org_mcp_knowledge_drift 38/0 PASS, test_org_knowledge_round 214/0 SKIP (the git fixture cannot be written 213 characters deep under run_all's nesting in this agent's deep scratch TEMP: Windows path limit, as CONTRIBUTING describes; the suite prints SKIP with the reason only in that case), awbp knowledge check FAIL 208 cards, 118 problems (4 drift on procedure-maintain-earned-green claims[6-9] from the lead-requested CONTRIBUTING edit, 114 generated files awaiting the lead's build after the concurrent card edits)",
+    "related suites": "test_org_mcp_messages 15/0, test_org_cli_json 94/0, test_org_cli_pointers 11/0, test_fix_no_bytecode 39/0, test_mcp_v2 718/0, test_mcp_server 132/0 PASS; test_mcp_parity 134/1 FAIL (see open item 1)",
+    "commands the briefs state, run as written": "the per-card fmt one-liner from Windows PowerShell and Git Bash: exit 0, a re-indented BOM-prefixed card came back byte-identical to fmt_card (LF, no BOM)",
+    "real checkout, read-only, output in scratch": "round --since none: 54 cards with work in 4 slices (weights 41/42/40/37), 6 s; round --since <that folder>: detected knowledge.py (card_hints) and a concurrent agent's mcp_capabilities.py changes (_confine_spec_paths, _temp_folders), flagged tool-mcp-server and procedure-maintain-earned-green for behaviour review and 3 issues whose sources changed; hints H2 61, H7 8, H3 4, H4 3, H6 1; snapshot 248 KB"
+  },
+  "open_items": [
+    "1 (lead or O2, one line, outside my files): add to awbp/mcp_exclusions.json next to py:knowledge fmt: {\"id\": \"py:knowledge round\", \"category\": \"writes-files\", \"reason\": \"writes a card round's work list, briefs and source snapshot into a caller-chosen folder (--out)\"}; verified in a scratch copy: test_mcp_parity 135/0 with it. The cli:awbp knowledge reason ('build, ack, new, fmt and install-skill write files') could name round too.",
+    "2 (card agent): procedure-maintain-earned-green claims[6-9] drift (quotes intact) after the lead's CONTRIBUTING 'The Python suites' edit; its limits text about the two WSL suites was already flagged stale by the final re-audit.",
+    "3 (O2 decision): validate_card_parts' bare-awbp message suggests `python <earned-green>/awbp/awbp.py <sub>` without -B, while C4 and START-HERE use -B; H2 then hints 61 commands on the real cards. Align the message and sweep the cards in the next round.",
+    "4 (owner): the MCP server reads Knowledge/data/cards on every call, so a round's edits to current cards are served before their re-audit. AUTHORING.md says so and asks for short rounds and build-after-re-audit; staging rounds on a copy would close it.",
+    "5 (owner, optional): `knowledge new` writes status current; AUTHORING.md tells authors to set candidate. A --candidate flag would make that the default path.",
+    "6 (process note): I ran one read-only `git status --porcelain -- Knowledge` on the real checkout by mistake (no write). Every other git call was in the test's own throwaway fixture repository."
+  ],
+  "files_touched": {
+    "EarnedGreen": [
+      "Knowledge/AUTHORING.md (new)",
+      "awbp/knowledge.py",
+      "awbp/tests/test_org_knowledge_round.py (new)",
+      "Knowledge/README.md",
+      "CONTRIBUTING.md",
+      "Claude/commands/weekly-hygiene.md",
+      "workstreams/2026-09-27-agent-knowledge-layer/artifacts/owner-decisions/K-card-workflow.json (this log)"
+    ]
+  }
+}

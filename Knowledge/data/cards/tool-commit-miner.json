@@ -1,0 +1,264 @@
+{
+  "id": "tool-commit-miner",
+  "type": "tool",
+  "title": "Find fix commits worth turning into checks",
+  "summary": "Searching history for past bug fixes to turn into checks: commit_miner ranks recent commits by how well each would replay as a check (fix-like message, few source files, a single parent) and gives before and after refs for oracle_cli derive; which commits matter stays judgement.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Promoted in release 0.6.0, self-validated by surfacing the commit the repository's own fixture was hand-built from. CAPABILITIES.md files it under wired, unmeasured: no controlled comparison, and not credited with the two derive wins, which the release 0.6.2 notes (Runtime/stable/release-notes/0.6.2.md) credit to predicates mined by oracle_cli derive. CAPABILITIES.md still calls those notes release_0_6_2_delta, the manifest key release 0.7.1 replaced with that file. Scoring: fix-like subject 3 points, one or two source files 2 (otherwise 1), churn 10 to 400 lines 1; merges, commits touching more than the source-file cap and one-line tweaks are skipped."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "looking through a repository's git history for past bug fixes that could become checks for a change to the same behaviour (commit_miner)",
+  "situations": [
+    "find past bug fixes in git history that touched the tax calculation module",
+    "need the before and after refs of a focused fix commit to derive checks from",
+    "the repo has thousands of commits; which fix commits are small enough to replay as checks",
+    "the miner ranked a dependency bump as a top candidate, which is not observable behaviour",
+    "history search returned zero candidates because the repo is written in Kotlin",
+    "running the miner on a folder that is not a git repository crashed with a traceback",
+    "choose which mined fix commit really covers the parser behaviour I am changing",
+    "mine the history of the data pipeline for earlier fixes to the dedup logic"
+  ],
+  "concerns": [
+    "no-ground-truth",
+    "regression-risk"
+  ],
+  "phases": [
+    "orient",
+    "plan"
+  ],
+  "do": [
+    "python -B <earned-green>/awbp/commit_miner.py --repo <repo> [--limit 400] [--max-source-files 4] [--top 15] [--output candidates.json] (over MCP eg_commit_miner with {repo}); the JSON output gives each candidate's before_ref (sha^) and after_ref (sha).",
+    "Pick commits whose fix is a behaviour a capture can observe, then pass them to oracle_cli derive as --before-ref and --after-ref."
+  ],
+  "check": [
+    {
+      "text": "The chosen commit's fix is an observable behaviour, not a formatting, config or dependency change.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "A heuristic over commit subjects and file statistics; it cannot tell whether a fix is observable or whether replaying it would leak the answer to a task.",
+    "Only commits touching .py, .js, .mjs, .cjs, .ts, .tsx, .jsx, .go, .rs, .cs or .sql files are ranked; other languages yield no candidates, so zero candidates does not mean history holds no replayable fix.",
+    "Runs one git log in the target; writes only with --output, which saves every candidate, not only the --top shown. Its closing line counts the commits git log returned. On a folder that is not a git repository the CLI dies with a RuntimeError traceback (exit 1), while eg_commit_miner answers NOT A GIT REPOSITORY."
+  ],
+  "claims": [
+    {
+      "text": "commit_miner in the 0.6.0 promotion.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "commit_miner (ranks history's replay-worthy fixes; self-validated by surfacing the commit our own fixture was hand-built from)"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "Not credited with the derive wins.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "C. Wired, unmeasured",
+        "quote": "not credited with the two wins: release notes 0.6.2 name `oracle_cli derive`"
+      },
+      "section_hash": "8dbf44b10731c7ec"
+    },
+    {
+      "text": "It ranks; a person chooses.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "What this measurably is NOT",
+        "quote": "`awbp/commit_miner.py` ranks candidates, you choose."
+      },
+      "section_hash": "9906ebab48b33f92"
+    },
+    {
+      "text": "The CLI raises RuntimeError when git log fails.",
+      "source": {
+        "path": "awbp/commit_miner.py",
+        "locator": "_git",
+        "quote": "raise RuntimeError(f\"git {args[0]} failed\")"
+      },
+      "section_hash": "8aea0dbcccdde2fa"
+    },
+    {
+      "text": "eg_commit_miner answers NOT A GIT REPOSITORY instead.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "h_commit_miner",
+        "quote": "NOT A GIT REPOSITORY: git could not read a history here (the folder"
+      },
+      "section_hash": "6d04dc5f91698cf8"
+    },
+    {
+      "text": "No controlled comparison; self-validated on the repository's own fixture.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "C. Wired, unmeasured",
+        "quote": "no controlled comparison; self-validated by surfacing the commit a fixture was hand-built from"
+      },
+      "section_hash": "8dbf44b10731c7ec"
+    },
+    {
+      "text": "Release 0.7.1 moved each release_X_Y_Z_delta string out of the manifest into Runtime/stable/release-notes/<version>.md.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.1.md",
+        "locator": "Release 0.7.1",
+        "quote": "the notes of each release, until now a release_X_Y_Z_delta string inside Runtime/stable/manifest.json, are now a file of their own, Runtime/stable/release-notes/<version>.md"
+      },
+      "section_hash": "fd6415468c849c16"
+    },
+    {
+      "text": "A commit without exactly one parent (a merge or an initial commit) is not a candidate.",
+      "source": {
+        "path": "awbp/commit_miner.py",
+        "locator": "score",
+        "quote": "if len(commit[\"parents\"]) != 1:"
+      },
+      "section_hash": "25c69325980df635"
+    },
+    {
+      "text": "A commit with no source file, or more than the source-file cap, is not a candidate.",
+      "source": {
+        "path": "awbp/commit_miner.py",
+        "locator": "score",
+        "quote": "if not source or len(source) > max_source_files:"
+      },
+      "section_hash": "25c69325980df635"
+    },
+    {
+      "text": "A one-line tweak is not a candidate.",
+      "source": {
+        "path": "awbp/commit_miner.py",
+        "locator": "score",
+        "quote": "return None  # a one-line tweak is not a task"
+      },
+      "section_hash": "25c69325980df635"
+    },
+    {
+      "text": "Points: 3 for a fix-like subject, 2 for one or two source files (otherwise 1), 1 for churn of 10 to 400 lines.",
+      "source": {
+        "path": "awbp/commit_miner.py",
+        "locator": "score",
+        "quote": "points = (3 if fixish else 0) + (2 if len(source) <= 2 else 1) + (1 if 10 <= churn <= 400 else 0)"
+      },
+      "section_hash": "25c69325980df635"
+    },
+    {
+      "text": "Each candidate's before_ref is its short sha followed by ^.",
+      "source": {
+        "path": "awbp/commit_miner.py",
+        "locator": "score",
+        "quote": "\"before_ref\": f\"{commit['sha'][:12]}^\","
+      },
+      "section_hash": "25c69325980df635"
+    },
+    {
+      "text": "Each candidate's after_ref is its short sha.",
+      "source": {
+        "path": "awbp/commit_miner.py",
+        "locator": "score",
+        "quote": "\"after_ref\": commit[\"sha\"][:12],"
+      },
+      "section_hash": "25c69325980df635"
+    },
+    {
+      "text": "The CLI default for --limit is 400.",
+      "source": {
+        "path": "awbp/commit_miner.py",
+        "locator": "main",
+        "quote": "parser.add_argument(\"--limit\", type=int, default=400)"
+      },
+      "section_hash": "6aac2a8d5abf27ea"
+    },
+    {
+      "text": "Only files with these suffixes count as source.",
+      "source": {
+        "path": "awbp/commit_miner.py",
+        "locator": "_SOURCE_SUFFIXES",
+        "quote": "_SOURCE_SUFFIXES = {\".py\", \".js\", \".mjs\", \".cjs\", \".ts\", \".tsx\", \".jsx\", \".go\", \".rs\", \".cs\", \".sql\"}"
+      },
+      "section_hash": "3836c7f96bf5cde1"
+    },
+    {
+      "text": "mine reads history with one git log call.",
+      "source": {
+        "path": "awbp/commit_miner.py",
+        "locator": "mine",
+        "quote": "raw = _git(repo, \"log\", f\"--format={_LOG_FORMAT}\", \"--numstat\", \"--no-show-signature\","
+      },
+      "section_hash": "de18c9144a625b96"
+    },
+    {
+      "text": "--output writes the whole result, every candidate included.",
+      "source": {
+        "path": "awbp/commit_miner.py",
+        "locator": "main",
+        "quote": "args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2)"
+      },
+      "section_hash": "6aac2a8d5abf27ea"
+    },
+    {
+      "text": "Only the first --top candidates are printed.",
+      "source": {
+        "path": "awbp/commit_miner.py",
+        "locator": "main",
+        "quote": "for row in result[\"candidates\"][:top]:"
+      },
+      "section_hash": "6aac2a8d5abf27ea"
+    },
+    {
+      "text": "The closing line counts candidates and the commits scanned.",
+      "source": {
+        "path": "awbp/commit_miner.py",
+        "locator": "main",
+        "quote": "candidate(s) from {result['commits_scanned']} commits scanned\")"
+      },
+      "section_hash": "6aac2a8d5abf27ea"
+    },
+    {
+      "text": "commits_scanned is the number of commits git log returned.",
+      "source": {
+        "path": "awbp/commit_miner.py",
+        "locator": "mine",
+        "quote": "\"commits_scanned\": len(commits),"
+      },
+      "section_hash": "de18c9144a625b96"
+    },
+    {
+      "text": "The CLI default for --max-source-files is 4.",
+      "source": {
+        "path": "awbp/commit_miner.py",
+        "locator": "main",
+        "quote": "parser.add_argument(\"--max-source-files\", type=int, default=4)"
+      },
+      "section_hash": "6aac2a8d5abf27ea"
+    },
+    {
+      "text": "The CLI default for --top is 15.",
+      "source": {
+        "path": "awbp/commit_miner.py",
+        "locator": "main",
+        "quote": "parser.add_argument(\"--top\", type=int, default=15)"
+      },
+      "section_hash": "6aac2a8d5abf27ea"
+    }
+  ],
+  "related": [
+    "tool-oracle-cli-derive",
+    "procedure-oracle-cli-pins",
+    "finding-diff-derived-predicates-narrow"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-commit-miner",
+    "mechanism-commit-miner",
+    "guidance-commit-miner-you-choose"
+  ],
+  "tool": {
+    "cli": "python -B <earned-green>/awbp/commit_miner.py --repo <repo> [--limit N] [--top N]",
+    "mcp_tool": "eg_commit_miner",
+    "read_only": true,
+    "platform": "any"
+  }
+}

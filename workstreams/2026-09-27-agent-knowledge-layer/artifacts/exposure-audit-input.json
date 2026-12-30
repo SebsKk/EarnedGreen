@@ -1,0 +1,1071 @@
+{
+ "items": [
+  {
+   "id": "tool-mcp-oracle-plan",
+   "kind": "mcp-tool",
+   "name": "oracle_plan",
+   "invocation": "tools/call {\"name\":\"oracle_plan\",\"arguments\":{\"repo\":\"<abs path>\",\"task\":\"<optional text>\"}}",
+   "purpose": "Reports which oracle sources a repository can supply, ranked by the measured ladder, with a STRONG/WORKABLE/WEAK verdict.",
+   "when_to_use": "before writing code, to learn what a green will be worth",
+   "inputs": [
+    "repo (required, absolute path)",
+    "task (optional text)"
+   ],
+   "outputs": "text: rendered plan + JSON {verdict, strongest_available, independence_ceiling}",
+   "reads": "target repo file tree (git ls-files, else os.walk), test config files (package.json, jest/vitest/playwright/pytest configs), git history (last 200 commits), .env/alembic.ini/docker-compose.yml existence",
+   "writes": [],
+   "runs_subprocesses": [
+    "git ls-files -z",
+    "git log --oneline -200"
+   ],
+   "network_or_provider_calls": false,
+   "exposed_in_mcp_today": true,
+   "mcp_recommendation": "expose",
+   "reason": "Read-only: no file writes; only read-only git queries (ls-files, log) plus file reads. Note these git calls are 'touching git' in the literal sense; see issues.",
+   "tests": [
+    "awbp/tests/test_mcp_server.py",
+    "awbp/tests/test_test_discovery.py",
+    "awbp/tests/test_oracle_plan_ownership.py"
+   ],
+   "source": {
+    "path": "awbp/mcp_server.py",
+    "locator": "tool_oracle_plan",
+    "quote": "result = oracle_plan.plan(repo, (arguments or {}).get(\"task\", \"\"))"
+   }
+  },
+  {
+   "id": "tool-mcp-host-rules",
+   "kind": "mcp-tool",
+   "name": "host_rules",
+   "invocation": "tools/call {\"name\":\"host_rules\",\"arguments\":{\"repo\":\"<abs path>\",\"file\":\"<optional path>\"}}",
+   "purpose": "Lists a repo's host convention files, or mechanically extracts rules (tokens, CSS variables, JS exports, MUST/NEVER directives) from one.",
+   "when_to_use": "when a repo has design tokens, theme files or a CONVENTIONS.md you must follow",
+   "inputs": [
+    "repo (required)",
+    "file (optional; relative to repo or absolute)"
+   ],
+   "outputs": "text listing of host files with rule counts, or JSON Rules {path, extractor, values, count, usable, notes}",
+   "reads": "files matching DISCOVERY globs in the repo; the named file (any path, see reason)",
+   "writes": [],
+   "runs_subprocesses": [],
+   "network_or_provider_calls": false,
+   "exposed_in_mcp_today": true,
+   "mcp_recommendation": "expose",
+   "reason": "Read-only (glob + read_text only). Caveat: `file` is not confined to `repo`; an absolute or ../ path reads any .json/.js/.ts/.css/.scss/.md file on disk and returns its contents.",
+   "tests": [
+    "awbp/tests/test_mcp_server.py",
+    "awbp/tests/test_fact_ledger_and_host_rules.py"
+   ],
+   "source": {
+    "path": "awbp/mcp_server.py",
+    "locator": "tool_host_rules",
+    "quote": "path = (repo / target) if not Path(target).is_absolute() else Path(target)"
+   }
+  },
+  {
+   "id": "tool-mcp-check-calibration",
+   "kind": "mcp-tool",
+   "name": "check_calibration",
+   "invocation": "tools/call {\"name\":\"check_calibration\",\"arguments\":{\"good_score\":0.94,\"hollow_score\":0.10}}",
+   "purpose": "Refuses a verdict unless an instrument's known-good and known-hollow fixture scores sit in their bands and are separated.",
+   "when_to_use": "before trusting any grade or score",
+   "inputs": [
+    "good_score (number)",
+    "hollow_score (number)"
+   ],
+   "outputs": "text: report + JSON {may_grade, good_score, hollow_score, separation, failures, bands}",
+   "reads": "nothing (pure arithmetic on the two numbers)",
+   "writes": [],
+   "runs_subprocesses": [],
+   "network_or_provider_calls": false,
+   "exposed_in_mcp_today": true,
+   "mcp_recommendation": "expose",
+   "reason": "Pure computation, no I/O. Gap: MCP uses default bands only; the CLI's custom bands/min_separation are not reachable.",
+   "tests": [
+    "awbp/tests/test_mcp_server.py",
+    "awbp/tests/test_independence_and_calibration.py"
+   ],
+   "source": {
+    "path": "awbp/mcp_server.py",
+    "locator": "tool_check_calibration",
+    "quote": "verdict = calibration_gate.CalibrationGate().check("
+   }
+  },
+  {
+   "id": "tool-mcp-coverage-manifest",
+   "kind": "mcp-tool",
+   "name": "coverage_manifest",
+   "invocation": "tools/call {\"name\":\"coverage_manifest\",\"arguments\":{\"dimensions\":[{\"id\",\"statement\"}],\"checks\":[{\"id\",\"covers\",\"provenance\"}]}}",
+   "purpose": "Builds the report that opens with uncovered behaviours, then oracle independence, then the earned-green list.",
+   "when_to_use": "when reporting done, to name what no check covers",
+   "inputs": [
+    "dimensions [{id, statement}]",
+    "checks [{id, covers[], provenance}] (aliases dimension/dimension_id/title normalised)"
+   ],
+   "outputs": "text report (NOT MECHANICALLY COVERED..., ORACLE INDEPENDENCE..., EARNED GREEN on...)",
+   "reads": "nothing (arguments only)",
+   "writes": [],
+   "runs_subprocesses": [],
+   "network_or_provider_calls": false,
+   "exposed_in_mcp_today": true,
+   "mcp_recommendation": "expose",
+   "reason": "Pure bookkeeping over the supplied arguments; no file, git or network access.",
+   "tests": [
+    "awbp/tests/test_mcp_server.py",
+    "awbp/tests/test_independence_and_calibration.py"
+   ],
+   "source": {
+    "path": "awbp/mcp_server.py",
+    "locator": "tool_coverage_manifest",
+    "quote": "manifest = coverage_manifest.build(dimensions, checks)"
+   }
+  },
+  {
+   "id": "tool-mcp-demo",
+   "kind": "mcp-tool",
+   "name": "demo",
+   "invocation": "tools/call {\"name\":\"demo\",\"arguments\":{}}",
+   "purpose": "Runs the shipped demonstration: an authored suite passes 7/7 while predicates derived from repair history fail 2.",
+   "when_to_use": "to explain why an agent's own checks are not evidence",
+   "inputs": [],
+   "outputs": "captured stdout text of demo.main([])",
+   "reads": "awbp/demo/ fixture files (change/, repo/, history/, authored_checks.py), imported and executed in-process",
+   "writes": [],
+   "runs_subprocesses": [],
+   "network_or_provider_calls": false,
+   "exposed_in_mcp_today": true,
+   "mcp_recommendation": "expose",
+   "reason": "Executes only the shipped fixture code under awbp/demo in-process; never touches the caller's repo, no subprocess, no network. The --json form is not reachable over MCP.",
+   "tests": [
+    "awbp/tests/test_mcp_server.py",
+    "awbp/tests/test_demo.py"
+   ],
+   "source": {
+    "path": "awbp/mcp_server.py",
+    "locator": "tool_demo",
+    "quote": "with redirect_stdout(buffer):"
+   }
+  },
+  {
+   "id": "tool-awbp-status",
+   "kind": "awbp-cli",
+   "name": "awbp status",
+   "invocation": "python -m awbp [--workspace DIR] status",
+   "purpose": "Prints what the repo currently has: test command, its evidence, and the frozen suite's checks.",
+   "when_to_use": "to orient in a repo that awbp has touched",
+   "inputs": [
+    "--workspace"
+   ],
+   "outputs": "workspace, test command (truncated), evidence, frozen suite check ids and kinds; exit 1 if not initialised",
+   "reads": ".agentic/project.json, .agentic/check-suite.json",
+   "writes": [],
+   "runs_subprocesses": [],
+   "network_or_provider_calls": false,
+   "exposed_in_mcp_today": false,
+   "mcp_recommendation": "expose",
+   "reason": "Read-only: loads two JSON files and prints; no writes, no subprocess.",
+   "tests": [],
+   "source": {
+    "path": "awbp/awbp.py",
+    "locator": "cmd_status",
+    "quote": "status = sub.add_parser(\"status\", help=\"what this repo currently has\")"
+   }
+  },
+  {
+   "id": "tool-awbp-demo",
+   "kind": "awbp-cli",
+   "name": "awbp demo",
+   "invocation": "python -m awbp demo",
+   "purpose": "Runs the shipped demonstration against the fixture, never the user's repo.",
+   "when_to_use": "to explain the idea in one output",
+   "inputs": [],
+   "outputs": "demo narration (the awbp wrapper passes no --json)",
+   "reads": "awbp/demo/ fixture files",
+   "writes": [],
+   "runs_subprocesses": [],
+   "network_or_provider_calls": false,
+   "exposed_in_mcp_today": true,
+   "mcp_recommendation": "expose",
+   "reason": "Read-only; already reachable as the MCP demo tool.",
+   "tests": [
+    "awbp/tests/test_demo.py",
+    "awbp/tests/test_mcp_server.py"
+   ],
+   "source": {
+    "path": "awbp/awbp.py",
+    "locator": "cmd_demo",
+    "quote": "demo = sub.add_parser(\"demo\", help=\"see the whole idea in ten seconds (no provider call)\")"
+   }
+  },
+  {
+   "id": "tool-awbp-facts",
+   "kind": "awbp-cli",
+   "name": "awbp facts",
+   "invocation": "python -m awbp facts [--close KEY]",
+   "purpose": "Renders the repo's facts store (paid-for repo facts, preferences, gaps, rediscovery count); --close marks a gap built.",
+   "when_to_use": "to see what previous sessions learned about this repo",
+   "inputs": [
+    "--close KEY (optional)"
+   ],
+   "outputs": "rendered store report, or closed/NOT FOUND",
+   "reads": "<workspace>/.agentic/facts.jsonl",
+   "writes": [
+    "<workspace>/.agentic/facts.jsonl (only with --close)"
+   ],
+   "runs_subprocesses": [],
+   "network_or_provider_calls": false,
+   "exposed_in_mcp_today": false,
+   "mcp_recommendation": "expose",
+   "reason": "Expose the report mode only: without --close it just parses facts.jsonl and renders. --close rewrites the store and must stay CLI-only.",
+   "tests": [
+    "awbp/tests/test_facts_store.py"
+   ],
+   "source": {
+    "path": "awbp/awbp.py",
+    "locator": "cmd_facts",
+    "quote": "ok = store.close(args.close, datetime.now(timezone.utc).isoformat(timespec=\"seconds\"))"
+   }
+  },
+  {
+   "id": "tool-oracle-plan-cli",
+   "kind": "awbp-module",
+   "name": "oracle_plan.py",
+   "invocation": "python awbp/oracle_plan.py [--repo DIR] [--task-file F] [--out JSON]",
+   "purpose": "Standalone form of the oracle plan (same plan() the MCP tool calls).",
+   "when_to_use": "outside MCP, or to save the full near-miss list",
+   "inputs": [
+    "--repo",
+    "--task-file",
+    "--out"
+   ],
+   "outputs": "rendered plan; full JSON with --out",
+   "reads": "target repo tree, test configs, git history",
+   "writes": [
+    "--out JSON (optional)"
+   ],
+   "runs_subprocesses": [
+    "git ls-files -z",
+    "git log --oneline -200"
+   ],
+   "network_or_provider_calls": false,
+   "exposed_in_mcp_today": true,
+   "mcp_recommendation": "expose",
+   "reason": "plan() is read-only and already exposed; only the --out mode writes and must not be offered.",
+   "tests": [
+    "awbp/tests/test_test_discovery.py",
+    "awbp/tests/test_oracle_plan_ownership.py"
+   ],
+   "source": {
+    "path": "awbp/oracle_plan.py",
+    "locator": "main",
+    "quote": "args.out.write_text(json.dumps(result, indent=2) + \"\\n\", encoding=\"utf-8\")"
+   }
+  },
+  {
+   "id": "tool-host-rules-cli",
+   "kind": "awbp-module",
+   "name": "host_rules.py",
+   "invocation": "python awbp/host_rules.py --repo DIR --discover | --file PATH [--out JSON]",
+   "purpose": "Standalone discovery and extraction of host conventions (same discover()/extract() as the MCP tool).",
+   "when_to_use": "outside MCP",
+   "inputs": [
+    "--repo",
+    "--discover",
+    "--file",
+    "--out"
+   ],
+   "outputs": "summary lines; JSON with --out",
+   "reads": "host files in the repo or the named file",
+   "writes": [
+    "--out JSON (optional)"
+   ],
+   "runs_subprocesses": [],
+   "network_or_provider_calls": false,
+   "exposed_in_mcp_today": true,
+   "mcp_recommendation": "expose",
+   "reason": "discover()/extract() are read-only and already exposed; --out writes.",
+   "tests": [
+    "awbp/tests/test_fact_ledger_and_host_rules.py"
+   ],
+   "source": {
+    "path": "awbp/host_rules.py",
+    "locator": "main",
+    "quote": "args.out.write_text(json.dumps(rules.as_dict(), indent=2) + \"\\n\", encoding=\"utf-8\")"
+   }
+  },
+  {
+   "id": "tool-calibration-gate-cli",
+   "kind": "awbp-module",
+   "name": "calibration_gate.py",
+   "invocation": "python awbp/calibration_gate.py --good X --hollow Y | --config calibration.json [--output JSON]",
+   "purpose": "Standalone calibration gate, including custom bands and min_separation via --config.",
+   "when_to_use": "outside MCP, or when bands differ from the defaults",
+   "inputs": [
+    "--good",
+    "--hollow",
+    "--config {good,hollow,bands,min_separation}",
+    "--output"
+   ],
+   "outputs": "report; exit 0 may grade / 2 refuse",
+   "reads": "--config file",
+   "writes": [
+    "--output JSON (optional)"
+   ],
+   "runs_subprocesses": [],
+   "network_or_provider_calls": false,
+   "exposed_in_mcp_today": true,
+   "mcp_recommendation": "expose",
+   "reason": "Pure computation; already exposed with default bands. Consider adding bands/min_separation to the MCP schema.",
+   "tests": [
+    "awbp/tests/test_independence_and_calibration.py"
+   ],
+   "source": {
+    "path": "awbp/calibration_gate.py",
+    "locator": "main",
+    "quote": "args.output.write_text(json.dumps(verdict.to_dict(), indent=2) + \"\\n\", encoding=\"utf-8\")"
+   }
+  },
+  {
+   "id": "tool-coverage-manifest-cli",
+   "kind": "awbp-module",
+   "name": "coverage_manifest.py",
+   "invocation": "python awbp/coverage_manifest.py --dimensions D.json --checks C.json [--output JSON]",
+   "purpose": "Standalone coverage manifest from two JSON files.",
+   "when_to_use": "outside MCP",
+   "inputs": [
+    "--dimensions",
+    "--checks",
+    "--output"
+   ],
+   "outputs": "rendered report; exit 1 on dangling claims",
+   "reads": "the two JSON files",
+   "writes": [
+    "--output JSON (optional)"
+   ],
+   "runs_subprocesses": [],
+   "network_or_provider_calls": false,
+   "exposed_in_mcp_today": true,
+   "mcp_recommendation": "expose",
+   "reason": "build()/render() are pure and already exposed; --output writes.",
+   "tests": [
+    "awbp/tests/test_independence_and_calibration.py"
+   ],
+   "source": {
+    "path": "awbp/coverage_manifest.py",
+    "locator": "main",
+    "quote": "args.output.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + \"\\n\", encoding=\"utf-8\")"
+   }
+  },
+  {
+   "id": "tool-demo-cli",
+   "kind": "awbp-module",
+   "name": "demo.py",
+   "invocation": "python awbp/demo.py [--json]",
+   "purpose": "Standalone demo with an optional machine-readable summary (silent_defect_rate, provider_calls).",
+   "when_to_use": "when a JSON summary of the demo is wanted",
+   "inputs": [
+    "--json"
+   ],
+   "outputs": "narration; JSON summary with --json",
+   "reads": "awbp/demo/ fixtures",
+   "writes": [],
+   "runs_subprocesses": [],
+   "network_or_provider_calls": false,
+   "exposed_in_mcp_today": true,
+   "mcp_recommendation": "expose",
+   "reason": "Read-only; exposed today without the --json option (worth adding as an argument).",
+   "tests": [
+    "awbp/tests/test_demo.py"
+   ],
+   "source": {
+    "path": "awbp/demo.py",
+    "locator": "main",
+    "quote": "parser.add_argument(\"--json\", action=\"store_true\", help=\"machine-readable result\")"
+   }
+  },
+  {
+   "id": "tool-api-catalog",
+   "kind": "awbp-module",
+   "name": "api_catalog.py",
+   "invocation": "python awbp/api_catalog.py --repo FASTAPI_REPO [--out JSON]",
+   "purpose": "Extracts the endpoint catalog a FastAPI service actually mounts (include_router x @router decorators), provenance data.",
+   "when_to_use": "before claiming an endpoint is missing or when a task names API routes",
+   "inputs": [
+    "--repo",
+    "--out"
+   ],
+   "outputs": "endpoint count and prefix histogram; JSON {endpoints[], count, mount_files} with --out",
+   "reads": "every *.py in the repo (excluding tests/migrations/venv)",
+   "writes": [
+    "--out JSON (optional)"
+   ],
+   "runs_subprocesses": [],
+   "network_or_provider_calls": false,
+   "exposed_in_mcp_today": false,
+   "mcp_recommendation": "expose",
+   "reason": "extract() is a pure regex parse of source files; only --out writes.",
+   "tests": [
+    "awbp/tests/test_api_catalog.py"
+   ],
+   "source": {
+    "path": "awbp/api_catalog.py",
+    "locator": "main",
+    "quote": "args.out.write_text(json.dumps(catalog, indent=2) + \"\\n\", encoding=\"utf-8\")"
+   }
+  },
+  {
+   "id": "tool-facts-store-cli",
+   "kind": "awbp-module",
+   "name": "facts_store.py",
+   "invocation": "python awbp/facts_store.py --store .agentic/facts.jsonl [--report] [--close KEY --now ISO]",
+   "purpose": "Standalone view of any facts store file; --close closes a gap.",
+   "when_to_use": "to inspect a facts store by path",
+   "inputs": [
+    "--store",
+    "--report",
+    "--close",
+    "--now"
+   ],
+   "outputs": "rendered store report",
+   "reads": "the store JSONL",
+   "writes": [
+    "the store JSONL (only with --close; record()/touch() also rewrite it)"
+   ],
+   "runs_subprocesses": [],
+   "network_or_provider_calls": false,
+   "exposed_in_mcp_today": false,
+   "mcp_recommendation": "expose",
+   "reason": "Expose report mode only (read + render). --close and the library's record()/touch() rewrite the file.",
+   "tests": [
+    "awbp/tests/test_facts_store.py"
+   ],
+   "source": {
+    "path": "awbp/facts_store.py",
+    "locator": "FactsStore._flush",
+    "quote": "self.path.write_text(body + \"\\n\", encoding=\"utf-8\")"
+   }
+  },
+  {
+   "id": "tool-instrument-hygiene",
+   "kind": "awbp-module",
+   "name": "instrument_hygiene.py",
+   "invocation": "selftest(rules) / evaluate(rules, text) / Fingerprint.capture|compare|write   |   python awbp/instrument_hygiene.py --selftest-demo",
+   "purpose": "Makes every predicate prove it can fire on its own example before grading, and gives before/after read-only fingerprints.",
+   "when_to_use": "before trusting a regex/predicate checker",
+   "inputs": [
+    "rules [{name, pattern, must_fire_on, budget}]",
+    "text"
+   ],
+   "outputs": "selftest {rules, dead, usable}; evaluate {graded, findings, failed}",
+   "reads": "nothing for selftest/evaluate; Fingerprint.read reads a file",
+   "writes": [
+    "Fingerprint.write(path) (write-once file)"
+   ],
+   "runs_subprocesses": [],
+   "network_or_provider_calls": false,
+   "exposed_in_mcp_today": false,
+   "mcp_recommendation": "expose",
+   "reason": "Expose selftest/evaluate over regex rules only: pure computation. Fingerprint.write writes and probes are arbitrary callables, so those stay out.",
+   "tests": [],
+   "source": {
+    "path": "awbp/instrument_hygiene.py",
+    "locator": "Fingerprint.write",
+    "quote": "path.write_text(json.dumps({\"counters\": self.counters, \"live\": sorted(self.live)},"
+   }
+  },
+  {
+   "id": "tool-claims-ledger",
+   "kind": "awbp-module",
+   "name": "claims_ledger.py",
+   "invocation": "python awbp/claims_ledger.py [--map claims-rules-map.json] [--as-of YYYY-MM-DD] [--output JSON]",
+   "purpose": "Validates the Earned Green claims-to-rules traceability map (unknown claims, missing artifacts, expired rechecks, unsupported rules).",
+   "when_to_use": "when auditing which Earned Green rules have research backing",
+   "inputs": [
+    "--map",
+    "--as-of",
+    "--output"
+   ],
+   "outputs": "JSON verdict PASS/FAIL with counts and warnings",
+   "reads": "Research/claims/claims-rules-map.json, findings-index.json, claims.json, referenced artifact paths (Earned Green repo only)",
+   "writes": [
+    "--output JSON (optional)"
+   ],
+   "runs_subprocesses": [],
+   "network_or_provider_calls": false,
+   "exposed_in_mcp_today": false,
+   "mcp_recommendation": "expose",
+   "reason": "validate() only reads the Earned Green repo; --output writes.",
+   "tests": [],
+   "source": {
+    "path": "awbp/claims_ledger.py",
+    "locator": "validate",
+    "quote": "def validate(map_path: Path, today: date | None = None) -> dict[str, Any]:"
+   }
+  },
+  {
+   "id": "tool-commit-miner",
+   "kind": "awbp-module",
+   "name": "commit_miner.py",
+   "invocation": "python awbp/commit_miner.py --repo DIR [--limit 400] [--max-source-files 4] [--top 15] [--output JSON]",
+   "purpose": "Ranks a repo's commits by shadow-replay worthiness (fix-ish message, focused source change, has one parent).",
+   "when_to_use": "to pick before/after refs for oracle_cli derive",
+   "inputs": [
+    "--repo",
+    "--limit",
+    "--max-source-files",
+    "--top",
+    "--output"
+   ],
+   "outputs": "ranked candidate lines; JSON with --output",
+   "reads": "target repo git history (git log --numstat)",
+   "writes": [
+    "--output JSON (optional)"
+   ],
+   "runs_subprocesses": [
+    "git -C <repo> log --format=... --numstat --date=short -<limit>"
+   ],
+   "network_or_provider_calls": false,
+   "exposed_in_mcp_today": false,
+   "mcp_recommendation": "expose",
+   "reason": "Read-only git query plus parsing; no checkout or write unless --output. Same git-read caveat as oracle_plan.",
+   "tests": [],
+   "source": {
+    "path": "awbp/commit_miner.py",
+    "locator": "_git",
+    "quote": "completed = subprocess.run([\"git\", \"-C\", str(repo), *args],"
+   }
+  },
+  {
+   "id": "tool-adaptive-router",
+   "kind": "awbp-module",
+   "name": "adaptive_router.py",
+   "invocation": "python awbp/adaptive_router.py --task TEXT | --task-file F [--changed-path P]... [--force-mode lite|standard|critical] [--output JSON]",
+   "purpose": "Selects the mode (lite/standard/critical), knowledge modules, capabilities, model profiles and relevant findings for a task.",
+   "when_to_use": "to see which modules and capabilities a task would get",
+   "inputs": [
+    "--task/--task-file",
+    "--changed-path",
+    "--force-mode",
+    "--output"
+   ],
+   "outputs": "routing decision JSON",
+   "reads": "Runtime/adaptive-modes.json, Router catalog, Research/knowledge-base/findings-index.json",
+   "writes": [
+    "--output JSON (optional)"
+   ],
+   "runs_subprocesses": [],
+   "network_or_provider_calls": false,
+   "exposed_in_mcp_today": false,
+   "mcp_recommendation": "expose",
+   "reason": "route() only reads Earned Green policy files; --output writes.",
+   "tests": [],
+   "source": {
+    "path": "awbp/adaptive_router.py",
+    "locator": "main",
+    "quote": "result = route(task, args.changed_path, args.force_mode)"
+   }
+  },
+  {
+   "id": "tool-prepare-or-route",
+   "kind": "awbp-module",
+   "name": "prepare_or_route.py",
+   "invocation": "python awbp/prepare_or_route.py --task TEXT | --task-file F [--workspace DIR] [--route-only] [--output-dir DIR] [--changed-path P] [--force-mode M]",
+   "purpose": "Entry point behind route.ps1 -Adaptive: prints the routing decision (--route-only) or compiles the full context pack.",
+   "when_to_use": "route.ps1 -Adaptive backend",
+   "inputs": [
+    "--task/--task-file",
+    "--workspace",
+    "--route-only",
+    "--output-dir",
+    "--changed-path",
+    "--force-mode"
+   ],
+   "outputs": "routing JSON or pack summary JSON",
+   "reads": "policy files; workspace when preparing",
+   "writes": [
+    "default mode: <output-dir or workspace/.agentic>/task-contract.md and the whole prepare_context pack incl. baseline snapshot"
+   ],
+   "runs_subprocesses": [],
+   "network_or_provider_calls": false,
+   "exposed_in_mcp_today": false,
+   "mcp_recommendation": "expose",
+   "reason": "Expose --route-only only (documented as no filesystem writes; same as adaptive_router). The default mode writes the pack and snapshots the workspace.",
+   "tests": [],
+   "source": {
+    "path": "awbp/prepare_or_route.py",
+    "locator": "main",
+    "quote": "parser.add_argument(\"--route-only\", action=\"store_true\","
+   }
+  },
+  {
+   "id": "tool-objective-compiler",
+   "kind": "awbp-module",
+   "name": "objective_compiler.py",
+   "invocation": "python awbp/objective_compiler.py --task TEXT | --task-file F [--output JSON]",
+   "purpose": "Compiles a task statement into a requirement ledger with ids, evidence types and material ambiguities.",
+   "when_to_use": "to turn a task into checkable requirement ids",
+   "inputs": [
+    "--task/--task-file",
+    "--output"
+   ],
+   "outputs": "ledger JSON",
+   "reads": "task text",
+   "writes": [
+    "--output JSON (optional)"
+   ],
+   "runs_subprocesses": [],
+   "network_or_provider_calls": false,
+   "exposed_in_mcp_today": false,
+   "mcp_recommendation": "expose",
+   "reason": "compile_ledger() is pure text processing; --output writes.",
+   "tests": [],
+   "source": {
+    "path": "awbp/objective_compiler.py",
+    "locator": "main",
+    "quote": "ledger = compile_ledger(task, str(args.task_file or \"inline-task\"))"
+   }
+  },
+  {
+   "id": "tool-spec-synthesis-validate",
+   "kind": "awbp-module",
+   "name": "spec_synthesis.py validate",
+   "invocation": "python awbp/spec_synthesis.py validate --spec spec.json --workspace DIR --task TEXT | --task-file F [--freeze REC] [--output JSON]",
+   "purpose": "Fail-closed validation of a filled spec, with optional freeze enforcement.",
+   "when_to_use": "after filling a spec, before implementing",
+   "inputs": [
+    "--spec",
+    "--workspace",
+    "--task/--task-file",
+    "--freeze",
+    "--output"
+   ],
+   "outputs": "verdict JSON; exit 0 PASS",
+   "reads": "spec file, workspace files it cites, task text, freeze record",
+   "writes": [
+    "--freeze record (written on first PASS)",
+    "--output JSON (optional)"
+   ],
+   "runs_subprocesses": [],
+   "network_or_provider_calls": false,
+   "exposed_in_mcp_today": false,
+   "mcp_recommendation": "expose",
+   "reason": "Expose without --freeze/--output: validate_spec() reads only (no subprocess). --freeze writes the freeze record on first PASS.",
+   "tests": [],
+   "source": {
+    "path": "awbp/spec_synthesis.py",
+    "locator": "main",
+    "quote": "args.freeze.write_text(json.dumps(record, ensure_ascii=False, indent=2) + \"\\n\", encoding=\"utf-8\")"
+   }
+  },
+  {
+   "id": "tool-execution-strategy",
+   "kind": "awbp-module",
+   "name": "execution_strategy.py",
+   "invocation": "python awbp/execution_strategy.py --list | --declare solo|reviewed|council|full --reason R [--risk L] [--out DIR];  propose(task, oracle_verdict, risk, available_sources)",
+   "purpose": "Lists the execution strategies, proposes one from the task text and oracle verdict, or validates a declaration and resolves its model selectors.",
+   "when_to_use": "at task start, to choose who does the work and who checks it",
+   "inputs": [
+    "--list",
+    "--declare",
+    "--reason",
+    "--risk",
+    "--out"
+   ],
+   "outputs": "strategy descriptions, or resolved roles/selectors",
+   "reads": "Models/profiles.json, Models/providers.json",
+   "writes": [
+    "<out>/execution-strategy.json (only with --out)"
+   ],
+   "runs_subprocesses": [],
+   "network_or_provider_calls": false,
+   "exposed_in_mcp_today": false,
+   "mcp_recommendation": "expose",
+   "reason": "--list, propose() and --declare without --out only read the model catalogue; --out writes.",
+   "tests": [
+    "awbp/tests/test_strategy_proposal.py"
+   ],
+   "source": {
+    "path": "awbp/execution_strategy.py",
+    "locator": "main",
+    "quote": "(args.out / \"execution-strategy.json\").write_text("
+   }
+  },
+  {
+   "id": "tool-resolve-capability-profile",
+   "kind": "awbp-module",
+   "name": "resolve_capability_profile.py",
+   "invocation": "python awbp/resolve_capability_profile.py --provider P --profile PROFILE --risk low|medium|high|critical [--explicit-selector S]",
+   "purpose": "Resolves a stable capability profile to a concrete model selector through the expiring provider catalogue.",
+   "when_to_use": "to find which model a profile maps to today and whether the catalogue expired",
+   "inputs": [
+    "--provider",
+    "--profile",
+    "--risk",
+    "--explicit-selector"
+   ],
+   "outputs": "JSON {selector, effort, human_gate, catalog_expired, automation_allowed}",
+   "reads": "Models/profiles.json, Models/providers.json",
+   "writes": [],
+   "runs_subprocesses": [],
+   "network_or_provider_calls": false,
+   "exposed_in_mcp_today": false,
+   "mcp_recommendation": "expose",
+   "reason": "Pure read of two catalogue files; no writes (duplicates tools/model-route.ps1).",
+   "tests": [],
+   "source": {
+    "path": "awbp/resolve_capability_profile.py",
+    "locator": "resolve",
+    "quote": "profiles = json.loads((REPO / \"Models/profiles.json\").read_text(encoding=\"utf-8-sig\"))"
+   }
+  },
+  {
+   "id": "tool-project-detect-detect",
+   "kind": "awbp-module",
+   "name": "project_detect.detect",
+   "invocation": "project_detect.detect(root: Path) -> dict",
+   "purpose": "Pure stack detection: test command, runner, evidence, test dir, source globs, vcs; no test run.",
+   "when_to_use": "to learn how a repo runs its tests without running them",
+   "inputs": [
+    "root"
+   ],
+   "outputs": "dict {test{command,runner,evidence}, test_dir, source_globs, vcs}",
+   "reads": "config files at the repo root (pytest.ini, pyproject.toml, setup.cfg, package.json, go.mod, Cargo.toml, *.sln), *.test.js globs",
+   "writes": [],
+   "runs_subprocesses": [],
+   "network_or_provider_calls": false,
+   "exposed_in_mcp_today": false,
+   "mcp_recommendation": "expose",
+   "reason": "Reads files and globs only; not exposed by any CLI mode that avoids writing, so it would need a small MCP wrapper.",
+   "tests": [],
+   "source": {
+    "path": "awbp/project_detect.py",
+    "locator": "detect",
+    "quote": "def detect(root: Path) -> dict[str, Any]:"
+   }
+  },
+  {
+   "id": "tool-harness-verify-integrity",
+   "kind": "awbp-module",
+   "name": "harness_checks.verify_suite_integrity",
+   "invocation": "harness_checks.verify_suite_integrity(suite: dict) -> list[str]",
+   "purpose": "Structural and tamper check of a frozen suite (freeze digest over harness-authored checks and budgets).",
+   "when_to_use": "to ask whether .agentic/check-suite.json was weakened, without running it",
+   "inputs": [
+    "suite dict (e.g. loaded from .agentic/check-suite.json)"
+   ],
+   "outputs": "list of integrity problems (empty = intact)",
+   "reads": "the suite dict only",
+   "writes": [],
+   "runs_subprocesses": [],
+   "network_or_provider_calls": false,
+   "exposed_in_mcp_today": false,
+   "mcp_recommendation": "expose",
+   "reason": "Pure function over the suite dict; no execution. Would need a small MCP wrapper that loads the suite file.",
+   "tests": [],
+   "source": {
+    "path": "awbp/harness_checks.py",
+    "locator": "verify_suite_integrity",
+    "quote": "def verify_suite_integrity(suite: dict[str, Any]) -> list[str]:"
+   }
+  },
+  {
+   "id": "tool-notes-bank-read",
+   "kind": "awbp-module",
+   "name": "notes_bank.py show|route",
+   "invocation": "python awbp/notes_bank.py show [--bank F]   |   route --audience check-author|implementer|reviewer|any [--tags a,b] [--bank F]",
+   "purpose": "Validates and lists the notes bank, or renders the notes that would route to an audience and tag context.",
+   "when_to_use": "rarely; notes-as-prose measured zero",
+   "inputs": [
+    "--bank",
+    "--audience",
+    "--tags"
+   ],
+   "outputs": "note list or rendered brief section",
+   "reads": "awbp/notes/bank.json",
+   "writes": [],
+   "runs_subprocesses": [],
+   "network_or_provider_calls": false,
+   "exposed_in_mcp_today": false,
+   "mcp_recommendation": "expose",
+   "reason": "Read-only (load + render). Safe, but CAPABILITIES.md records the mechanism as measured zero.",
+   "tests": [],
+   "source": {
+    "path": "awbp/notes_bank.py",
+    "locator": "main",
+    "quote": "route = sub.add_parser(\"route\", help=\"what a given audience/context would receive\")"
+   }
+  },
+  {
+   "id": "tool-process-metrics",
+   "kind": "awbp-module",
+   "name": "process_metrics.py",
+   "invocation": "python awbp/process_metrics.py --run-dir DIR [--run-dir DIR]... --fixture FIXTURE [--grade G]... [--output JSON] [--combined JSON]",
+   "purpose": "Computes process metrics for ablation runs (consumer enumeration/edit completeness, self-attestation gap, token cost).",
+   "when_to_use": "benchmark campaign analysis only",
+   "inputs": [
+    "--run-dir",
+    "--fixture",
+    "--grade",
+    "--output",
+    "--combined"
+   ],
+   "outputs": "metrics JSON",
+   "reads": "run-record.json, impact-map.json, fixture-contract.json, grade files",
+   "writes": [
+    "--output / --combined JSON (optional)"
+   ],
+   "runs_subprocesses": [],
+   "network_or_provider_calls": false,
+   "exposed_in_mcp_today": false,
+   "mcp_recommendation": "expose",
+   "reason": "Pure analysis of existing run artifacts when --output/--combined are omitted.",
+   "tests": [],
+   "source": {
+    "path": "awbp/process_metrics.py",
+    "locator": "main",
+    "quote": "args.combined.write_text(json.dumps(combined, ensure_ascii=False, indent=2) + \"\\n\", encoding=\"utf-8\")"
+   }
+  },
+  {
+   "id": "tool-vault-hygiene-scan",
+   "kind": "awbp-module",
+   "name": "vault_hygiene.run_scan",
+   "invocation": "vault_hygiene.run_scan(today: date, max_workstream_age_days: int) -> dict",
+   "purpose": "The same hygiene scan returned as a dict, without writing reports.",
+   "when_to_use": "to audit Earned Green's own docs over MCP",
+   "inputs": [
+    "today",
+    "max_workstream_age_days"
+   ],
+   "outputs": "report dict {cross_references, staleness, contradictions, orphans}",
+   "reads": "Earned Green repo files",
+   "writes": [],
+   "runs_subprocesses": [],
+   "network_or_provider_calls": false,
+   "exposed_in_mcp_today": false,
+   "mcp_recommendation": "expose",
+   "reason": "run_scan() only reads; the writing lives in main().",
+   "tests": [],
+   "source": {
+    "path": "awbp/vault_hygiene.py",
+    "locator": "run_scan",
+    "quote": "def run_scan(today: date, max_workstream_age_days: int) -> dict[str, Any]:"
+   }
+  },
+  {
+   "id": "tool-ps1-route",
+   "kind": "ps1-tool",
+   "name": "route.ps1",
+   "invocation": "powershell -File tools/route.ps1 -Task T [-Repo DIR] [-ChangedPath P] [-NoWrite] | -Adaptive (-Task T | -TaskFile F) [-ForceMode M] [-NoWrite] [-OutputPath DIR]",
+   "purpose": "Builds a Context Pack: classic keyword routing over Router/catalog/modules.json, or -Adaptive via prepare_or_route.py.",
+   "when_to_use": "at the start of substantive work in Earned Green's own workflow",
+   "inputs": [
+    "-Task/-TaskFile",
+    "-Repo",
+    "-ChangedPath",
+    "-CatalogPath",
+    "-OutputPath",
+    "-NoWrite",
+    "-Adaptive",
+    "-ForceMode"
+   ],
+   "outputs": "context pack JSON",
+   "reads": "Router/catalog/modules.json, module files, policy files; -Adaptive also the target repo",
+   "writes": [
+    "classic: Runtime/session/context-pack.json unless -NoWrite",
+    "-Adaptive without -NoWrite: <repo>/.agentic pack incl. baseline snapshot"
+   ],
+   "runs_subprocesses": [
+    "python awbp/prepare_or_route.py (-Adaptive)"
+   ],
+   "network_or_provider_calls": false,
+   "exposed_in_mcp_today": false,
+   "mcp_recommendation": "expose",
+   "reason": "Expose only with -NoWrite (classic keyword route, or -Adaptive -NoWrite = --route-only); every other mode writes. Needs a pwsh subprocess or a Python port.",
+   "tests": [
+    "Evals/run-evals.ps1",
+    "Evals/run-model-routing.ps1",
+    "Evals/test-runtime-controls.ps1"
+   ],
+   "source": {
+    "path": "tools/route.ps1",
+    "locator": "classic path",
+    "quote": "Set-Content -LiteralPath $OutputPath -Value $json -Encoding UTF8"
+   }
+  },
+  {
+   "id": "tool-ps1-doctor",
+   "kind": "ps1-tool",
+   "name": "doctor.ps1",
+   "invocation": "powershell -File tools/doctor.ps1 [-TargetRepo DIR] [-Json]",
+   "purpose": "Diagnoses the Earned Green install: stable files, global pointers, toolchain commands, OneDrive, execution policy, long paths, source memory, model catalogue expiry, target pointers.",
+   "when_to_use": "when setup looks broken",
+   "inputs": [
+    "-TargetRepo",
+    "-Json"
+   ],
+   "outputs": "check list with PASS/WARN/FAIL/INFO; exit 2 on failure",
+   "reads": "Earned Green stable files, ~/.claude/CLAUDE.md, ~/.codex/AGENTS.md, HKLM LongPathsEnabled, PATH commands, Research/sources/*.json, Models/*.json, target AGENTS.md/CLAUDE.md",
+   "writes": [],
+   "runs_subprocesses": [],
+   "network_or_provider_calls": false,
+   "exposed_in_mcp_today": false,
+   "mcp_recommendation": "expose",
+   "reason": "Read-only (Test-Path, Get-Content, Get-Command, registry read). Reads the user's global config files; needs a pwsh subprocess or a Python port.",
+   "tests": [],
+   "source": {
+    "path": "tools/doctor.ps1",
+    "locator": "global pointers / platform checks",
+    "quote": "$longPaths = (Get-ItemProperty -LiteralPath 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\FileSystem' -Name LongPathsEnabled -ErrorAction SilentlyContinue).LongPathsEnabled"
+   }
+  },
+  {
+   "id": "tool-ps1-handoff-check",
+   "kind": "ps1-tool",
+   "name": "handoff-check.ps1",
+   "invocation": "powershell -File tools/handoff-check.ps1 -HandoffPath F [-MaxAgeHours 168]",
+   "purpose": "Validates a handoff record: required fields, actionable next_action, duplicate decision ids, staleness, complete-with-open-requirements.",
+   "when_to_use": "when resuming or handing off work",
+   "inputs": [
+    "-HandoffPath",
+    "-MaxAgeHours"
+   ],
+   "outputs": "JSON {valid, age_hours, errors, next_action}; exit 2 invalid",
+   "reads": "the handoff JSON",
+   "writes": [],
+   "runs_subprocesses": [],
+   "network_or_provider_calls": false,
+   "exposed_in_mcp_today": false,
+   "mcp_recommendation": "expose",
+   "reason": "Read-only validation of one JSON file.",
+   "tests": [
+    "Evals/test-runtime-controls.ps1"
+   ],
+   "source": {
+    "path": "tools/handoff-check.ps1",
+    "locator": "script body",
+    "quote": "$h=Get-Content -Raw -Encoding UTF8 -LiteralPath $HandoffPath|ConvertFrom-Json"
+   }
+  },
+  {
+   "id": "tool-ps1-model-refresh-plan",
+   "kind": "ps1-tool",
+   "name": "model-refresh-plan.ps1",
+   "invocation": "powershell -File tools/model-refresh-plan.ps1 [-ProvidersPath F]",
+   "purpose": "Reports whether the model catalogue refresh is due and lists each provider's discovery method and official sources.",
+   "when_to_use": "when the model catalogue may have expired",
+   "inputs": [
+    "-ProvidersPath"
+   ],
+   "outputs": "JSON {due, current_expires_at, providers[], required_checks, forbidden_action}",
+   "reads": "Models/providers.json",
+   "writes": [],
+   "runs_subprocesses": [],
+   "network_or_provider_calls": false,
+   "exposed_in_mcp_today": false,
+   "mcp_recommendation": "expose",
+   "reason": "Read-only; emits a plan and forbids editing the catalogue.",
+   "tests": [],
+   "source": {
+    "path": "tools/model-refresh-plan.ps1",
+    "locator": "script body",
+    "quote": "$catalog = Get-Content -Raw -Encoding UTF8 -LiteralPath $ProvidersPath | ConvertFrom-Json"
+   }
+  },
+  {
+   "id": "tool-ps1-model-route",
+   "kind": "ps1-tool",
+   "name": "model-route.ps1",
+   "invocation": "powershell -File tools/model-route.ps1 -Provider anthropic-claude-code|openai-codex -Profile P [-Risk L] [-ExplicitSelector S]",
+   "purpose": "Recommends a model selector for a capability profile and risk from the expiring catalogue.",
+   "when_to_use": "to pick a model for a subagent",
+   "inputs": [
+    "-Provider",
+    "-Profile",
+    "-Risk",
+    "-ExplicitSelector",
+    "-ProfilesPath",
+    "-ProvidersPath"
+   ],
+   "outputs": "JSON recommendation with catalog_expired and instruction",
+   "reads": "Models/profiles.json, Models/providers.json",
+   "writes": [],
+   "runs_subprocesses": [],
+   "network_or_provider_calls": false,
+   "exposed_in_mcp_today": false,
+   "mcp_recommendation": "expose",
+   "reason": "Read-only; PowerShell twin of resolve_capability_profile.py.",
+   "tests": [
+    "Evals/run-model-routing.ps1"
+   ],
+   "source": {
+    "path": "tools/model-route.ps1",
+    "locator": "script body",
+    "quote": "if ($riskRank[$Risk] -gt $riskRank[[string]$profileDef.max_risk]) { throw \"Profile '$Profile' is not permitted for risk '$Risk'; select a profile with an adequate risk floor.\" }"
+   }
+  },
+  {
+   "id": "tool-ps1-objective-check",
+   "kind": "ps1-tool",
+   "name": "objective-check.ps1",
+   "invocation": "powershell -File tools/objective-check.ps1 [-ObjectivePath F] [-AllowIncomplete] [-Json]",
+   "purpose": "Checks an objective file: duplicate ids, acceptance criteria, evidence on verified requirements (rejects placeholder evidence), reasons for n/a.",
+   "when_to_use": "before claiming an objective complete",
+   "inputs": [
+    "-ObjectivePath",
+    "-AllowIncomplete",
+    "-Json"
+   ],
+   "outputs": "result JSON or text; exit 2 errors, 1 incomplete",
+   "reads": "the objective JSON (default path relative to CWD)",
+   "writes": [],
+   "runs_subprocesses": [],
+   "network_or_provider_calls": false,
+   "exposed_in_mcp_today": false,
+   "mcp_recommendation": "expose",
+   "reason": "Read-only validation of one JSON file.",
+   "tests": [],
+   "source": {
+    "path": "tools/objective-check.ps1",
+    "locator": "script body",
+    "quote": "$objective = Get-Content -Raw -Encoding UTF8 -LiteralPath $ObjectivePath | ConvertFrom-Json"
+   }
+  },
+  {
+   "id": "tool-ps1-preflight",
+   "kind": "ps1-tool",
+   "name": "preflight.ps1",
+   "invocation": "powershell -File tools/preflight.ps1 [-Mode core|benchmark] [-TargetRepo DIR] [-Json] [-NoWrite]",
+   "purpose": "Session preflight: stable manifest targets, doctor, objective integrity, current workstream handoff, local setup; benchmark mode checks provider logins and WSL isolation.",
+   "when_to_use": "at session start",
+   "inputs": [
+    "-Mode",
+    "-TargetRepo",
+    "-Json",
+    "-NoWrite"
+   ],
+   "outputs": "check list, next_action; exit 2 on failure",
+   "reads": "stable manifest, workstreams/current.json, Evals/local/*.json, plus everything doctor reads",
+   "writes": [
+    "Evals/local/preflight-status.json unless -NoWrite",
+    "benchmark mode: Evals/local/agenticbench-status.json via doctor-agenticbench.ps1"
+   ],
+   "runs_subprocesses": [
+    "powershell tools/doctor.ps1",
+    "powershell tools/objective-check.ps1",
+    "powershell tools/handoff-check.ps1",
+    "benchmark: powershell Setup/bootstrap/doctor-agenticbench.ps1"
+   ],
+   "network_or_provider_calls": true,
+   "exposed_in_mcp_today": false,
+   "mcp_recommendation": "expose",
+   "reason": "Expose only -Mode core -NoWrite: the child scripts are read-only. Default writes preflight-status.json; benchmark mode writes a status file and checks live provider logins.",
+   "tests": [],
+   "source": {
+    "path": "tools/preflight.ps1",
+    "locator": "result write",
+    "quote": "$result | ConvertTo-Json -Depth 8 | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $localDir \"preflight-status.json\")"
+   }
+  }
+ ]
+}

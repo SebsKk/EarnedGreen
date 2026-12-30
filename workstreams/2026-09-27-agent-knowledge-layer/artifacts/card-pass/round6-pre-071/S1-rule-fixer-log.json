@@ -1,0 +1,107 @@
+{
+  "slice": "S1-rule",
+  "sandbox": "A private folder under the system temp dir, removed after; HOME, USERPROFILE, TEMP, TMP, LOCALAPPDATA, APPDATA and AWBP_ANCHOR_DIR pointed into it; throwaway repositories without git (calc.py plus tests/test_calc.py, unittest); Windows PowerShell 5.1; python 3.11. No git of any kind was run.",
+  "cards": {
+    "rule-prove-every-ledger-requirement": {
+      "outcome": "changed",
+      "changes": [
+        "claims[3,5,6,7,8]: quotes gone from START-HERE.md > 6. Run the pre-submit gate after owner request E1 (2026-09-29). Restated from the new text: the failure now prints the command that records a proof (not JSON); proof 2 is 'A requirement recorded as verified by a command', which 'runs now and is recorded only when it exits 0; the gate re-runs it'; proof 3 is 'A requirement recorded as not applicable, with the reason'; the lite sentence re-quoted to its new wording.",
+        "claims[4,9,10,11,18]: drift only; sections re-read (START-HERE step 6, pre_submit_gate.UNPROVEN, pre_submit_gate._requirement_proof); quotes still hold; hashes restored.",
+        "claims: added START-HERE step 6 quotes for the evidence requirement --command and --not-applicable commands, --kind migration, never editing evidence.json by hand, the refused unknown id and evidence list, and the lite verification_runs and completion_claim; code quotes for awbp.py cmd_evidence (live task only), _record_requirement (not recorded on a failing command; a kind a command cannot give; the gate fails that row), build_parser (evidence has only inspected, requirement, list), pre_submit_gate._requirement_row (missing evidence kinds), _verification_runs and _completion_claim, objective_compiler.evidence_types (documentation kind on document, docs/, guidance, readme).",
+        "summary: proof rows are now recorded by awbp evidence requirement, not hand-added.",
+        "do[2]: replaced the hand-written evidence.json row with python -B <earned-green>/awbp/awbp.py evidence requirement <id> --command / --not-applicable and evidence list; states the exits (1 failing command, 2 unknown id, blank reason, task not live).",
+        "do[3]: lite: requirements recorded the same way; verification_runs and completion_claim still have no command and are written into the file by hand despite START-HERE saying never to (reproduced).",
+        "do[4]: the unproven failure prints the two evidence requirement commands, not JSON.",
+        "limits[0]: a hand-written row with no run item is the only one that passes with nothing run; a row evidence requirement recorded is never named weak although its command was only seen to pass (C7: an earlier draft wrongly implied the gate names it weak; the sandbox showed weak [] for it).",
+        "limits[1]: new: a command gives only test or migration evidence; a statement naming documentation words makes the ledger ask for documentation evidence and the gate then fails a verified row (reproduced).",
+        "limits[2]: merged the ledger-missed and probe-warning limits (the schema allows 3).",
+        "evidence.detail: names E1 and the 2026-09-29 sandbox runs."
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py init -> 0, baseline GREEN",
+        "python -B <earned-green>/awbp/awbp.py task \"Make total reject negative numbers by raising ValueError\" -> 0, standard, 1 requirement (behavior, test)",
+        "python -B <earned-green>/awbp/awbp.py check -> 1 (symbol sweep on tests/test_calc.py), then 0 GREEN after evidence inspected",
+        "python -B <earned-green>/awbp/awbp.py evidence inspected tests/test_calc.py --note \"...\" -> 0",
+        "python -B <earned-green>/awbp/awbp.py probe -> 0 EARNED",
+        "powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1 -> 1, '<id> has no proof' naming both evidence requirement commands",
+        "python -B <earned-green>/awbp/awbp.py evidence requirement <id> --command \"python3 -c \\\"import sys; sys.exit(1)\\\"\" -> 1, Not recorded",
+        "python -B <earned-green>/awbp/awbp.py evidence requirement REQ-NOPE --command \"...\" -> 2, not a requirement in the ledger",
+        "python -B <earned-green>/awbp/awbp.py evidence requirement <id> --not-applicable \"  \" -> 2, empty reason",
+        "python -B <earned-green>/awbp/awbp.py evidence requirement <id> --command \"python3 -m unittest tests.test_neg\" -> 0, row kind test",
+        "python -B <earned-green>/awbp/awbp.py evidence list -> 0, lists inspections and rows",
+        "python -B <earned-green>/awbp/awbp.py evidence requirement <id> --not-applicable \"<why>\" -> 0, replaced the row",
+        "powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1 -> 0 PASS, by_evidence_row, weak []",
+        "python -B <earned-green>/awbp/awbp.py evidence requirement <id> --command \"...\" after that PASS -> 2, only for a live task",
+        "second repo, task text naming the README: evidence requirement --command -> 0 with the documentation-kind warning; gate -> 1, 'missing evidence kinds: documentation'",
+        "third repo: verified row via evidence requirement, gate -> 0 PASS, by_evidence_row, weak []; python -B <earned-green>/awbp/awbp.py task --finish -> 0",
+        "lite repo, task \"Fix a typo in a comment\" -> lite; evidence requirement --command -> 0; gate -> 1 (verification-runs, completion-claim); after writing both into evidence.json by hand gate -> 0; task --finish -> 0",
+        "python -B <earned-green>/awbp/awbp.py knowledge check -> 1 overall, no line naming this card"
+      ],
+      "hints": []
+    },
+    "rule-eg-frozen-suite-add-only": {
+      "outcome": "acked_only",
+      "changes": [
+        "claims[3]: START-HERE.md > 4. Loop until green gained the evidence inspected text; 'Never edit a frozen check to make it pass.' still there and the card still holds; acked.",
+        "behaviour review: START-HERE, awbp.py, harness_checks.py (anchor_root, start_anchor, verify_refreeze, verify_suite_integrity unchanged: no drift on claims 12 to 21), pre_submit_gate.py (_verification_loop anchor warning and check-suite-integrity failures still as stated), prepare_context.compile_check_suite: reviewed, no change. The anchor path still defaults to ~/.earned-green/anchors or AWBP_ANCHOR_DIR (sandbox run wrote it under AWBP_ANCHOR_DIR)."
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py knowledge ack rule-eg-frozen-suite-add-only -> 0, printed START-HERE step 4",
+        "no command in do or check changed; the card's check names the gate and check commands, both run in the sandbox above"
+      ],
+      "hints": []
+    },
+    "rule-eg-loop-exit-codes": {
+      "outcome": "acked_only",
+      "changes": [
+        "claims[2,4,5,7,13,14]: START-HERE steps 4 and 6 changed around the quotes (evidence inspected, evidence requirement); every quote is still verbatim and the superseded card still holds; acked. Superseded by tool-awbp-check, so no text change."
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py knowledge ack rule-eg-loop-exit-codes -> 0, printed START-HERE steps 4 and 6"
+      ],
+      "hints": []
+    },
+    "rule-eg-model-mapping-changes-gated": {
+      "outcome": "reviewed_no_change",
+      "changes": ["behaviour review README: the card cites Models/README.md > Refresh and promotion, unchanged (no drift); the root README change does not touch it."],
+      "commands_run": [],
+      "hints": []
+    },
+    "rule-model-switching-recommendation-only": {
+      "outcome": "reviewed_no_change",
+      "changes": ["behaviour review README: cites Models/README.md > Decision order, no drift; the 0.7.1 candidate was not used (not promoted)."],
+      "commands_run": [],
+      "hints": []
+    },
+    "rule-never-expose-secrets": {
+      "outcome": "reviewed_no_change",
+      "changes": ["behaviour review README: cites Setup/README.md > Subscription benchmark environment, quote still there, no drift. The new no-machine-paths guard (awbp/portable.py) is about paths, not secrets, so it adds nothing this card states."],
+      "commands_run": [],
+      "hints": []
+    },
+    "rule-no-default-execution-strategy": {
+      "outcome": "reviewed_no_change",
+      "changes": ["behaviour review README: root README still says the strategy is recorded undeclared until declared with awbp task --strategy ... --reason. Today's change (--strategy without text answers only for a live task, awbp.py _answer_for_live_task) does not make any sentence on the card false: it states the declaration is recorded before work starts."],
+      "commands_run": [],
+      "hints": []
+    },
+    "rule-preflight-environment-before-paid-runs": {
+      "outcome": "reviewed_no_change",
+      "changes": ["behaviour review README and fixture_admission.py: Setup/README.md doctor sentence unchanged; awbp/fixture_admission.py header still says six paid calls on a fixture with ambiguous task text and a grader that collapsed all dimensions on the first exception. Card text unchanged, so its preflight command was not re-run (it writes into the checkout's Evals/local without -NoWrite and needs the WSL benchmark distribution): unverified this round."],
+      "commands_run": [],
+      "hints": []
+    },
+    "rule-protect-existing-test-files": {
+      "outcome": "reviewed_no_change",
+      "changes": ["behaviour review START-HERE, awbp.py, pre_submit_gate: claims on step 3, What you must not do, prepare_context._write_protected_inputs, pre_submit_gate._protected_files and sha256 show no drift; the sandbox tasks kept tests/test_calc.py unchanged and passed the gate, consistent with the card."],
+      "commands_run": [],
+      "hints": []
+    }
+  },
+  "proposals": [
+    "Defect (lead: issue or doc/code fix): for a lite task START-HERE.md step 6, the lite agent_prompt_appendix and the evidence subcommand's help all say never to edit .agentic/evidence.json by hand, yet the gate (pre_submit_gate._verification_runs and _completion_claim, not lean) fails a lite task until a verification_runs entry and completion_claim.status ready are in the file, and awbp evidence has only inspected, requirement and list. The lite appendix does not mention either field. Reproduced 2026-09-29: gate FAIL 'no verification command recorded' and 'completion_claim.status must be ready' with the row recorded by evidence requirement; PASS after writing both by hand. Settle by adding subcommands (for example evidence run and evidence claim) or by exempting lite from the rule text. rule-prove-every-ledger-requirement states the gap in do[3].",
+    "Observation: awbp evidence requirement records a verified row after one passing run and the gate never names such a row weak; unlike admit, nothing shows the command fails without the change. If the owner wants parity with appended checks, the weak list could cover it.",
+    "Observation: the gate's copy in .agentic prints the unproven remedy as 'awbp evidence requirement ... (python -B <Earned Green checkout>/awbp/awbp.py ...)' because the pack copy cannot import eg_paths; START-HERE says the failure 'prints the command that records it', which holds only in that placeholder form."
+  ],
+  "disagreements": []
+}

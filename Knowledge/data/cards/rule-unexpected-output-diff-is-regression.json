@@ -1,0 +1,117 @@
+{
+  "id": "rule-unexpected-output-diff-is-regression",
+  "type": "rule",
+  "title": "Treat an unexpected output difference as a regression",
+  "summary": "Comparing outputs before and after a refactor, upgrade or rewrite, and a difference appears that the declared expected changes do not cover: treat it as a silent regression and restore the behaviour, or if the task truly requires it tell the owner; never widen the expectations yourself.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Differential check kind in the verification-loop module, and Core runtime rule 10, of the stable Core (release 0.7.0, which defined when updating an expected output is not weakening a test)."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "running the code before and after a refactor, upgrade or rewrite on the same inputs and comparing outputs against declared expected changes, where an unplanned difference appears or may appear",
+  "situations": [
+    "compare outputs of the old and new parser on the same inputs after the refactor",
+    "after upgrading the library, three report values changed that we did not plan for",
+    "the rewrite changed the CSV column order; add that to the expected changes",
+    "a golden master test shows differences in rows the change should not touch",
+    "the new version of the pipeline produces different totals for last year",
+    "the refactor was supposed to be behaviour preserving, but one API response differs",
+    "widen the allowed differences so the comparison passes",
+    "declare the expected output changes before running the before and after diff",
+    "after the compiler upgrade the binary's output differs on two test inputs",
+    "the migration to the new rendering engine changed whitespace in every email",
+    "the model upgrade changed some eval answers we did not expect to change"
+  ],
+  "concerns": [
+    "regression-risk",
+    "gaming-the-grader"
+  ],
+  "phases": [
+    "verify"
+  ],
+  "do": [
+    "Declare the expected output changes before comparing, then run the pre-change baseline and the changed code on the same inputs and diff the outputs.",
+    "Restore the behaviour behind every difference the declared changes do not cover.",
+    "For an uncovered difference the task truly requires, follow rule-never-weaken-checks."
+  ],
+  "check": [
+    {
+      "text": "Every output difference outside the declared expected changes was restored or reported to the owner, and the declared changes were not widened by the worker.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "The source states this for Earned Green's differential check, which runs the same command on the pre-change baseline and on the workspace.",
+    "Updating an expected output for an intended behaviour change is not weakening a test only when all three conditions of Core rule 10 hold: named in the report, approved by the owner or requester, new value from an independent source. The rule is a documented risk reduction, not a measured benefit (release 0.7.0 notes, item 6)."
+  ],
+  "claims": [
+    {
+      "text": "In the differential check the same command runs on the pre-change baseline and on the workspace, and every output difference must be covered by the declared expected changes.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-loop.md",
+        "locator": "Verification Loop",
+        "quote": "the same command runs on the pre-change baseline and on your workspace; every output difference must be covered by the declared expected changes."
+      },
+      "section_hash": "c82048f67a8e641d"
+    },
+    {
+      "text": "Unexpected diff inside the differential check.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-loop.md",
+        "locator": "Verification Loop",
+        "quote": "An unexpected diff is a silent regression: restore the behavior or, if the change is genuinely required by the task, say so to the owner — never widen the expectations yourself."
+      },
+      "section_hash": "c82048f67a8e641d"
+    },
+    {
+      "text": "An owner-approved update with the expected output from an independent source is not weakening.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-loop.md",
+        "locator": "Verification Loop",
+        "quote": "An update the owner approves, with the new expected output taken from an independent source, is not weakening (`Core/runtime.md` rule 10)."
+      },
+      "section_hash": "c82048f67a8e641d"
+    },
+    {
+      "text": "Rule 10's three conditions for updating an expected output.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Stable Runtime Core",
+        "quote": "Updating an expected output for an intended behaviour change is not weakening a test when all three hold: the change is named in the report, the owner or requester approved it, and the new expected value comes from an independent source (a spec, a reference implementation or recorded real output), never from the new code's own output."
+      },
+      "section_hash": "a5dd9c64da442cdc"
+    },
+    {
+      "text": "The definition is a documented risk reduction, not a measured benefit.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.0.md",
+        "locator": "Release 0.7.0",
+        "quote": "Promoted under REQ-EVAL-003 as a documented risk reduction, not as a measured benefit"
+      },
+      "section_hash": "b4aab4cce27e2606"
+    },
+    {
+      "text": "Release 0.7.0 defined in rule 10 when updating an expected output for an intended behaviour change is not weakening a test.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.0.md",
+        "locator": "Release 0.7.0",
+        "quote": "Core/runtime.md rule 10 forbade weakening tests without defining it. It now says that updating an expected output for an intended behaviour change is not weakening"
+      },
+      "section_hash": "b4aab4cce27e2606"
+    }
+  ],
+  "related": [
+    "rule-never-weaken-checks",
+    "finding-regression-guards-envelope",
+    "tool-oracle-cli-guards"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-unexpected-diff-restore-or-tell-owner",
+    "definition-differential-check"
+  ],
+  "tool": null,
+  "last_review": "2026-10-03"
+}

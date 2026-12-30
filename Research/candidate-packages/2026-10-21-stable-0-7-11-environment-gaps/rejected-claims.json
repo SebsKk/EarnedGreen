@@ -1,0 +1,42 @@
+[
+  {
+    "id": "delete-plus-add-is-lost-coverage-rejected-0711",
+    "statement": "The lost coverage check catches a test file the change deletes and replaces with an unrelated new file.",
+    "reason": "Lost coverage follows a file and git's renames only. A test file deleted outright, with an unrelated file added in the same change, is not a not run file of this run: it is gone. That case is test integrity's (G2, test-file-deleted, which needs the owner's label), not this rule's. Test L4 covers a real rename only."
+  },
+  {
+    "id": "editable-installs-fully-handled-rejected-0711",
+    "statement": "The base collection always imports the base's code, also for a project installed in editable mode.",
+    "reason": "An editable install, a .pth file or an absolute path entry can make the base collection import the head checkout's modules. The rule does not remap them; it detects them only by import origin after the base collection (head_imports: a loaded module whose file is inside the head checkout) and then counts the base as unchecked, so every not run file is lost and the run fails (test L13). A module reached another way (loaded by path from outside the head folder, a compiled extension imported before the plugin) is not seen."
+  },
+  {
+    "id": "import-name-map-rejected-0711",
+    "statement": "A declared dependency imported under another name (beautifulsoup4 as bs4, PyYAML as yaml) is recognised as a gap.",
+    "reason": "There is no import name to distribution map and none is guessed (owner rule: no closed lists for open content; the outside review RESULT-008 agreed an offline mapping cannot be authoritative). Such a file stays a collection error, with a hint that names the missing module and says to install it or add the distribution to the test install (test R18, R21). Only an exact PEP 503 name match counts."
+  },
+  {
+    "id": "every-config-error-is-nonfatal-rejected-0711",
+    "statement": "No malformed project file can break a run.",
+    "reason": "The rule's own readers are fault isolated (R12, R24, P9). A file pytest itself reads before the plugin loads (a mis encoded setup.cfg, an ImportError in a conftest.py) still stops the run as it did before, as RESULT-008 observed; this release does not change that."
+  },
+  {
+    "id": "pluggy-matrix-measured-rejected-0711",
+    "statement": "The plugin is verified on every supported pytest and pluggy version.",
+    "reason": "Measured here on Python 3.11.9 with the installed pytest and pluggy only, and in WSL with FabrikamAirflow's light install. The new style wrapper needs pluggy 1.1 or later; older pluggy turns the rule off and leaves collection errors as they are (a code path, not a run on an old pluggy)."
+  },
+  {
+    "id": "base-check-cheap-on-large-repositories-rejected-0711",
+    "statement": "The lost coverage check costs little on any repository.",
+    "reason": "It runs only when a run has a not run file, and then exports the whole base tree once from raw git objects and collects the not run files there. Its cost grows with the tracked files and the collection time; it was timed on FabrikamAirflow only (evidence/afl-history.txt). Git steps allow 300 seconds each and the base pytest 900 seconds; there is no total size budget."
+  },
+  {
+    "id": "collected-means-executed-rejected-0711",
+    "statement": "A file the base check calls lost ran tests on the base.",
+    "reason": "The base check compares collection, not execution: a file whose tests the head's -k or -m would deselect still counts as having collected tests on the base, so it fails as lost (RESULT-009 case base-filter-excludes-victim). The error says 'collected N test item(s) on the base'. This is conservative: it fails, it never passes something it should not."
+  },
+  {
+    "id": "airflow-skip-list-replaced-rejected-0711",
+    "statement": "This release removes FabrikamAirflow's skip list entry for the Scrapy spider test.",
+    "reason": "Nothing in a product repository changes with the promotion. FabrikamAirflow gets the rule when Earned Green setup is applied there and its eg-ci test command loads the plugin; replacing its skip list entry (e320294c) is a separate change in that repository."
+  }
+]

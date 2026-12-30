@@ -1,0 +1,116 @@
+{
+  "id": "lesson-empty-result-is-not-a-pass",
+  "type": "lesson",
+  "title": "Treat an empty result as a failure, never as a pass or a zero",
+  "summary": "A check or report over an empty diff, zero rows or an unknown field is about to pass: Earned Green's probe said EARNED on an empty diff, a mismatched field name gave a tidy report of nothing covered, and an unreachable store answers like an empty one; these now refuse or are normalised.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Release 0.6.6: awbp probe reported earned on an empty diff because 'earned = not uncovered' is vacuously true; it now refuses. The first MCP version documented field names that did not match the API and produced a well-formatted report saying nothing was covered, a confident wrong answer rather than an error; aliases are now normalised. Release 0.6.5: a derivation returning empty, zero or None is reported FAILED, never as the value zero; extracting zero rules from a file that exists is reported usable: false, because a document checked against no rules passes all of them."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "an empty or missing input could come back as a pass, a zero or nothing found: a check, report, query or metric over an empty diff, zero rows, no matching files, an unknown field name or an unreachable store",
+  "situations": [
+    "the check passed on an empty diff because nothing was uncovered",
+    "the job reported success but wrote zero rows",
+    "the query returned no rows, and the dashboard shows the metric as zero",
+    "a misspelled field name made the report say nothing was covered",
+    "the database was unreachable and the scan reported no issues found",
+    "no files matched the glob, so the linter reported zero errors",
+    "we extracted zero rules from the style guide and every document passed",
+    "distinguish no data from a value of zero in the API response",
+    "an unknown config key was silently ignored and the feature looked fine",
+    "the test runner found zero tests and exited successfully",
+    "the migration validation compared two empty tables and called them equal",
+    "the alerting query hits the wrong index and returns nothing, so no alerts fire",
+    "the eval grader got an empty answer file and returned a perfect score"
+  ],
+  "concerns": [
+    "false-completion",
+    "broken-instrument",
+    "observability"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Check preconditions before computing a verdict: an empty diff, zero rules, zero rows or an unknown field name is an error, not a result.",
+    "Report 'no data' distinctly from 'value is zero'.",
+    "Reject or normalise unrecognised input field names instead of silently ignoring them."
+  ],
+  "check": [
+    {
+      "text": "A test feeds the empty or unknown-field case and asserts an error or refusal, not a pass.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Some empties are genuine (a store that really is empty); the rule is to make the caller confirm that, not to forbid zero."
+  ],
+  "claims": [
+    {
+      "text": "Release 0.6.6: awbp probe reported earned on an empty diff, because earned = not uncovered is vacuously true when there is nothing to probe.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.6.md",
+        "locator": "Release 0.6.6",
+        "quote": "`awbp probe` REPORTED EARNED ON AN EMPTY DIFF, because `earned = not uncovered` is vacuously true when there is nothing to probe."
+      },
+      "section_hash": "533b13b3d3d6c652"
+    },
+    {
+      "text": "Release 0.6.6: the MCP server's first version documented field names that did not match the API and produced a well-formatted report saying nothing was covered, a confident wrong answer rather than an error; aliases are now normalised.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.6.md",
+        "locator": "Release 0.6.6",
+        "quote": "Its first version documented field names that did not match the API, which produced a beautifully formatted report saying nothing was covered: a confident wrong answer rather than an error. Aliases are now normalised"
+      },
+      "section_hash": "533b13b3d3d6c652"
+    },
+    {
+      "text": "Empty derivations are failures.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.5.md",
+        "locator": "Release 0.6.5",
+        "quote": "a derivation returning empty/zero/None is reported FAILED, never as the value zero (a store the run could not reach answers exactly like a store that is genuinely empty)"
+      },
+      "section_hash": "c11d2670b540b05b"
+    },
+    {
+      "text": "Zero extracted rules is unusable.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.5.md",
+        "locator": "Release 0.6.5",
+        "quote": "Extraction of ZERO rules from a file that exists is reported `usable: false`, never as an empty rule set, because a document checked against no rules passes all of them."
+      },
+      "section_hash": "c11d2670b540b05b"
+    },
+    {
+      "text": "Release 0.6.6: the empty-diff defect was on the exact path the README sends a stranger down; the probe now refuses.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.6.md",
+        "locator": "Release 0.6.6",
+        "quote": "on the exact path the README sends a stranger down. It now refuses."
+      },
+      "section_hash": "533b13b3d3d6c652"
+    }
+  ],
+  "related": [
+    "lesson-check-must-be-seen-red",
+    "lesson-parser-silently-matches-nothing",
+    "lesson-silent-cap-disables-capability",
+    "tool-awbp-probe",
+    "tool-fact-ledger",
+    "lesson-error-in-check-fails-it",
+    "lesson-unfinished-run-is-not-a-result"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "lesson-probe-earned-on-empty-diff",
+    "lesson-confident-wrong-answer-not-error",
+    "mechanism-empty-derivation-reported-failed",
+    "mechanism-zero-rules-reported-unusable"
+  ],
+  "tool": null
+}

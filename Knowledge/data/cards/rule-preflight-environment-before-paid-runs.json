@@ -1,0 +1,151 @@
+{
+  "id": "rule-preflight-environment-before-paid-runs",
+  "type": "rule",
+  "title": "Preflight the run environment immediately before provider-backed or paid runs",
+  "summary": "About to start paid model calls, a benchmark or a long unattended run: immediately before, prove the environment those runs will use, that commands resolve, required variables are set, provider logins are live and isolation holds, and start nothing while any check fails.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Step 5 of Core/runtime.md > Startup (the stable bootstraps stated it until release 0.7.0 made Startup the only statement of the steps) requires tools/preflight.ps1 -Mode benchmark immediately before a provider-backed benchmark run; its live checks (both CLIs, both logins, dedicated user, no sudo, no Windows interop, no mounted C:) are listed in Setup/README.md. The portable checklist generalises that preflight. Its environment-variable item is this card's generalisation too: in release 0.6.3 an unset VITE_API_BASE_URL that would have scored every arm a believable zero is one of five instrument defects the release notes cite as earning the calibration gate (re-grade known-good and known-hollow before grading; tool-calibration-gate), not an environment preflight. Not measured."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "about to start paid API or model provider calls, a benchmark, or a long unattended run whose cost or results depend on CLIs, environment variables, logins or sandbox isolation being in place",
+  "situations": [
+    "start the benchmark run that makes about 300 paid model calls overnight",
+    "kick off a batch of API calls to the LLM provider for the eval set",
+    "the whole run scored zero because an environment variable was unset",
+    "half the paid calls failed because the provider login had expired mid run",
+    "the script called python3 but only py existed on the machine, after we paid for setup calls",
+    "launch an unattended loop that calls the provider CLI every few minutes",
+    "make sure the sandbox cannot read the graders or host drives before the run",
+    "the agent under test could read the answer files because isolation was not checked",
+    "before the fine tuning job, check the API key variable is set and the CLI resolves",
+    "the run kept spending credits after authentication was lost on the third iteration",
+    "the preflight log should hold only versions and true or false values, not tokens",
+    "run the cloud GPU training job that bills by the hour; dependencies may be missing"
+  ],
+  "concerns": [
+    "cost-control",
+    "environment-setup",
+    "security-boundary"
+  ],
+  "phases": [
+    "configure",
+    "research"
+  ],
+  "do": [
+    "List what the run depends on: the interpreter and CLI names it calls (python, python3, py, node, the provider CLIs), the environment variables it reads, the provider logins, and the isolation it assumes (sandbox user, no access to host drives, credentials or the graders).",
+    "Check each live, immediately before the run: call every command for its version, test every required variable is set and non-empty, run the provider's own login-status command, and probe the sandbox for the access it must not have.",
+    "Stop with no paid call while any check fails, and record only booleans and versions, never credentials, account ids or raw login output.",
+    "In an unattended loop, re-check before each run: authentication loss, provider drift or an isolation failure stops the loop before the next run.",
+    "In Earned Green: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/preflight.ps1 -Mode benchmark (Windows, with its dedicated WSL distribution); do not start when it fails. On top of the core checks (the manifest's targets, tools/doctor.ps1 and tools/objective-check.ps1) it fails closed on an expired provider snapshot, either missing login, a provider CLI failure or isolation drift."
+  ],
+  "check": [
+    {
+      "text": "A passing preflight record made immediately before the first paid call names each checked command, variable, login and isolation property, and holds no secret values.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "A preflight sees the environment, not the task: fixtures need their own admission (lesson-admit-fixture-before-paid-runs).",
+    "Earned Green's benchmark preflight is Windows and WSL specific; the portable list above is a generalisation of its checks, not a measured procedure."
+  ],
+  "claims": [
+    {
+      "text": "Earned Green's Startup step 5: immediately before a provider-backed benchmark run, run preflight in benchmark mode, which adds live authentication and isolation checks.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Startup",
+        "quote": "5. **Benchmarks.** Immediately before a provider-backed benchmark run, run `tools/preflight.ps1 -Mode benchmark`; it adds live authentication and isolation checks."
+      },
+      "section_hash": "d0fe0d33228ce912"
+    },
+    {
+      "text": "What the benchmark doctor verifies before a run.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Subscription benchmark environment",
+        "quote": "Before a benchmark, `doctor-agenticbench.ps1` verifies the dedicated user, private home, missing `sudo`, disabled Windows interop, unmounted `C:`, root-owned runner, both CLIs and both authentication booleans."
+      },
+      "section_hash": "4c92260c90ba442b"
+    },
+    {
+      "text": "An unset environment variable was one of the instrument defects that earned the calibration gate.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "an unset VITE_API_BASE_URL that would have scored every arm a believable zero"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "The remedy promoted for those defects was calibration before grading.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "before grading anything, re-grade the known-good and known-hollow fixtures through the SAME path"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "Loss of login, drift or isolation failure stops the loop before the next run.",
+      "source": {
+        "path": "Setup/benchmarking/benchmarking-handbook.md",
+        "locator": "Canary rule",
+        "quote": "Authentication loss, provider drift, isolation failure or any ceiling stops before the next run."
+      },
+      "section_hash": "d351b8d16151a0a5"
+    },
+    {
+      "text": "Release 0.7.0 made Core/runtime.md > Startup the only statement of the steps.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.0.md",
+        "locator": "Release 0.7.0",
+        "quote": "Core/runtime.md > Startup is now the only statement of the steps"
+      },
+      "section_hash": "b4aab4cce27e2606"
+    },
+    {
+      "text": "Release 0.6.3 says five instrument defects in one day earned the calibration gate.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "Earned by five instrument defects in one day"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "Core preflight checks the manifest's targets and runs doctor and the objective check.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Startup",
+        "quote": "It checks the manifest's targets and runs `tools/doctor.ps1` and `tools/objective-check.ps1`, so do not run those two again."
+      },
+      "section_hash": "d0fe0d33228ce912"
+    },
+    {
+      "text": "Benchmark preflight fails closed on expired provider snapshots, a missing login, provider CLI failure or isolation drift.",
+      "source": {
+        "path": "Setup/benchmarking/benchmarking-handbook.md",
+        "locator": "Subscription setup",
+        "quote": "The preflight fails closed on expired provider snapshots, either missing login, provider CLI failure or isolation drift."
+      },
+      "section_hash": "a813d6d03beb8b19"
+    }
+  ],
+  "related": [
+    "procedure-benchmark-environment",
+    "tool-eg-preflight",
+    "lesson-admit-fixture-before-paid-runs",
+    "rule-canary-call-before-paid-comparison",
+    "lesson-instrument-wrong-more-than-work",
+    "tool-calibration-gate",
+    "procedure-earned-green-startup"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "procedure-preflight-benchmark"
+  ],
+  "tool": null
+}

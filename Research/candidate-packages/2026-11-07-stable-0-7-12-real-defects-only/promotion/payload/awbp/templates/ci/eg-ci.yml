@@ -1,0 +1,75 @@
+# T1 caller: runs the Earned Green required checks on every pull request, every push to the
+# default branch and the merge queue. Shipped by Earned Green (awbp/templates/ci); installed as
+# .github/workflows/eg-ci.yml. This file is yours: set the inputs below for this repository.
+#
+# No path filters on purpose: a required workflow skipped by a path filter stays pending, and a
+# job skipped by a condition reports success, so the one aggregated job always runs.
+# On GitHub Free (O1) the check shows red but cannot block a merge; once branch protection or a
+# ruleset is available, require the status named "eg / eg-required".
+
+name: eg
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eg-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  eg:
+    uses: ./.github/workflows/eg-required.yml
+    permissions:
+      contents: read
+      issues: write   # the notify job keeps this repository's open list; without this line the workflow cannot start
+    # Only the secrets eg-required.yml declares, all optional. Never inherit all secrets: that hands
+    # every repository secret (deploy credentials included) to the reusable workflow (CWE-250).
+    secrets:
+      ORG_GITHUB_READ_TOKEN: ${{ secrets.ORG_GITHUB_READ_TOKEN }}
+      EG_AGENT_HUB_TOKEN: ${{ secrets.EG_AGENT_HUB_TOKEN }}
+      EG_SLACK_BOT_TOKEN: ${{ secrets.EG_SLACK_BOT_TOKEN }}
+    with:
+      python-version: "3.11"
+      # The Node version when the project has a package.json. Earned Green's setup fills it in from .nvmrc,
+      # .node-version or package.json engines.node when one is there; otherwise the workflow default applies:
+      # node-version: "20"
+      # The folder holding the project when it is not the repository root (a monorepo's backend):
+      # stack detection, the detected install, test, type check and lint commands, the dependency
+      # audit, Bandit and red on base run there. Earned Green's setup fills it in when it finds the
+      # Python project in a subfolder. Your own commands below still run from the repository root.
+      # working-directory: "."
+      # Test integrity and red on base run from an Earned Green checkout. Set both lines and add
+      # a read only token for that repository as the secret ORG_GITHUB_READ_TOKEN:
+      # earned-green-repository: "<owner>/EarnedGreen"
+      # earned-green-ref: "<commit sha>"
+      # Warn when the review record (.agentic/review/record.json) is missing or names another diff.
+      # Only useful when the team commits its review records; it never fails the job:
+      # review-record: true
+      # The client identifier check (G3) warns by default. To fail on a listed client identifier or a
+      # branch on a client value, set "enforcement": "block" in .earned-green/client-registry.json or:
+      # client-identifiers-mode: "block"
+      # It judges by the client inventory the Agent Hub serves (GET /v0/space/clients, staff only). Add a
+      # staff bearer token as the repository secret EG_AGENT_HUB_TOKEN and set the address below;
+      # without them listed clients are NOT CHECKED (a notice on every run, never a pass):
+      # agent-hub-api-url: "https://<the Agent Hub backend host>"
+      # install-command: "pip install -r requirements.txt -r requirements-dev.txt"
+      # test-command: "python -m pytest -q tests"
+      # Tests that already fail on master go in .earned-green/known-failing-tests.txt (test id | ledger id |
+      # owner | reason); only new failures then turn the run red, and a listed test that passes fails with
+      # "fixed: remove it". Load the plugin Earned Green's setup wrote (record the list once on a developer
+      # machine with --eg-record-known-failures, then fill the fields):
+      # test-command: "PYTHONPATH=.earned-green/ci python -m pytest -q -p eg_known_failures"
+      # A loop of Node test commands consults the same file by command name (lines cmd:<name> | ...):
+      # test-command: |
+      #   k() { python .earned-green/ci/eg_known_failures.py run "$1" -- "${@:2}"; }
+      #   rc=0; k unit npm run test:unit || rc=1; k e2e npm run test:e2e || rc=1
+      #   python .earned-green/ci/eg_known_failures.py check-commands unit e2e || rc=1; exit $rc
+      # migrations-paths: "migrations/versions"
+      timeout-minutes: 20

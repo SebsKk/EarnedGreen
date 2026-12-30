@@ -1,0 +1,200 @@
+{
+  "id": "tool-agentic-dispatcher",
+  "type": "tool",
+  "title": "agentic.ps1: one PowerShell entry for Earned Green's tools",
+  "summary": "tools/agentic.ps1 is one PowerShell command that dispatches to Earned Green's other tools: doctor, init and route on a repository named with -TargetRepo, and others such as preflight, objective-check, promote-candidate, rollback-release and eval.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Setup/quickstart.md, Guidance pointers for fresh sessions (optional, and not a second way to run the harness); the MCP exclusions list (awbp/mcp_exclusions.json) for what its commands write; init.ps1 and Core/runtime.md > Completion. A convenience dispatcher; not measured."
+  },
+  "tier": "reference",
+  "scope": "earned-green-internal",
+  "applies_when": "setting up or routing a target repository with Earned Green's PowerShell tooling",
+  "concerns": [
+    "environment-setup"
+  ],
+  "phases": [
+    "configure"
+  ],
+  "do": [
+    "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 doctor -TargetRepo <repo>; list the files init would write with powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/init.ps1 -TargetRepo <repo> -WhatIf before powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 init -TargetRepo <repo>; only when a Context Pack is asked for, powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 route -TargetRepo <repo> -Task \"<task>\" (not for every task). Always pass -TargetRepo, as these commands do. On macOS, Linux and WSL the same runs are pwsh -NoProfile -File <earned-green>/tools/agentic.ps1 doctor -TargetRepo <repo>, pwsh -NoProfile -File <earned-green>/tools/agentic.ps1 init -TargetRepo <repo> and pwsh -NoProfile -File <earned-green>/tools/agentic.ps1 route -TargetRepo <repo> -Task \"<task>\" (no run recorded). Prove completion with the objective checker plus test and runtime evidence."
+  ],
+  "check": [],
+  "limits": [
+    "It forwards to writing commands: its preflight and route commands always write (it passes no -NoWrite), preflight writing Evals/local/preflight-status.json in Earned Green and route the Context Pack to .agentic/context-pack.json in the target repository, and init, promote-candidate, rollback-release and eval write too. Written for Windows PowerShell; on macOS, Linux and WSL it needs PowerShell 7 (the pwsh commands above); no run there is recorded yet.",
+    "init through the dispatcher writes at once, with init's defaults: the pointer block in AGENTS.md and in CLAUDE.md (unless a line of CLAUDE.md is exactly @AGENTS.md) and, in a repository, the Claude Code hooks, the git pre-push hook and the CI templates; with -Global ~/.claude and ~/.codex only. The dispatcher passes only -TargetRepo and -Global, so -NoHooks, -NoCI and -WhatIf need init.ps1 itself; preview with init.ps1 -WhatIf first, as above.",
+    "objective-check checks the objective the stable manifest names, Earned Green's own repository-level ledger, not an objective of the target repository; pass -Objective <path> for another."
+  ],
+  "claims": [
+    {
+      "text": "Diagnose with the dispatcher's doctor command.",
+      "source": {
+        "path": "Setup/quickstart.md",
+        "locator": "Guidance pointers for fresh sessions (PowerShell, optional)",
+        "quote": "- **Diagnose:** `powershell -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 doctor -TargetRepo <repo>`"
+      },
+      "section_hash": "10d1ceb0d5c51c64"
+    },
+    {
+      "text": "The dispatcher's route command builds a Context Pack, on request only, not for every task.",
+      "source": {
+        "path": "Setup/quickstart.md",
+        "locator": "Guidance pointers for fresh sessions (PowerShell, optional)",
+        "quote": "- **Build a Context Pack, on request only (not for every task):** `powershell -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 route -TargetRepo <repo> -Task \"<task>\"`"
+      },
+      "section_hash": "10d1ceb0d5c51c64"
+    },
+    {
+      "text": "The Context Pack is written to <repo>/.agentic/context-pack.json.",
+      "source": {
+        "path": "Setup/quickstart.md",
+        "locator": "Guidance pointers for fresh sessions (PowerShell, optional)",
+        "quote": "(written to `<repo>/.agentic/context-pack.json`)."
+      },
+      "section_hash": "10d1ceb0d5c51c64"
+    },
+    {
+      "text": "The scripts need PowerShell 7 there (pwsh in place of powershell), and no run there is recorded yet.",
+      "source": {
+        "path": "Setup/quickstart.md",
+        "locator": "Guidance pointers for fresh sessions (PowerShell, optional)",
+        "quote": "need PowerShell 7 (`pwsh` in place of `powershell`); no run there is recorded yet."
+      },
+      "section_hash": "10d1ceb0d5c51c64"
+    },
+    {
+      "text": "The dispatcher's init command installs the pointer block in a repository named with -TargetRepo.",
+      "source": {
+        "path": "Setup/quickstart.md",
+        "locator": "Guidance pointers for fresh sessions (PowerShell, optional)",
+        "quote": "- **Install the pointer block:** `powershell -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 init -TargetRepo <repo>`"
+      },
+      "section_hash": "10d1ceb0d5c51c64"
+    },
+    {
+      "text": "agentic.ps1 is a dispatcher over the other tools; its preflight and route commands always write (no -NoWrite is passed), and init, promote-candidate, rollback-release and eval write.",
+      "source": {
+        "path": "awbp/mcp_exclusions.json",
+        "locator": "excluded/42/reason",
+        "quote": "a dispatcher over the other tools; its preflight and route commands always write (no -NoWrite is passed) and init, promote, rollback and eval write"
+      },
+      "section_hash": "6a8fb65f739ab507"
+    },
+    {
+      "text": "Preflight writes Evals/local/preflight-status.json unless -NoWrite is given.",
+      "source": {
+        "path": "awbp/mcp_exclusions.json",
+        "locator": "excluded/45/reason",
+        "quote": "writes Evals/local/preflight-status.json unless -NoWrite"
+      },
+      "section_hash": "9bc25b0c73037167"
+    },
+    {
+      "text": "init.ps1 installs or refreshes the managed bootstrap block in a repository's AGENTS.md and CLAUDE.md, or in ~/.claude and ~/.codex with -Global.",
+      "source": {
+        "path": "awbp/mcp_exclusions.json",
+        "locator": "excluded/43/reason",
+        "quote": "installs or refreshes the managed bootstrap block in a repository's AGENTS.md and CLAUDE.md, or in ~/.claude and ~/.codex with -Global"
+      },
+      "section_hash": "b980cb285bedbb59"
+    },
+    {
+      "text": "In a repository init.ps1 also writes, by default and through awbp/repo_setup.py, the Claude Code hooks, the git pre-push hook and the CI and security templates.",
+      "source": {
+        "path": "awbp/mcp_exclusions.json",
+        "locator": "excluded/43/reason",
+        "quote": "in a repository it also writes, by default and through awbp/repo_setup.py, the Claude Code hooks (.claude/settings.json, Claude/hooks/), the git pre-push hook, the CI and security templates"
+      },
+      "section_hash": "b980cb285bedbb59"
+    },
+    {
+      "text": "A test runs init.ps1 -WhatIf on a target and checks that it names both files and writes neither.",
+      "source": {
+        "path": "awbp/tests/test_org_platform_r_small_fixes.py",
+        "locator": "test_init",
+        "quote": "check(\"... names both files and writes neither\","
+      },
+      "section_hash": "5962a408486f3e70"
+    },
+    {
+      "text": "tools/objective-check.ps1 checks the objective the manifest names, Earned Green's own repository-level ledger; a foreign repository uses its own.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Completion",
+        "quote": "here, the objective the manifest names (checked by `tools/objective-check.ps1`); a foreign repository that loads this Core uses its own when present."
+      },
+      "section_hash": "4fcb1a36c4f4614f"
+    },
+    {
+      "text": "README.md Requirements: on Windows, Windows PowerShell 5.1 or PowerShell 7; on macOS, Linux and WSL, install what the next line names.",
+      "source": {
+        "path": "README.md",
+        "locator": "Requirements",
+        "quote": "Windows PowerShell 5.1 or PowerShell 7 (`pwsh`). On macOS, Linux and WSL, install"
+      },
+      "section_hash": "6f71c8a34e6db99c"
+    },
+    {
+      "text": "README.md Requirements: that is PowerShell 7 (pwsh); without it the hooks fail closed.",
+      "source": {
+        "path": "README.md",
+        "locator": "Requirements",
+        "quote": "PowerShell 7 (`pwsh`): without it the hooks fail closed, so every edit and shell"
+      },
+      "section_hash": "6f71c8a34e6db99c"
+    },
+    {
+      "text": "tools/init.ps1 leaves a CLAUDE.md that imports AGENTS.md alone and gives any other CLAUDE.md its own block.",
+      "source": {
+        "path": "awbp/tests/test_org_platform_r_small_fixes.py",
+        "locator": "test_init",
+        "quote": "ok = after == body if left_alone else after.count(b\"AGENTIC-WORK:BEGIN\") == 1 and after.startswith(body.rstrip())"
+      },
+      "section_hash": "5962a408486f3e70"
+    },
+    {
+      "text": "A line that is @AGENTS.md with spaces around it counts as importing AGENTS.md.",
+      "source": {
+        "path": "awbp/tests/test_org_platform_r_small_fixes.py",
+        "locator": "test_init",
+        "quote": "(\"alone with spaces around it\", b\"# claude\\n  @AGENTS.md  \\n\", True),"
+      },
+      "section_hash": "5962a408486f3e70"
+    },
+    {
+      "text": "Release 0.7.4: init installs the hooks by default when a repository is set up.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.4.md",
+        "locator": "Release 0.7.4",
+        "quote": "Hooks are installed by default when a repository is set up: .claude/settings.json, Claude/hooks/ and the pre-push hook; -NoHooks opts out."
+      },
+      "section_hash": "1529051aa8d26ee1"
+    },
+    {
+      "text": "Release 0.7.4: init writes the CI and security templates by default.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.4.md",
+        "locator": "Release 0.7.4",
+        "quote": "The CI and security templates are written by default too, fitted to the repository, and -NoCI opts out."
+      },
+      "section_hash": "1529051aa8d26ee1"
+    }
+  ],
+  "related": [
+    "tool-bootstrap-init",
+    "tool-route-context-pack"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-ps1-agentic",
+    "procedure-agentic-ps1-workflow"
+  ],
+  "tool": {
+    "cli": "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 <command> [options]",
+    "mcp_tool": null,
+    "read_only": false,
+    "platform": "windows"
+  },
+  "last_review": "2026-10-04"
+}

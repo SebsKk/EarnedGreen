@@ -1,0 +1,36 @@
+{
+  "_status": "reference template, kept equal to the live .claude/settings.json (Evals/test-security-hooks.ps1 checks the hook commands). tools/init.ps1 installs it only when asked (opt in): init.ps1 -TargetRepo <repo> -InstallHooks writes it to <repo>/.claude/settings.json and copies Claude/hooks/ (the two .ps1 hooks, their .cmd entry points, run-hook.sh and run-hook.cmd) to <repo>/Claude/hooks/; it never overwrites a different existing settings file. By hand, copy the same files to the same places. Hooks block only on exit code 2 and fail closed: if Claude/hooks or a file in it is missing, a launcher or hook crashes, or no PowerShell (powershell or pwsh) is installed, every guarded call is blocked with the reason on stderr until it is fixed.",
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./secrets/**)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{ \\trap 'eg_d=\"$CLAUDE_PROJECT_DIR/Claude/hooks\"; if [ -f \"$eg_d/protect-files.cmd\" ]; then eg_m=\"$eg_d/protect-files.cmd did not start its launcher\"; elif [ -d \"$eg_d\" ]; then eg_m=\"$eg_d/protect-files.cmd is missing\"; else eg_m=\"the folder $eg_d is missing (wrong CLAUDE_PROJECT_DIR, or Claude/hooks was not copied)\"; fi; printf \"%s\\n\" \"Earned Green safety hook blocked this tool call: $eg_m.\" >&2; exit 2' EXIT; }; cd \"${CLAUDE_PROJECT_DIR}/Claude/hooks\"; . ./protect-files.cmd; exit $(( 2 - 2 * !($LASTEXITCODE - 99) ))",
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{ \\trap 'eg_d=\"$CLAUDE_PROJECT_DIR/Claude/hooks\"; if [ -f \"$eg_d/block-dangerous-command.cmd\" ]; then eg_m=\"$eg_d/block-dangerous-command.cmd did not start its launcher\"; elif [ -d \"$eg_d\" ]; then eg_m=\"$eg_d/block-dangerous-command.cmd is missing\"; else eg_m=\"the folder $eg_d is missing (wrong CLAUDE_PROJECT_DIR, or Claude/hooks was not copied)\"; fi; printf \"%s\\n\" \"Earned Green safety hook blocked this tool call: $eg_m.\" >&2; exit 2' EXIT; }; cd \"${CLAUDE_PROJECT_DIR}/Claude/hooks\"; . ./block-dangerous-command.cmd; exit $(( 2 - 2 * !($LASTEXITCODE - 99) ))",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

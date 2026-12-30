@@ -1,0 +1,199 @@
+{
+  "id": "finding-host-conventions-extracted",
+  "type": "finding",
+  "title": "Rules extracted from the repo's own brand file fixed brand conformance once",
+  "summary": "A brand book sits in the repo and is assumed enough: on one client document built three ways, the arm that did not mine it used the wrong palette and omitted the tagline; both arms given rules extracted mechanically from it conformed (a per-repo extractor, later generalised). One trial per arm.",
+  "status": "current",
+  "evidence": {
+    "strength": "inconclusive",
+    "detail": "BENCHMARKS.md client-facing document campaign (3 arms x 1 trial) and release 0.6.5: host-rule extraction was the only mechanically measurable difference between two arms producing the same document, not the only difference: arm B was the environment arm (frontier model, held the craft checker) and arm C the reviewed arm (a mid-tier executor with a strong reviewer). What was measured was a per-repo reference implementation (release 0.6.4); awbp/host_rules.py was generalised in 0.6.5 and has no measurement of its own. BENCHMARKS.md lists host-rule extraction as promoted on one task, one axis, one trial per arm; CAPABILITIES.md files it under one trial per arm, exploratory and not a verdict (promoted in 0.6.5 without a verdict), and calls one axis on one task thin for a rank-3 claim; this card treats it as inconclusive at one trial per arm."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "output must follow a brand book, design tokens, palette or style guide already in the repo, and having the file there did not make the document, page or component use it (wrong palette, missing tagline)",
+  "situations": [
+    "generate the client PDF report using the brand palette and tagline from the repo's brand book",
+    "the generated landing page used the wrong brand colours even though the design tokens file was in the repo",
+    "the agent ignored the style guide in the docs folder and invented its own typography",
+    "new React component must follow the design tokens in tokens.json, not hard coded hex values",
+    "check the output slide deck against the fonts and colours listed in the brand config file",
+    "copied brand rules into the prompt by hand months ago and they no longer match the brand file",
+    "the email template is missing the required tagline and footer from the brand guidelines",
+    "unfamiliar repo with a theme file somewhere; find which files hold the colour and font conventions",
+    "the mobile app screen used default Material colours instead of the theme defined in the repo",
+    "the brand check took its values from a test fixture file instead of the real brand book"
+  ],
+  "concerns": [
+    "unfamiliar-codebase",
+    "evidence-provenance",
+    "user-facing-quality"
+  ],
+  "phases": [
+    "orient",
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "List convention files with python -B <earned-green>/awbp/host_rules.py --repo <repo> --discover; it skips files named like tests (such as *.spec.js), but read the list and drop any other file that only exercises the values.",
+    "Extract rules from one file with python -B <earned-green>/awbp/host_rules.py --file <path> --out rules.json.",
+    "Check output against the extracted rules instead of transcribing them by hand, which goes stale when the file changes."
+  ],
+  "check": [
+    {
+      "text": "The rules used for checking were extracted from the current convention file and the extraction reported usable: true.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "One task, one trial per arm, one axis; not a measured quality lift.",
+    "The conforming arms differed from the baseline in more than host rules: B ran the environment, C a cheaper executor with a strong reviewer."
+  ],
+  "claims": [
+    {
+      "text": "The baseline had the brand book and did not mine it.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Client-facing document, three arms",
+        "quote": "repository and did not mine it. Arms B and C were handed rules extracted"
+      },
+      "section_hash": "7c569746f34a97ee"
+    },
+    {
+      "text": "Brand conformance per arm.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Client-facing document, three arms",
+        "quote": "| brand conformance | wrong palette, tagline missing | **correct** | **correct** |"
+      },
+      "section_hash": "7c569746f34a97ee"
+    },
+    {
+      "text": "The only mechanically measurable difference.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.5.md",
+        "locator": "Release 0.6.5",
+        "quote": "On the source campaign this was the ONLY mechanically-measurable difference between two arms producing the same document."
+      },
+      "section_hash": "c11d2670b540b05b"
+    },
+    {
+      "text": "What was measured was a per-repo reference implementation.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.4.md",
+        "locator": "Release 0.6.4",
+        "quote": "(the data-fact ledger and the host-rule extractor; reference implementations live in workstreams/delta-global-alt-data-package/instrument/)"
+      },
+      "section_hash": "c622c3475fc7c29b"
+    },
+    {
+      "text": "Thin for a rank-3 claim.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "A2. One trial per arm: exploratory, not a verdict",
+        "quote": "one axis on one task is thin for a rank-3 claim"
+      },
+      "section_hash": "ebc11c74102e1a2e"
+    },
+    {
+      "text": "BENCHMARKS.md status: promoted, one task, one axis, one trial per arm.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "What is measured, what is wired, what is neither",
+        "quote": "| mechanical extraction of host rules | promoted; one task, one axis, one trial per arm |"
+      },
+      "section_hash": "039c16f0f8e4e228"
+    },
+    {
+      "text": "CAPABILITIES.md: promoted in 0.6.5 without a verdict.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "A2. One trial per arm: exploratory, not a verdict",
+        "quote": "promoted in 0.6.5 without a verdict"
+      },
+      "section_hash": "ebc11c74102e1a2e"
+    },
+    {
+      "text": "The three arms: A baseline, B environment, C reviewed (cheap executor with a strong reviewer).",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Client-facing document, three arms",
+        "quote": "| | A: baseline | B: environment | C: reviewed, cheap executor + strong reviewer |"
+      },
+      "section_hash": "7c569746f34a97ee"
+    },
+    {
+      "text": "BENCHMARKS.md: arm B held the craft checker.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Client-facing document, three arms",
+        "quote": "B held the craft checker and was told"
+      },
+      "section_hash": "7c569746f34a97ee"
+    },
+    {
+      "text": "BENCHMARKS.md model row: A and B frontier, C a mid-tier executor.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Client-facing document, three arms",
+        "quote": "| model | frontier | frontier | mid-tier executor |"
+      },
+      "section_hash": "7c569746f34a97ee"
+    },
+    {
+      "text": "Release 0.6.5 made the last two patterns from the client instrument repo-agnostic.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.5.md",
+        "locator": "Release 0.6.5",
+        "quote": "THE LAST TWO PATTERNS FROM THE 2026-07-21 CLIENT INSTRUMENT ARE NOW REPO-AGNOSTIC"
+      },
+      "section_hash": "c11d2670b540b05b"
+    },
+    {
+      "text": "host_rules discover skips test files, with the matcher oracle_plan's host detector uses.",
+      "source": {
+        "path": "awbp/host_rules.py",
+        "locator": "discover",
+        "quote": "Test files are skipped with the same matcher oracle_plan's host detector uses:"
+      },
+      "section_hash": "424d9b3baaeb082f"
+    },
+    {
+      "text": "The skipped files include test files such as e2e/theme-toggle.spec.js.",
+      "source": {
+        "path": "awbp/host_rules.py",
+        "locator": "discover",
+        "quote": "offer e2e/theme-toggle.spec.js as a repository's design conventions."
+      },
+      "section_hash": "424d9b3baaeb082f"
+    },
+    {
+      "text": "Release 0.6.5: extracting zero rules from an existing file is reported usable: false.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.5.md",
+        "locator": "Release 0.6.5",
+        "quote": "Extraction of ZERO rules from a file that exists is reported `usable: false`"
+      },
+      "section_hash": "c11d2670b540b05b"
+    },
+    {
+      "text": "The extraction output carries a usable field.",
+      "source": {
+        "path": "awbp/host_rules.py",
+        "locator": "Rules.as_dict",
+        "quote": "\"values\": self.values, \"count\": self.count, \"usable\": self.usable,"
+      },
+      "section_hash": "adc0b8b6ad4c8007"
+    }
+  ],
+  "related": [
+    "lesson-passing-your-own-target-is-not-evidence",
+    "lesson-read-the-evidence-not-the-verdict"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "finding-host-rules-only-measurable-difference",
+    "finding-host-provenance-brand-conformance-family6",
+    "finding-host-rules-thin"
+  ],
+  "tool": null
+}

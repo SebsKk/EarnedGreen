@@ -1,0 +1,14 @@
+{
+  "issues": [
+    {
+      "id": "issue-setup-gate-platform-tools-intermittent",
+      "title": "Defect (intermittent, unexplained): setup's infrastructure gate sometimes fails on test_org_platform_tools.py",
+      "detail": "On 2026-09-29 card-round agents ran setup.ps1 in sandboxes; four runs exited 1 with core_ready false because the infrastructure gate's awbp-tests row failed on awbp/tests/test_org_platform_tools.py: three with -LoginCodex and one plain run right after -InstallCodex -GlobalPointers. Each immediate plain rerun passed 16/16, and the suite passes alone, six times in a row and three times in parallel (54/54 each). Every failing run followed a step that ran WSL commands. Since 2026-09-29 the gate's awbp-tests summary (kept in Evals/local/setup-status.json) carries run_all's reason for each failing row, so the next occurrence names the failing check. Workaround: rerun setup.ps1; the last plain run's exit and core_ready are the ones that count.",
+      "sources": [
+        "Setup/bootstrap/setup.ps1",
+        "awbp/tests/test_org_platform_tools.py",
+        "tools/release-gate.ps1"
+      ]
+    }
+  ]
+}

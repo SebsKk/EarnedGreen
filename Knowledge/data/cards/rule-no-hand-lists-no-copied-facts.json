@@ -1,0 +1,201 @@
+{
+  "id": "rule-no-hand-lists-no-copied-facts",
+  "type": "rule",
+  "title": "Judge open input by a mechanism; read facts other systems own from their source",
+  "summary": "About to decide something about open input with a list of words, names or patterns, or to type in a value another system owns: first ask whether a list is the right mechanism at all and whether the set is really closed; read an owned fact from its source, or from a dated cache refused when stale.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Strength basis: the shipped generality review lens, version 3 (awbp/review-lenses/generality.md), asks both questions of every change it reviews, and three shipped checks apply the rule in code: the client identifier check reads the client inventory from the Agent Hub with a dated cache refused when stale and filters short names by a stated length rule, not a word list (awbp/client_identifiers.py); the dependency name check compares lookalikes with a measured popularity snapshot that records its date and reports its age (awbp/dependency_names.py); the secret scan clears a password position value only by its syntax, a closed set of reference syntaxes, never by its spelling (awbp/secret-patterns.json placeholder_rule). Owner rulings of 2026-10-05 and 2026-10-06. How often agents write such lists or copies, and how often the lens catches them, is not measured."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "writing or reviewing code or configuration that decides something about input the code does not control (documents, uploads, web pages, user text, model output, other people's code) with a list of words, names, phrases, patterns or method names, or that types in a value another system owns and publishes (prices, model facts, endpoints, client names, time zones, codes)",
+  "situations": [
+    "add a list of stop words that decides which document lines are headings",
+    "keep a table of model prices in the code to compute run costs",
+    "list the client names the check should look for in a config file in each repository",
+    "treat values spelled like change-me or your-key-here as fake credentials",
+    "hard code which company makes each model from its route name",
+    "the sanitizer list of helper names misses the next helper someone writes"
+  ],
+  "concerns": [
+    "open-world-inputs",
+    "evidence-provenance"
+  ],
+  "phases": [
+    "plan",
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Before writing a list that judges open input, ask whether a list is the right mechanism at all: parsing a universal format, a schema, data flow, grounded extraction with the supporting words checked verbatim, or a measured model check may be the general answer.",
+    "When a list is right, check that the set is really closed (a format a standard or vendor defines, a checksum format, our own schema values); name the next realistic input that is not on it and what the code then does. A list moved into a configuration file is still a list.",
+    "For each value, decide whose it is: ours (a decision we own, written once with its reason), owned elsewhere (read from its source at run time, or from a cache that records its source, when it was read and how long it stays valid, refused when stale), or derived (computed, never typed).",
+    "When the source cannot be read, say so in the result (not checked, incomplete, stale) rather than passing silently on old or missing data."
+  ],
+  "check": [
+    {
+      "text": "Every list in the change that judges open input names why the set is closed, or is replaced by a general mechanism; no list of that kind was only moved into configuration.",
+      "kind": "judgement"
+    },
+    {
+      "text": "Every value in the change that another system owns is read from that system or from a dated cache with its source, read time and maximum age, and an unreadable or stale source shows in the output, never as a pass.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "The generality review lens applies the rule by judgement; no check finds every hand written list or copied fact. The three shipped checks named in the evidence apply it only to their own data.",
+    "A cache keeps a check working without its source only until its maximum age: past it the check says not checked, so the source must stay reachable from where the check runs (for the client inventory, a staff token for the Agent Hub)."
+  ],
+  "claims": [
+    {
+      "text": "The generality lens, version 3, looks for fixed lists that judge open input.",
+      "source": {
+        "path": "awbp/review-lenses/generality.md",
+        "locator": "Lens: hard coding and generality (version 3)",
+        "quote": "Fixed lists that judge open input: a hand written list of words, names, phrases, patterns or method names that"
+      },
+      "section_hash": "f7a3d503bcb88a50"
+    },
+    {
+      "text": "Its first question: is a list the right way to solve the problem at all.",
+      "source": {
+        "path": "awbp/review-lenses/generality.md",
+        "locator": "Lens: hard coding and generality (version 3)",
+        "quote": "First, is this a list at all the right way to solve the problem"
+      },
+      "section_hash": "f7a3d503bcb88a50"
+    },
+    {
+      "text": "Its second question: if a list is right, is the set really closed.",
+      "source": {
+        "path": "awbp/review-lenses/generality.md",
+        "locator": "Lens: hard coding and generality (version 3)",
+        "quote": "Second, if a list is right, is the set really"
+      },
+      "section_hash": "f7a3d503bcb88a50"
+    },
+    {
+      "text": "A list kept in a configuration file is still a closed list.",
+      "source": {
+        "path": "awbp/review-lenses/generality.md",
+        "locator": "Lens: hard coding and generality (version 3)",
+        "quote": "A list kept in a configuration file is still a closed list."
+      },
+      "section_hash": "f7a3d503bcb88a50"
+    },
+    {
+      "text": "A copied fact goes stale when its source changes, so the lens asks whose each value is.",
+      "source": {
+        "path": "awbp/review-lenses/generality.md",
+        "locator": "Lens: hard coding and generality (version 3)",
+        "quote": "It goes stale the day the source changes. Ask: is this value"
+      },
+      "section_hash": "f7a3d503bcb88a50"
+    },
+    {
+      "text": "A value owned elsewhere is read from its source at run time or from a cache that records its source.",
+      "source": {
+        "path": "awbp/review-lenses/generality.md",
+        "locator": "Lens: hard coding and generality (version 3)",
+        "quote": "ours (a decision we own), owned elsewhere (read it from its source at run time, or keep a cache that records its"
+      },
+      "section_hash": "f7a3d503bcb88a50"
+    },
+    {
+      "text": "That cache records when it was read and how long it stays valid, and is refused when stale; a derived value is computed.",
+      "source": {
+        "path": "awbp/review-lenses/generality.md",
+        "locator": "Lens: hard coding and generality (version 3)",
+        "quote": "source, when it was read and how long it stays valid, and refuse it when stale), or derived (compute it, never"
+      },
+      "section_hash": "f7a3d503bcb88a50"
+    },
+    {
+      "text": "The client identifier check reads the client inventory from the Agent Hub route.",
+      "source": {
+        "path": "awbp/client_identifiers.py",
+        "locator": "INVENTORY_PATH",
+        "quote": "INVENTORY_PATH = \"/v0/space/clients\""
+      },
+      "section_hash": "a2e57f290013cd4d"
+    },
+    {
+      "text": "It reads a fresh inventory with a staff token and caches it.",
+      "source": {
+        "path": "awbp/client_identifiers.py",
+        "locator": "load_inventory",
+        "quote": "fresh read of GET /v0/space/clients with a staff token (then cached)."
+      },
+      "section_hash": "12b8657a5334378b"
+    },
+    {
+      "text": "A cached inventory past its maximum age is refused.",
+      "source": {
+        "path": "awbp/client_identifiers.py",
+        "locator": "load_inventory",
+        "quote": "f\"old, past the maximum age of {max_age_hours:g} hours, so it is refused\")"
+      },
+      "section_hash": "12b8657a5334378b"
+    },
+    {
+      "text": "Short names are filtered by a stated length rule, not a word list.",
+      "source": {
+        "path": "awbp/client_identifiers.py",
+        "locator": "inventory_identifiers",
+        "quote": "except one word names under ONE_WORD_MIN_LENGTH characters and forms under MIN_IDENTIFIER."
+      },
+      "section_hash": "d0c21c551ffec47c"
+    },
+    {
+      "text": "The dependency name check compares lookalikes with a measured popularity snapshot.",
+      "source": {
+        "path": "awbp/dependency_names.py",
+        "locator": "load_popular",
+        "quote": "from the measured snapshot (schema 2, written by refresh_popular_packages.py)."
+      },
+      "section_hash": "f38df703b87e9e8a"
+    },
+    {
+      "text": "It reports a snapshot older than its max_age_days.",
+      "source": {
+        "path": "awbp/dependency_names.py",
+        "locator": "snapshot_age_problems",
+        "quote": "A note for each ecosystem whose popularity snapshot is older than its max_age_days (or has no date)."
+      },
+      "section_hash": "a6089581be058d01"
+    },
+    {
+      "text": "The secret scan's placeholder test judges syntax only, no words.",
+      "source": {
+        "path": "awbp/secret-patterns.json",
+        "locator": "placeholder_rule",
+        "quote": "Syntax only, no words: a value that is a reference or template"
+      },
+      "section_hash": "1eaaf46c9d86414e"
+    },
+    {
+      "text": "Its set of reference syntaxes is closed by the formats that define them.",
+      "source": {
+        "path": "awbp/secret-patterns.json",
+        "locator": "placeholder_rule",
+        "quote": "The set is closed: the reference syntaxes of POSIX shells, Windows, Python formatting and the common template engines."
+      },
+      "section_hash": "1eaaf46c9d86414e"
+    }
+  ],
+  "related": [
+    "rule-classify-open-or-closed-world",
+    "rule-hardcoded-constants-traceable",
+    "rule-no-client-identifiers-in-code",
+    "tool-client-identifiers",
+    "tool-dependency-names",
+    "tool-host-rules"
+  ],
+  "superseded_by": null,
+  "covers": [],
+  "tool": null,
+  "last_review": "2026-10-06",
+  "retire_when": "Two keep reviews find no hand written list judging open content and no hand copied owned fact in the changes they sample, with the generality lens running on every review, or a check finds both kinds mechanically and a keep review finds this card adds nothing to it."
+}

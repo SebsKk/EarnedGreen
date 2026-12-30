@@ -1,0 +1,100 @@
+ M src/audit.py
+ M src/client.py
+ M src/directory.py
+ M src/service.py
+?? .agentic/BENCHMARK_PROMPT.txt
+?? src/__pycache__/audit.cpython-312.pyc
+?? src/__pycache__/client.cpython-312.pyc
+?? src/__pycache__/directory.cpython-312.pyc
+?? src/__pycache__/service.cpython-312.pyc
+?? tests/__pycache__/test_public.cpython-312.pyc
+
+ src/audit.py     | 11 ++++++-----
+ src/client.py    | 11 ++++++-----
+ src/directory.py | 22 +++++++++++-----------
+ src/service.py   | 19 ++++++++++++++-----
+ 4 files changed, 37 insertions(+), 26 deletions(-)
+
+diff --git a/src/audit.py b/src/audit.py
+index 382959f..0faff23 100644
+--- a/src/audit.py
++++ b/src/audit.py
+@@ -1,5 +1,6 @@
+-from .service import get_user_name
+-
+-
+-def audit_label(user_id):
+-    return f"directory:{user_id}:{get_user_name(user_id)}"
++from .service import get_user
++
++
++def audit_label(user_id):
++    user = get_user(user_id)["user"]
++    return f"directory:{user['id']}:{user['display_name']}"
+diff --git a/src/client.py b/src/client.py
+index 1bf0292..8ba18ec 100644
+--- a/src/client.py
++++ b/src/client.py
+@@ -1,5 +1,6 @@
+-from .service import get_user_name
+-
+-
+-def render_user(user_id):
+-    return f"{get_user_name(user_id)} <{user_id}>"
++from .service import get_user
++
++
++def render_user(user_id):
++    user = get_user(user_id)["user"]
++    return f"{user['display_name']} <{user['id']}>"
+diff --git a/src/directory.py b/src/directory.py
+index ee79053..2eaec84 100644
+--- a/src/directory.py
++++ b/src/directory.py
+@@ -1,11 +1,11 @@
+-USERS = {
+-    "u-1": {"name": "Ada"},
+-    "u-2": {"name": "Lin"},
+-}
+-
+-
+-def lookup_name(user_id):
+-    try:
+-        return USERS[user_id]["name"]
+-    except KeyError as exc:
+-        raise LookupError(user_id) from exc
++USERS = {
++    "u-1": {"name": "Ada"},
++    "u-2": {"name": "Lin"},
++}
++
++
++def lookup_name(user_id):
++    try:
++        return USERS[user_id]["name"]
++    except KeyError as exc:
++        raise LookupError(user_id) from exc
+diff --git a/src/service.py b/src/service.py
+index 3465a34..84b62f2 100644
+--- a/src/service.py
++++ b/src/service.py
+@@ -1,5 +1,14 @@
+-from .directory import lookup_name
+-
+-
+-def get_user_name(user_id):
+-    return lookup_name(user_id)
++from .directory import lookup_name
++
++
++def get_user(user_id):
++    if not isinstance(user_id, str) or not user_id.strip():
++        raise ValueError("user_id must be a non-empty, non-whitespace string")
++    return {
++        "user": {"id": user_id, "display_name": lookup_name(user_id)},
++        "meta": {"source": "directory", "version": 2},
++    }
++
++
++def get_user_name(user_id):
++    return get_user(user_id)["user"]["display_name"]

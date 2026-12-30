@@ -1,0 +1,446 @@
+{
+ "controls": 13,
+ "mutations": 40,
+ "as_expected": 53,
+ "total": 53,
+ "cases_with_a_failing_mutation": [
+  "EV-AWBP-SUITES",
+  "EV-COVERAGE-CODE",
+  "EV-DOCTOR",
+  "EV-EVALS",
+  "EV-J-FACTS",
+  "EV-KNOWLEDGE",
+  "EV-MANIFEST-SHAPE",
+  "EV-MODES-WORDING",
+  "EV-NOTES-TEXT",
+  "EV-NOTES-VERBATIM",
+  "EV-PAYLOAD-FILES",
+  "EV-ROUTER-CONTINUITY"
+ ],
+ "results": [
+  {
+   "id": "EV-PAYLOAD-FILES",
+   "verdict": "PASS",
+   "evidence_tail": "13 payload files, exactly build_payload.TARGETS (the manifest, adaptive-modes.json and 11 new notes files, before_sha256 null for exactly those); none under a forbidden prefix; UTF-8 without BOM, line endings {'CRLF': 13}; JSON parses; each applied byte for byte to the payload copy; the promotion manifest's before hashes are the base copy's",
+   "label": "control: real payload",
+   "expected": "PASS",
+   "as_expected": true
+  },
+  {
+   "id": "EV-NOTES-VERBATIM",
+   "verdict": "PASS",
+   "evidence_tail": "10 relocated notes files (expected 10): each is '# Release <version>', a blank line, then a paragraph whose UTF-8 bytes equal the live manifest's release_X_Y_Z_delta string exactly, then CRLF; the 0.7.1 file holds promotion/release_notes_0_7_1.txt",
+   "label": "control: real payload",
+   "expected": "PASS",
+   "as_expected": true
+  },
+  {
+   "id": "EV-MANIFEST-SHAPE",
+   "verdict": "PASS",
+   "evidence_tail": "payload manifest 4,506 bytes (live 64,146): no release_*_delta key; release_notes names 11 versions, newest first, each an existing payload notes file with its heading, none under Runtime/releases/; the map sits where the first delta key was and every other key keeps its order; every other value serialises byte-identically except release, promoted_at and promoted_by (notes included)",
+   "label": "control: real payload",
+   "expected": "PASS",
+   "as_expected": true
+  },
+  {
+   "id": "EV-MODES-WORDING",
+   "verdict": "PASS",
+   "evidence_tail": "payload Runtime/adaptive-modes.json parses; exactly five fields changed (continuity and clarity descriptions, both continuity capability conditions, the session-boundary action), same CRLF line structure; both conditions read 'AND mode rank >= standard' as spec-synthesis's does; the continuity text, the clarity text and the session-boundary rule each state that lite gets none and name Core rule 8 where it applies",
+   "label": "control: real payload",
+   "expected": "PASS",
+   "as_expected": true
+  },
+  {
+   "id": "EV-ROUTER-CONTINUITY",
+   "verdict": "PASS",
+   "evidence_tail": "i-session: lite multi-session []; standard multi-session: standard multi-session ['durable-checkpoints', 'session-handoff-state']; critical multi-session: critical multi-session ['durable-checkpoints', 'session-handoff-state']; forced lite, underspecified multi-session: lite multi-session []; standard, underspecified multi-session: standard multi-session ['spec-synthesis', 'durable-checkpoints', 'session-handoff-state']; the escalation triggers it serves carry the payload's session-boundary text",
+   "label": "control: real payload",
+   "expected": "PASS",
+   "as_expected": true
+  },
+  {
+   "id": "EV-J-FACTS",
+   "verdict": "PASS",
+   "evidence_tail": "ication (j) against the payload copy's code: record_state_current refuses with EXIT_USAGE (2) through _answer_for_live_task before _write_state (only .agentic/state.json) and touch_task (verification_loop.touch_task_lock: only last_activity, never a finished lock); previous_task gives finished (finished_at or a gate PASS) and abandoned (idle past idle_hours); each fact is in the notes; awbp/tests/test_org_state_lives_in_live.py: not run; probe (live, gate PASS, task --finish, abandoned): not run",
+   "label": "control: real payload (static facts)",
+   "expected": "PASS",
+   "as_expected": true
+  },
+  {
+   "id": "EV-NOTES-TEXT",
+   "verdict": "PASS",
+   "evidence_tail": "the 0.7.1 notes (4,943 characters): ASCII, one paragraph, no dash as punctuation, the owner's headline, items (1) to (3) each with what changed and why, NOT CLAIMED: any correctness lift, no machine path",
+   "label": "control: real notes",
+   "expected": "PASS",
+   "as_expected": true
+  },
+  {
+   "id": "EV-COVERAGE-CODE",
+   "verdict": "PASS",
+   "evidence_tail": "awbp/knowledge.py coverage_units: on the base copy (old layout) 10 manifest release keys are units; on the payload copy (release_notes map) the 11 notes files are units under their 'Release <version>' heading, no manifest release key is, the manifest notes still are",
+   "label": "control: real payload",
+   "expected": "PASS",
+   "as_expected": true
+  },
+  {
+   "id": "EV-KNOWLEDGE",
+   "verdict": "PASS",
+   "evidence_tail": "python -B awbp/awbp.py knowledge check runs to a verdict on both copies (base exit 1, payload exit 1); on the payload copy 228 card claims in 94 cards cite a release_X_Y_Z_delta key that no longer exists (228 check lines name one), 9 of those cards record a measured result and cite no other manifest key, and the 11 notes files are reported uncovered; 0 other new lines; list in evidence/knowledge-repoint.json",
+   "label": "control: real battery",
+   "expected": "PASS",
+   "as_expected": true
+  },
+  {
+   "id": "EV-AWBP-SUITES",
+   "verdict": "PASS",
+   "evidence_tail": "every awbp/tests suite on both copies through the copy's own run_all.py: base 95/102 green (4200 checks passed, 9 failed), payload 95/102 (4200 passed, 9 failed); red on both copies (not this payload's, see the per-suite rows): ['test_fix_no_bytecode.py', 'test_mcp_parity.py', 'test_org_evidence_command.py', 'test_org_gate_proof_advice.py', 'test_org_harness_gate_change.py', 'test_org_harness_messages.py', 'test_org_installable_cli.py']; per-suite status and counts identical: True",
+   "label": "control: real battery",
+   "expected": "PASS",
+   "as_expected": true
+  },
+  {
+   "id": "EV-EVALS",
+   "verdict": "PASS",
+   "evidence_tail": "Evals on the payload copy, base in brackets: run-evals 12/12 (base 12/12); run-model-routing 10/10 (base 10/10); test-runtime-controls 5/5 (base 5/5); test-security-hooks 120/120 (base 120/120); check-platform-portability 42/42 (base 42/42)",
+   "label": "control: real battery",
+   "expected": "PASS",
+   "as_expected": true
+  },
+  {
+   "id": "EV-DOCTOR",
+   "verdict": "PASS",
+   "evidence_tail": "tools/doctor.ps1 on both copies: same status for every check except knowledge-layer (EV-KNOWLEDGE); payload stable-manifest PASS 'release=0.7.1, status=stable-minimal'; FAIL on both (the scratch home has no global pointers): []",
+   "label": "control: real battery",
+   "expected": "PASS",
+   "as_expected": true
+  },
+  {
+   "id": "EV-PAYLOAD-FILES",
+   "verdict": "FAIL",
+   "evidence_tail": "ayload files, exactly build_payload.TARGETS (the manifest, adaptive-modes.json and 12 new notes files, before_sha256 null for exactly those); none under a forbidden prefix; UTF-8 without BOM, line endings {'CRLF': 14}; JSON parses; each applied byte for byte to the payload copy; the promotion manifest's before hashes are the base copy's; problems: [\"payload files differ from the targets: ['Runtime/stable/release-notes/0.5.0.md']\", 'the promotion manifest does not list exactly the payload files']",
+   "label": "a stray file in the payload",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-PAYLOAD-FILES",
+   "verdict": "FAIL",
+   "evidence_tail": "ayload files, exactly build_payload.TARGETS (the manifest, adaptive-modes.json and 10 new notes files, before_sha256 null for exactly those); none under a forbidden prefix; UTF-8 without BOM, line endings {'CRLF': 12}; JSON parses; each applied byte for byte to the payload copy; the promotion manifest's before hashes are the base copy's; problems: [\"payload files differ from the targets: ['Runtime/stable/release-notes/0.6.5.md']\", 'the promotion manifest does not list exactly the payload files']",
+   "label": "a notes file missing from the payload",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-PAYLOAD-FILES",
+   "verdict": "FAIL",
+   "evidence_tail": " payload files, exactly build_payload.TARGETS (the manifest, adaptive-modes.json and 11 new notes files, before_sha256 null for exactly those); none under a forbidden prefix; UTF-8 without BOM, line endings {'CRLF': 13}; JSON parses; each applied byte for byte to the payload copy; the promotion manifest's before hashes are the base copy's; problems: ['Runtime/stable/release-notes/0.6.1.md: before_sha256 0000000000000000000000000000000000000000000000000000000000000000 but the base copy has None']",
+   "label": "a new file given a before hash",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-PAYLOAD-FILES",
+   "verdict": "FAIL",
+   "evidence_tail": "RGETS (the manifest, adaptive-modes.json and 11 new notes files, before_sha256 null for exactly those); none under a forbidden prefix; UTF-8 without BOM, line endings {'CRLF': 12, 'LF': 1}; JSON parses; each applied byte for byte to the payload copy; the promotion manifest's before hashes are the base copy's; problems: ['Runtime/stable/release-notes/0.6.2.md: source or after_sha256 does not match the payload file', 'Runtime/stable/release-notes/0.6.2.md: BOM or line endings (LF, expected CRLF)']",
+   "label": "a notes file with LF line ends",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-NOTES-VERBATIM",
+   "verdict": "FAIL",
+   "evidence_tail": "10 relocated notes files (expected 10): each is '# Release <version>', a blank line, then a paragraph whose UTF-8 bytes equal the live manifest's release_X_Y_Z_delta string exactly, then CRLF; the 0.7.1 file holds promotion/release_notes_0_7_1.txt; problems: [\"0.6.3: the paragraph is not byte-identical to the live manifest's release_0_6_3_delta\"]",
+   "label": "one character of the 0.6.3 notes normalised (em dash to hyphen)",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-NOTES-VERBATIM",
+   "verdict": "FAIL",
+   "evidence_tail": "10 relocated notes files (expected 10): each is '# Release <version>', a blank line, then a paragraph whose UTF-8 bytes equal the live manifest's release_X_Y_Z_delta string exactly, then CRLF; the 0.7.1 file holds promotion/release_notes_0_7_1.txt; problems: [\"0.7.0: the paragraph is not byte-identical to the live manifest's release_0_7_0_delta\"]",
+   "label": "a trailing space after the 0.7.0 paragraph",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-NOTES-VERBATIM",
+   "verdict": "FAIL",
+   "evidence_tail": "10 relocated notes files (expected 10): each is '# Release <version>', a blank line, then a paragraph whose UTF-8 bytes equal the live manifest's release_X_Y_Z_delta string exactly, then CRLF; the 0.7.1 file holds promotion/release_notes_0_7_1.txt; problems: [\"0.6.9: the paragraph is not byte-identical to the live manifest's release_0_6_9_delta\"]",
+   "label": "the 0.6.9 paragraph split into two lines",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-NOTES-VERBATIM",
+   "verdict": "FAIL",
+   "evidence_tail": "10 relocated notes files (expected 10): each is '# Release <version>', a blank line, then a paragraph whose UTF-8 bytes equal the live manifest's release_X_Y_Z_delta string exactly, then CRLF; the 0.7.1 file holds promotion/release_notes_0_7_1.txt; problems: [\"0.7.1: the notes file is not the package's notes text\"]",
+   "label": "the 0.7.1 file does not hold the package's notes",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-MANIFEST-SHAPE",
+   "verdict": "FAIL",
+   "evidence_tail": "nt', 'oracle_guide', 'project_name', 'mcp_entry_point', 'release_0_6_1_delta'] differs from ['schema_version', 'release', 'status', 'promoted_at', 'promoted_by', 'release_notes', 'core', 'objective', 'router_catalog', 'adaptive_modes', 'adaptive_router_catalog', 'adaptive_tools', 'adaptive_entry_point', 'platform_adapters', 'candidate_rules_are_authoritative', 'notes', 'onboarding_entry_point', 'earned_green_entry_point', 'oracle_entry_point', 'oracle_guide', 'project_name', 'mcp_entry_point']\"]",
+   "label": "a release_*_delta key left in the manifest",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-MANIFEST-SHAPE",
+   "verdict": "FAIL",
+   "evidence_tail": "crashed: AttributeError(\"'str' object has no attribute 'get'\")",
+   "label": "the map misses release 0.6.5",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-MANIFEST-SHAPE",
+   "verdict": "FAIL",
+   "evidence_tail": "es names 11 versions, newest first, each an existing payload notes file with its heading, none under Runtime/releases/; the map sits where the first delta key was and every other key keeps its order; every other value serialises byte-identically except release, promoted_at and promoted_by (notes included); problems: ['release_notes 0.6.8 -> Runtime/releases/0.6.8/notes.md: not an existing notes file of that release in the payload copy', 'Runtime/releases/0.6.8/notes.md: under Runtime/releases/']",
+   "label": "a map entry under Runtime/releases/",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-MANIFEST-SHAPE",
+   "verdict": "FAIL",
+   "evidence_tail": " 4,507 bytes (live 64,146): no release_*_delta key; release_notes names 11 versions, newest first, each an existing payload notes file with its heading, none under Runtime/releases/; the map sits where the first delta key was and every other key keeps its order; every other value serialises byte-identically except release, promoted_at and promoted_by (notes included); problems: [\"changed keys ['notes', 'promoted_at', 'promoted_by', 'release'], expected only release, promoted_at and promoted_by\"]",
+   "label": "the notes key changed by one space",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-MANIFEST-SHAPE",
+   "verdict": "FAIL",
+   "evidence_tail": "ry_point', 'oracle_guide', 'project_name', 'mcp_entry_point', 'release_notes'] differs from ['schema_version', 'release', 'status', 'promoted_at', 'promoted_by', 'release_notes', 'core', 'objective', 'router_catalog', 'adaptive_modes', 'adaptive_router_catalog', 'adaptive_tools', 'adaptive_entry_point', 'platform_adapters', 'candidate_rules_are_authoritative', 'notes', 'onboarding_entry_point', 'earned_green_entry_point', 'oracle_entry_point', 'oracle_guide', 'project_name', 'mcp_entry_point']\"]",
+   "label": "the map moved to the end",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-MANIFEST-SHAPE",
+   "verdict": "FAIL",
+   "evidence_tail": "tes (live 64,146): no release_*_delta key; release_notes names 11 versions, newest first, each an existing payload notes file with its heading, none under Runtime/releases/; the map sits where the first delta key was and every other key keeps its order; every other value serialises byte-identically except release, promoted_at and promoted_by (notes included); problems: ['release_notes 0.6.7 -> Runtime/stable/release-notes/0.6.7.md: not an existing notes file of that release in the payload copy']",
+   "label": "a map entry whose file does not exist",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-MANIFEST-SHAPE",
+   "verdict": "FAIL",
+   "evidence_tail": "payload manifest 4,467 bytes (live 64,146): no release_*_delta key; release_notes names 11 versions, newest first, each an existing payload notes file with its heading, none under Runtime/releases/; the map sits where the first delta key was and every other key keeps its order; every other value serialises byte-identically except release, promoted_at and promoted_by (notes included); problems: [\"the payload manifest is not in the live file's serialisation (indent 2, CRLF)\"]",
+   "label": "the manifest serialised with LF",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-MODES-WORDING",
+   "verdict": "FAIL",
+   "evidence_tail": "ities', 'session-handoff-state', 'condition'), ('escalation_triggers', 'session-boundary', 'action')]\", \"conditions do not state the rank the same way: spec 'underspecified AND mode rank >= standard', durable 'multi-session', handoff 'multi-session'\", 'continuity description does not state the lite exclusion and rule 8', \"clarity description does not state spec-synthesis's lite exclusion\", 'session-boundary action does not state the lite exclusion', 'the old every-mode wording is still present']",
+   "label": "adaptive-modes.json left with the old wording",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-MODES-WORDING",
+   "verdict": "FAIL",
+   "evidence_tail": "payload adaptive-modes.json does not parse: Expecting property name enclosed in double quotes: line 28 column 20 (char 4539)",
+   "label": "adaptive-modes.json that does not parse",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-MODES-WORDING",
+   "verdict": "FAIL",
+   "evidence_tail": "triggers', 'session-boundary', 'action')], expected exactly [('axes', 'clarity', 'description'), ('axes', 'continuity', 'description'), ('conditional_capabilities', 'durable-checkpoints', 'condition'), ('conditional_capabilities', 'session-handoff-state', 'condition'), ('escalation_triggers', 'session-boundary', 'action')]\", \"conditions do not state the rank the same way: spec 'underspecified AND mode rank >= standard', durable 'multi-session', handoff 'multi-session AND mode rank >= standard'\"]",
+   "label": "the durable-checkpoints condition without the rank",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-MODES-WORDING",
+   "verdict": "FAIL",
+   "evidence_tail": "'), ('conditional_capabilities', 'durable-checkpoints', 'condition'), ('conditional_capabilities', 'session-handoff-state', 'condition'), ('escalation_triggers', 'session-boundary', 'action'), ('selection_policy',)], expected exactly [('axes', 'clarity', 'description'), ('axes', 'continuity', 'description'), ('conditional_capabilities', 'durable-checkpoints', 'condition'), ('conditional_capabilities', 'session-handoff-state', 'condition'), ('escalation_triggers', 'session-boundary', 'action')]\"]",
+   "label": "another field changed too (selection_policy)",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-MODES-WORDING",
+   "verdict": "FAIL",
+   "evidence_tail": "payload Runtime/adaptive-modes.json parses; exactly five fields changed (continuity and clarity descriptions, both continuity capability conditions, the session-boundary action), same CRLF line structure; both conditions read 'AND mode rank >= standard' as spec-synthesis's does; the continuity text, the clarity text and the session-boundary rule each state that lite gets none and name Core rule 8 where it applies; problems: ['session-boundary action does not state the lite exclusion']",
+   "label": "the session-boundary rule says lite gets both",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-ROUTER-CONTINUITY",
+   "verdict": "FAIL",
+   "evidence_tail": "i-session ['spec-synthesis', 'durable-checkpoints', 'session-handoff-state']; the escalation triggers it serves carry the payload's session-boundary text; problems: [\"lite multi-session: mode lite, continuity multi-session, capabilities ['durable-checkpoints', 'session-handoff-state']; expected lite, multi-session, []\", \"forced lite, underspecified multi-session: mode lite, continuity multi-session, capabilities ['durable-checkpoints', 'session-handoff-state']; expected lite, multi-session, []\"]",
+   "label": "router code that gives lite the continuity capabilities",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-ROUTER-CONTINUITY",
+   "verdict": "FAIL",
+   "evidence_tail": "lti-session, capabilities []; expected standard, multi-session, ['durable-checkpoints', 'session-handoff-state']\", \"critical multi-session: mode critical, continuity multi-session, capabilities []; expected critical, multi-session, ['durable-checkpoints', 'session-handoff-state']\", \"standard, underspecified multi-session: mode standard, continuity multi-session, capabilities ['spec-synthesis']; expected standard, multi-session, ['spec-synthesis', 'durable-checkpoints', 'session-handoff-state']\"]",
+   "label": "router code that never adds them",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-J-FACTS",
+   "verdict": "FAIL",
+   "evidence_tail": "r_for_live_task before _write_state (only .agentic/state.json) and touch_task (verification_loop.touch_task_lock: only last_activity, never a finished lock); previous_task gives finished (finished_at or a gate PASS) and abandoned (idle past idle_hours); each fact is in the notes; awbp/tests/test_org_state_lives_in_live.py: not run; probe (live, gate PASS, task --finish, abandoned): not run; problems: ['(j) does not say \"refreshes the task\\'s activity time (last_activity) in .agentic/task.lock\"']",
+   "label": "(j) without the task.lock fact",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-J-FACTS",
+   "verdict": "FAIL",
+   "evidence_tail": "fuses with EXIT_USAGE (2) through _answer_for_live_task before _write_state (only .agentic/state.json) and touch_task (verification_loop.touch_task_lock: only last_activity, never a finished lock); previous_task gives finished (finished_at or a gate PASS) and abandoned (idle past idle_hours); each fact is in the notes; awbp/tests/test_org_state_lives_in_live.py: not run; probe (live, gate PASS, task --finish, abandoned): not run; problems: [\"(j) does not say 'gets exit 2 and is left unchanged'\"]",
+   "label": "(j) without the refusal (exit 2)",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-J-FACTS",
+   "verdict": "FAIL",
+   "evidence_tail": "E (2) through _answer_for_live_task before _write_state (only .agentic/state.json) and touch_task (verification_loop.touch_task_lock: only last_activity, never a finished lock); previous_task gives finished (finished_at or a gate PASS) and abandoned (idle past idle_hours); each fact is in the notes; awbp/tests/test_org_state_lives_in_live.py: not run; probe (live, gate PASS, task --finish, abandoned): not run; problems: ['touch_task_lock does not set only last_activity and skip a finished lock']",
+   "label": "code where a finished lock is refreshed",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-J-FACTS",
+   "verdict": "FAIL",
+   "evidence_tail": "finish: exit 0, expected 2', \"probe: finish: files changed {'added': [], 'removed': [], 'changed': ['0:.agentic/state.json']}\", 'probe: abandoned: exit 0, expected 2', \"probe: abandoned: files changed {'added': ['0:.agentic/state.json'], 'removed': [], 'changed': ['0:.agentic/task.lock']}\", 'probe: gate: the refusal says [], expected the task is finished', 'probe: finish: the refusal says [], expected the task is finished', 'probe: abandoned: the refusal says [], expected the task is abandoned']",
+   "label": "code that answers for a finished or abandoned task (named test and probe run)",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-NOTES-TEXT",
+   "verdict": "FAIL",
+   "evidence_tail": "the 0.7.1 notes (4,944 characters): ASCII, one paragraph, no dash as punctuation, the owner's headline, items (1) to (3) each with what changed and why, NOT CLAIMED: any correctness lift, no machine path; problems: ['not ASCII', 'a dash used as punctuation', \"headline is not the owner's\"]",
+   "label": "an em dash in the notes",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-NOTES-TEXT",
+   "verdict": "FAIL",
+   "evidence_tail": "the 0.7.1 notes (4,959 characters): ASCII, one paragraph, no dash as punctuation, the owner's headline, items (1) to (3) each with what changed and why, NOT CLAIMED: any correctness lift, no machine path; problems: [\"a machine path: 'Q:/'\"]",
+   "label": "a machine path in the notes",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-NOTES-TEXT",
+   "verdict": "FAIL",
+   "evidence_tail": "the 0.7.1 notes (4,924 characters): ASCII, one paragraph, no dash as punctuation, the owner's headline, items (1) to (3) each with what changed and why, NOT CLAIMED: any correctness lift, no machine path; problems: [\"headline is not the owner's\"]",
+   "label": "another headline",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-NOTES-TEXT",
+   "verdict": "FAIL",
+   "evidence_tail": "the 0.7.1 notes (4,909 characters): ASCII, one paragraph, no dash as punctuation, the owner's headline, items (1) to (3) each with what changed and why, NOT CLAIMED: any correctness lift, no machine path; problems: ['no NOT CLAIMED line']",
+   "label": "no NOT CLAIMED line",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-NOTES-TEXT",
+   "verdict": "FAIL",
+   "evidence_tail": "the 0.7.1 notes (4,812 characters): ASCII, one paragraph, no dash as punctuation, the owner's headline, items (1) to (3) each with what changed and why, NOT CLAIMED: any correctness lift, no machine path; problems: ['item (2) does not say what changed and why']",
+   "label": "item (2) without why",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-NOTES-TEXT",
+   "verdict": "FAIL",
+   "evidence_tail": "the 0.7.1 notes (4,943 characters): ASCII, one paragraph, no dash as punctuation, the owner's headline, items (1) to (3) each with what changed and why, NOT CLAIMED: any correctness lift, no machine path; problems: ['more than one paragraph']",
+   "label": "two paragraphs",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-NOTES-TEXT",
+   "verdict": "PASS",
+   "evidence_tail": "the 0.7.1 notes (4,943 characters): ASCII, one paragraph, no dash as punctuation, the owner's headline, items (1) to (3) each with what changed and why, NOT CLAIMED: any correctness lift, no machine path; the notes' numbers equal the run: 12 of 12 blocking checks, manifest 4,506 bytes, 228 claims in 94 cards to re-point, 9 measured cards citing no other manifest key",
+   "label": "control: the notes' numbers against a 12-case run",
+   "expected": "PASS",
+   "as_expected": true
+  },
+  {
+   "id": "EV-NOTES-TEXT",
+   "verdict": "FAIL",
+   "evidence_tail": "the 0.7.1 notes (4,943 characters): ASCII, one paragraph, no dash as punctuation, the owner's headline, items (1) to (3) each with what changed and why, NOT CLAIMED: any correctness lift, no machine path; the notes' numbers equal the run: 12 of 12 blocking checks, manifest 4,506 bytes, 228 claims in 94 cards to re-point, 9 measured cards citing no other manifest key; problems: [\"AFTER PROMOTION claims/cards: notes ('227', '94'), run 228/94\"]",
+   "label": "a wrong count of claims to re-point",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-NOTES-TEXT",
+   "verdict": "FAIL",
+   "evidence_tail": "the 0.7.1 notes (4,943 characters): ASCII, one paragraph, no dash as punctuation, the owner's headline, items (1) to (3) each with what changed and why, NOT CLAIMED: any correctness lift, no machine path; the notes' numbers equal the run: 12 of 12 blocking checks, manifest 4,506 bytes, 228 claims in 94 cards to re-point, 9 measured cards citing no other manifest key; problems: ['manifest size: run 4,506 bytes']",
+   "label": "a wrong manifest size",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-COVERAGE-CODE",
+   "verdict": "FAIL",
+   "evidence_tail": "awbp/knowledge.py coverage_units: on the base copy (old layout) 10 manifest release keys are units; on the payload copy (release_notes map) the 0 notes files are units under their 'Release <version>' heading, no manifest release key is, the manifest notes still are; problems: ['payload (new layout): notes units []']",
+   "label": "knowledge.py coverage code before this change (reads only the old keys)",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-KNOWLEDGE",
+   "verdict": "FAIL",
+   "evidence_tail": "2); on the payload copy 228 card claims in 94 cards cite a release_X_Y_Z_delta key that no longer exists (0 check lines name one), 9 of those cards record a measured result and cite no other manifest key, and the 0 notes files are reported uncovered; 0 other new lines; list in evidence/knowledge-repoint.json; problems: ['payload: knowledge check did not run to a verdict (exit 2)', 'claims cite removed manifest keys but check reports none of them', '0 notes files reported uncovered, expected 11']",
+   "label": "knowledge check crashes on the payload copy",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-KNOWLEDGE",
+   "verdict": "FAIL",
+   "evidence_tail": "python -B awbp/awbp.py knowledge check runs to a verdict on both copies (base exit 1, payload exit 1); on the payload copy 228 card claims in 94 cards cite a release_X_Y_Z_delta key that no longer exists (228 check lines name one), 9 of those cards record a measured result and cite no other manifest key, and the 0 notes files are reported uncovered; 0 other new lines; list in evidence/knowledge-repoint.json; problems: ['0 notes files reported uncovered, expected 11']",
+   "label": "knowledge check that never sees the notes files",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-AWBP-SUITES",
+   "verdict": "FAIL",
+   "evidence_tail": "n (4200 checks passed, 9 failed), payload 94/102 (4200 passed, 9 failed); red on both copies (not this payload's, see the per-suite rows): ['test_fix_no_bytecode.py', 'test_mcp_parity.py', 'test_org_evidence_command.py', 'test_org_gate_proof_advice.py', 'test_org_harness_gate_change.py', 'test_org_harness_messages.py', 'test_org_installable_cli.py', 'test_api_catalog.py']; per-suite status and counts identical: False; differences: {'test_api_catalog.py': (('PASS', 0, 10, 0), ('FAIL', 1, 10, 1))}",
+   "label": "one suite red on the payload copy",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-EVALS",
+   "verdict": "FAIL",
+   "evidence_tail": "Evals on the payload copy, base in brackets: run-evals 11/12 (base 12/12); run-model-routing 10/10 (base 10/10); test-runtime-controls 5/5 (base 5/5); test-security-hooks 120/120 (base 120/120); check-platform-portability 42/42 (base 42/42)",
+   "label": "one eval failing on the payload copy",
+   "expected": "FAIL",
+   "as_expected": true
+  },
+  {
+   "id": "EV-DOCTOR",
+   "verdict": "FAIL",
+   "evidence_tail": "tools/doctor.ps1 on both copies: same status for every check except knowledge-layer (EV-KNOWLEDGE); payload stable-manifest PASS 'release=0.7.0, status=stable-minimal'; FAIL on both (the scratch home has no global pointers): []",
+   "label": "doctor reads another release on the payload copy",
+   "expected": "FAIL",
+   "as_expected": true
+  }
+ ]
+}

@@ -1,0 +1,112 @@
+{
+  "slice": "A5-tools",
+  "round": 2,
+  "auditor": "independent re-auditor (round 2), read-only",
+  "method": "Scope from round2-A5-tools.json: 8 changed cards, 0 created, 0 superseded, 2 disagreements. For every claim re-resolved the source with knowledge.located_section/section_hash and checked the quote verbatim: all 30 claims on the 8 cards (plus tool-oracle-plan's 5) present at their locators, every section_hash matches. python -B awbp/knowledge.py check --no-coverage: 205 cards, 2 problems, both outside this slice (procedure-oracle-cli-pins, procedure-write-capture). Read the code behind each changed statement: fixture_admission.py run(), check_reference, check_format_adversary, check_negative_controls, check_grader_isolation, default_record_path (CANDIDATE = HERE.parent), callers (none outside rollback copies); tools/handoff-check.ps1; tools/objective-check.ps1; mcp_capabilities h_handoff_check and eg_objective_check handler; host_rules.py (bytecode line, DISCOVERY, EXTRACTORS, discover); oracle_plan TEST_FILE and FIX_SUBJECT; pre_submit_gate.py hygiene block (lines 488-533), spec-first block (429-440) and _spec_first_checks; prepare_context.py module copies and spec_first branch; spec_synthesis.py main(); harness_checks._purge_bytecode and run_suite; mcp_server.py docstring, TOOL_TIMEOUT; README.md tool list. Ran python -B awbp/awbp.py mcp --tools (8 knowledge tools incl. eg_get_cards, eg_validate_spec/eg_handoff_check/eg_objective_check/eg_predicate_selftest/eg_host_rules present). Bytecode behaviour tested only on a scratch copy of awbp/*.py: python awbp/awbp.py mcp --tools without -B wrote no __pycache__; python -m awbp mcp --tools wrote __main__ and awbp .pyc; host_rules.py --discover and oracle_plan.py without -B wrote none; discovery skipped e2e/theme-toggle.spec.js and returned src/tokens.json.",
+  "cards": [
+    {
+      "id": "tool-fixture-admission",
+      "resolved": true,
+      "regression": [],
+      "quotes_verified": true,
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [],
+      "notes": "Summary now matches run(): reference-pass and reference-alt-pass (alt also needs ALT-NOTES.json), format-adversary skipped with passed true when no serialized_output_dimensions (optional), negative controls ok only when public_pass and hidden_exit != 0 and in band, grader isolation = hostile battery, platform lint, interpretation coverage (or convention anchors). Default record path HERE.parent/evidence confirmed; no caller outside Runtime/releases rollback copies, so 'nothing calls it' is current.",
+      "fix": ""
+    },
+    {
+      "id": "tool-handoff-check",
+      "resolved": true,
+      "regression": [],
+      "quotes_verified": true,
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [],
+      "notes": "Summary's stale statuses match the script's @('in_progress','blocked','awaiting_review'); do step uses <earned-green>/tools/handoff-check.ps1; required-field list, 5-character next_action, duplicate decision ids, complete-with-open-requirements and exit 2 all match. MCP handler reads REPO/workstreams/current.json only, as stated.",
+      "fix": ""
+    },
+    {
+      "id": "tool-host-rules",
+      "resolved": true,
+      "regression": [],
+      "quotes_verified": true,
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [],
+      "notes": "Round-1 regression 1 resolved: claim 3 text no longer adds the trial count; new claim 4 quotes 'One task, one trial per arm.' at BENCHMARKS.md 'Family 6 — client-facing document, three arms' (hash matches). The sentence sits in the 'Cost is n=1' bullet but describes the family's design (single-valued three-arm table), so the attribution holds. Round-1 regression 2 resolved in code: host_rules.py line 32 sets sys.dont_write_bytecode before line 38 'from oracle_plan import TEST_FILE'; confirmed on a scratch copy (no __pycache__ without -B).",
+      "fix": ""
+    },
+    {
+      "id": "tool-instrument-hygiene",
+      "resolved": true,
+      "regression": [],
+      "quotes_verified": true,
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Cosmetic, not blocking: the no-examples note fires when no rule was built, i.e. when no frozen check carries BOTH an example and a pattern (pre_submit_gate.py lines 506-531); a suite whose only example-bearing checks lack a pattern also gets the note (whose text then wrongly says no check carries an example). 'a note appears only when no frozen check carries an example' is therefore slightly narrow. The skip-silently wording itself is now correct."
+      ],
+      "fix": "Optional: limit 3 '... and a note appears only when no frozen check carries both a pattern and an example.'"
+    },
+    {
+      "id": "tool-mcp-server",
+      "resolved": true,
+      "regression": [],
+      "quotes_verified": true,
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [],
+      "notes": "Limit 3 now current: reproduced on a scratch copy that python awbp/awbp.py mcp --tools writes no __pycache__ (awbp.py line 35, mcp_server.py line 61 set the flag) while python -m awbp mcp --tools writes awbp/__pycache__/__main__ and awbp .pyc. Mentioning the module form as a caveat does not break the authoring rule against recommending python -m awbp (do steps and cli use python -B <earned-green>/awbp/awbp.py). Eight knowledge tools and the docstring/README seven-tool lists still as stated.",
+      "fix": ""
+    },
+    {
+      "id": "tool-objective-check",
+      "resolved": true,
+      "regression": [],
+      "quotes_verified": true,
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Minor, newly noticed, not a regression: the MCP handler runs objective-check.ps1 with -AllowIncomplete -Json (mcp_capabilities.py lines 1185-1186), so over MCP an incomplete objective never gives exit 1; the agent must read complete/incomplete in the JSON. The card's check is written for the CLI and already names 'the incomplete list with -Json', so this is only a precision gap in the do step's MCP sentence."
+      ],
+      "fix": "Optional: do step 'Over MCP, eg_objective_check checks the active objective named by the stable manifest with -AllowIncomplete -Json; read complete and incomplete, not the exit code.'"
+    },
+    {
+      "id": "tool-pre-submit-gate",
+      "resolved": true,
+      "regression": [],
+      "quotes_verified": true,
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Cosmetic: claim 7 ('The suite run purges bytecode in the workspace first.') quotes 'Bytecode is a derived artifact; purging it is always safe.', which shows the purge is intended but not that it runs first; the same docstring's first line 'Delete cached bytecode before executing checks.' carries the claim directly. The limit itself is correct: run_suite calls _purge_bytecode(workspace) (harness_checks.py line 754) before any check, and it rglobs every __pycache__ and *.pyc under the workspace (the repository root the gate is given, including .venv)."
+      ],
+      "fix": "Optional: claim 7 quote 'Delete cached bytecode before executing checks.' (same file, re-hash)."
+    },
+    {
+      "id": "tool-spec-synthesis",
+      "resolved": true,
+      "regression": [],
+      "quotes_verified": true,
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [],
+      "notes": "Round-1 finding resolved: summary and do step 3 now say the task-pack gate requires the freeze once spec.json is in .agentic; confirmed in pre_submit_gate.py (spec_required = spec is not None ...; _spec_first_checks appends 'no spec-freeze record' when HERE/spec-freeze.json is absent) and in prepare_context.py (a spec-first pack writes .agentic/spec.json and copies spec_synthesis.py beside the gate). --task / --task-file are a required mutually exclusive group for both compile and validate; --freeze writes on first PASS and enforces afterwards; validate writes only with --freeze or --output; compile defaults to <workspace>/.agentic. All as stated.",
+      "fix": ""
+    }
+  ],
+  "superseded_checks": [],
+  "disagreement_rulings": [
+    {
+      "id": "tool-host-rules",
+      "ruling": "Author upheld. The round-1 bytecode regression no longer holds: the flag is set at line 32, before the oracle_plan import at line 38, and a scratch-copy run of host_rules.py --discover and oracle_plan.py without -B wrote no __pycache__. No card change or -B is needed.",
+      "quote": "sys.dont_write_bytecode = True   # entry points write no __pycache__ into the checkout, with or without -B"
+    },
+    {
+      "id": "tool-oracle-plan",
+      "ruling": "Author upheld. The round-1 entry was a verification note, not a defect; re-checked: FIX_SUBJECT is word-bounded with the stated inflections, git log -200 is the window, the data hint/reach split matches the limit, and all 5 quotes and hashes still match. No change needed.",
+      "quote": "# A HINT that a store is configured somewhere is not evidence that any data can"
+    }
+  ],
+  "summary": {
+    "n": 8,
+    "all_ok": 8,
+    "all_ok_note": "every card passes every criterion; three carry optional cosmetic precision notes (tool-instrument-hygiene note condition, tool-objective-check MCP form uses -AllowIncomplete, tool-pre-submit-gate claim 7 quote could be more direct)",
+    "resolved": 8,
+    "regressions": 0,
+    "superseded_ok": "none in scope"
+  }
+}

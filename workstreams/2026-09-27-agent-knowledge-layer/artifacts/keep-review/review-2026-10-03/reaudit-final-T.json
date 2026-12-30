@@ -1,0 +1,90 @@
+{
+  "reviewer": "reaudit-final-T",
+  "date": "2026-10-03",
+  "method": "Real awbp init, task (standard), admit on 11 throwaway git repos in a sandbox under scratchpad/reT (private HOME, USERPROFILE, TEMP, TMP, LOCALAPPDATA, APPDATA, AWBP_ANCHOR_DIR, GIT_CONFIG_GLOBAL; PYTHONPATH pointed at the real user site so pytest could import pygments). Driver scratchpad/reT/drive.py, raw results scratchpad/reT/results.json. Then knowledge check, and the four cards read against code and run results.",
+  "results": [
+    {
+      "card": "code",
+      "verdict": "FAIL",
+      "findings": [
+        {
+          "severity": "high",
+          "text": "The fix covers unittest only. Under pytest, the only Python runner besides unittest that check_command emits (python3 -m pytest -q), an ImportError raised inside the test body is reported as '1 failed', not as an error, so errors_only returns False, the FAILED marker wins, and awbp admit ADMITTED the red-before check whose body does 'from calc import subtract' (repo p_import_in_body, admit exit 0, admitted 1 of 1). Same for an AttributeError on a missing symbol in the body (p_attr_error, admitted). The unittest twins of both cases came back suspicious-red. This is the exact vacuity the docstring and the cards say the gate stops."
+        },
+        {
+          "severity": "medium",
+          "text": "The pytest branch of errors_only never fires on real output: with -q pytest prints its final count line ('1 failed in 0.13s', '1 error in 0.24s') with no '=' rule, so the last '=== ... ===' line it finds is 'short test summary info'. Tests A4 and A5 in awbp/tests/test_admit_error_red.py use the non quiet '===== 1 error in 0.1s =====' shape, so they agree with themselves, not with the producer; the end to end tests E1 and E2 run unittest only. A pytest collection error is still classified error, but only through the old ERRORS and ImportError markers."
+        },
+        {
+          "severity": "medium",
+          "text": "Root cause left in place for pytest: the marker list treats the bare word FAILED and the text 'assert ' as assertion evidence, and pytest prints both for any failing test (the short summary always says FAILED, and the echoed source line usually contains assert), so the exception type on the 'E   ' lines or after 'FAILED path::test - ' is never consulted."
+        },
+        {
+          "severity": "low",
+          "text": "Mixed runs are judged per check file: a unittest file with one assertion failure and one test that only imports a missing name (FAILED (failures=1, errors=1)) is admitted as a whole (u_mixed, u_mixed_import_only). Defensible since the check still has to pass in full afterwards, but the erroring test inside it is not flagged."
+        },
+        {
+          "severity": "info",
+          "text": "Confirmed correct for unittest end to end: ImportError in body, AttributeError in body and module level import all suspicious-red; plain assertion admitted; pytest collection error suspicious-red; pytest assertion admitted. awbp/tests/test_admit_error_red.py passes 8 of 8."
+        }
+      ]
+    },
+    {
+      "card": "tool-awbp-author-admit",
+      "verdict": "FAIL",
+      "findings": [
+        {
+          "severity": "high",
+          "text": "do[1] says a red without an assertion, such as an import error, is suspicious and not admitted. On a pytest repository admit admitted a check red only by an ImportError inside the test body (p_import_in_body). The text is true for unittest only until the code is fixed."
+        },
+        {
+          "severity": "info",
+          "text": "knowledge check prints no line naming the card; its claims back the text as written."
+        }
+      ]
+    },
+    {
+      "card": "definition-vacuity-gate",
+      "verdict": "FAIL",
+      "findings": [
+        {
+          "severity": "medium",
+          "text": "do[0] advises importing the code under test inside the test body 'so that on the pre-change code the failure is an assertion rather than an ImportError'. That is not what happens: importing a missing name inside the body still raises ImportError (unittest: FAILED (errors=1), now suspicious-red, repo u_import_in_body). The advice only works when the import succeeds and behaviour is what differs. Under pytest the same pattern is admitted only because of the code defect above. The backing claim quotes Setup/earned-green.md and awbp/check_authoring.py's brief, which carry the same wrong mechanism, so the claim backs the text but the text is false."
+        },
+        {
+          "severity": "medium",
+          "text": "summary says an import or collection error is suspicious-red, not admitted alone. On pytest a collection error is suspicious-red, but an import error inside the test body was admitted (p_import_in_body)."
+        },
+        {
+          "severity": "info",
+          "text": "knowledge check prints no line naming the card."
+        }
+      ]
+    },
+    {
+      "card": "lesson-check-must-be-seen-red",
+      "verdict": "FAIL",
+      "findings": [
+        {
+          "severity": "medium",
+          "text": "do[0] says awbp admit keeps a new check only if it fails by an assertion, not an import error or missing symbol. On pytest admit admitted checks red only by an ImportError (p_import_in_body) and by a missing attribute (p_attr_error). True for unittest; false for pytest until the code is fixed. The rest of do[0] (lite route has no snapshot, task --finish then --force-mode standard, pre-submit gate runs new tests on a baseline copy, fails when a proof cites a test green there) is backed by claims on awbp/awbp.py lite_next and awbp/pre_submit_gate.py."
+        },
+        {
+          "severity": "info",
+          "text": "knowledge check prints no line naming the card."
+        }
+      ]
+    },
+    {
+      "card": "lesson-check-author-without-your-reasoning",
+      "verdict": "PASS",
+      "findings": [
+        {
+          "severity": "info",
+          "text": "do[0] now says 'have that clean-context author write the check as a test that fails on the old code instead, then admit it', so the clean-context author writes the check, not the implementer; backed by claims on AUTHOR_DEPRECATED and cmd_author in awbp/awbp.py. knowledge check prints no line naming the card."
+        }
+      ]
+    }
+  ],
+  "knowledge_check": "215 cards, 0 problems, 2 warnings (both tool-agentic-dispatcher); no line names any of the four cards."
+}

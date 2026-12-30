@@ -1,0 +1,124 @@
+{
+  "id": "rule-analyze-change-impact",
+  "type": "rule",
+  "title": "Map every consumer before changing a symbol, schema or contract",
+  "summary": "About to rename, remove or reshape a signature, public symbol, schema, API, event, config key, database contract or serialization format: first record its definitions, call sites, consumers, generated artifacts, tests and compatibility obligations, and read every file that references it.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Core runtime rule 5 and the change-impact policy of the stable Core. Since release 0.7.3 rule 5 names its scope and keeps the integrated path sentence; the list of what to record lives in the policy."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "about to rename, remove, reshape or add to anything others rely on, so callers, jobs, clients or generated files could break or miss it: a function signature, API field, flag, event, config key, table column or file format",
+  "situations": [
+    "rename the user_id field to account_id in the orders API response",
+    "change the signature of parse_config to take a path instead of a dict",
+    "drop the legacy status column from the invoices table",
+    "add a required currency field to the payment event schema",
+    "rename the --output flag of the CLI to --out",
+    "the nightly export job broke after we renamed a column in the source view",
+    "the mobile app crashed because the backend removed a JSON field it still read",
+    "I changed a shared helper but have not searched for every caller yet",
+    "other services might still read the old config key after this refactor",
+    "generated TypeScript client types will be stale after the OpenAPI change",
+    "change the Parquet file layout written by the ingestion pipeline",
+    "a downstream dashboard query failed silently after the table was reshaped",
+    "tests passed but a script in another folder still imported the removed function",
+    "rename a Terraform module output that other stacks reference",
+    "change the prompt template variables used by several evaluation scripts",
+    "the docs and the metrics labels still mention the old event name after the rename"
+  ],
+  "concerns": [
+    "change-impact",
+    "regression-risk"
+  ],
+  "phases": [
+    "plan",
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Before editing, record the changed thing's definitions, call sites, consumers, tests and generated files.",
+    "Record its compatibility, migration and rollback obligations, and the documentation it affects.",
+    "Search the repository for each touched public symbol and read every referencing file, or exclude it with recorded evidence.",
+    "Record an inspection only after actually reading the file, with a note of what was verified there; an empty note is not an inspection."
+  ],
+  "check": [
+    {
+      "text": "Every file referencing a changed public symbol was changed, inspected with a non-empty note, or excluded with evidence.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Completion is blocked while a touched public symbol has call sites in files never inspected."
+  ],
+  "claims": [
+    {
+      "text": "Core rule 5: when a symbol, schema, contract or API changes, validate the integrated path, not only the edited file.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Stable Runtime Core",
+        "quote": "5. **Analyze impact of a changed symbol, schema, contract or API.** Validate the integrated path, not only the edited file."
+      },
+      "section_hash": "a5dd9c64da442cdc"
+    },
+    {
+      "text": "When the policy applies.",
+      "source": {
+        "path": "Core/policies/change-impact.md",
+        "locator": "Change Impact Assurance",
+        "quote": "Apply when a function signature, public symbol, data schema, API, event, configuration key, database contract or serialization format changes."
+      },
+      "section_hash": "b3b170bdf83da6a8"
+    },
+    {
+      "text": "What to record: definitions, call sites, consumers, tests and generated files, and the compatibility, migration and rollback obligations.",
+      "source": {
+        "path": "Core/policies/change-impact.md",
+        "locator": "Change Impact Assurance",
+        "quote": "compatibility, migration and rollback obligations,"
+      },
+      "section_hash": "b3b170bdf83da6a8"
+    },
+    {
+      "text": "Uninspected call sites block completion.",
+      "source": {
+        "path": "Core/policies/change-impact.md",
+        "locator": "Change Impact Assurance",
+        "quote": "If a touched public symbol has call sites in files never inspected, completion is blocked until they are reviewed or explicitly excluded with evidence."
+      },
+      "section_hash": "b3b170bdf83da6a8"
+    },
+    {
+      "text": "Inspections count only after reading.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-loop.md",
+        "locator": "Verification Loop",
+        "quote": "after you actually read it. An empty note does not count."
+      },
+      "section_hash": "c82048f67a8e641d"
+    }
+  ],
+  "related": [
+    "rule-validate-integrated-path",
+    "finding-regression-guards-envelope",
+    "lesson-replace-live-step-compare-contents"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-identify-impact-of-contract-change",
+    "rule-change-impact-record-definitions",
+    "rule-change-impact-record-call-sites",
+    "rule-change-impact-record-consumers",
+    "rule-change-impact-record-imports-generated",
+    "rule-change-impact-record-tests-fixtures",
+    "rule-change-impact-record-compat-obligations",
+    "rule-change-impact-record-docs-observability",
+    "rule-uninspected-call-sites-block-completion",
+    "rule-consumer-inspection-after-reading-nonempty",
+    "definition-symbol-sweep-check"
+  ],
+  "tool": null,
+  "last_review": "2026-10-03"
+}

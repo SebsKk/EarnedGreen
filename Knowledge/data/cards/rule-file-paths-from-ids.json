@@ -1,0 +1,87 @@
+{
+  "id": "rule-file-paths-from-ids",
+  "type": "rule",
+  "title": "Build file paths from ids and keep them inside the base folder",
+  "summary": "Code reads, writes or serves files named by a request, upload, archive or model: build the path from a server generated id, resolve it and refuse it unless it stays inside the base folder, and check an upload's type by its content.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Strength basis: on the label that most steps are our application. Sourced: CWE-22 and CWE-434 rank 6th and 12th in the CWE Top 25 2025 (promoted sources page, Stable 0.7.4, SRC-31), and Earned Green's own path confinement in awbp/safe_paths.py shows the resolve and contain step. Our application of CWE-22 and CWE-434, not stated on the sources page: server generated ids for stored files, typing uploads by content and size, storing uploads outside anything served as code, and checking each archive entry. No path traversal or file upload standard is admitted on the page yet; a later candidate may admit one and quote it. A rule card may only be stable-rule or mechanism, and no shipped tool enforces this, so mechanism does not fit."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "writing or reviewing code that turns outside input into a file system path: file downloads by name, uploads, archive extraction, report exports, a tool that reads files for a model, or a storage key built from a client value",
+  "situations": [
+    "serve the client's report with GET /files?name= and open that name under the reports folder",
+    "save the uploaded file under the name the browser sent",
+    "extract the zip the client uploaded into the import folder",
+    "the agent's read_file tool takes a path from the model and opens it",
+    "accept PDF uploads by checking that the name ends in .pdf",
+    "build the S3 key for the attachment from the matter title the user typed",
+    "a path with ../ in the download link returned the server's .env file",
+    "let users pick a template file to render from a dropdown of names"
+  ],
+  "concerns": [
+    "security-boundary"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Name stored files by a server generated id and keep the client's file name only as data.",
+    "Resolve the final path (following links) and refuse it unless it is the base folder or inside it; a lexical check of the string is not enough.",
+    "Check an upload's type by its content and its size, not its name or the content type the client sent, and store it outside anything served as code.",
+    "Extract archives entry by entry with the same containment check on each entry's path."
+  ],
+  "check": [
+    {
+      "text": "Every path in the diff built from outside input is resolved and checked to stay inside its base folder before use, and uploads are typed by content.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "Only the resolve and contain step has a source here (awbp/safe_paths.py, Earned Green's own code); server generated ids, typing uploads by content and size, storing outside served code and per entry archive checks are our application of CWE-22 and CWE-434, not stated on the promoted sources page.",
+    "Containment checked at one moment can be undone if the folder changes between the check and the use (for example a link swapped in); this card does not cover that race."
+  ],
+  "claims": [
+    {
+      "text": "In the CWE Top 25 2025, CWE-22 ranks 6th and CWE-434 12th.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "CWE-862 4, CWE-22 6, CWE-78 9, CWE-94 10, CWE-434 12"
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "Earned Green's confinement resolves the real path, following links, because a lexical check is not enough.",
+      "source": {
+        "path": "awbp/safe_paths.py",
+        "locator": "resolve_file_within",
+        "quote": "A lexical check is not enough: a junction inside the repo can point anywhere."
+      },
+      "section_hash": "74b5db35212fd647"
+    },
+    {
+      "text": "It then refuses a resolved path that is not inside the root.",
+      "source": {
+        "path": "awbp/safe_paths.py",
+        "locator": "resolve_file_within",
+        "quote": "if not within(real, root):"
+      },
+      "section_hash": "74b5db35212fd647"
+    }
+  ],
+  "related": [
+    "rule-crossed-data-never-executed",
+    "rule-model-output-validated"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-file-paths-from-ids"
+  ],
+  "tool": null,
+  "last_review": "2026-10-04",
+  "retire_when": "file access goes only through a storage API keyed by ids that cannot express a path, in every repository, and a keep review finds the card adds nothing to it"
+}

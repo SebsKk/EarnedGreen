@@ -1,0 +1,31 @@
+{
+  "slice": "S2-rule",
+  "method": "Read Knowledge/AUTHORING.md, the brief, the fixer log and all 14 slice cards. knowledge check (checkout, 2026-09-29): 20 problems, 0 warnings, none naming an S2 card. Read every located section: Core/runtime.md (rules 1-10, Startup, Completion), Claude/Codex BOOTSTRAP.md, AGENTS.md, manifest release_0_7_0_delta and release_0_6_9_delta, objective-integrity.md, verification-loop.md, verification-evidence.md. Read code: tools/preflight.ps1 (whole), setup.ps1 and Setup/bootstrap/setup.ps1 (whole), tools/init.ps1 (whole), tools/route.ps1 params, Router/catalog/modules.json and adaptive-modules.json entries, awbp/pre_submit_gate.py (_RUN_KINDS, _requirement_row, _requirement_proof, weak warning). Sandbox: HOME, USERPROFILE, LOCALAPPDATA, APPDATA, TEMP, TMP, AWBP_ANCHOR_DIR in my private scratch folder; commands run from scratch/work against a scratch copy of the checkout (no .git, no Evals/local) and throwaway repositories created in scratch (git init/commit there only; no git touched the checkout). Ran as written: route.ps1 -Task ... -Repo <throwaway> (exit 0, context-pack.json written; -NoWrite wrote nothing); preflight.ps1 -Mode core -TargetRepo <throwaway> (exit 0, local-setup WARN, next_action setup.ps1 plus optional -InstallCodex); same with a sandbox .claude folder and -NoWrite (exit 2, doctor global-claude FAIL, -GlobalPointers added); preflight.ps1 -Mode benchmark (exit 2, provider-record FAIL, live login and isolation FAIL, wrote preflight-status.json and agenticbench-status.json); awbp init, task, check (GREEN), probe (NOT EARNED), gate powershell -ExecutionPolicy Bypass -File .agentic\\run-pre-submit.ps1 (FAIL: requirement has no proof, prints the JSON to add), then a verified evidence row of kind test (gate PASS, by_evidence_row, NOT EARNED only a warning). pwsh forms not run (pwsh not installed); the cards say untested. setup.ps1 not run (it writes global and WSL state); its behaviour was checked against the code.",
+  "cards": [
+    {"id": "rule-load-only-routed-context", "ok": true, "problems": [], "advisory": [], "fix": ""},
+    {"id": "rule-never-weaken-checks", "ok": false,
+     "problems": [
+       "C3/C7, claims[1].text and summary: the card says updating an expected output 'is not weakening only when' the three conditions hold. The quote at Core/runtime.md > Stable Runtime Core gives a sufficient condition, not an exclusive one: 'Updating an expected output for an intended behaviour change is not weakening a test when all three hold'. The word 'only' is backed by no quote on the card. The manifest does support exclusivity (release_0_7_0_delta item 6: 'the rule closes the second path by naming the one legitimate route'), but the card does not quote that phrase; claims[5] quotes a different sentence."
+     ],
+     "advisory": ["The one em dash on the card is inside a verbatim verification-loop.md quote; it is the source's and is acceptable."],
+     "fix": "claims[1].text -> \"Core rule 10: updating an expected output for an intended behaviour change is not weakening when the change is named, approved and its new value comes from an independent source, never the new code's output.\" Add a claim {\"text\": \"Release 0.7.0 names these three conditions as the one legitimate route to re-baseline an expected output.\", \"source\": {\"path\": \"Runtime/stable/manifest.json\", \"locator\": \"release_0_7_0_delta\", \"quote\": \"the rule closes the second path by naming the one legitimate route\"}}, then knowledge ack. The summary and do[2] may keep 'only when' once that claim is on the card."},
+    {"id": "rule-no-ceremonial-checks", "ok": true, "problems": [], "advisory": [], "fix": ""},
+    {"id": "rule-no-completion-without-proof", "ok": true, "problems": [], "advisory": [], "fix": ""},
+    {"id": "rule-orient-proportionally", "ok": true, "problems": [], "advisory": [], "fix": ""},
+    {"id": "rule-persist-signal-not-transcripts", "ok": true, "problems": [], "advisory": [], "fix": ""},
+    {"id": "rule-platform-features-only-when-confirmed", "ok": true, "problems": [], "advisory": [], "fix": ""},
+    {"id": "rule-preflight-environment-before-paid-runs", "ok": true, "problems": [], "advisory": ["H7 reverse link: procedure-earned-green-startup (another slice, currently broken in knowledge check) should list this card in related."], "fix": ""},
+    {"id": "rule-prove-every-ledger-requirement", "ok": true, "problems": [], "advisory": ["The gate command is written without -NoProfile. It is the form the harness itself prints and it ran as written, so it is not a failure."], "fix": ""},
+    {"id": "rule-reexecution-not-reported-green", "ok": true, "problems": [], "advisory": [], "fix": ""},
+    {"id": "rule-report-failures-and-skips", "ok": true, "problems": [], "advisory": [], "fix": ""},
+    {"id": "rule-requirement-ledger", "ok": true, "problems": [], "advisory": [], "fix": ""},
+    {"id": "rule-research-write-scope", "ok": true, "problems": [], "advisory": [], "fix": ""},
+    {"id": "rule-run-preflight-yourself", "ok": true, "problems": [], "advisory": [], "fix": ""}
+  ],
+  "summary": {
+    "n": 14,
+    "ok": ["rule-load-only-routed-context", "rule-no-ceremonial-checks", "rule-no-completion-without-proof", "rule-orient-proportionally", "rule-persist-signal-not-transcripts", "rule-platform-features-only-when-confirmed", "rule-preflight-environment-before-paid-runs", "rule-prove-every-ledger-requirement", "rule-reexecution-not-reported-green", "rule-report-failures-and-skips", "rule-requirement-ledger", "rule-research-write-scope", "rule-run-preflight-yourself"],
+    "not_ok": ["rule-never-weaken-checks"],
+    "not_audited": []
+  }
+}

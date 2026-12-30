@@ -1,0 +1,337 @@
+{
+  "id": "rule-run-preflight-yourself",
+  "type": "rule",
+  "title": "Earned Green: run preflight yourself; reinstall only on setup_required",
+  "summary": "Before substantive work with Earned Green, run tools/preflight.ps1 -Mode core yourself (it runs doctor and the objective check itself) instead of asking the user to repeat setup, and run setup.ps1 only when preflight reports setup_required; a reboot or new session needs no reinstall or login.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Step 2 of Core/runtime.md > Startup, the only statement of the startup steps since release 0.7.0, which reconciled startup steps that differed between the bootstraps and Core (doctor first or preflight first); the setup command preflight recommends and what setup does are read from tools/preflight.ps1, Setup/bootstrap/setup.ps1, Setup/README.md and CONTRIBUTING.md."
+  },
+  "tier": "supporting",
+  "scope": "earned-green-internal",
+  "applies_when": "starting a session that uses Earned Green's tooling",
+  "concerns": [
+    "environment-setup"
+  ],
+  "phases": [
+    "orient",
+    "configure"
+  ],
+  "do": [
+    "Run powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/preflight.ps1 -Mode core -TargetRepo <current-repo> at the start of substantive work (on macOS, Linux and WSL: pwsh -NoProfile -File <earned-green>/tools/preflight.ps1 -Mode core -TargetRepo <current-repo>, untested there); it runs doctor.ps1 and objective-check.ps1 itself, so neither is run again, and it writes preflight-status.json under Evals/local in the Earned Green clone unless -NoWrite is given. When its persistent checks pass, continue without asking the user to redo setup or log in again.",
+    "When preflight reports setup_required, report it with the next_action it prints, which names the setup command for this machine.",
+    "Ask the user before running setup with -GlobalPointers or -InstallCodex: the first writes the global pointer files, the second installs the Codex npm release only inside the WSL user's ~/.local, both outside the repository (Core rule 9 keeps human approval for outward-facing actions)."
+  ],
+  "check": [
+    {
+      "text": "Preflight ran in this session before the first substantive edit.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "On macOS, Linux and WSL preflight and setup need PowerShell 7 (pwsh); the PowerShell scripts were tested under Windows PowerShell 5.1, and no pwsh run on macOS or Linux is recorded."
+  ],
+  "claims": [
+    {
+      "text": "Run core preflight yourself before substantive work.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Startup",
+        "quote": "Before substantive work, run `tools/preflight.ps1 -Mode core -TargetRepo <current-repo>` yourself."
+      },
+      "section_hash": "d0fe0d33228ce912"
+    },
+    {
+      "text": "Preflight runs doctor and the objective check itself, so neither is run again.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Startup",
+        "quote": "It checks the manifest's targets and runs `tools/doctor.ps1` and `tools/objective-check.ps1`, so do not run those two again."
+      },
+      "section_hash": "d0fe0d33228ce912"
+    },
+    {
+      "text": "When its persistent checks pass, the user is not asked to repeat setup.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Startup",
+        "quote": "When its persistent checks pass, do not ask the user to repeat setup."
+      },
+      "section_hash": "d0fe0d33228ce912"
+    },
+    {
+      "text": "Setup only when required; a reboot or new session needs no reinstall or login.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Startup",
+        "quote": "Run `setup.ps1` only when preflight reports `setup_required`; a reboot or a new session needs no reinstall or login."
+      },
+      "section_hash": "d0fe0d33228ce912"
+    },
+    {
+      "text": "Human approval for outward-facing actions.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Stable Runtime Core",
+        "quote": "Human approval remains required for irreversible or outward-facing actions."
+      },
+      "section_hash": "a5dd9c64da442cdc"
+    },
+    {
+      "text": "-GlobalPointers is added when claude (or a .claude folder) or codex (or a .codex folder) counts as installed.",
+      "source": {
+        "path": "tools/preflight.ps1",
+        "locator": "Get-SetupCommand",
+        "quote": "if ((Test-AgentInstalled \"claude\" \".claude\") -or (Test-AgentInstalled \"codex\" \".codex\")) { $command += \" -GlobalPointers\" }"
+      },
+      "section_hash": "672d4db6cb0ba2aa"
+    },
+    {
+      "text": "An agent counts as installed when its command is on PATH or its folder exists in the home folder.",
+      "source": {
+        "path": "tools/preflight.ps1",
+        "locator": "Test-AgentInstalled",
+        "quote": "return [bool](Get-Command $Cli -ErrorAction SilentlyContinue) -or (Test-Path -LiteralPath (Join-Path $HOME $HomeFolder))"
+      },
+      "section_hash": "864a6465f0dcc9e8"
+    },
+    {
+      "text": "The recommended setup command has -ExecutionPolicy Bypass on Windows and not elsewhere.",
+      "source": {
+        "path": "tools/preflight.ps1",
+        "locator": "Get-SetupCommand",
+        "quote": "$command = if ($env:OS -eq \"Windows_NT\") { \"$hostName -NoProfile -ExecutionPolicy Bypass -File setup.ps1\" } else { \"$hostName -NoProfile -File setup.ps1\" }"
+      },
+      "section_hash": "672d4db6cb0ba2aa"
+    },
+    {
+      "text": "The PowerShell the scripts name is the one running them.",
+      "source": {
+        "path": "tools/_python.ps1",
+        "locator": "Get-EGPowerShell",
+        "quote": "if ($self -and ([IO.Path]::GetFileNameWithoutExtension($self) -in @('pwsh', 'powershell'))) { return $self }"
+      },
+      "section_hash": "35d3691310751d63"
+    },
+    {
+      "text": "Codex in WSL is an optional extra.",
+      "source": {
+        "path": "tools/preflight.ps1",
+        "locator": "Get-SetupOptionalAdvice",
+        "quote": "(optional: add -InstallCodex to install the Codex CLI inside WSL)"
+      },
+      "section_hash": "1d848a778874ea5c"
+    },
+    {
+      "text": "WSL and Codex never decide core readiness.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "WSL, Codex in WSL and its login are optional: setup reports them as PASS, WARN or INFO and never lets them decide whether the core setup (git, PowerShell, Python 3.11 or newer, pointers, the infrastructure gate) is ready."
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "Setup writes core_ready to Evals/local/setup-status.json; it is true exactly when none of four rows is FAIL, and no other row can be FAIL.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "What decides `core_ready` (in `Evals/local/setup-status.json`; setup exits 0 when it is true and 1 when not): it is true exactly when none of these four rows is FAIL, and no other row can be FAIL."
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "The infrastructure gate row counts every check except wsl-isolation and knowledge-check, and -SkipSelfTest leaves the gate out.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "- `infrastructure-gate`: `tools/release-gate.ps1 -Mode infrastructure` passed every check except `wsl-isolation` and `knowledge-check`. `-SkipSelfTest` leaves the gate out."
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "The release gate, run on its own and as -Mode promotion for a promotion, still fails on the isolation proof.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "The release gate itself is unchanged: run on its own, and as `-Mode promotion` for a promotion, it still fails when the proof fails."
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "-GlobalPointers writes the global files.",
+      "source": {
+        "path": "Setup/quickstart.md",
+        "locator": "Guidance pointers for fresh sessions (PowerShell, optional)",
+        "quote": "`setup.ps1 -GlobalPointers`, in the global files)"
+      },
+      "section_hash": "10d1ceb0d5c51c64"
+    },
+    {
+      "text": "The release gate writes its report to the temp folder.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The Evals and the release gate (PowerShell)",
+        "quote": "names a file: its own report and each suite's report go to a folder under the temp directory, named"
+      },
+      "section_hash": "cd6167840ac0da5b"
+    },
+    {
+      "text": "pwsh on macOS and Linux.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The Evals and the release gate (PowerShell)",
+        "quote": "On macOS and Linux use `pwsh` in place of `powershell`;"
+      },
+      "section_hash": "cd6167840ac0da5b"
+    },
+    {
+      "text": "On macOS and Linux the PowerShell steps need pwsh, and no run there is recorded.",
+      "source": {
+        "path": "Setup/quickstart.md",
+        "locator": "Guidance pointers for fresh sessions (PowerShell, optional)",
+        "quote": "need PowerShell 7 (`pwsh` in place of `powershell`); no run there is recorded yet."
+      },
+      "section_hash": "10d1ceb0d5c51c64"
+    },
+    {
+      "text": "Core/runtime.md > Startup is the only statement of the startup steps.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Startup",
+        "quote": "This is the only statement of the startup steps."
+      },
+      "section_hash": "d0fe0d33228ce912"
+    },
+    {
+      "text": "Release 0.7.0 made Core/runtime.md > Startup the only statement of the startup steps, reconciling bootstraps and Core that gave different steps (doctor first or preflight first).",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.0.md",
+        "locator": "Release 0.7.0",
+        "quote": "AGENTS.md, the two platform bootstraps and Core gave different startup steps: doctor first or preflight first, re-read the manifest or not, a Context Pack or a task fingerprint. Core/runtime.md > Startup is now the only statement of the steps, and it reconciles them"
+      },
+      "section_hash": "b4aab4cce27e2606"
+    },
+    {
+      "text": "Preflight offers the optional -InstallCodex only on Windows when the wsl command exists and the codex command does not.",
+      "source": {
+        "path": "tools/preflight.ps1",
+        "locator": "Get-SetupOptionalAdvice",
+        "quote": "if ($env:OS -eq \"Windows_NT\" -and (Get-Command wsl -ErrorAction SilentlyContinue) -and -not (Get-Command codex -ErrorAction SilentlyContinue)) {"
+      },
+      "section_hash": "1d848a778874ea5c"
+    },
+    {
+      "text": "One core_ready row: git is on PATH.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "- `command:git`: git is on PATH."
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "One core_ready row: a Python 3.11 or newer.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "- `command:python`: a Python 3.11 or newer"
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "One core_ready row: tools/init.ps1 exited 0, for the repository's pointers or, with -GlobalPointers, the global ones only.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "- `repo-pointers`: `tools/init.ps1` exited 0 (the repository's pointers, or with `-GlobalPointers` the global ones only)."
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "Setup reports the gate's knowledge-check in its own row, PASS or WARN, which never decides core_ready.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "is reported in setup's own `knowledge-check` row, PASS or WARN, and never decides `core_ready`"
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "Setup reports the WSL isolation proof in its own wsl-isolation row, WARN when it fails.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "reports it in its own `wsl-isolation` row: WARN when it fails"
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "The setup command with -InstallCodex installs the Codex npm release (and a Node LTS) only inside the WSL user's ~/.local.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "The first command installs the current official Codex npm release and a compatible Node LTS only inside the WSL user's `~/.local`"
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "Preflight writes Evals/local/preflight-status.json unless -NoWrite is given.",
+      "source": {
+        "path": "awbp/mcp_exclusions.json",
+        "locator": "excluded/45/reason",
+        "quote": "writes Evals/local/preflight-status.json unless -NoWrite"
+      },
+      "section_hash": "9bc25b0c73037167"
+    },
+    {
+      "text": "README.md names Windows PowerShell 5.1 or PowerShell 7 (pwsh) for Windows, and asks macOS, Linux and WSL users to install",
+      "source": {
+        "path": "README.md",
+        "locator": "Requirements",
+        "quote": "Windows PowerShell 5.1 or PowerShell 7 (`pwsh`). On macOS, Linux and WSL, install"
+      },
+      "section_hash": "6f71c8a34e6db99c"
+    },
+    {
+      "text": "that is PowerShell 7 (pwsh); without it the hooks fail closed.",
+      "source": {
+        "path": "README.md",
+        "locator": "Requirements",
+        "quote": "PowerShell 7 (`pwsh`): without it the hooks fail closed, so every edit and shell"
+      },
+      "section_hash": "6f71c8a34e6db99c"
+    },
+    {
+      "text": "README.md: the PowerShell scripts were tested under Windows.",
+      "source": {
+        "path": "README.md",
+        "locator": "Requirements",
+        "quote": "pytest, none failing (3,766 checks). The PowerShell scripts were tested under Windows"
+      },
+      "section_hash": "6f71c8a34e6db99c"
+    },
+    {
+      "text": "README.md: that is PowerShell 5.1, and no run under pwsh on macOS or Linux is recorded.",
+      "source": {
+        "path": "README.md",
+        "locator": "Requirements",
+        "quote": "PowerShell 5.1; no run under `pwsh` on macOS or Linux is recorded."
+      },
+      "section_hash": "6f71c8a34e6db99c"
+    }
+  ],
+  "related": [
+    "tool-eg-preflight",
+    "procedure-earned-green-startup",
+    "rule-human-approval-irreversible-actions"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-run-preflight-yourself",
+    "rule-setup-only-when-required"
+  ],
+  "tool": null,
+  "last_review": "2026-10-03"
+}

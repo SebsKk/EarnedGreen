@@ -1,0 +1,244 @@
+{
+ "slice": "S3-tool",
+ "sandbox": "sandbox under a private folder in the system temp dir (HOME, USERPROFILE, TEMP, TMP, LOCALAPPDATA, APPDATA, AWBP_ANCHOR_DIR inside it; removed after), throwaway repositories without git (calc.py, tests/test_calc.py, README.md), run from those repositories, Git Bash on Windows, Python 3.11.9",
+ "cards": {
+  "tool-awbp-evidence": {
+   "outcome": "changed",
+   "changes": [
+    "Behaviour change read in code: awbp.py cmd_evidence (approval, verification handlers), _record_done (now refuses on pre_submit_gate.recorded_evidence_findings in every mode), _record_approval, _record_verification, _ATTESTED, _workspace_path, build_parser evidence subparsers; pre_submit_gate.py recorded_evidence_findings, _lean_runs_missing, _verification_loop, _scope_approval, _independent_verifier, _requirement_proof, _verify_command_entry; START-HERE.md step 6 critical paragraph.",
+    "summary: restated; done no longer refuses only without harness-evidence: it refuses while the gate would fail on a missing proof, run, resolution, approval or verifier PASS (recorded_evidence_findings docstring: done 'refuses on exactly these').",
+    "applies_when: adds a critical task's approval or verifier result.",
+    "do[3]: adds evidence approval --by --scope and evidence verification --by --verdict PASS --report (START-HERE.md step 6; _ATTESTED: they record, never grant or decide).",
+    "do[4]: done's refusals restated from recorded_evidence_findings (row, uncovered requirement under harness-evidence, ambiguity, verification run, scope approval, verifier PASS); it re-runs nothing (reexecute False), so a gate FAIL can follow.",
+    "check[1]: an approval or verifier result is recorded only after it was given.",
+    "limits[1]: list shows neither approval nor verifier result (_evidence_list); approval and verification check only a non-empty --by and --scope and an existing report; a FAIL verdict is recorded with a warning.",
+    "limits[2] (re-audit2 C7): with harness-evidence the gate demands a verification run when the frozen suite has no acceptance, differential, property or finding check (_lean_runs_missing), and a row only for a requirement no check names; 'done then checks only its summary' removed (false now).",
+    "claims: broken 29, 30, 45 and the lean-assignment claim removed (text gone from _record_done or no longer true); new claims quote recorded_evidence_findings, _record_done, _lean_runs_missing, _requirement_proof, _verify_command_entry, _scope_approval, _independent_verifier, _record_approval, _record_verification, _ATTESTED, build_parser --verdict, _workspace_path and the START-HERE step 6 critical line; 'Nor a verification run' restated as the non-lean rule; 'lean or not' dropped from the verification-run claim (re-audit2 C3 advisory). To stay under the 24000-character card limit, claims whose support another claim carries were dropped (_upsert x2, cmd_evidence live-task line, outside-workspace refusal, --path without --kind, _run_now docstring, step 2 lite line, first _evidence_list docstring line, three gate failure-message claims, _record_run docstring, portable_command). Final size 23,795 characters.",
+    "evidence.detail: rewritten with the 2026-09-29 re-run on lite, standard (with and without repository tests) and critical tasks.",
+    "tool.cli: adds the approval and verification forms.",
+    "Every drifted claim's section re-read, then knowledge ack; card reformatted with fmt_card.",
+    "Round 2 (S3-tool-reaudit.json): START-HERE python3 claim restated as the reauditor gave it; added harness_checks.py > portable_command claim ('Run a command written as `python3 ...` under the interpreter running this code.'); the _lean_runs_missing claim replaced by the quote 'the classic requirement returns: at least one recorded verification run.' with the given text; the _requirement_evidence claim restated ('skips the per-requirement row check'); advisories applied: 'Nor a completion claim' restated, limits[1] says the report path must exist inside the repository, check[0] adds covers beside requirement_ref.",
+    "Round 2 size: evidence.detail shortened (first-run refusals, which the claims and this log carry, removed) to fit; card 23,889 characters, so no split was needed. New claims re-read (portable_command, _lean_runs_missing), then knowledge ack (0) and fmt_card.",
+    "Round 3 (evidence-card-final-reaudit.json), split on the coordinator's instruction: tool-awbp-evidence now holds the recording subcommands (inspected, requirement, ambiguity, run, approval, verification; what each writes and refuses), 16,427 characters; the new candidate tool-awbp-evidence-done holds done and list and what the gate checks beyond done, 13,6xx characters. Related both ways, each also to tool-pre-submit-gate.",
+    "Defect fixes: done's refusal says 'naming each item and why, most with the command that records it' (a gone file is named with no command, _requirement_row 'evidence path missing'); list is described by what _evidence_list prints (inspections, rows, resolutions, runs, claim, requirements with no row; not approval or verifier result); check[0] and limits[0] of the done card exclude a check of provenance reviewed-unverified (coverage_manifest.py > NON_CERTIFYING_PROVENANCE claim); claim 1 restated to 'keeps its other keys'; claim 4 restated to '_answer_for_live_task returns False, after saying why, for a task finished by task --finish'. Advisories: portable_command claim restated as its purpose; 'and stops' dropped from the malformed-file claim; claims 5 and 23 made standalone; --path and --report accept any existing path inside the repository, a folder included (both through _workspace_path, claims added).",
+    "Round 4 (evidence-split-reaudit.json): summary says verification records a FAIL verdict with a warning; applies_when and do[3] make material ambiguities every-mode (claims: _ambiguities docstring, recorded_evidence_findings 'failures += _ambiguities(ledger, evidence)'); limits[0] states when rows are re-run (always lite; harness-evidence only for a requirement no certifying check covers; claims: _requirement_proof 'if str(rid) in verified:', _requirement_evidence lean skip); check[0] allows the task command's creation of evidence.json; do[2] file or folder. Acked, fmt_card.",
+    "Round 5 (evidence-split-reaudit2.json): applies_when and do[3] say a verification run is needed in lite and in a standard or critical task whose suite has no executable check (claims: _lean_runs_missing, executable_kinds, _verification_runs 'if not runs and not lean:'); limits[0] names the modes (standard and critical); claim 37 restated to what 'if str(rid) in verified:' says, plus claims on 'if not lean or not requirements:' and the _requirement_proof docstring; do[3] report 'a file or folder'. Acked, fmt_card.",
+    "Round 6: claims[36] (recorded_evidence_findings 'failures += _ambiguities(ledger, evidence)') drifted because that function gained gate_dir; re-read, quote and text still hold; acked. No text change: the card never stated the verifier-findings defect.",
+    "Round 7: summary says a FAIL verdict, or a row short of a kind the ledger asks, is recorded with a warning (claims: _record_verification warning, _record_requirement 'The ledger also asks ... the gate fails the row until'). Acked. Size 20,396.",
+    "Round 8 advisories: do[3] 'suite' for 'frozen suite'; limits[1] notes a recorded --command may write files itself. Acked. Size 20,462.",
+    "Round 9: limits[1] parenthesis reworded (a recorded --command may write files itself). Acked."
+   ],
+   "commands_run": [
+    "init (0); task lite 'Fix a typo in a comment in calc.py' (0); evidence done --summary (2, Not ready: the pending REQ row with its --command form, verification-runs with the evidence run form); evidence list (0, row pending, no 'No row for' line)",
+    "lite: evidence requirement <id> --command \"python3 -m unittest discover -s tests\" (0); evidence run --command same (0); evidence done (0); powershell -NoProfile -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1 (0 PASS)",
+    "lite 2: evidence inspected calc.py --note \"\" (2); with a note (0); requirement --not-applicable \"\" (2); --kind documentation --path README.md (0); --command (0); --not-applicable with a reason (0); ambiguity with an unknown id (2); after injecting a material AMB-1 into the throwaway ledger: done (2 naming AMB-1 with the ambiguity command); evidence ambiguity AMB-1 --resolution --authority (0); done (0); evidence list (0)",
+    "standard with tests (capabilities include harness-evidence): done (2, UNPROVEN with both requirement commands); check (0 GREEN); requirement --command \"python3 -m unittest tests.test_sub\" (0); done (0); code broken: done (0); ps1 gate (1: check:public-tests and 'REQ-...: re-execution failed (observed exit 1): python3 -m unittest tests.test_sub')",
+    "standard in a repository with no tests (NO REPO-TESTS CHECK; suite symbol-sweep only): requirement --command python3 -c ... (0); done (2, 'lean evidence requires an executable check in the suite or at least one recorded verification command' with the run command); evidence run (0); done (0)",
+    "critical (--force-mode critical; capabilities include harness-evidence, independent-verifier, human-approval-boundaries): requirement --command (0); done (2 naming scope-approval and independent-verification with the approval and verification commands); approval --by \"\" (2); approval --by \"the user\" --scope ... (0); verification --report missing.md (2); verification --verdict FAIL --report review.md (0); done (2 naming independent-verification); verification --verdict PASS (0, profile defaulted to the pack's adversarial-review); done (0); evidence list (0, shows neither record); ps1 gate (0 PASS)",
+    "lite: evidence approval on a lite task (0, recorded; no effect on the gate)",
+    "python -B <earned-green>/awbp/awbp.py knowledge check -> no line naming the card except the lead's 'generated file out of date'",
+    "python -B <earned-green>/awbp/awbp.py knowledge ack tool-awbp-evidence -> 0",
+    "round 2: python -B <earned-green>/awbp/awbp.py knowledge ack tool-awbp-evidence -> 0; knowledge check -> only the lead's 'generated file out of date' line names the card",
+    "round 3 sandbox: lite, --kind documentation --path notes.md (0), run (0), notes.md deleted, done (2 naming only 'evidence path missing: notes.md')",
+    "round 3 sandbox: standard, check appended with requirement_ref and provenance reviewed-unverified: done (2, no proof); provenance removed: done (0); evidence list (0, 'No row for' line); requirement --command (0); done (0); bash .agentic/run-pre-submit.sh from Git Bash (0 PASS); done --summary \"\" (2)",
+    "knowledge ack tool-awbp-evidence (0), knowledge ack tool-awbp-evidence-done (0), fmt_card on both; knowledge check: only the lead's 'generated file out of date' lines name either card",
+    "round 4 sandbox (standard, harness-evidence): task created evidence.json; check appended with requirement_ref; requirement --command \"python3 probe.py\" (0); --kind documentation --path README.md (0); evidence list text showed only 'python3 probe.py', --json showed README.md; material AMB-1 injected: done (2 naming AMB-1); ambiguity (0); probe made to exit 7: done (0); ps1 gate: requirement_proof.by_check listed the requirement, the failing command not mentioned (the gate's only failures were ledger-schema from the hand-injected ambiguity); knowledge ack both (0); knowledge check: no line names either card",
+    "round 5 sandbox (one script, all three modes): lite (done 2 row+run, run, gate 1 completion-claim, done 0, gate PASS; protected test edit gate 1); standard with tests (list 'No row for', done 2 UNPROVEN, requirement --command, gate PASS without done or run, add changed, check 1, done 0, gate 1 symbol-sweep, inspected, gate PASS); standard no tests (done 2 and gate 1 verification-runs, run, done 0, gate PASS); critical (done 2 scope-approval + independent-verification, approval, verification PASS, verifier-findings.json with F9 in .agentic, done 0, gate 1 verifier-findings, file removed, gate PASS); knowledge ack both 0; knowledge check: only the lead's build lines"
+   ],
+   "hints": [],
+   "re_audit_items": [
+    "new-card-evidence-reaudit2 C7 limits[2]: fixed",
+    "new-card-evidence-reaudit2 C1/C8: fixed (restated for critical tasks, re-quoted, re-run on lite, standard and critical)",
+    "new-card-evidence-reaudit2 C3 advisories: fixed"
+   ]
+  },
+  "tool-coverage-manifest": {
+   "outcome": "changed",
+   "changes": [
+    "claims 6 and 8: START-HERE.md step 6 re-read; both quotes verbatim and still carry their text; acked.",
+    "limits[2] (S3-tool-definition-reaudit advisory): 'and the failure prints that command' narrowed: the command is printed for a missing, pending or kind-lacking row; a row whose recorded command fails on the gate's re-run, or whose file is missing, is named with what failed instead (pre_submit_gate _verify_command_entry, _requirement_row, UNPROVEN).",
+    "claims: added _verify_command_entry re-execution failure, _requirement_row 'evidence path missing', _requirement_row pending-status line, UNPROVEN command line; hashed by ack; reformatted."
+   ],
+   "commands_run": [
+    "python -B <earned-green>/awbp/coverage_manifest.py --dimensions dims.json --checks checks.json (0, opens with NOT MECHANICALLY COVERED naming R2)",
+    "standard sandbox gate (tool-awbp-evidence runs): a failing recorded command was named 're-execution failed (observed exit 1): ...' with no recording command",
+    "python -B <earned-green>/awbp/awbp.py knowledge ack tool-coverage-manifest -> 0"
+   ],
+   "hints": []
+  },
+  "tool-facts-store": {
+   "outcome": "acked_only",
+   "changes": [
+    "claims[4]: build_parser re-read (it gained only the evidence approval and verification subparsers); --workspace is still a top-level option; acked and reformatted. '--report' is facts_store.py's flag, unchanged."
+   ],
+   "commands_run": [
+    "python -B <earned-green>/awbp/awbp.py facts from the repository (0)",
+    "python -B <earned-green>/awbp/awbp.py --workspace std facts from its parent (0)",
+    "python -B <earned-green>/awbp/awbp.py facts --workspace std (2)",
+    "python -B <earned-green>/awbp/awbp.py --workspace std facts --close nokey (1, NOT FOUND: nokey)",
+    "python -B <earned-green>/awbp/facts_store.py --store std/.agentic/facts.jsonl --report (0)",
+    "python -B <earned-green>/awbp/awbp.py knowledge ack tool-facts-store -> 0"
+   ],
+   "hints": []
+  },
+  "tool-awbp-init": {
+   "outcome": "reviewed_no_change",
+   "changes": [],
+   "commands_run": [
+    "init on a green repository (0: 'baseline run   GREEN (exit 0)', 'per test       1 green, 0 red at baseline')",
+    "init with a red test added (1: RED, PROBLEM, NOT READY, and 'Per test: the 1 test green at baseline still counts as an oracle; the 1 red one does not (named in .agentic/project.json).')"
+   ],
+   "hints": [],
+   "review": "cmd_init and project_detect unchanged since the snapshot (the changed awbp.py symbols are the evidence ones only); the START-HERE change is in step 6 only. The S2 re-audit advisory ('Per test line' is printed lowercase on every run) is a false positive: after RED init also prints a capitalised 'Per test:' line saying which tests still count as an oracle, the line do[1] names."
+  },
+  "tool-awbp-probe": {
+   "outcome": "reviewed_no_change",
+   "changes": [],
+   "commands_run": [],
+   "hints": [],
+   "review": "cmd_probe unchanged since the snapshot; the only awbp.py changes are the evidence subcommands and _record_done."
+  },
+  "tool-awbp-status": {
+   "outcome": "reviewed_no_change",
+   "changes": [],
+   "commands_run": [],
+   "hints": [],
+   "review": "cmd_status unchanged; the START-HERE section cited (If something breaks) unchanged; status prints no evidence rows."
+  },
+  "tool-awbp-task": {
+   "outcome": "reviewed_no_change",
+   "changes": [],
+   "commands_run": [],
+   "hints": [],
+   "review": "prepare and task code unchanged; do[1]'s lite path (requirement, ambiguity, run, done) still holds for lite, which has no approval or verifier capability; START-HERE step 2 unchanged."
+  },
+  "tool-calibration-gate": {
+   "outcome": "reviewed_no_change",
+   "changes": [],
+   "commands_run": [],
+   "hints": [],
+   "review": "pre_submit_gate._calibration and calibration_gate.py unchanged; the awbp.py changes do not touch calibration."
+  },
+  "tool-execution-strategy": {
+   "outcome": "reviewed_no_change",
+   "changes": [],
+   "commands_run": [],
+   "hints": [],
+   "review": "execution_strategy.py and _answer_for_live_task unchanged."
+  },
+  "tool-instrument-hygiene": {
+   "outcome": "reviewed_no_change",
+   "changes": [],
+   "commands_run": [],
+   "hints": [],
+   "review": "pre_submit_gate._instrument_hygiene unchanged; the changed gate functions are evidence-related only."
+  },
+  "tool-mcp-server": {
+   "outcome": "reviewed_no_change",
+   "changes": [],
+   "commands_run": [
+    "python -B <earned-green>/awbp/awbp.py mcp --tools from a folder outside the checkout (0: 34 eg_ tools, 9 'not listed here')"
+   ],
+   "hints": [],
+   "review": "mcp_server and mcp_capabilities unchanged; mcp_exclusions.json changed its excluded list (the new evidence subcommands write files), which the card's 'writes stay in the CLI' already covers."
+  },
+  "tool-model-route": {
+   "outcome": "reviewed_no_change",
+   "changes": [],
+   "commands_run": [],
+   "hints": [],
+   "review": "The card's --profile is resolve_capability_profile.py's flag; the new --profile belongs to awbp evidence verification. Neither the resolver nor model-route.ps1 changed."
+  },
+  "tool-oracle-cli-guards": {
+   "outcome": "reviewed_no_change",
+   "changes": [],
+   "commands_run": [],
+   "hints": [],
+   "review": "oracle_cli.py unchanged; the pre_submit_gate changes are evidence-related only."
+  },
+  "tool-oracle-plan": {
+   "outcome": "reviewed_no_change",
+   "changes": [],
+   "commands_run": [],
+   "hints": [],
+   "review": "oracle_plan.py and cmd_init unchanged."
+  },
+  "tool-awbp-evidence-done": {
+   "outcome": "changed",
+   "changes": [
+    "New candidate card split from tool-awbp-evidence on the coordinator's instruction (round 3); status and strength candidate, 'Proposed strength: mechanism.'",
+    "Round 4: do[2] states when the gate re-runs a requirement's recorded command; do[0] adds verifier findings not ingested (critical) and ambiguity in any mode; do[1] says text list shows a row's commands or reason, --path items only with --json; check[0] requirement_ref only when covers is empty; evidence.detail critical run states the requirement was already proven, plus the round 4 runs. Claims added: _requirement_proof, recorded_evidence_findings ambiguities, _independent_verifier verifier-findings, _coverage covers/requirement_ref, _evidence_list commands. Acked, fmt_card.",
+    "Round 5: summary says done checks neither consumer inspections nor verifier findings; do[0] lists each refusal with its mode and drops verifier findings (done does not see them: _independent_verifier reads verifier-findings.json beside the running module, HERE, which for done is the checkout's awbp folder; new limits[2]); do[2] lists what the gate checks beyond done, per mode (suite re-run and symbol sweep in standard and critical, verifier findings in critical, protected files in every mode, completion claim in lite); do[1] and the list claim say the 'a check naming it proves it too' note holds only in standard and critical; check[0] split by mode; limits[0] names the modes. Claims added for each. Acked, fmt_card.",
+    "Round 6 (after the coordinator's fix: recorded_evidence_findings takes gate_dir, _record_done passes context.agentic): summary and do[0] say done refuses on un-ingested verifier findings (critical); do[2] no longer lists them as gate-only; limits[2] (the defect) removed; HERE/import claims replaced by claims quoting the gate_dir docstring, the _independent_verifier call with 'gate_dir or HERE', 'findings_path = gate_dir / \"verifier-findings.json\"'; the _record_done call claim re-quoted. Sandbox critical: un-ingested F9 in .agentic, done 2 naming verifier-findings finding:F9, gate 1; file removed, done 0, gate PASS. Acked, fmt_card.",
+    "Round 7 (evidence-split-reaudit3.json): do[2] reframed: done checks only its five parts (row or proof, ambiguity, verification run, approval, verifier result incl. un-ingested findings); the rest of the gate runs only in the gate, with examples (consumer sweep, protected files = task text and repository tests, checkpoint and handoff continuity), so the gate always runs after done; no complete list claimed. Claims: _record_done docstring lines ('a requirement row or proof, ...' and 'The rest of the gate (the consumer sweep, protected files and the like) runs only in the gate.'), _protected_files docstring, validate _protected_files call, _continuity docstring; the 'protected test files in every mode' claim removed. 'frozen check' -> 'check in the suite' in check[0] and limits[0]. Acked. Size 21,925.",
+    "Round 8 (evidence-split-reaudit4.json): do[2] says 'done does not check the rest of the gate' (never 'only in the gate'), noting the check command also runs the consumer sweep; protected files = the task file and the files under tests/ (claims quote prepare_context._write_protected_inputs 'for path in [task_path, *test_files]:' and the tests/ rglob line); continuity example scoped to a multi-session task (claims: _continuity capability test, Runtime/adaptive-modes.json axes/continuity/description, a candidate-only source, which this candidate card may cite); claim 48 re-quoted to the new _record_done docstring line; _protected_files claim restated. Drifted claims 0, 1, 26, 42, 47, 50 re-read: quotes unchanged and still true; acked. Size 23,356.",
+    "Round 9 (evidence-split-reaudit5.json): do[2] continuity scoped to 'a multi-session standard or critical task'; claim 55 re-quoted from awbp/adaptive_router.py > route (MODE_RANK >= 1 line) plus a MODE_RANK claim; '(bytecode excluded)' now backed by a claim quoting the __pycache__/.pyc filter line; claims 52 and 53 restated (baseline.json via _write_protected_inputs; files under tests/). evidence.detail trimmed for headroom (the list --path observation stays in do[1] and its claim). Acked."
+   ],
+   "commands_run": [
+    "see tool-awbp-evidence round 2 and round 3 runs (done, list, ps1 and bash gates)"
+   ],
+   "hints": [
+    "H6 expected: related names tool-awbp-evidence, a candidate, as the coordinator asked; both become current together"
+   ]
+  }
+ },
+ "proposals": [
+  "Code gap for the lead: evidence list (_evidence_list) shows neither scope_approval nor independent_verification, so they cannot be confirmed with list; it also prints only a verified row's commands, not its --path items.",
+  "tool-awbp-task do[1] points at tool-pre-submit-gate for the runnable evidence forms; once tool-awbp-evidence is current it is the card that gives them.",
+  "tool-pre-submit-gate (not this slice) carries the same stale limits[1] and do[1] points the S3 re-audit names; the coverage-manifest wording used here (command printed for a missing, pending or kind-lacking row; a re-run failure named with what failed) can be reused.",
+  "Reverse related links to tool-awbp-evidence (from tool-awbp-check, tool-pre-submit-gate, rule-prove-every-ledger-requirement, deadend-agent-transcribed-evidence) remain with the lead.",
+  "Lead: register tool-awbp-evidence-done where candidate cards are tracked, and add reverse links from tool-pre-submit-gate to both evidence cards when they become current."
+ ],
+ "disagreements": [
+  "tool-awbp-init: the S2 re-audit advisory says init prints 'per test' lowercase rather than a 'Per test line'; after a RED baseline init also prints 'Per test: the 1 test green at baseline still counts as an oracle; the 1 red one does not (named in .agentic/project.json).' (sandbox run), which is the line do[1] describes."
+ ],
+ "mode_sweep_round5": [
+  "Modes from Runtime/adaptive-modes.json and the sandbox tasks' evidence.json capabilities: lite has no verification-loop, harness-evidence, independent-verifier or human-approval-boundaries; standard has verification-loop and harness-evidence; critical adds independent-verifier, bounded-loop, human-approval-boundaries. Confirmed in the sandbox for all three.",
+  "A applies_when 'material ambiguity in any mode': TRUE (_ambiguities called with no mode test in validate and recorded_evidence_findings; round 4 sandbox: standard done 2 naming AMB-1; lite done 2 naming AMB-1 in round 1).",
+  "A applies_when / do[3] 'verification run in lite, or standard/critical with no executable check': TRUE after fix (sandbox: lite done 2 naming verification-runs until run recorded; standard with no tests done 2 and gate 1 naming verification-runs, then 0 and PASS; standard with tests gate PASS with no run).",
+  "A applies_when / do[3] 'critical: approval and verifier PASS': TRUE (_scope_approval and _independent_verifier gated on human-approval-boundaries and independent-verifier; sandbox critical done 2 naming both, 0 after both recorded; lite approval recorded with no effect).",
+  "A limits[0] 'rows re-run always in lite, in harness-evidence (standard, critical) only for a requirement no certifying check covers': TRUE (re-audit 2 confirmed; round 4 sandbox by_check with a failing recorded command).",
+  "A claims 20 (lite keeps all evidence in evidence.json), 21 (critical needs two things): TRUE, quotes carry them (START-HERE step 6).",
+  "A claim 37 and the added lean-only claim: TRUE ('if not lean or not requirements: return [], None' then 'if str(rid) in verified: ... continue').",
+  "B summary: TRUE after fix (sandbox standard: uninspected consumer, done 0, gate 1 check:symbol-sweep; critical: un-ingested verifier finding in .agentic, done 0, gate 1 verifier-findings).",
+  "B do[0] 'missing or incomplete row (lite)': TRUE (_requirement_evidence reads rows only when not lean; sandbox lite done 2 naming the pending row). 'no certifying covering check and no accepted row (standard, critical)': TRUE (_requirement_proof lean only; sandbox standard done 2 UNPROVEN). 'ambiguity (every mode)': TRUE. 'verification run (lite, or standard/critical with no executable check)': TRUE (see above). 'approval or verifier PASS (critical)': TRUE.",
+  "B do[1] 'a check naming one proves it too, true only in standard or critical': TRUE (_requirement_proof returns ([], None) when not lean; the list note is printed unconditionally; lite rows start pending so no 'No row for' line appeared in the lite sandbox).",
+  "B do[2] 'suite re-run and symbol sweep in standard and critical': TRUE (_verification_loop acts only with verification-loop; sandbox standard symbol-sweep failure). 'verifier findings in critical': TRUE (independent-verifier). 'protected test files in every mode': TRUE (lite's baseline.json lists tests/test_calc.py; editing it made the lite gate exit 1 'protected file changed: tests/test_calc.py'). 'completion claim in lite, so a lite gate fails until done': TRUE (sandbox lite gate 1 'completion-claim' before done, PASS after).",
+  "B check[0] split by mode: TRUE (lite reads every row; harness-evidence skips rows of certified requirements; covers before requirement_ref per _coverage).",
+  "B limits[0] 'harness-evidence: standard and critical; no completion claim; row only for uncertified requirement; run only with no executable check': TRUE (sandbox standard with tests gate PASS with no completion claim and no run).",
+  "B limits[2] 'done does not see verifier findings': TRUE (code: HERE = Path(__file__).resolve().parent; done imports the checkout's pre_submit_gate; sandbox critical done 0, gate 1).",
+  "B claims 1, 11, 12, 13, 16, 18, 32, 34 (harness-generated / lean / critical wording): each quote carries its text; 34 restated without 'critical', the capability claim added separately.",
+  "Round 6 update: B do[0] 'verifier findings not ingested (critical)' now TRUE for done too (sandbox: done 2 naming finding:F9); the earlier limits[2] defect statement removed."
+ ],
+ "round_T1_2026_09_30": [
+  "Owner decision T1 (protected-files threat model) pass on 2026-09-30, six cards.",
+  "tool-awbp-evidence-done: broken claims 49, 50 re-quoted (_protected_files docstring 'the task text, the files in the test folders'; validate 'failures += [row for row in _protected_files(baseline, workspace)'); the three _write_protected_inputs claims (tests/ glob, bytecode filter, task_path loop) removed; do[2] protected files now 'the task file and the test files; rule-protect-existing-test-files' (related link added); detail sentence re-stated from the 2026-09-30 lite sandbox. Drifted 28, 34, 38, 40, 42, 46 re-read, unchanged and true. Acked. 22,965 chars.",
+  "tool-pre-submit-gate: limits[2] rewritten for the anchor (freeze chain, protected files and their list, mode and capabilities; FAIL naming a changed file, FAIL on mode or capability change; carried changes a WARNING in every mode; lite no anchor; stated limit: cannot stop rewriting the gate code, the anchor or git history), backed by nine START-HERE step 3 claims and an _anchored_profile claim. To fit under 24,000: evidence.detail shortened; do[3], do[4], limits[1] condensed to the gate's view (the evidence command's forms live on tool-awbp-evidence and tool-awbp-evidence-done), dropping 12 claims that backed only removed command forms; added the recorded_evidence_findings 'refuses on exactly these' claim. Drifted 5, 8, 9, 35 re-read (anchor fallback and verifier lines unchanged), true. Acked. 22,086 chars (was 23,910).",
+  "tool-awbp-task: broken claim 6 split into 'Failure is loud, not fatal' and 'compares with the records inside the workspace and prints a WARNING'; limits[0] anchor sentence now says it pins the suite's freeze, the protected files and the mode and capabilities, a lite task writes none, and it warns on test files changed without a commit since the previous task (claims quote _start_anchor docstring and comment). Drifted 15, 16 (prepare) re-read, true. Acked. 18,459 chars.",
+  "procedure-awbp-harness-workflow: drifted 0 (README: the sentence continues into the anchor copy of protected files; the claim's text is still exact) and 42 (_independent_verifier: gate_dir parameter added, message unchanged), acked only. 23,774 chars.",
+  "tool-awbp-check: drifted 3, 4, 5, 9 (START-HERE step 4: 'fails closed' reworded to 'an edited frozen check fails the gate'; quoted lines unchanged), acked only. 15,097 chars.",
+  "tool-awbp-evidence: drifted 0 (START-HERE step 4, same edit), acked only. 20,469 chars.",
+  "Sandbox 2026-09-30 (no git, sandboxed HOME etc., removed after): standard task: baseline pinned .agentic/task.md, tests/__init__.py, tests/test_calc.py; gate PASS; edited tests/test_calc.py -> FAIL 'protected file changed: tests/test_calc.py (pinned by the external anchor)'; also rewriting its pinned sha256 -> an added failure naming the anchor; task --finish then a new task printed the 'commit state could not be read' carried WARNING, and that task's gate PASSed with warning protected-files-carried; removing harness-evidence from evidence.json -> FAIL evidence-capabilities. Lite task: no anchor record written; after done 0, editing tests/test_calc.py -> gate FAIL 'protected file changed: tests/test_calc.py'.",
+  "knowledge check: no line names any of the six cards.",
+  "Re-audit E fixes (anchor-cards-reaudit-E.json), 2026-09-30:",
+  "tool-pre-submit-gate: limits[2] rewritten per the verdict (lite: no anchor and no anchor warning, carried WARNING only at lite task start after an earlier record, never at the lite gate; standard/critical in a new folder or under another home folder: check-suite-anchor and protected-files-anchor, or external-anchor without verification-loop); do[4] says the lite gate holds the protected files to baseline.json; capability and mode claims split (mode line of _anchored_profile quoted); evidence.detail attribution: T1 = stated limit and WARNING-only carry, pins from the 2026-09-29 and 2026-09-30 code-review fixes. Claims added: START-HERE step 3 'has no anchor either', _unanchored_task docstring, _unanchored_protected notice, _protected_anchor carried read, _start_anchor no-record comment, validate _protected_files call, GATE_ARGS --baseline. Advisories: do[3] migration (--kind migration --command); limits[0] now 'the one in awbp/ has no check-suite.json or enforcement.json beside it'. For size, the medi-ny sentence and its three CAPABILITIES/BENCHMARKS claims were removed from evidence.detail (history, not tool behaviour), and do[1]'s coverage sentence condensed. Size 23,169.",
+  "tool-awbp-evidence-done: claim 49 restated ('covers the task text and the test-folder files baseline.json pinned at task time'); do[2] '(the task file and the test files baseline.json pinned; rule-protect-existing-test-files says which)'. Size 23,007.",
+  "tool-awbp-task: detail attribution fixed; _start_anchor claims narrowed to their quotes plus a claim quoting 'capabilities (as evidence.json starts with them), and names the test files that changed'; the no-anchor claim scoped to an anchor that could not be written; limits[0] 'a lite task writes none but still retires an earlier one' (claim: prepare comment 'a task with no suite still'); do[1] now points at 'evidence --help' (ran, exit 0) since the gate card no longer lists every form. Size 19,194.",
+  "Sandbox (no git, sandboxed env, removed after): standard with mode set to lite -> FAIL evidence-capabilities 'mode is 'lite', but the external anchor pinned 'standard''; after an uncommitted test edit and task --finish, a lite task printed the carried WARNING at start; its gate PASSed with no warnings (no anchor warning, no carried warning) and failed earlier sandbox runs on an edited test file; standard under another AWBP_ANCHOR_DIR -> warnings check-suite-anchor, protected-files-anchor; with verification-loop removed -> external-anchor.",
+  "Mode/'every' sweep of the three cards: every statement naming lite, standard, critical, advisory, harness-evidence, every, all, always, never, only or any re-read against the code and the sandbox; all hold after the fixes (the one stale pointer, tool-awbp-task do[1] to tool-pre-submit-gate for every evidence form, was fixed).",
+  "knowledge ack on all three (0); knowledge check: only the lead's 'generated file out of date' lines.",
+  "Review 6 pass (START-HERE step 3 rewritten), 2026-09-30:",
+  "tool-pre-submit-gate: broken claims 36, 37, 38, 43 re-quoted from the rewritten step 3 (schema label, lite no anchor, carry, new folder); added a claim for 'that warning itself relies on files inside' the workspace; limits[2] now points to rule-protect-existing-test-files for which files are protected (no paraphrase), says the no-anchor warning can be silenced by removing its workspace files, and names the schema label; drifted 31-35, 39, 46, 48 re-read, still exact. Related gains rule-protect-existing-test-files. Size 23,878.",
+  "tool-awbp-evidence-done: drifted 42 and 50 (validate, lines unchanged) re-read and acked; do[2] already points to rule-protect-existing-test-files. Size 23,007.",
+  "Sandbox (no git): baseline.json pinned .agentic/task.md, tests/__init__.py, tests/test_calc.py and counted tests/data.json as an unprotected data file; task printed the data-file WARNING; rewriting tests/data.json -> gate PASS with protected-files-unprotected warning; editing tests/test_calc.py -> FAIL protected file changed (pinned by the external anchor).",
+  "knowledge ack both 0; knowledge check: only the lead's build lines.",
+  "Final review fixes (anchor-cards-final.json), 2026-09-30:",
+  "tool-pre-submit-gate: limits[2] carry sentence now 'since a standard or critical task's record pinned it ... (a lite task writes no record; it prints a carried change at start and its gate does not)', backed by three claims quoting the corrected START-HERE step 3 ('the last standard or critical task pinned it', 'A lite task pins nothing', 'tasks ran is not carried'); broken claims 38, 39 replaced; claim 50 narrowed to its quote plus a claim quoting 'the workspace, so an agent that removes them there silences it.'; finding-silent-defect-rate-medi-ny added to related; evidence.detail sandbox list shortened as the verdict proposed and the data-file wording corrected ('raised no protected-files failure, only a protected-files-unprotected warning'); GATE_ARGS claim removed for size (the validate claim carries the lite baseline check). Drifted START-HERE claims 31-37 and 43 re-read, still exact. Acked. Size 23,947.",
+  "tool-awbp-task: claim 37 re-quoted to harness_checks.start_anchor 'the previous record is still retired, so it can never be matched against this task,' (text: with no frozen suite the previous record is still retired); claim 35 narrowed to its quote; limits[0] carry wording aligned (last standard or critical task; lite-only changes not carried) with the three START-HERE claims. Acked. Size 20,180.",
+  "knowledge check: only the lead's build lines on both cards.",
+  "Short check fixes (anchor-cards-final2.json), 2026-09-30, after START-HERE step 3 was re-corrected ('A lite task writes no anchor record, so a change made before any standard or critical task ran is not carried'):",
+  "tool-pre-submit-gate (gate_trim): claim 50 re-quoted to the new line, text 'as a warning for a reviewer, never a failure.'; claim 51 deleted; 'START-HERE.md step 3: ' prefix dropped from claims 31 and 41; related gains tool-awbp-evidence and tool-awbp-evidence-done; drifted step 3 claims re-read, exact; acked. Size 23,645.",
+  "tool-awbp-task: limits[0] '(a lite task writes no record, so a change made before any standard or critical task ran is not carried)'; claim 39 re-quoted as on the gate card; claim 40 replaced by two harness_checks._previous_record claims ('The record the next task compares with: ...' and 'no suite (lite) retired it and wrote none, the newest retired record that pins protected'); claim 38 drift re-read; acked. Size 20,525.",
+  "knowledge check: only build lines on both."
+ ]
+}

@@ -1,0 +1,360 @@
+{
+  "id": "tool-api-catalog",
+  "type": "tool",
+  "title": "Read which endpoints a FastAPI service actually mounts",
+  "summary": "About to report an endpoint missing, or wire a client to a FastAPI service, from docs or a saved list: extract the live mount table with api_catalog (include_router prefixes joined with route decorators), since docs and a saved catalogue rot as endpoints land. FastAPI only.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Provenance data. CAPABILITIES.md lists it as infrastructure, which activates today through eg_api_catalog, on request (the CLI runs it too); no measurement."
+  },
+  "tier": "reference",
+  "scope": "portable",
+  "applies_when": "a task depends on which HTTP endpoints a FastAPI backend really serves: wiring a client or frontend, reporting a route as missing, or checking docs against code (api_catalog)",
+  "situations": [
+    "wire the new frontend page to the backend; which FastAPI routes actually exist",
+    "about to report that the accounts export endpoint is missing from the API",
+    "the API docs list endpoints that were removed months ago",
+    "the generated client calls a route the FastAPI service never mounted",
+    "check the endpoint list in the wiki against the routers the service really includes",
+    "a saved endpoint catalogue JSON from last sprint says the route does not exist",
+    "the mobile app needs the analytics endpoints; confirm their exact paths and methods",
+    "router prefix comes from settings, so the path in the catalogue lacks the /api/v1 part",
+    "a new router file not yet added to git does not show up in the endpoint list",
+    "audit which POST and DELETE routes the backend exposes before a security review"
+  ],
+  "concerns": [
+    "dependencies",
+    "evidence-provenance"
+  ],
+  "phases": [
+    "orient",
+    "verify"
+  ],
+  "do": [
+    "python -B <earned-green>/awbp/api_catalog.py --repo <fastapi-repo> (add --out catalog.json to keep a record), or over MCP eg_api_catalog with {repo}; run it live each time and treat a saved JSON only as a record of what the last run saw.",
+    "Compare the endpoints the task or client needs with the catalogue before calling one missing."
+  ],
+  "check": [
+    {
+      "text": "Every endpoint reported missing is absent from a catalogue extracted in this session.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "FastAPI only: it reads include_router prefixes in files named main.py or app.py and @router, @app or @api decorators for get, post, patch, put and delete by regular expression; routes registered other ways, and decorators on other names (@users_router.get), are not seen, and tests and migrations folders are skipped. Router modules are matched to mounts by file-name stem, so same-named files elsewhere (several routes.py) can add endpoints to one mount. Routes decorated directly on the app (in a file containing FastAPI( ) are read only when the mounted routers yield no endpoint at all, so an app with both loses its direct routes. A prefix that is not a string literal (prefix=settings.API_V1_STR) is dropped, and an endpoint's path joins only its own mount's prefix, the router's own prefix and the decorator path, so prefixes of outer mounts are not added; check the outer mounts by hand before calling a path missing.",
+    "The CLI walks the tree with an unbounded rglob that is not junction-confined, so .py files outside the repository can be read. eg_api_catalog reads another file list: in a git repository only tracked files (git ls-files), without build, dist, vendor, runs, artifacts or fixture-named folders; it is bounded, junction-confined and marked truncated when a bound stopped it. A router not yet added to git is not seen there, so use the CLI for work in progress. The CLI writes only with --out and exits 1 when it finds no endpoint."
+  ],
+  "claims": [
+    {
+      "text": "It reads the mount table, not docs.",
+      "source": {
+        "path": "awbp/api_catalog.py",
+        "locator": "extract",
+        "quote": "the catalog is the mount table the server executes, not the docs page."
+      },
+      "section_hash": "c4c1b4a0721b5aac"
+    },
+    {
+      "text": "Run it live every time.",
+      "source": {
+        "path": "awbp/api_catalog.py",
+        "locator": "extract",
+        "quote": "Extract LIVE on every use: a frozen catalog rots into false gap verdicts"
+      },
+      "section_hash": "c4c1b4a0721b5aac"
+    },
+    {
+      "text": "CAPABILITIES.md: infrastructure, reached through eg_api_catalog on request.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "E. Infrastructure, not a correctness mechanism",
+        "quote": "| `api_catalog` | `eg_api_catalog`, on request | FastAPI endpoint catalogue read from the mount table the service executes |"
+      },
+      "section_hash": "35229471cc8080db"
+    },
+    {
+      "text": "Only a string-literal prefix= in the include_router call is read.",
+      "source": {
+        "path": "awbp/api_catalog.py",
+        "locator": "extract",
+        "quote": "prefix_match = re.search(r\"prefix\\s*=\\s*[\\\"']([^\\\"']*)[\\\"']\", body)"
+      },
+      "section_hash": "c4c1b4a0721b5aac"
+    },
+    {
+      "text": "eg_api_catalog takes its file list from oracle_plan.walk_bounded.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "h_api_catalog",
+        "quote": "files, info = oracle_plan.walk_bounded(repo, deadline=time.monotonic() + 30)"
+      },
+      "section_hash": "24060844f6982727"
+    },
+    {
+      "text": "In a git repository walk_bounded lists the tracked files (git ls-files).",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "walk_bounded",
+        "quote": "listing = safe_git.capture(repo, \"ls-files\", \"-z\", timeout=timeout) if _remaining(deadline) > 1 else \"\""
+      },
+      "section_hash": "149d978be35a8932"
+    },
+    {
+      "text": "include_router mounts are read only in files whose stem is main or app.",
+      "source": {
+        "path": "awbp/api_catalog.py",
+        "locator": "extract",
+        "quote": "for path in list(modules.get(\"main\", [])) + list(modules.get(\"app\", [])):"
+      },
+      "section_hash": "c4c1b4a0721b5aac"
+    },
+    {
+      "text": "Route decorators are matched by a regular expression on @router, @app or @api with get, post, patch, put or delete.",
+      "source": {
+        "path": "awbp/api_catalog.py",
+        "locator": "DECORATOR",
+        "quote": "r\"@(?:router|app|api)"
+      },
+      "section_hash": "ff5b4ae13e82e535"
+    },
+    {
+      "text": "Folders named tests, test or migrations are excluded.",
+      "source": {
+        "path": "awbp/api_catalog.py",
+        "locator": "EXCLUDED",
+        "quote": "\"tests\", \"test\", \"migrations\"}"
+      },
+      "section_hash": "68f51cb9871dfa50"
+    },
+    {
+      "text": "eg_api_catalog applies the same excluded folder names.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "h_api_catalog",
+        "quote": "if any(part in api_catalog.EXCLUDED for part in parts):"
+      },
+      "section_hash": "24060844f6982727"
+    },
+    {
+      "text": "The CLI keys every python file by its file stem.",
+      "source": {
+        "path": "awbp/api_catalog.py",
+        "locator": "_module_files",
+        "quote": "\"\"\"Every python file, keyed by its module stem. Own source only.\"\"\""
+      },
+      "section_hash": "0e3f36a98a904043"
+    },
+    {
+      "text": "A mount takes every file whose stem matches its target module.",
+      "source": {
+        "path": "awbp/api_catalog.py",
+        "locator": "extract",
+        "quote": "for candidate in modules.get(target, []):"
+      },
+      "section_hash": "c4c1b4a0721b5aac"
+    },
+    {
+      "text": "Direct routes are read for a single-file app with no include_router endpoints at all.",
+      "source": {
+        "path": "awbp/api_catalog.py",
+        "locator": "extract",
+        "quote": "# A single-file app with @app.get and no include_router at all."
+      },
+      "section_hash": "c4c1b4a0721b5aac"
+    },
+    {
+      "text": "That pass runs only when the mounts gave no endpoint.",
+      "source": {
+        "path": "awbp/api_catalog.py",
+        "locator": "extract",
+        "quote": "    if not endpoints:"
+      },
+      "section_hash": "c4c1b4a0721b5aac"
+    },
+    {
+      "text": "That pass reads only files containing FastAPI(.",
+      "source": {
+        "path": "awbp/api_catalog.py",
+        "locator": "extract",
+        "quote": "if \"FastAPI(\" not in source:"
+      },
+      "section_hash": "c4c1b4a0721b5aac"
+    },
+    {
+      "text": "An endpoint's path is joined from a fixed set of parts.",
+      "source": {
+        "path": "awbp/api_catalog.py",
+        "locator": "extract",
+        "quote": "full = \"/\".join(part.strip(\"/\") for part in"
+      },
+      "section_hash": "c4c1b4a0721b5aac"
+    },
+    {
+      "text": "Those parts are the mount's prefix, the router's own prefix and the decorator path.",
+      "source": {
+        "path": "awbp/api_catalog.py",
+        "locator": "extract",
+        "quote": "(mounted_prefix, own, sub_path) if part)"
+      },
+      "section_hash": "c4c1b4a0721b5aac"
+    },
+    {
+      "text": "Without module_files, extract walks the tree with an unbounded rglob.",
+      "source": {
+        "path": "awbp/api_catalog.py",
+        "locator": "extract",
+        "quote": "`module_files` (stem -> paths) replaces the unbounded rglob when given: the"
+      },
+      "section_hash": "c4c1b4a0721b5aac"
+    },
+    {
+      "text": "The MCP tool passes a bounded, junction-confined listing instead.",
+      "source": {
+        "path": "awbp/api_catalog.py",
+        "locator": "extract",
+        "quote": "MCP tool passes a bounded, junction-confined listing so a huge or hostile"
+      },
+      "section_hash": "c4c1b4a0721b5aac"
+    },
+    {
+      "text": "That listing keeps a tree from being read outside the repository.",
+      "source": {
+        "path": "awbp/api_catalog.py",
+        "locator": "extract",
+        "quote": "tree cannot stall the call or be read outside the repository.\"\"\""
+      },
+      "section_hash": "c4c1b4a0721b5aac"
+    },
+    {
+      "text": "The CLI lists files with rglob.",
+      "source": {
+        "path": "awbp/api_catalog.py",
+        "locator": "_module_files",
+        "quote": "for path in repo.rglob(\"*.py\"):"
+      },
+      "section_hash": "0e3f36a98a904043"
+    },
+    {
+      "text": "In git mode walk_bounded keeps only tracked files that are the repository's own source and contained in it.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "walk_bounded",
+        "quote": "if own_source(repo, path) and contained(repo, path):"
+      },
+      "section_hash": "149d978be35a8932"
+    },
+    {
+      "text": "own_source rejects a path with a folder in EXCLUDED_PARTS.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "own_source",
+        "quote": "if any(part in EXCLUDED_PARTS for part in parts):"
+      },
+      "section_hash": "a1cb6915e15e4545"
+    },
+    {
+      "text": "own_source rejects a path under a folder whose name contains fixture.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "own_source",
+        "quote": "if any(\"fixture\" in part.lower() for part in parts[:-1]):"
+      },
+      "section_hash": "a1cb6915e15e4545"
+    },
+    {
+      "text": "EXCLUDED_PARTS includes dist and build.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "EXCLUDED_PARTS",
+        "quote": "EXCLUDED_PARTS = {\"node_modules\", \".git\", \"dist\", \"build\", \"__pycache__\", \".venv\","
+      },
+      "section_hash": "d9f57503ae6ce5ce"
+    },
+    {
+      "text": "EXCLUDED_PARTS includes vendor.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "EXCLUDED_PARTS",
+        "quote": "\"venv\", \"site-packages\", \".next\", \"coverage\", \"vendor\","
+      },
+      "section_hash": "d9f57503ae6ce5ce"
+    },
+    {
+      "text": "EXCLUDED_PARTS includes runs and artifacts.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "EXCLUDED_PARTS",
+        "quote": "\"runs\", \"artifacts\", \"returned-workspace\", \"rollback\","
+      },
+      "section_hash": "d9f57503ae6ce5ce"
+    },
+    {
+      "text": "walk_bounded has an entry cap, a depth cap and a deadline.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "walk_bounded",
+        "quote": "\"\"\"walk(), with an entry cap, a depth cap and a deadline."
+      },
+      "section_hash": "149d978be35a8932"
+    },
+    {
+      "text": "Its info marks the listing truncated when any bound stopped the walk.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "walk_bounded",
+        "quote": "Returns (files, info). `info[\"truncated\"]` is True when any bound stopped the"
+      },
+      "section_hash": "149d978be35a8932"
+    },
+    {
+      "text": "Outside git, walk_bounded prunes any directory whose real path is not inside the repository (a junction).",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "walk_bounded",
+        "quote": "# Prune any directory whose real path is not inside the repo, and confine"
+      },
+      "section_hash": "149d978be35a8932"
+    },
+    {
+      "text": "main writes the catalogue to the --out path.",
+      "source": {
+        "path": "awbp/api_catalog.py",
+        "locator": "main",
+        "quote": "args.out.write_text(json.dumps(catalog, indent=2) + \"\\n\", encoding=\"utf-8\")"
+      },
+      "section_hash": "9c3972def1f094c8"
+    },
+    {
+      "text": "The CLI exits 1 when it found no endpoint.",
+      "source": {
+        "path": "awbp/api_catalog.py",
+        "locator": "main",
+        "quote": "raise SystemExit(0 if catalog[\"count\"] else 1)"
+      },
+      "section_hash": "9c3972def1f094c8"
+    },
+    {
+      "text": "The catalogue it returns carries provenance data.",
+      "source": {
+        "path": "awbp/api_catalog.py",
+        "locator": "extract",
+        "quote": "\"provenance\": \"data\","
+      },
+      "section_hash": "c4c1b4a0721b5aac"
+    }
+  ],
+  "related": [
+    "tool-fact-ledger"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-api-catalog"
+  ],
+  "tool": {
+    "cli": "python -B <earned-green>/awbp/api_catalog.py --repo <repo>",
+    "mcp_tool": "eg_api_catalog",
+    "read_only": true,
+    "platform": "any"
+  }
+}

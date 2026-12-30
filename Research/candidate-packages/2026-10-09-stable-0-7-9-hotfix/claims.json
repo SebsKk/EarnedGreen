@@ -1,0 +1,82 @@
+[
+  {
+    "id": "pr-base-first-parent-079",
+    "bucket": "diff-scope",
+    "statement": "For a pull request, eg-required diffs against the checked out merge commit's first parent when HEAD is the merge of the pull request's head, so commits the target branch gained after the pull request was opened are not judged as the pull request's.",
+    "applicability": "pull_request events with the default actions/checkout merge ref; other checkouts keep pull_request.base.sha.",
+    "version_sensitive": true,
+    "candidate_guidance": "pull_request.base.sha is the commit the pull request was opened against, not the target branch now.",
+    "sources": [
+      {
+        "title": "Release evals B0 to B4 and bug back C5",
+        "url": "evidence/release-evals.json",
+        "tier": "first-hand",
+        "accessed_at": "2026-10-09"
+      }
+    ]
+  },
+  {
+    "id": "deps-new-caller-report-only-079",
+    "bucket": "ratchet",
+    "statement": "In installed environment mode the dependency audit reports only, never fails, when the caller workflow is new in the change, because the base had no install to compare with.",
+    "applicability": "Repositories audited in their installed environment, on the pull request that adds eg-ci.yml.",
+    "version_sensitive": true,
+    "candidate_guidance": "That pull request's advisories are listed, not judged.",
+    "sources": [
+      {
+        "title": "Release evals N1 and bug backs C6, C7",
+        "url": "evidence/release-evals.json",
+        "tier": "first-hand",
+        "accessed_at": "2026-10-09"
+      }
+    ]
+  },
+  {
+    "id": "redbase-not-checked-under-bash-e-079",
+    "bucket": "honest-verdicts",
+    "statement": "Under GitHub's bash -eo pipefail the eg-required red on base step reads red_on_base.py's exit code: exit 3 records NOT CHECKED and the step passes, exit 1 and 2 fail; client identifiers and dependency names keep their summary line when they fail.",
+    "applicability": "Repositories calling the promoted eg-required.yml (the shared workflow at the promotion commit, or a copy refreshed by setup).",
+    "version_sensitive": true,
+    "candidate_guidance": "Tests of workflow steps must run them as the runner does (bash -eo pipefail), not with plain bash -c.",
+    "sources": [
+      {
+        "title": "Release evals E0, E1 and bug backs C1 to C4",
+        "url": "evidence/release-evals.json",
+        "tier": "first-hand",
+        "accessed_at": "2026-10-09"
+      }
+    ]
+  },
+  {
+    "id": "setup-manifest-digest-metadata-079",
+    "bucket": "secret-scan",
+    "statement": "In a file at .earned-green/setup-manifest.json with exactly the setup manifest schema, the 64 hex values under files are digest metadata (UNVERIFIED, a warning) in a whole file scan and in a diff, even when the path holds a protected word; anything else in the file is judged as before.",
+    "applicability": "Earned Green's secret scan (CLI, CI step, gate) after promotion.",
+    "version_sensitive": true,
+    "candidate_guidance": "A value under files is reported, not cleared.",
+    "sources": [
+      {
+        "title": "Release evals M0 to M5 and bug backs S1 to S5",
+        "url": "evidence/release-evals.json",
+        "tier": "first-hand",
+        "accessed_at": "2026-10-09"
+      }
+    ]
+  },
+  {
+    "id": "home-path-by-shape-079",
+    "bucket": "secret-scan",
+    "statement": "Earned Green's secret scan flags a user home folder path (/home/<name>/, /Users/<name>/, /mnt/<drive>/Users/<name>/, C:\\Users\\<name>\\, C:/Users/<name>/) on an added line by its shape: a block in code and config files in CI (EG_HOME_PATHS=block) and the pre-submit gate, a warning in other files and in the pre-push hook.",
+    "applicability": "Repositories whose CI and hook use an Earned Green checkout at or after this release.",
+    "version_sensitive": true,
+    "candidate_guidance": "Use a path relative to the repository, an environment variable or a placeholder such as $HOME or <user>.",
+    "sources": [
+      {
+        "title": "Release evals H1 to H6 and bug backs H1 to H6",
+        "url": "evidence/release-evals.json",
+        "tier": "first-hand",
+        "accessed_at": "2026-10-09"
+      }
+    ]
+  }
+]

@@ -1,0 +1,134 @@
+{
+  "id": "rule-verdicts-need-evidence",
+  "type": "rule",
+  "title": "Use PASS, FAIL, BLOCKED or NOT_APPLICABLE, each backed by evidence",
+  "summary": "About to report requirements or checks as done, fine or skipped: give each one of four verdicts, PASS, FAIL, BLOCKED or NOT_APPLICABLE, where a PASS carries its evidence and a NOT_APPLICABLE its stated reason (in a ledger file, the status value not_applicable).",
+  "status": "superseded",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Core runtime rule 10 and the verification-evidence and objective-integrity modules of the stable Core (release 0.7.0, which made rule 10 spell the last verdict NOT_APPLICABLE as verification-evidence.md does; objective-integrity.md keeps not_applicable because it describes the ledger value). tools/objective-check.ps1 rejects an objective requirement with status not_applicable and empty notes, awbp/pre_submit_gate.py (_requirement_row) rejects an evidence row with status not_applicable and an empty reason (in a standard or critical task it reads a row only for a requirement no check covers), and awbp evidence requirement --not-applicable refuses a blank reason. Superseded 2026-10-03 by rule-requirement-ledger: merged in the keep review (review-2026-10-03)."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "reporting the status of requirements, checks, tasks or review items, where a loose word like done or fine could hide missing evidence, a blocker or an unstated reason; this card fixes four verdicts",
+  "situations": [
+    "write the status of each requirement for the review",
+    "the checklist says done for items with no evidence",
+    "mark a requirement not applicable without saying why",
+    "the report says fine for the security check but links nothing",
+    "a requirement is blocked by missing access; how do I report it?",
+    "summarize the audit results per control for the client",
+    "the QA sheet uses green ticks instead of results",
+    "the review items say looks good with no reference to what was checked",
+    "report pass or fail per acceptance criterion in the release notes",
+    "the not_applicable status in the ledger has an empty reason"
+  ],
+  "concerns": [
+    "honest-reporting",
+    "false-completion"
+  ],
+  "phases": [
+    "report"
+  ],
+  "do": [
+    "Mark each item PASS, FAIL, BLOCKED or NOT_APPLICABLE.",
+    "Attach the evidence behind every PASS, the reason behind every NOT_APPLICABLE, and what blocks every BLOCKED item."
+  ],
+  "check": [
+    {
+      "text": "No PASS lacks an evidence reference and no NOT_APPLICABLE lacks a reason.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "The reason is checked mechanically only in the ledgers those two tools read (the repository objective, and a harness task's evidence rows); in any other report it is a rule, not an enforced check."
+  ],
+  "claims": [
+    {
+      "text": "Core rule 10.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Stable Runtime Core",
+        "quote": "Use PASS, FAIL, BLOCKED or NOT_APPLICABLE with evidence."
+      },
+      "section_hash": "a5dd9c64da442cdc"
+    },
+    {
+      "text": "PASS requires evidence.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-evidence.md",
+        "locator": "Verification and Evidence",
+        "quote": "Verdicts are `PASS`, `FAIL`, `BLOCKED` or `NOT_APPLICABLE`. `PASS` requires evidence."
+      },
+      "section_hash": "8bbfcaa2024ce603"
+    },
+    {
+      "text": "Not applicable needs a reason.",
+      "source": {
+        "path": "Core/knowledge-modules/objective-integrity.md",
+        "locator": "Objective Integrity Gate",
+        "quote": "`not_applicable` requires a reason."
+      },
+      "section_hash": "068ccf8fddb0d380"
+    },
+    {
+      "text": "In a ledger file NOT_APPLICABLE is the status not_applicable, and it needs a reason that two tools enforce.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-evidence.md",
+        "locator": "Verification and Evidence",
+        "quote": "In a ledger file the same verdict is the status value `not_applicable`, and it requires a reason: `tools/objective-check.ps1` rejects an objective requirement with that status and empty `notes`, and the pre-submit gate (`awbp/pre_submit_gate.py`) rejects a requirement's evidence row with that status and an empty `reason`."
+      },
+      "section_hash": "8bbfcaa2024ce603"
+    },
+    {
+      "text": "awbp evidence requirement --not-applicable refuses an empty reason.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "_record_requirement",
+        "quote": "say(f\"Say why {rid} does not apply: an empty reason does not count.\", RED)"
+      },
+      "section_hash": "701ab36902d3225d"
+    },
+    {
+      "text": "The gate's no-proof failure is for a requirement that no check in the frozen suite covers and no evidence row records.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "UNPROVEN",
+        "quote": "\"{rid} has no proof: no check in the frozen suite covers it and .agentic/evidence.json records nothing \""
+      },
+      "section_hash": "7a9b508eaae37fa5"
+    },
+    {
+      "text": "Release 0.7.0 changed rule 10's NOT APPLICABLE to NOT_APPLICABLE, the spelling verification-evidence.md uses.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.0.md",
+        "locator": "Release 0.7.0",
+        "quote": "Core/runtime.md rule 10 said NOT APPLICABLE, Core/knowledge-modules/verification-evidence.md NOT_APPLICABLE and objective-integrity.md not_applicable. Rule 10 now says PASS, FAIL, BLOCKED or NOT_APPLICABLE"
+      },
+      "section_hash": "b4aab4cce27e2606"
+    },
+    {
+      "text": "Release 0.7.0 left objective-integrity.md at not_applicable because it describes the ledger value.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.0.md",
+        "locator": "Release 0.7.0",
+        "quote": "objective-integrity.md keeps not_applicable, because it describes that ledger value."
+      },
+      "section_hash": "b4aab4cce27e2606"
+    }
+  ],
+  "related": [
+    "rule-verify-final-state",
+    "rule-requirement-ledger"
+  ],
+  "superseded_by": "rule-requirement-ledger",
+  "covers": [
+    "rule-use-verdict-vocabulary-with-evidence",
+    "rule-pass-requires-evidence",
+    "rule-not-applicable-requires-reason",
+    "definition-verdicts",
+    "definition-verdict-values"
+  ],
+  "tool": null,
+  "last_review": "2026-10-03"
+}

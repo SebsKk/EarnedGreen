@@ -1,0 +1,203 @@
+{
+  "id": "lesson-easy-tasks-cannot-show-lift",
+  "type": "lesson",
+  "title": "A task the unaided agent already passes cannot show a method's value",
+  "summary": "Choosing tasks to compare methods, prompts or models on, where the plain baseline may succeed: run a cheap bare canary first. In Earned Green, etl-skip scored 100 in every arm and globex-dataflow-era-v1 hit 100 bare once its instrument was valid; both are saturated or untestable, never a null.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Release 0.6.2. etl-skip: every arm 100 (scores 0 to 100). globex-dataflow-era-v1: the first 13 owner-approved calls were unmeasured (every arm flat at 43, an instrument defect); the campaign ran 27 pre-registered calls in all across three instrument generations, and it ended when the valid instrument let a fresh bare-vanilla canary score 100, and the registered saturation brake stopped the campaign. Verdict UNTESTABLE-AS-HARD: difficulty, not instrument validity and not loop capability, is the scarce ingredient. An exploratory signal (loop 3/3 convention-complete vs configured 1/3) is on record as suggestive only. portal-insights-era-v1's difficulty canary scored 57, a gray zone the owner resolved by an explicit, recorded decision. On the client-document task (one trial per arm) the pre-registered prediction that the environment would win the claims axis by at least 15 points failed because every arm passed it, as its difficulty canary had warned."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "planning a comparison of two methods, prompts, models, harnesses or configurations and choosing the tasks to run it on, where a task the plain baseline already solves would show no difference",
+  "situations": [
+    "compare the new prompt against the old one on tasks the model already solves",
+    "every arm scored 100, so we concluded the two methods are equal",
+    "run one cheap baseline first to see if the task is hard enough",
+    "pick benchmark tasks for comparing two agent harnesses",
+    "the plain model passes this ticket on the first try; will the A/B show anything",
+    "a model swap evaluation on easy questions shows no difference between models",
+    "decide in advance what happens if the baseline canary hits the ceiling",
+    "the canary scored 57; who decides whether the task is hard enough",
+    "the predicted 15 point win failed because every arm passed that axis",
+    "report a saturated comparison as untestable rather than as a null",
+    "the eval set is so easy that the fine tuned model and the base model tie"
+  ],
+  "concerns": [
+    "evaluation-validity",
+    "cost-control"
+  ],
+  "phases": [
+    "plan",
+    "research"
+  ],
+  "do": [
+    "Spend one call on the plainest baseline first; if it reaches the ceiling, pick a harder task or stop.",
+    "Pre-register a saturation rule and a gray-zone rule (who decides when the canary is borderline) before the main runs.",
+    "Report a saturated comparison as untestable, not as evidence that the methods are equal."
+  ],
+  "check": [
+    {
+      "text": "A bare canary score below the ceiling is recorded before the main comparison.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Difficulty is necessary but not sufficient: the instrument must also be valid (lesson-instrument-pins-reference-quirks).",
+    "Canary thresholds are judgement calls; one gray-zone canary (57 of 100) needed an owner ruling.",
+    "On a client-document task (one trial per arm) the pre-registered 15-point claims-axis win failed because every arm passed, as the canary had warned."
+  ],
+  "claims": [
+    {
+      "text": "Easy tasks saturate.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "hard task (easy ones saturate: etl-skip all-100)"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "globex-dataflow-era-v1 stopped by the saturation brake.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "a fresh bare-vanilla canary scored 100 and the registered saturation brake stopped the campaign"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "Difficulty is the scarce ingredient.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "difficulty - not instrument validity and not loop capability - is the scarce ingredient"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "Release 0.6.2, in the portal-insights-era-v1 replication passage: the gray-zone difficulty canary (57) was resolved by explicit owner decision, recorded.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "Difficulty gates remain essential: the gray-zone difficulty canary (57) was resolved by explicit owner decision, recorded."
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "The exploratory signal is not a verdict.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "is on record as suggestive, not a verdict"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "BENCHMARKS.md: on the client-facing document task the claims axis tied; pre-registered prediction P-2 concerned the environment.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Client-facing document, three arms",
+        "quote": "*The claims axis tied.* Pre-registered prediction P-2 said the environment"
+      },
+      "section_hash": "7c569746f34a97ee"
+    },
+    {
+      "text": "BENCHMARKS.md: P-2 said it would win there by at least 15 points; it did not, and the task saturates on claims.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Client-facing document, three arms",
+        "quote": "would win there by ≥15 points. It did not. The task saturates on claims, as"
+      },
+      "section_hash": "7c569746f34a97ee"
+    },
+    {
+      "text": "BENCHMARKS.md: as the difficulty canary had already warned.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Client-facing document, three arms",
+        "quote": "the difficulty canary had already warned."
+      },
+      "section_hash": "7c569746f34a97ee"
+    },
+    {
+      "text": "Easy families added nothing.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "4. The loop's value is real, and it is bounded by difficulty",
+        "quote": "easy families every arm saturated and the environment added nothing"
+      },
+      "section_hash": "e3715783adb29b93"
+    },
+    {
+      "text": "Release 0.6.2: on globex-dataflow-era-v1, 13 owner-approved calls came back unmeasured, every arm flat at 43.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "(globex-dataflow-era-v1, 13 owner-approved calls) came back UNMEASURED - every arm flat at 43"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "Release 0.6.2: the globex-dataflow-era-v1 campaign ran 27 calls in all, across three instrument generations.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "FAMILY-2 FINAL (2026-07-20, 27 calls across three instrument generations"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "Release 0.6.2: the verdict is UNTESTABLE-AS-HARD.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "Verdict: family 2 is UNTESTABLE-AS-HARD"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "Release 0.6.2: the exploratory consistency signal was loop 3/3 convention-complete vs configured 1/3.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "The exploratory consistency signal (loop 3/3 convention-complete vs configured 1/3"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "Release 0.6.2: the replication passage that names the gray-zone canary is on portal-insights-era-v1.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "FAMILY-3 REPLICATION CONFIRMED (2026-07-20, 13 pre-registered calls on portal-insights-era-v1"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "BENCHMARKS.md table: every arm passed the claims axis on the client-facing document task.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Client-facing document, three arms",
+        "quote": "| claims axis *(hidden from all arms)* | all pass | all pass | all pass |"
+      },
+      "section_hash": "7c569746f34a97ee"
+    }
+  ],
+  "related": [
+    "finding-forcing-loop-hard-families",
+    "lesson-single-trial-not-verdict",
+    "lesson-instrument-pins-reference-quirks"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "deadend-easy-tasks-saturate-etl-skip",
+    "deadend-family2-untestable-as-hard",
+    "finding-difficulty-is-the-scarce-ingredient",
+    "mechanism-difficulty-canary-gate",
+    "deadend-easy-families-saturate",
+    "deadend-claims-axis-tied-p2-falsified"
+  ],
+  "tool": null
+}

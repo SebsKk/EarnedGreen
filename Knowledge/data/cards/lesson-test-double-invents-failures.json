@@ -1,0 +1,85 @@
+{
+  "id": "lesson-test-double-invents-failures",
+  "type": "lesson",
+  "title": "A stand-in returning live references or unresolved defaults invents failures",
+  "summary": "A check fails in a way that looks like the fault of a stub, mock or fake and is about to be dismissed: stand-ins that return live references or leave framework-injected defaults unresolved can invent failures, yet the first false one seen pointed at real fragility, so find what it points at first.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Release 0.6.3 harness-authoring rules, recorded in the manifest as a candidate document, not code, and unenforceable by construction: a live row let a route read its own pre-update snapshot, reporting 'Moved exploring -> exploring'; an unresolved FastAPI Query(False) silently disabled a filter; the first false failure pointed at genuine fragility, since hardened."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "a check fails and the failure looks like an artefact of the test tool, mock, stub or fake rather than the code, and it is about to be dismissed, or a stub or fake is being written that calls handlers outside their framework",
+  "situations": [
+    "the test fails, but it looks like a mock artifact; ignore it",
+    "the stub returns the live row object, so the handler sees its own update",
+    "calling the FastAPI handler outside the framework leaves Query defaults unresolved",
+    "write a fake repository that returns copies, not references",
+    "the test says moved exploring to exploring; probably the harness",
+    "a filter was silently disabled in the test because the default was not resolved",
+    "dismissing a flaky failure as the test tool before finding its cause",
+    "the mock returns the same mutable dict to every caller",
+    "the false failure pointed at real fragility in the update code",
+    "call the Django view directly in tests without the framework's defaults"
+  ],
+  "concerns": [
+    "misjudging-checks",
+    "broken-instrument"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Have stubs return copies, not live references, and resolve framework-injected defaults explicitly when calling handlers outside the framework.",
+    "Before dismissing a failure as a harness artefact, find what it points at."
+  ],
+  "check": [
+    {
+      "text": "Each dismissed failure has a recorded cause.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "Guidance from two incidents, recorded as a candidate document; no tool enforces it."
+  ],
+  "claims": [
+    {
+      "text": "Stand-ins invent failures.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "a stand-in that returns live references or lets framework-injected defaults arrive unresolved INVENTS failures (both happened: a live row let a route read its own pre-update snapshot, reporting 'Moved exploring -> exploring'; an unresolved FastAPI Query(False) silently disabled a filter)"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "Check a false failure before dismissing it.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "a false failure should be checked for what it points at before dismissal (the first one pointed at genuine fragility, since hardened)"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "The harness-authoring rules are a candidate document, not code, and cannot be enforced.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "HARNESS-AUTHORING RULES (candidate doc, not code — unenforceable by construction)"
+      },
+      "section_hash": "21fc150cad03315e"
+    }
+  ],
+  "related": [
+    "lesson-instrument-wrong-more-than-work"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "lesson-stand-in-invents-failures",
+    "lesson-check-false-failure-before-dismissal"
+  ],
+  "tool": null
+}

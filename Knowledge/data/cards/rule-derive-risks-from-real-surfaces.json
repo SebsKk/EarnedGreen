@@ -1,0 +1,108 @@
+{
+  "id": "rule-derive-risks-from-real-surfaces",
+  "type": "rule",
+  "title": "Derive risks from the surfaces in the code, not from a checklist",
+  "summary": "Unsure what could go wrong in a change, or about to tick off a list of past failures: enumerate the surfaces the code actually touches and derive risks per surface. Past failure modes seed the thinking, never a rubric or coverage checklist; ask what failure this task enables that no list describes.",
+  "status": "retired",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Risk-discovery module of the stable Core: seed examples from one real product postmortem with 22 defects in one build. Retired 2026-10-03: generic risk prose the current model already applies; the same kind of template measured identical scores (deadend-prose-instruction-inert), the method stays in its source, Core/knowledge-modules/risk-discovery.md, and its concrete cases stay as their own cards (rule-make-io-failures-loud, rule-fresh-deploy-from-zero, rule-measure-input-distribution-first, rule-settle-domain-invariants-up-front, rule-validate-the-validator-first) (keep review review-2026-10-03)."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "planning a change and unsure what could go wrong or what to test, or tempted to tick off a list of past failures, especially in unfamiliar code with I/O, data stores, parsers, deploy steps or shared files",
+  "situations": [
+    "plan a change in an unfamiliar service and work out what could break",
+    "not sure what to test for this new import feature",
+    "I went through a generic risk checklist but the bug was in something it never mentioned",
+    "list the files, queues and tables this change reads and writes before writing tests",
+    "the change touches a parser, a database write and a deploy script",
+    "we tested the usual edge cases but missed that the job writes to a shared folder",
+    "write a test plan for a new CLI command that edits user config files",
+    "what failure modes does adding this webhook endpoint introduce",
+    "the postmortem found a failure no one listed because nobody read the deploy path",
+    "risk review for a migration of the reporting pipeline to a new warehouse",
+    "threat model a mobile app feature that caches files on the device"
+  ],
+  "concerns": [
+    "unfamiliar-codebase",
+    "regression-risk"
+  ],
+  "phases": [
+    "plan"
+  ],
+  "do": [
+    "List the surfaces the change touches (I/O, data stores, parsers, validators, deploy paths, shared artifacts) by reading the code.",
+    "For each surface, write down what failure would look like and how it would be noticed.",
+    "Use known failure modes as prompts, then ask what failure this task enables that none of them describes, and record the answer."
+  ],
+  "check": [
+    {
+      "text": "Every recorded risk traces to a surface found in the code.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "In Earned Green the seeds are read while filling the spec's surface_inventory and risk_register."
+  ],
+  "claims": [
+    {
+      "text": "Seeds, not a rubric.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "must never be treated as a rubric or a coverage checklist."
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "Judged on traceability to surfaces.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "is judged on traceability to the surfaces you enumerated from the code, not on"
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "The question that matters.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "Then ask: what failure mode does THIS task enable that none of these describe?"
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "The risk-discovery seed examples come from one real product postmortem with 22 defects in one build.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "SEED EXAMPLES from a real product postmortem (22 defects in one"
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "The seeds are read while filling the spec's surface_inventory and risk_register.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "fill the spec's `surface_inventory` and `risk_register`"
+      },
+      "section_hash": "acc39b4e4d52d365"
+    }
+  ],
+  "related": [
+    "rule-make-io-failures-loud",
+    "rule-orient-proportionally"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-risk-register-traceable-to-surfaces",
+    "rule-interrogate-actual-surfaces",
+    "rule-ask-for-novel-failure-mode",
+    "definition-risk-seeds-not-rubric"
+  ],
+  "tool": null,
+  "last_review": "2026-10-03"
+}

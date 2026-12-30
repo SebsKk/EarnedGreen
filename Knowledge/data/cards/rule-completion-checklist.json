@@ -1,0 +1,82 @@
+{
+  "id": "rule-completion-checklist",
+  "type": "rule",
+  "title": "Completion needs covered requirements, reviewed diff, recorded checks, handoff",
+  "summary": "About to say done, hand over or stop a session, even on a small fix: call it complete only once applicable requirements are covered, routed gates are satisfied, the final diff has been reviewed for stray edits, the relevant checks are recorded, and a resumable handoff exists if the work continues.",
+  "status": "superseded",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Core/runtime.md Completion section (release 0.7.0)."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "about to report a task done, hand it over or stop a session, including small fixes, where stray edits, unmet requirements or checks nobody recorded could slip through",
+  "situations": [
+    "about to tell the user the bug fix is done",
+    "wrap up the session and hand the branch to the next agent",
+    "left a debug print and a stray file in the final change",
+    "reported the feature as complete but one acceptance criterion had no test",
+    "forgot to say which checks actually ran before closing the ticket",
+    "the next session could not tell where the work stopped",
+    "quick one line fix, ready to mark the task finished",
+    "the diff included an unrelated formatting change in another module",
+    "stop for the day with the migration half done",
+    "final review before opening the pull request"
+  ],
+  "concerns": [
+    "false-completion",
+    "context-loss"
+  ],
+  "phases": [
+    "verify",
+    "report",
+    "handoff"
+  ],
+  "do": [
+    "Read the full final diff after the last edit, looking for unintended edits, debug leftovers and files you did not mean to touch.",
+    "Confirm every applicable requirement has evidence and every gate the task was routed through has passed.",
+    "Record the checks that ran; if the work will continue, write the handoff before stopping."
+  ],
+  "check": [
+    {
+      "text": "The final diff was reviewed after the last edit.",
+      "kind": "judgement"
+    },
+    {
+      "text": "When work continues, a handoff with one next action exists.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Objective coverage has two scopes: a repository-level objective ledger applies only where a repository has one, and a repository is never failed for lacking one; every task still keeps its own per-task requirement ledger and is not complete while a requirement in it lacks evidence."
+  ],
+  "claims": [
+    {
+      "text": "Completion requirements.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Completion",
+        "quote": "Completion requires: applicable objective requirements covered, routed gates satisfied, final diff reviewed, relevant checks recorded and a resumable handoff written when work continues."
+      },
+      "section_hash": "4fcb1a36c4f4614f"
+    },
+    {
+      "text": "Objective coverage is repo-scoped; every task keeps its own ledger.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Completion",
+        "quote": "A repository is never failed for lacking a repository-level ledger, and a task is never complete while a requirement in its own ledger lacks evidence."
+      },
+      "section_hash": "4fcb1a36c4f4614f"
+    }
+  ],
+  "related": [
+    "rule-no-completion-without-proof",
+    "rule-keep-state-resumable"
+  ],
+  "superseded_by": "rule-verify-final-state",
+  "covers": [
+    "rule-completion-requirements"
+  ],
+  "tool": null
+}

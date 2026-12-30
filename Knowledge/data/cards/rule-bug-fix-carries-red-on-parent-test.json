@@ -1,0 +1,180 @@
+{
+  "id": "rule-bug-fix-carries-red-on-parent-test",
+  "type": "rule",
+  "title": "A bug fix carries a test that fails on the parent commit by assertion",
+  "summary": "Fixing a bug: the change carries at least one new or changed test that fails on the code before the fix by an assertion, not an import error, and passes after it. A test green on the parent proves nothing about the fix; red_on_base.py checks this outside an awbp task.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "awbp/red_on_base.py runs the new and changed test files on the base commit and, in bug fix mode (--require-red, a bug label, a fix title, or with --commits a fix commit subject), fails when none is red there by assertion. Outside evidence from release 0.7.4 (Setup/review-and-security-sources.md, section 2): the Claude Code best practices page asks for a failing test that reproduces the issue first; SWT-bench found agent written reproduction tests used as a filter doubled SWE-Agent's precision; Otter writes fail to pass tests in only 31.4 percent of cases and e-Otter++ 63 percent, so the red before must be checked, not assumed."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "fixing a reported bug, regression or defect, so the change should carry a test that reproduces the bug on the code before the fix",
+  "situations": [
+    "fix the bug where the export drops the last row",
+    "the regression from last week is back, patch it",
+    "I fixed the null pointer, do I need a test",
+    "the new test passes both before and after the fix",
+    "the agent's reproduction test fails with ImportError on the old code",
+    "pull request titled fix: wrong currency rounding has no test change",
+    "write a failing test that reproduces the issue, then fix it",
+    "add a CI step that checks bug fixes carry a reproducing test",
+    "the hotfix went in without a test and the bug came back",
+    "confirm the new test actually catches the bug we fixed"
+  ],
+  "concerns": [
+    "root-cause",
+    "misjudging-checks",
+    "regression-risk"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Write the reproducing test first and see it fail on the unfixed code by an assertion about the bug, not by an import error or a missing name unrelated to it.",
+    "Keep the test in the change, so it fails on the parent commit and passes on the fix.",
+    "Run `python -B <earned-green>/awbp/red_on_base.py --base <parent-ref> --require-red`; exit 0 means at least one new or changed test is red on the base, exit 1 means none is, exit 2 means it could not check, exit 3 (NOT CHECKED) means none is red and a test file could not start on the base, which is not proof: fix what stops it.",
+    "In CI, pass the pull request's labels and title (--labels, --title) so a change labelled bug or titled fix turns on bug fix mode by itself."
+  ],
+  "check": [
+    {
+      "text": "red_on_base.py in bug fix mode exits 0 on the change: at least one new or changed test is red on the base commit.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "A test that could not run on the base (syntax error, missing package, timeout, no known runner) is never counted as red. The command comes from the gate's own per file command, pre_submit_gate._test_command. A Python test file with no __main__ block never runs as a plain script, and the file's own style decides, not the detected runner: it runs as python3 -m unittest when it imports unittest (any import line naming unittest, or unittest.TestCase in the text) and as python3 -m pytest -q otherwise, and the same goes for any Python test file when the detected runner is not a Python one. A missing pytest counts as could not run, never green, and so does a file in which the runner finds no test.",
+    "Bug fix mode turns on only from --require-red, a bug label, a fix style title or, with --commits, a fix commit subject; a fix with none of these is checked only as a warning for green tests.",
+    "Red on the base shows the test reaches the changed behaviour, not that the fix is right for every input."
+  ],
+  "claims": [
+    {
+      "text": "The Claude Code best practices page asks, for a bug, for a failing test that reproduces the issue, then the fix.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "1. Code review by models and people",
+        "quote": "the page's example prompt for a bug asks for a failing test that reproduces the issue, then the fix"
+      },
+      "section_hash": "8d3905d6702713d1"
+    },
+    {
+      "text": "SWT-bench: agent written reproduction tests used as a filter doubled SWE-Agent's precision, to 47.8 percent at 20 percent recall.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "2. Tests, test editing and special casing",
+        "quote": "Using agent written reproduction tests doubled SWE-Agent's precision (to 47.8 percent at 20 percent recall)."
+      },
+      "section_hash": "7144bf5af41123f5"
+    },
+    {
+      "text": "Otter writes fail to pass tests in 31.4 percent of cases, an ensemble of 5 in 37.0 percent, and e-Otter++ reaches 63 percent.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "2. Tests, test editing and special casing",
+        "quote": "Otter writes fail to pass tests in 31.4 percent of cases, an ensemble of 5 in 37.0 percent (not 44); e-Otter++ reaches 63 percent."
+      },
+      "section_hash": "7144bf5af41123f5"
+    },
+    {
+      "text": "CoHarden, hardening the reproduction test with the fix, reached 69.4 percent resolved and 78.9 percent fail to pass on SWE-bench Verified.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "2. Tests, test editing and special casing",
+        "quote": "69.4 percent resolved and 78.9 percent fail to pass on SWE-bench Verified"
+      },
+      "section_hash": "7144bf5af41123f5"
+    },
+    {
+      "text": "--require-red turns on bug fix mode.",
+      "source": {
+        "path": "awbp/red_on_base.py",
+        "locator": "bug_fix_reason",
+        "quote": "return \"--require-red was passed\""
+      },
+      "section_hash": "cde069a11ead5c08"
+    },
+    {
+      "text": "A bug label on the change turns on bug fix mode.",
+      "source": {
+        "path": "awbp/red_on_base.py",
+        "locator": "bug_fix_reason",
+        "quote": "return f\"the change carries the bug label {hit[0]!r}\""
+      },
+      "section_hash": "cde069a11ead5c08"
+    },
+    {
+      "text": "In bug fix mode, a change with no test red on the base and no test file that could not start there fails as no-test-red-on-base.",
+      "source": {
+        "path": "awbp/red_on_base.py",
+        "locator": "_verdict",
+        "quote": "findings.append({\"rule\": \"no-test-red-on-base\", \"severity\": \"fail\", \"path\": \"\", \"message\": message})"
+      },
+      "section_hash": "76d90f026ce7e813"
+    },
+    {
+      "text": "A test that could not run on the base is never counted as red.",
+      "source": {
+        "path": "awbp/red_on_base.py",
+        "locator": "_verdict",
+        "quote": "\"message\": f\"not run on the base, never counted as red: {row['why']}\"})"
+      },
+      "section_hash": "76d90f026ce7e813"
+    },
+    {
+      "text": "A Python test file with no __main__ block that imports unittest (any import line naming it, or unittest.TestCase in the text) runs under python3 -m unittest, never as a plain script.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_test_command",
+        "quote": "return [\"python3\", \"-m\", \"unittest\", rel]"
+      },
+      "section_hash": "848b5aaafe2a567e"
+    },
+    {
+      "text": "Any other Python test file with no __main__ block runs under python3 -m pytest, never as a plain script.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_test_command",
+        "quote": "return [\"python3\", \"-m\", \"pytest\", \"-q\", \"-p\", \"no:cacheprovider\", rel]"
+      },
+      "section_hash": "848b5aaafe2a567e"
+    },
+    {
+      "text": "A missing pytest then fails the run as could not run, never as green.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_test_command",
+        "quote": "(a missing pytest then fails"
+      },
+      "section_hash": "848b5aaafe2a567e"
+    },
+    {
+      "text": "With no test red and a test file that could not start on the base, a bug fix is NOT CHECKED: that file may be the red one.",
+      "source": {
+        "path": "awbp/red_on_base.py",
+        "locator": "_verdict",
+        "quote": "report[\"note\"] = (f\"a bug fix needs a test that fails on the base; {len(could_not_run)} of the {len(rows)} test \""
+      },
+      "section_hash": "76d90f026ce7e813"
+    },
+    {
+      "text": "A Python test file also runs under those module commands when the detected runner is not a Python one, because check_command refuses to guess a plain script.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_test_command",
+        "quote": "Python test files. check_command refuses those because it must not guess a plain script;"
+      },
+      "section_hash": "848b5aaafe2a567e"
+    }
+  ],
+  "related": [
+    "deadend-agents-edit-tests-and-special-case",
+    "lesson-check-must-be-seen-red"
+  ],
+  "superseded_by": null,
+  "covers": [],
+  "tool": null,
+  "last_review": "2026-12-26",
+  "retire_when": "a review of a quarter's bug fix pull requests shows every one already carries a test red on the parent without the rule, or a required CI check runs red_on_base.py in bug fix mode on every repository and a tool card carries it"
+}

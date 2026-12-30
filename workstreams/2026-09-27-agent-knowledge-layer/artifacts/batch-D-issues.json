@@ -1,0 +1,95 @@
+{
+ "issues": [
+  {
+   "id": "D-mcp-tool-rename",
+   "title": "MCP tools were renamed with an eg_ prefix; README and several cards still use the old names and count",
+   "detail": "awbp/mcp_server.py exposes eg_oracle_plan, eg_host_rules, eg_check_calibration, eg_coverage_manifest and eg_demo (renamed from v1 with the eg_ prefix, behaviour unchanged), seven eg_ knowledge tools and further v2.1 capability tools. Inventory item definition-mcp-five-read-tools quotes 'Five tools: oracle_plan, ...', which README.md no longer contains. Existing cards still name the pre-rename tools: tool-calibration-gate ('Over MCP: check_calibration'), tool-oracle-plan ('the oracle_plan tool'), tool-host-rules ('MCP: host_rules'), tool-awbp-demo ('the demo tool'), and tool-mcp-server lists only the five v1 capability tools. For the curator: check whether the old names are still accepted.",
+   "sources": [
+    "awbp/mcp_server.py",
+    "README.md",
+    "CAPABILITIES.md"
+   ]
+  },
+  {
+   "id": "D-earned-definition-vs-optional-adversary",
+   "title": "'Earned only if all three hold' versus an optional adversary step and a probe-only EARNED verdict",
+   "detail": "Setup/earned-green.md defines a green as earned only if the vacuity gate, the necessity probe and adversarial review all hold. START-HERE.md makes the adversary step optional ('Optionally, for work you want to be sure about'), and awbp probe prints EARNED from the necessity probe alone. definition-earned-green states both and limits the probe verdict.",
+   "sources": [
+    "Setup/earned-green.md",
+    "START-HERE.md"
+   ]
+  },
+  {
+   "id": "D-adaptive-modes-status",
+   "title": "Runtime/adaptive-modes.json is marked candidate while the manifest points to it and the router applies it",
+   "detail": "The stable manifest's adaptive_modes key names Runtime/adaptive-modes.json, CAPABILITIES.md says the mode ladder runs on every task, and Setup/adaptive-modes.md (0.4.0 architecture the manifest keeps authoritative) describes the modes; the file itself has status candidate and knowledge.py treats it as a candidate-only source. Batch D carded the modes from the Setup guide (definition-eg-modes) and excluded the JSON's items as candidate-only.",
+   "sources": [
+    "Runtime/adaptive-modes.json",
+    "Runtime/stable/manifest.json",
+    "Setup/adaptive-modes.md",
+    "CAPABILITIES.md",
+    "awbp/knowledge.py"
+   ]
+  },
+  {
+   "id": "D-check-kinds-count",
+   "title": "Guides name five check kinds; the harness runs seven",
+   "detail": "Core/knowledge-modules/verification-loop.md and Setup/adaptive-modes.md list acceptance, differential, symbol-sweep, property and finding. awbp/harness_checks.py also runs e2e and derived checks (derived = oracle_cli pins, promoted in release 0.6.0 as 'the harness derived check kind').",
+   "sources": [
+    "Core/knowledge-modules/verification-loop.md",
+    "Setup/adaptive-modes.md",
+    "awbp/harness_checks.py",
+    "Runtime/stable/manifest.json"
+   ]
+  },
+  {
+   "id": "D-council-never-run",
+   "title": "Support council 'never run' versus a council arm in the execution-strategy benchmark",
+   "detail": "CAPABILITIES.md (section D) and awbp/execution_strategy.py say the support council has never been run. BENCHMARKS.md records a cheap + reviewer + council arm on one design task (support roles as in-session subagents), which finding-council-beat-reviewer-not-solo cards. Either the benchmark arm is a different construct from the shipped council, or the 'never run' wording is stale.",
+   "sources": [
+    "CAPABILITIES.md",
+    "awbp/execution_strategy.py",
+    "BENCHMARKS.md"
+   ]
+  },
+  {
+   "id": "D-strategy-default",
+   "title": "README says there is no default strategy; awbp task proposes one",
+   "detail": "README.md: 'There is no winner, so there is no default.' Release 0.6.4 describes the strategy as DECLARED, not defaulted. awbp/execution_strategy.py now proposes a strategy at task start (confidence low, council and full never proposed), as tool-execution-strategy states. A proposal the user can override is close to a default; the README wording predates it.",
+   "sources": [
+    "README.md",
+    "Runtime/stable/manifest.json",
+    "awbp/execution_strategy.py"
+   ]
+  },
+  {
+   "id": "D-covers-independent-check-suite",
+   "title": "rule-eg-frozen-suite-add-only lists definition-independent-check-suite in covers without stating it",
+   "detail": "definition-independent-check-suite ('work is verified by an independent check suite, not by your own claims') is in the covers of rule-eg-frozen-suite-add-only, whose summary, do, check and limits speak only of the frozen, add-only suite. Batch D accounted the item to rule-reexecution-not-reported-green, which states it; the curator may want to drop it from the other card's covers.",
+   "sources": [
+    "Core/knowledge-modules/verification-loop.md"
+   ]
+  },
+  {
+   "id": "D-model-switching-vs-pack-selectors",
+   "title": "Models/README.md keeps automatic model switching recommendation-only; release 0.6.4 writes selectors into every pack with automation allowed",
+   "detail": "Models/README.md: 'Automatic switching remains recommendation-only until repository A/B evals show better outcome quality after accounting for cost and latency.' Release 0.6.4 (prepare_context) resolves the routed profiles so that every context pack carries concrete selectors (lite/low -> haiku, standard/medium -> sonnet, critical/critical -> opus + opus reviewer) with automation_allowed true unless the catalogue is expired or a profile is unsatisfiable, and records the cost router as wired but unmeasured (n=1); no A/B eval exists. awbp itself never calls a model, so a selector changes the model only if the driving agent or tool acts on it; whether that is still 'recommendation-only' is for the owner to state. rule-model-switching-recommendation-only states the policy as Models/README.md's and names the 0.6.4 wiring as a tension; lesson-unmeasured-mechanism-ships-disabled (another batch) already says the cost router is wired into every pack while unmeasured.",
+   "sources": [
+    "Models/README.md",
+    "Runtime/stable/manifest.json",
+    "awbp/prepare_context.py",
+    "Setup/earned-green.md"
+   ]
+  },
+  {
+   "id": "D-silent-defect-rate-definition",
+   "title": "silent_defect_rate is defined two ways",
+   "detail": "BENCHMARKS.md defines silent_defect_rate as the share of required behaviours broken at the moment the agent reports done (the medi-ny measurement, manifest notes 0.0 vs 0.25). Setup/earned-green.md defines it as the share of defects a held-out oracle catches that the visible suite missed, and calls it not yet measured. procedure-measure-silent-defect-rate (another batch) follows BENCHMARKS.md; batch D accounted definition-silent-defect-rate (from Setup/earned-green.md) to that card. The owner should pick one definition or name both.",
+   "sources": [
+    "BENCHMARKS.md",
+    "Setup/earned-green.md",
+    "Runtime/stable/manifest.json"
+   ]
+  }
+ ]
+}

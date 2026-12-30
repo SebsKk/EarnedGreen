@@ -1,0 +1,203 @@
+{
+  "batch": "B5",
+  "cards": {
+    "procedure-benchmark-environment": {
+      "verdict": "FAIL",
+      "findings": [
+        {"field": "summary", "words": "created with Setup/benchmark.ps1, with login as a one-time human OAuth step", "kind": "unsourced", "fix": "add claim: Setup/README.md > Subscription benchmark environment ('The login is a one-time human OAuth step.' and the benchmark.ps1 command)"},
+        {"field": "do[0]", "words": "Setup/benchmark.ps1 -Create -LoginCodex -LoginClaude -RefreshProviderCatalog (login is interactive)", "kind": "unsourced", "fix": "add claim: Setup/README.md > Subscription benchmark environment (the powershell code block)"},
+        {"field": "do[1]", "words": "and setup writes one that benchmark preflight rejects", "kind": "unsourced", "fix": "add claim: Setup/bootstrap/setup.ps1 (the provider-settings record it writes) and the provider-record check in tools/preflight.ps1"},
+        {"field": "limits[0]", "words": "No credentials, account ids or raw authentication output are written to the repository; doctor checks login state as two authentication booleans.", "kind": "unsourced", "fix": "add claim: Setup/benchmarking/benchmarking-handbook.md ('Authentication files, raw status output, account identifiers and session data never enter Git artifacts' and 'both boolean login checks pass')"},
+        {"field": "limits[1]", "words": "Setup/benchmark.ps1 writes Evals/local/provider-settings.json (with -Create or -RefreshProviderCatalog, or when it is missing) and, unless -SkipDoctor, Evals/local/agenticbench-status.json. Preflight writes Evals/local/preflight-status.json unless -NoWrite; ... writes Evals/local/agenticbench-status.json even with -NoWrite", "kind": "unsourced", "fix": "add claim: Setup/benchmark.ps1 (the provider-settings write condition and -SkipDoctor) and tools/preflight.ps1 (-NoWrite handling)"},
+        {"field": "evidence.detail", "words": "doctor-agenticbench.ps1 checks the dedicated user, private home, no sudo, disabled Windows interop, unmounted C: and both CLIs' logins", "kind": "unsourced", "fix": "add claim: Setup/README.md > Subscription benchmark environment ('doctor-agenticbench.ps1 verifies the dedicated user, private home, missing sudo, disabled Windows interop, unmounted C:')"},
+        {"field": "evidence.detail", "words": "benchmark.ps1 rewrites it only with -Create, -RefreshProviderCatalog or when it is missing", "kind": "unsourced", "fix": "add claim: Setup/benchmark.ps1 (the condition guarding the refresh-local-provider-settings call)"},
+        {"field": "evidence.detail", "words": "that check's logic run on three temporary snapshots on 2026-09-28: fresh PASS, expired FAIL, setup's record FAIL ... preflight -Mode benchmark -NoWrite exited 2 ... rewrote agenticbench-status.json but not preflight-status.json", "kind": "unsourced", "fix": "trim: Setup/README.md and Core/runtime.md > Startup step 5; the setup and login commands were not run here. Not measured."}
+      ]
+    },
+    "procedure-clone-to-ready-setup": {
+      "verdict": "FAIL",
+      "findings": [
+        {"field": "summary", "words": "(it rewrites the user's global Claude and Codex instruction files)", "kind": "unsourced", "fix": "add claim: Setup/README.md > Clone-to-ready ('with -GlobalPointers the global ones only') and tools/init.ps1"},
+        {"field": "summary", "words": "(not needed to use the harness on your own repository)", "kind": "unsourced", "fix": "add claim: Setup/README.md > Clone-to-ready ('It is not needed to use the harness on your own repository.')"},
+        {"field": "do[0]", "words": "Add -Distro <name> to use a WSL distribution other than the default. Run setup again only when preflight reports setup_required.", "kind": "unsourced", "fix": "add claim: Core/runtime.md > Startup step 2 ('Run setup.ps1 only when preflight reports setup_required') and Setup/bootstrap/setup.ps1 param -Distro"},
+        {"field": "limits[0]", "words": "-InstallCodex installs Codex (with npm) and Node (with n) only inside the WSL user's ~/.local ... npm must already be installed there ... Without a usable WSL distribution it installs nothing and reports WARN", "kind": "unsourced", "fix": "add claim: Setup/README.md > Clone-to-ready ('installs the current official Codex npm release and a compatible Node LTS only inside the WSL user's ~/.local') and the codex-install WARN in optional_failed"},
+        {"field": "limits[1]", "words": "-GlobalPointers rewrites the managed block in the user's global ~/.claude/CLAUDE.md and ~/.codex/AGENTS.md ... CLAUDE.md only when none of its lines is exactly @AGENTS.md", "kind": "unsourced", "fix": "add claim: tools/init.ps1 (the global pointer targets and the @AGENTS.md line test)"},
+        {"field": "limits[1]", "words": "with a usable WSL it also writes isolation-proof.json and overwrites provider-settings.json, the benchmark snapshot, with a record benchmark preflight rejects (no expiry, no Codex and Claude entries) ... The release gate's own report goes to the temp folder.", "kind": "unsourced", "fix": "add claim: Setup/bootstrap/setup.ps1 (the provider-settings and isolation-proof writes, gate report path) and the provider-record check in tools/preflight.ps1"},
+        {"field": "limits[2]", "words": "core_ready needs only git, Python 3.11 or newer, tools/init.ps1 exiting 0", "kind": "unsourced", "fix": "add claim: Setup/README.md > Clone-to-ready (the four row bullets command:git, command:python, repo-pointers)"},
+        {"field": "limits[2]", "words": "A failed WSL isolation proof ... makes benchmark_ready false", "kind": "unsourced", "fix": "add claim: Setup/README.md > Clone-to-ready ('benchmark_ready also needs the Codex login and no failed optional capability')"},
+        {"field": "limits[2]", "words": "tools/release-gate.ps1 still fails on it in every mode", "kind": "overstated", "fix": "trim: tools/release-gate.ps1 still fails on it run on its own and as -Mode promotion"},
+        {"field": "limits[2]", "words": "setup.ps1 -LoginCodex runs codex login --device-auth in WSL when the Codex CLI is there", "kind": "unsourced", "fix": "add claim: Setup/bootstrap/setup.ps1 (the -LoginCodex branch)"},
+        {"field": "limits[2]", "words": "in agent sandbox runs on 2026-09-29 the infrastructure gate's awbp-tests check failed intermittently on test_org_platform_tools.py ... three setup.ps1 -LoginCodex runs and one plain setup.ps1 run exited 1 ... (issue-setup-gate-platform-tools-intermittent)", "kind": "unsourced", "fix": "add claim: the issue record for issue-setup-gate-platform-tools-intermittent if one exists outside workstreams/; otherwise trim: the gate's awbp-tests check has been seen failing intermittently; when the last plain run fails only on awbp-tests, run it again"},
+        {"field": "evidence.detail", "words": "Run from another folder on a scratch copy of the checkout on 2026-09-29 with a sandboxed home ... -InstallCodex -GlobalPointers ... exited 0, core_ready true ... setup with no options then exited 0, core_ready true, 16/16 core gate checks passed", "kind": "unsourced", "fix": "trim: Setup/README.md > Clone-to-ready and Setup/bootstrap/setup.ps1 as of 2026-09-29. Not measured."}
+      ]
+    },
+    "procedure-earned-green-startup": {
+      "verdict": "FAIL",
+      "findings": [
+        {"field": "do[0]", "words": "the platform bootstrap the manifest names under platform_adapters (Claude/BOOTSTRAP.md or Codex/BOOTSTRAP.md)", "kind": "unsourced", "fix": "add claim: Core/runtime.md > Startup step 1 ('Runtime/stable/manifest.json names this file (core) and one bootstrap per platform (platform_adapters)')"},
+        {"field": "do[1]", "words": "on macOS, Linux or WSL: pwsh -NoProfile -File ... untested there", "kind": "unsourced", "fix": "add claim: CONTRIBUTING.md > The Evals and the release gate (PowerShell) ('tested under Windows PowerShell 5.1, and no run under pwsh on macOS or Linux')"},
+        {"field": "do[4]", "words": "(from any folder)", "kind": "unsourced", "fix": "add claim: tools/objective-check.ps1 (manifest path resolved from the script root), or trim the parenthesis"},
+        {"field": "limits[1]", "words": "a stock client's Restricted policy refuses plain -File ... tested under Windows PowerShell 5.1", "kind": "unsourced", "fix": "add claim: CONTRIBUTING.md > The Evals and the release gate (PowerShell)"},
+        {"field": "limits[2]", "words": "preflight writes Evals/local/preflight-status.json in the Earned Green checkout unless -NoWrite, and with -Mode benchmark its AgenticBench doctor also writes Evals/local/agenticbench-status.json there, even with -NoWrite; route.ps1 writes .agentic/context-pack.json ... unless -NoWrite", "kind": "unsourced", "fix": "add claim: tools/preflight.ps1 and tools/route.ps1 (their -NoWrite output paths)"},
+        {"field": "evidence.detail", "words": "as of release 0.7.0, which made Startup the only statement of the steps (release 0.7.0 notes, item 1)", "kind": "unsourced", "fix": "add claim: Runtime/stable/release-notes/0.7.0.md item (1) ('Core/runtime.md > Startup is now the only statement of the steps')"},
+        {"field": "evidence.detail", "words": "(its notes key still holds the release 0.6.0 notes); AGENTS.md, CLAUDE.md and the two platform bootstraps point there and restate none of them", "kind": "unsourced", "fix": "add claim: Runtime/stable/release-notes/0.7.0.md item (1) ('are now pointers of two lines each that never restate a step') and Runtime/stable/manifest.json notes"},
+        {"field": "evidence.detail", "words": "Commands run on 2026-10-01 as written ... core preflight exit 0 ... objective-check exit 1 on the incomplete objective; benchmark preflight exit 2 ... wrote Evals/local/agenticbench-status.json and preflight-status.json", "kind": "unsourced", "fix": "trim: Core/runtime.md > Startup and > Completion as of release 0.7.0. Not measured."}
+      ]
+    },
+    "procedure-locate-awbp": {
+      "verdict": "FAIL",
+      "findings": [
+        {"field": "summary", "words": "awbp writes .agentic/ there and, on admit, check files under checks/", "kind": "unsourced", "fix": "add claim: START-HERE.md > 0. Find the tool ('In your repository awbp writes only .agentic/, and checks/ if you use the optional awbp admit')"},
+        {"field": "summary", "words": "no install needed", "kind": "unsourced", "fix": "add claim: START-HERE.md > 0. Find the tool ('No step installs anything, changes PATH, or makes a network or model call')"},
+        {"field": "do[0]", "words": "(in a candidate package the same file sits in an implementation folder)", "kind": "unsourced", "fix": "add claim: START-HERE.md > 0. Find the tool, or the candidate package layout in CONTRIBUTING.md > Changing Stable"},
+        {"field": "do[4]", "words": "The PowerShell shim finds Python and forwards to awbp.py: powershell -ExecutionPolicy Bypass -File <earned-green>/awbp/awbp.ps1 <command> ... pwsh -File", "kind": "unsourced", "fix": "add claim: awbp/awbp.ps1 (the Python discovery and forward to awbp.py)"},
+        {"field": "limits[0]", "words": "check and the gate delete __pycache__ folders and .pyc files across the workspace; init (and task on an uninitialised repo) and check run the repository's own suite in place, which may write files (init lists files that newly appear in git status after its run); probe runs it only in temporary copies", "kind": "unsourced", "fix": "add claim: awbp/awbp.py (the __pycache__ sweep in check, init's git-status diff) and awbp/necessity_probe.py (temporary copies)"},
+        {"field": "evidence.detail", "words": "python -m awbp works only when the Earned Green root is the current directory or on PYTHONPATH (awbp has no __init__.py) ... awbp/awbp.ps1 is a thin PowerShell shim that finds Python 3.11 or newer", "kind": "unsourced", "fix": "add claim: awbp/awbp.ps1 (version check) and Setup/install.md"},
+        {"field": "evidence.detail", "words": "Release 0.6.6 noted that a repository's own test suite can modify tracked files when awbp runs it.", "kind": "unsourced", "fix": "add claim: Runtime/stable/release-notes/0.6.6.md"},
+        {"field": "evidence.detail", "words": "Run on 2026-09-29 from throwaway folders outside the checkout ... --help ... (exit 0); --workspace <repo> ... (exit 0); the PowerShell shim ran status and --help (exit 0)", "kind": "unsourced", "fix": "trim: START-HERE.md step 0, README.md and Setup/install.md. Not measured."}
+      ]
+    },
+    "procedure-loop-manifest": {
+      "verdict": "FAIL",
+      "findings": [
+        {"field": "summary", "words": "exit 4 means stopped (also on later status or start), 1 refused", "kind": "unsourced", "fix": "add claim: tools/loop-checkpoint.ps1 (the exit 4 and exit 1 paths); claim 2 covers only status after a kill switch"},
+        {"field": "do[0]", "words": "-Action start|progress|failure|complete|status [-Fingerprint <state hash>] [-CostIncrement <n>] [-Evidence <path>] ... the manifest needs id, state_path, kill_file and budgets (max_iterations, max_failures, max_no_progress, max_seconds, max_cost)", "kind": "unsourced", "fix": "add claim: tools/loop-checkpoint.ps1 (param block and manifest field reads)"},
+        {"field": "do[1]", "words": "(both require it); the same fingerprint twice counts as no progress", "kind": "unsourced", "fix": "add claim: tools/loop-checkpoint.ps1 (fingerprint comparison)"},
+        {"field": "do[2]", "words": "Exit 1 is a refused call that counted nothing: progress or failure on a loop that is not running (not started, stopped or complete), a missing -Fingerprint, complete without -Evidence, or a state file of another loop id.", "kind": "unsourced", "fix": "add claim: tools/loop-checkpoint.ps1 (refusal branches)"},
+        {"field": "limits[0]", "words": "loop-checkpoint.ps1 writes the state file on start, progress, failure and complete; -Action status only prints the state (and exits 4 if a stop condition has tripped)", "kind": "unsourced", "fix": "add claim: tools/loop-checkpoint.ps1 (state write and status branch)"},
+        {"field": "limits[1]", "words": "complete requires -Evidence but is accepted in any state, even on a stopped loop (exit 0; the stop reason stays in the state file)", "kind": "unsourced", "fix": "add claim: tools/loop-checkpoint.ps1 (complete branch) or a test in awbp/tests/test_fix_report_only_tools.py"},
+        {"field": "limits[2]", "words": "a missing or zero value stops the loop on the first call. A missing or zero max_cost means no cost budget; failures stop the loop only when they exceed max_failures, the other budgets when they are reached", "kind": "unsourced", "fix": "add claim: tools/loop-checkpoint.ps1 (budget comparisons)"},
+        {"field": "evidence.detail", "words": "Run on 2026-09-28 in a temporary folder: progress before start, progress without -Fingerprint and complete without -Evidence each exited 1 ... complete on it exited 0", "kind": "unsourced", "fix": "trim: Core/knowledge-modules/loop-control.md and tools/loop-checkpoint.ps1. Not measured."}
+      ]
+    },
+    "procedure-maintain-earned-green": {
+      "verdict": "FAIL",
+      "findings": [
+        {"field": "do[2]", "words": "(the risk phrases in awbp/risk-signals.json, the exit codes in EXIT_CODES in awbp/awbp.py, the provenance ladder in coverage_manifest.PROVENANCE_RANK, the runnable command in eg_paths.cli_command, the MCP tools in mcp_server.TOOLS and mcp_capabilities.SPECS, the cards in Knowledge/data)", "kind": "unsourced", "fix": "add claim: CONTRIBUTING.md > Single sources of truth (the table rows)"},
+        {"field": "do[4]", "words": "a candidate package under Research/candidate-packages", "kind": "unsourced", "fix": "add claim: Core/knowledge-modules/research-candidate.md ('Research may write only inside a new Research/candidate-packages/<run-id>/ directory')"},
+        {"field": "limits[1]", "words": "knowledge check exits 1 on drift as well as broken data, and its generated-file rows clear only after knowledge build", "kind": "unsourced", "fix": "add claim: awbp/knowledge.py (check exit code and generated-file rows) or CONTRIBUTING.md > After a doc or code edit"},
+        {"field": "evidence.detail", "words": "the maintainers' guide added in the 2026-09-28 org-readiness round", "kind": "unsourced", "fix": "add claim: Runtime/stable/release-notes/0.7.0.md item (9) (organisation-readiness changes)"}
+      ]
+    },
+    "procedure-measure-silent-defect-rate": {
+      "verdict": "FAIL",
+      "findings": [
+        {"field": "summary", "words": "It is the axis that saturates last", "kind": "unsourced", "fix": "add claim: BENCHMARKS.md > How to read this ('it is the one that saturates last')"},
+        {"field": "evidence.detail", "words": "0.25 for the bare baseline arm versus 0.00 for the harness arm (the manifest notes credit it to regression protection)", "kind": "unsourced", "fix": "add claim: BENCHMARKS.md medi-ny section ('0.0 on 3 of 3 trials, against bare vanilla at 0.25') and Runtime/stable/manifest.json notes ('(1) REGRESSION PROTECTION ... silent_defect_rate 0.0 vs 0.25')"},
+        {"field": "evidence.detail", "words": "BENCHMARKS.md says this envelope number does not depend on the fixture's leak of the fix shape", "kind": "unsourced", "fix": "add claim: BENCHMARKS.md ('What survives from this campaign is the envelope number above, which does not depend on the leak.')"},
+        {"field": "evidence.detail", "words": "0.125 in every arm on the citation-rendering report-builder family", "kind": "unsourced", "fix": "add claim: BENCHMARKS.md ('silent_defect_rate was 0.125 for every arm')"}
+      ]
+    },
+    "procedure-model-decision-order": {
+      "verdict": "FAIL",
+      "findings": [
+        {"field": "summary", "words": "then enforce the task's risk floor, pick a capability profile, resolve it against the provider's current catalogue and record what was resolved and when", "kind": "unsourced", "fix": "add claim: Models/README.md > Decision order (steps 2 to 5)"},
+        {"field": "do[0]", "words": "a recommendation applies to one session, task or subagent and never changes the user's default", "kind": "unsourced", "fix": "add claim: Models/README.md > Decision order"},
+        {"field": "do[1]", "words": "prints a suggested selector as advice (automation_allowed false; read-only). Over MCP it is eg_resolve_model, listed only inside the Earned Green checkout or with AWBP_MCP_ALL_TOOLS=1 and callable by name elsewhere", "kind": "unsourced", "fix": "add claim: awbp/resolve_capability_profile.py (output fields) and awbp/mcp_capabilities.py SPECS (eg_resolve_model listing rule)"},
+        {"field": "limits[0]", "words": "The profile and catalogue files are Earned Green's own (Models/profiles.json, Models/providers.json)", "kind": "unsourced", "fix": "add claim: Models/README.md (names both files)"},
+        {"field": "limits[1]", "words": "(an advisory task writes no enforcement.json)", "kind": "unsourced", "fix": "add claim: awbp/prepare_context.py (the advisory branch that skips enforcement.json)"},
+        {"field": "evidence.detail", "words": "not one of the files the Stable manifest lists (its release notes name only Models/providers.json, the provider catalogue)", "kind": "unsourced", "fix": "add claim: Runtime/stable/manifest.json (its file list) and the release note naming Models/providers.json"},
+        {"field": "evidence.detail", "words": "the cost router is wired and unmeasured (n=1)", "kind": "unsourced", "fix": "add claim: CAPABILITIES.md > C. Wired, unmeasured (cost router row)"},
+        {"field": "evidence.detail", "words": "owner decision #41 (2026-09-28) keeps the pack's selectors as advice with automation_allowed false by default", "kind": "unsourced", "fix": "add claim: Runtime/stable/release-notes/0.7.0.md item (8) (owner decision #41)"}
+      ]
+    },
+    "procedure-oracle-cli-pins": {
+      "verdict": "FAIL",
+      "findings": [
+        {"field": "do[2]", "words": "(every task pack carries diff_oracle", "kind": "unsourced", "fix": "add claim: awbp/prepare_context.py (where the pack names diff_oracle) or awbp/harness_checks.py _check_derived"},
+        {"field": "do[3]", "words": "by path and sha256 ... a script, a module run with -m, a file given as --flag=path or named in a quoted string", "kind": "unsourced", "fix": "add claim: Setup/oracle-guide.md > What the freeze pins ('it pins these files of each derived check by path and sha256' and the bullet listing script, -m module, --flag=path, quoted string)"},
+        {"field": "do[4]", "words": "python -B <earned-green>/awbp/commit_miner.py --repo <repo>. The measured recipe is mine the history, derive, admit red on the before state, freeze into the suite; nothing runs it automatically.", "kind": "unsourced", "fix": "add claim: CAPABILITIES.md > What has to change, in order ('mine the history, derive the predicates, admit them red-on-before, freeze them into the suite'); claim 17 quotes only 'the measured recipe, unrun'"},
+        {"field": "limits[0]", "words": "guards only preserve what the code already does", "kind": "unsourced", "fix": "add claim: Setup/oracle-guide.md > Layer 2 ('everything stable is pinned as the current envelope')"},
+        {"field": "limits[1]", "words": "derive registers temporary git worktrees in the target repository (their directories live in the system temp folder and are removed afterwards; plain git worktree add runs the target's checkout hooks)", "kind": "unsourced", "fix": "add claim: awbp/oracle_cli.py Worktree class"},
+        {"field": "limits[2]", "words": "a command that names no file, and anything the capture reaches only through its own imports or file reads, or through a runner such as npm run or make", "kind": "unsourced", "fix": "add claim: Setup/oracle-guide.md > What the freeze pins (the 'Not pinned' bullets 2 and 3)"},
+        {"field": "limits[2]", "words": "and no awbp release ships either", "kind": "overstated", "fix": "add claim: for the diff layer, that diff_oracle_driver.mjs is not shipped (it is absent from awbp/); claims 14-15 show only that capture raises when it is absent"},
+        {"field": "evidence.detail", "words": "a gate test builds a foreign repo and walks the whole CLI path); relational predicates in release 0.6.1", "kind": "unsourced", "fix": "add claim: Runtime/stable/manifest.json notes (0.6.0 gate test) and Runtime/stable/release-notes/0.6.1.md (relational predicates)"}
+      ]
+    },
+    "procedure-preregister-comparisons": {
+      "verdict": "FAIL",
+      "findings": [
+        {"field": "evidence.detail", "words": "the page names the predictions files for some campaigns and says it does not yet link those for the others", "kind": "unsourced", "fix": "add claim: BENCHMARKS.md > How to read this ('For the ETL and era probes and for families 1 to 3 the files sit beside their observed results ...')"},
+        {"field": "evidence.detail", "words": "a pre-registered scope rule narrowed the globex-era-v3-gen4 claim to one family (until portal-insights-era-v1 later replicated it, so it now stands on two families)", "kind": "unsourced", "fix": "add claim: Runtime/stable/release-notes/0.6.2.md ('SCOPE UPDATE 2026-07-20 (pre-registered rule executed) ... The decisive claim therefore stands on ONE family' and 'FAMILY-3 REPLICATION CONFIRMED ... portal-insights-era-v1')"},
+        {"field": "evidence.detail", "words": "a saturation brake stopped the globex-dataflow-era-v1 campaign", "kind": "unsourced", "fix": "add claim: Runtime/stable/release-notes/0.6.2.md (FAMILY-2 FINAL names the family; claim 3's quote does not name it)"}
+      ]
+    },
+    "procedure-report-from-harness": {
+      "verdict": "FAIL",
+      "findings": [
+        {"field": "do[0]", "words": "(GREEN exit 0, RED exit 1, STOPPED exit 5; exit 4 means the frozen checks were modified)", "kind": "unsourced", "fix": "add claim: awbp/awbp.py EXIT_CODES ('integrity failure: the frozen check suite was modified', 'stopped: iteration budget spent')"},
+        {"field": "do[1]", "words": "only a plain EARNED covers every judged substantive hunk. NOT EARNED (it names the uncovered hunks and their lines), NOTHING TO PROBE, CANNOT PROBE", "kind": "unsourced", "fix": "add claim: START-HERE.md > 5. Prove the green was earned (the NOT EARNED, NOTHING TO PROBE and CANNOT PROBE bullets)"},
+        {"field": "do[2]", "words": "a FAIL blocks completion", "kind": "unsourced", "fix": "add claim: START-HERE.md > 6 (the pre-submit gate step) or CAPABILITIES.md gate row"},
+        {"field": "do[3]", "words": "and any WARNING, that python -B <earned-green>/awbp/awbp.py task --finish prints", "kind": "unsourced", "fix": "add claim: START-HERE.md > 7. Finish the task (what it prints when a verdict does not show earned work)"},
+        {"field": "limits[0]", "words": "a green over rank-1 or rank-2 checks means the work agrees with itself", "kind": "unsourced", "fix": "add claim: awbp/coverage_manifest.py (the note ending 'means the work agrees with itself.')"},
+        {"field": "limits[1]", "words": "--finish marks the task finished whatever the verdicts say", "kind": "overstated", "fix": "add claim: START-HERE.md > 7. Finish the task (if it says finish proceeds regardless); claim 5 says only that it marks the task finished (exit 0)"},
+        {"field": "evidence.detail", "words": "the gap-first order comes from the coverage manifest (release 0.6.3)", "kind": "unsourced", "fix": "add claim: Runtime/stable/release-notes/0.6.3.md (coverage manifest)"}
+      ]
+    },
+    "procedure-requirement-ledger": {
+      "verdict": "FAIL",
+      "findings": [
+        {"field": "summary", "words": "(stable ids, evidence types, material ambiguities)", "kind": "unsourced", "fix": "add claim: awbp/objective_compiler.py (the ledger row fields) or its module docstring"},
+        {"field": "summary", "words": "It reads list items, a '# Task:' line and normative prose", "kind": "unsourced", "fix": "add claim: awbp/objective_compiler.py ('strategy': 'explicit list items, task objective and normative prose outside code fences')"},
+        {"field": "do[0]", "words": "--output F writes it); over MCP eg_compile_objective with {task}", "kind": "unsourced", "fix": "add claim: awbp/objective_compiler.py argparse (--task, --output) and awbp/mcp_capabilities.py SPECS (eg_compile_objective)"},
+        {"field": "limits[0]", "words": "(fenced lines and other headings are skipped); when it finds none of these it falls back to one row holding the whole task", "kind": "unsourced", "fix": "add claim: awbp/objective_compiler.py ('source_kind': 'whole-task-fallback' and the heading skip in candidate_statements)"},
+        {"field": "evidence.detail", "words": "it turns task text into requirement ids, evidence types and material ambiguities ... Its own strategy string: explicit list items, task objective and normative prose outside code fences.", "kind": "unsourced", "fix": "add claim: awbp/objective_compiler.py (the strategy assignment)"}
+      ]
+    },
+    "procedure-write-capture": {
+      "verdict": "FAIL",
+      "findings": [
+        {"field": "summary", "words": "never layout, coordinates, timing or what a test double invents", "kind": "unsourced", "fix": "add claim: Setup/oracle-guide.md > The one thing you write ('never layout, coordinates or timing: those belong to your test double'); claim 1's quote stops at 'never layout,'"},
+        {"field": "do[0]", "words": "invented inputs outside the documented domain produce predicates that reject correct implementations", "kind": "unsourced", "fix": "add claim: Setup/oracle-guide.md > The one thing you write ('Invented variants outside the documented domain produce predicates that reject correct implementations.')"},
+        {"field": "do[2]", "words": "a non-zero exit, non-JSON output or an empty object stops oracle_cli, and an input that errors can print a non-list value", "kind": "unsourced", "fix": "add claim: awbp/oracle_cli.py (the capture-output parser)"},
+        {"field": "do[2]", "words": "For a CLI tool the capture is often about five lines", "kind": "unsourced", "fix": "add claim: Setup/oracle-guide.md > The one thing you write ('A capture for a CLI tool is often 5 lines')"},
+        {"field": "do[3]", "words": "Put --output before --capture (it takes the rest of the line)", "kind": "unsourced", "fix": "add claim: awbp/oracle_cli.py main ('everything after --capture is the command')"},
+        {"field": "do[3]", "words": "oracle_cli runs it with the checked-out tree (a temporary worktree for derive) as the working directory", "kind": "unsourced", "fix": "add claim: awbp/oracle_cli.py (the cwd passed to the capture subprocess); claim 5 shows only the throwaway worktree"},
+        {"field": "evidence.detail", "words": "promoted with oracle_cli in release 0.6.0; the guide says its capture guidance was measured the hard way, twice (the evidence files are not in Stable)", "kind": "unsourced", "fix": "add claim: Setup/oracle-guide.md ('Guidance measured the hard way, twice') and Runtime/stable/manifest.json notes (0.6.0 promotion)"},
+        {"field": "evidence.detail", "words": "on globex-dataflow-era-v1 a recording stub pinned the reference's column aliases and schema, and every arm scored flat", "kind": "unsourced", "fix": "add claim: Runtime/stable/release-notes/0.6.2.md ('globex-dataflow-era-v1 ... came back UNMEASURED - every arm flat at 43'); claim 4's quote names neither the family nor the flat result"}
+      ]
+    },
+    "rule-analyze-change-impact": {
+      "verdict": "FAIL",
+      "findings": [
+        {"field": "evidence.detail", "words": "the symbol-sweep check kind of the stable Core", "kind": "unsourced", "fix": "trim: the symbol-sweep check kind of awbp (awbp/harness_checks.py), which is not a Stable Core file; or add claim there"},
+        {"field": "evidence.detail", "words": "(release 0.6.8)", "kind": "unsourced", "fix": "trim: drop the release, or add claim: Runtime/stable/release-notes/0.6.8.md ('NO CHANGE TO THE CORE RULES')"}
+      ]
+    },
+    "rule-behaviour-changing-ambiguity-blocks-completion": {
+      "verdict": "FAIL",
+      "findings": [
+        {"field": "evidence.detail", "words": "(release 0.6.8)", "kind": "unsourced", "fix": "trim: Objective-integrity module of the stable Core (drop the release; 0.6.8's notes do not name this module)"}
+      ]
+    },
+    "rule-bound-automation": {
+      "verdict": "FAIL",
+      "findings": [
+        {"field": "evidence.detail", "words": "(release 0.7.0)", "kind": "unsourced", "fix": "trim: Core runtime rule 9 and the loop-control module of the stable Core (drop the release; 0.7.0's notes do not name loop-control)"}
+      ]
+    },
+    "rule-cache-and-shared-state-cases": {
+      "verdict": "FAIL",
+      "findings": [
+        {"field": "evidence.detail", "words": "(release 0.6.8)", "kind": "unsourced", "fix": "trim: Reliability-contract module of the stable Core (drop the release; 0.6.8's notes do not name this module)"}
+      ]
+    },
+    "rule-canary-call-before-paid-comparison": {
+      "verdict": "FAIL",
+      "findings": [
+        {"field": "evidence.detail", "words": "Benchmark protocol in Setup/adaptive-modes.md (release 0.4.0)", "kind": "unsourced", "fix": "add claim: the release record that promoted the protocol in 0.4.0 (Runtime/stable/manifest.json notes), or trim the release"},
+        {"field": "evidence.detail", "words": "a bare canary of 100 stopped the globex-dataflow-era-v1 campaign", "kind": "unsourced", "fix": "add claim: Runtime/stable/release-notes/0.6.2.md (FAMILY-2 FINAL is globex-dataflow-era-v1); claim 1's quote does not name the family"},
+        {"field": "evidence.detail", "words": "a gray-zone canary of 57 (0 to 100 scale) on portal-insights-era-v1 needed an explicit owner decision", "kind": "unsourced", "fix": "add claim: Runtime/stable/release-notes/0.6.2.md ('the gray-zone difficulty canary (57) was resolved by explicit owner decision, recorded' in the portal-insights-era-v1 paragraph)"},
+        {"field": "limits[0]", "words": "in release 0.6.2 canaries served as difficulty gates", "kind": "unsourced", "fix": "add claim: Runtime/stable/release-notes/0.6.2.md ('Difficulty gates remain essential')"}
+      ]
+    },
+    "rule-candidate-package-contents": {
+      "verdict": "FAIL",
+      "findings": [
+        {"field": "summary", "words": "run manifest with tool and model versions", "kind": "unsourced", "fix": "add claim: Core/knowledge-modules/research-candidate.md ('run manifest and tool/model versions,')"},
+        {"field": "summary", "words": "rejected and unresolved claims, proposed diff, eval and ablation plan", "kind": "unsourced", "fix": "add claim: Core/knowledge-modules/research-candidate.md ('rejected and unresolved claims,', 'proposed guidance changes as a diff or patch,', 'eval and ablation plan,')"},
+        {"field": "evidence.detail", "words": "(release 0.6.8)", "kind": "unsourced", "fix": "trim: Research-candidate module of the stable Core (drop the release; 0.6.8's notes do not name this module)"}
+      ]
+    }
+  }
+}

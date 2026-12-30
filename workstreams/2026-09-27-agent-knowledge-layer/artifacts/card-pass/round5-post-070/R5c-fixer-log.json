@@ -1,0 +1,64 @@
+{
+  "role": "fixer R5c (follow-up of round5-post-070, slice S4 re-audit failures)",
+  "date": "2026-09-29",
+  "cards": ["lesson-ask-where-state-lives", "tool-awbp-task", "tool-agentic-dispatcher", "tool-bootstrap-init"],
+  "read": [
+    "Knowledge/AUTHORING.md (C1 to C13)",
+    "round5-post-070/S4-procedure-lesson-tool-reaudit.json (problems and fix text for the four cards)",
+    "awbp/awbp.py record_state_current (corrected docstring and body: _write_state then touch_task), declare_current (corrected docstring), touch_task, the task --state-lives-in help, cmd_task dispatch (record_state_current then declare_current when --strategy is given)",
+    "START-HERE.md > 2. Start the task (whole section re-read; claims[0], [7], [8], [9], [10] of tool-awbp-task are verbatim there)",
+    "Setup/quickstart.md > Guidance pointers for fresh sessions (PowerShell, optional) (unchanged; still gives the forms without -NoProfile and says no pwsh run is recorded)",
+    "Runtime/stable/manifest.json release (0.7.0) and release_0_7_0_delta item (9.12) (still says 'touching only its .agentic/state.json')",
+    "Knowledge/data/issues.json issue-state-lives-in-wording-0-7-0"
+  ],
+  "sandbox": "scratchpad/r5c: HOME, USERPROFILE, LOCALAPPDATA, APPDATA, TEMP, TMP and AWBP_ANCHOR_DIR under it; throwaway non-git repos under scratchpad/r5c/work; commands run from outside the checkout. No git used. pwsh is not installed on this machine.",
+  "commands": [
+    {"card": "lesson-ask-where-state-lives, tool-awbp-task", "cmd": "python -B <earned-green>/awbp/awbp.py task --state-lives-in \"library only; no persisted state\" (no task here)", "exit": 2, "seen": "No current task to record the state for"},
+    {"card": "lesson-ask-where-state-lives", "cmd": "python -B <earned-green>/awbp/awbp.py task \"Add a subtract function to app.py with a test\" --state-lives-in \"library only; no persisted state\" (uninitialised repo with a green unittest)", "exit": 0},
+    {"card": "lesson-ask-where-state-lives, tool-awbp-task", "cmd": "python -B <earned-green>/awbp/awbp.py task --state-lives-in \"library only; no persisted state\" (no task text, live task)", "exit": 0, "seen": "files newer than a marker: .agentic/state.json and .agentic/task.lock only"},
+    {"card": "tool-awbp-task", "cmd": "python -B <earned-green>/awbp/awbp.py task --state-lives-in \"  \"", "exit": 2},
+    {"card": "tool-awbp-task", "cmd": "python -B <earned-green>/awbp/awbp.py task --state-lives-in \"...\" --strategy solo --reason \"a small library change with one unit test and no shared state\"", "exit": 0, "seen": "state recorded and strategy declared"},
+    {"card": "tool-awbp-task", "cmd": "python -B <earned-green>/awbp/awbp.py task --finish, then task --state-lives-in \"library only\"", "exit": "0 then 2", "seen": "The current task ... is finished"},
+    {"card": "tool-agentic-dispatcher", "cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 doctor -TargetRepo <repo>", "exit": 0},
+    {"card": "tool-agentic-dispatcher", "cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/init.ps1 -TargetRepo <repo> -WhatIf", "exit": 0, "seen": "named AGENTS.md and CLAUDE.md; wrote nothing"},
+    {"card": "tool-agentic-dispatcher", "cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 init -TargetRepo <repo>", "exit": 0, "seen": "CLAUDE.md kept its own rule line"},
+    {"card": "tool-agentic-dispatcher", "cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 route -TargetRepo <repo> -Task \"Add a subtract function with a unit test\"", "exit": 0, "seen": ".agentic/context-pack.json written in the repo"},
+    {"card": "tool-bootstrap-init", "cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/init.ps1 -TargetRepo <repo> -WhatIf (empty repo)", "exit": 0, "seen": "named AGENTS.md and CLAUDE.md; folder still empty"},
+    {"card": "tool-bootstrap-init", "cmd": "same without -WhatIf, then a second run", "exit": "0, 0", "seen": "wrote AGENTS.md and CLAUDE.md; second run byte-identical"},
+    {"card": "tool-agentic-dispatcher, tool-bootstrap-init", "cmd": "pwsh -NoProfile -File ... forms", "exit": null, "seen": "not run: pwsh not installed; the cards say (no run recorded)"}
+  ],
+  "changes": {
+    "lesson-ask-where-state-lives": [
+      "do[3]: the re-audit's fix text (writes state.json, refreshes the task's last activity in task.lock, starts nothing).",
+      "claims[3]: re-quoted from the corrected docstring ('question for the task already prepared here. Writes only state.json (and, like every'); text no longer says 'touches only'.",
+      "claims[4]: text per fix ('answers the state question for the live task'); (9.12) quote kept, cited only for what it says.",
+      "claims[5] added: task.lock refresh, quote 'awbp command, refreshes the task's activity time in task.lock)' at awbp/awbp.py > record_state_current.",
+      "limits: cites issue-state-lives-in-wording-0-7-0 and says the card follows the code.",
+      "knowledge ack run after re-reading every quote."
+    ],
+    "tool-awbp-task": [
+      "do[0]: the --state-lives-in sentence replaced with the re-audit's fix text.",
+      "claims[19]: re-quoted from the corrected docstring; text per fix.",
+      "claims[20] added: the task.lock refresh (same quote as the lesson card).",
+      "START-HERE.md > 2. Start the task drift: re-read; claims[0], [7], [8], [9], [10] quotes verbatim and still carry their text; acked."
+    ],
+    "tool-agentic-dispatcher": [
+      "do[0] and tool.cli: the re-audit's fix text (-NoProfile on every powershell run; pwsh forms written out whole, marked no run recorded).",
+      "evidence.detail: 'as of release 0.6.9' -> 'as of release 0.7.0' (manifest release is 0.7.0; the quickstart section is unchanged); the 2026-09-29 -NoProfile runs added.",
+      "limits[0]: 'run it with pwsh -File' (a partial form) rewritten to 'needs PowerShell 7 (the pwsh commands above)'."
+    ],
+    "tool-bootstrap-init": [
+      "do[0] and tool.cli: the re-audit's fix text.",
+      "evidence.detail: the 2026-09-29 -NoProfile runs added.",
+      "limits[0]: same rewrite of the partial pwsh form."
+    ]
+  },
+  "not_changed_and_why": [
+    "tool-agentic-dispatcher claims[0] quotes Setup/quickstart.md's own form without -NoProfile; it is a quote of the document, not a command the card gives, so it stays verbatim.",
+    "The manifest (9.12) wording is Stable and tracked by issue-state-lives-in-wording-0-7-0; not edited."
+  ],
+  "observations_for_lead": [
+    "The corrected docstrings, the help text and START-HERE.md say the task.lock refresh happens 'like every awbp command' / 'as every awbp command does'. No card here repeats that generalisation; it was not checked across every subcommand."
+  ],
+  "knowledge_check": "No broken or drift line names any of the four cards. Their only lines are 'generated file out of date: Knowledge/cards/<id>.md; run build' (the lead's build step). Overall: 208 cards, 73 problems, all generated, 0 warnings."
+}

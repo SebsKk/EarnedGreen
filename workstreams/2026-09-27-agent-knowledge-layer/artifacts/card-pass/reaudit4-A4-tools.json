@@ -1,0 +1,224 @@
+{
+  "slice": "A4-tools",
+  "cards": [
+    {
+      "id": "tool-agentic-dispatcher",
+      "ok": false,
+      "problems": [
+        "do[0] leaves -TargetRepo off 'agentic.ps1 init' and 'route -Task', and names the script by the relative path tools/agentic.ps1, which resolves only from the Earned Green root. tools/agentic.ps1 line 4 defaults TargetRepo to (Get-Location).Path and lines 41 and 44 forward it to init.ps1 and to route.ps1 -Repo, so a reader who runs those two from the checkout root, as the relative path implies, refreshes Earned Green's own AGENTS.md and CLAUDE.md and writes the Context Pack into the checkout's .agentic (route.ps1 says that must never happen). Setup/quickstart.md gives both with -TargetRepo <repo>. Established by reading agentic.ps1 lines 1-12 and 36-55; not run, because it writes into the checkout.",
+        "Summary overclaims 'for a target repository': of the 12 dispatched commands only preflight, init, doctor and route take -TargetRepo (agentic.ps1 lines 40-44). objective-check, model-recommend, eval, research-plan, promote-candidate, rollback-release, handoff-check and loop-checkpoint act on the Earned Green checkout itself (research-plan creates Research/candidate-packages/<run-id> there; promote-candidate and rollback-release change the Stable release with -Approve).",
+        "limits[1], minor: init writes CLAUDE.md only when it does not import @AGENTS.md (init.ps1 lines 82-84); the limit says it writes both files unconditionally.",
+        "Verified (no defect): the 12 commands match the ValidateSet on agentic.ps1 line 3; agentic.ps1 init -TargetRepo <throwaway> -WhatIf fails with NamedParameterNotFound and writes nothing; agentic.ps1 route -TargetRepo <throwaway> wrote <throwaway>/.agentic/context-pack.json and left Runtime/session untouched; objective-check without -Objective checked the manifest's objective in the checkout (exit 1, the dispatcher never passes -AllowIncomplete); preflight is forwarded without -NoWrite (line 40), so it was not run. All three quotes are verbatim in Setup/quickstart.md 'Guidance pointers for fresh sessions (PowerShell, optional)'; tool.cli uses the 'powershell -ExecutionPolicy Bypass -File' form. pwsh is not installed here, so no macOS or Linux style run."
+      ],
+      "fix": "do[0]: 'powershell -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 doctor -TargetRepo <repo>; list the files init would write with powershell -ExecutionPolicy Bypass -File <earned-green>/tools/init.ps1 -TargetRepo <repo> -WhatIf (it names the target files, not the block text) before agentic.ps1 init -TargetRepo <repo>, then agentic.ps1 route -TargetRepo <repo> -Task \"<task>\" (without -TargetRepo both act on the current folder); prove completion with the objective checker plus test and runtime evidence.' Summary: 'tools/agentic.ps1 dispatches preflight, init, doctor, objective-check, route, model-recommend, eval, research-plan, promote-candidate, rollback-release, handoff-check and loop-checkpoint from one command; only preflight, init, doctor and route take -TargetRepo, and the rest act on the Earned Green checkout itself.' limits[1]: '...it writes the managed block into the target's AGENTS.md and, unless that file imports @AGENTS.md, CLAUDE.md (with -Global, the user's global Claude and Codex files) at once.'"
+    },
+    {
+      "id": "tool-bootstrap-init",
+      "ok": true,
+      "problems": [
+        "Verified (no defect): init.ps1 -TargetRepo <throwaway> -WhatIf printed a 'What if' line for AGENTS.md and CLAUDE.md, no block text, and wrote nothing. A real write on the throwaway kept an LF AGENTS.md (with BOM and trailing blanks) all LF, dropped the BOM and trimmed the whitespace; the new CLAUDE.md was CRLF without BOM; a second run left both byte-identical (idempotent). A CRLF AGENTS.md stayed CRLF. A CLAUDE.md with an @AGENTS.md line was left untouched. Quotes verbatim (Setup/quickstart.md; tools/init.ps1 Set-ManagedBlock line-ending comment, matching the code). -Global not run.",
+        "Optional, not a defect: do[0] uses the relative path tools/init.ps1 while tool.cli uses <earned-green>/tools/init.ps1; the latter works from the target repository.",
+        "Optional note, from reading the code: -Global creates ~/.claude and ~/.codex and writes both pointers whether or not either agent is installed (init.ps1 lines 66-67, 73-75); doctor and preflight then treat that agent as installed because its home folder exists."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-api-catalog",
+      "ok": false,
+      "problems": [
+        "limits[0] misses two ways the catalogue is wrong, both reproduced: a prefix that is not a string literal (prefix=settings.API_V1_STR) is dropped, because extract only matches prefix=\"...\"; and prefixes are not added up across nested mounts, because each main.py or app.py mount file is read on its own. On the FastAPI full-stack template layout (app/main.py mounts api_router at settings.API_V1_STR; app/api/main.py includes items and users) the CLI printed GET /items/ and GET /users/me, exit 0, while the service serves /api/v1/items/ and /api/v1/users/me. A reader following do[1] would call /api/v1/items/ missing, the false gap verdict the card exists to prevent.",
+        "limits[1] implies eg_api_catalog reads the CLI's file set, bounded. It reads a different one: mcp_capabilities.h_api_catalog uses oracle_plan.walk_bounded, which in a git repository lists only tracked files (git ls-files) and own_source also drops build, dist, vendor, runs, artifacts and fixture-named folders. With two routers untracked the CLI found 4 endpoints and eg_api_catalog 2. do[0] offers MCP as an equal live route, but a router not yet added to git is invisible over MCP.",
+        "Verified (no defect): claims[0] and [1] quote the 'rule' text returned inside extract, same meaning as the old docstring; claims[2] verbatim in CAPABILITIES.md E. Run: a direct @app route is lost when mounted routers yield endpoints; @users_router.get is not seen; tests/ is skipped; a same-stem file elsewhere adds endpoints to a mount; the CLI follows a directory junction out of the tree while eg_api_catalog does not; a non-FastAPI repo prints 0 endpoints and exits 1; --out is the only write."
+      ],
+      "fix": "limits[0]: after '...so an app with both loses its direct routes.' add 'A prefix that is not a string literal (prefix=settings.API_V1_STR) is dropped, and prefixes are not added up across nested mounts, so on the FastAPI full-stack template the catalogue shows /items/ where the service serves /api/v1/items/; check the outer mount by hand before calling a path missing.' limits[1]: replace 'eg_api_catalog uses a bounded, junction-confined listing and marks a very large tree truncated.' with 'eg_api_catalog reads another file list: in a git repository only tracked files (git ls-files), without build, dist, vendor, runs, artifacts or fixture-named folders; it is bounded, junction-confined and marked truncated when very large. A router not yet added to git is not seen there, so use the CLI for work in progress.'"
+    },
+    {
+      "id": "tool-awbp-adversary",
+      "ok": true,
+      "problems": [
+        "Verified (no defect): in a lite task awbp adversary exited 2 with 'Missing: check-suite.json' and the lite_next pair (task --finish, then task \"<text>\" --force-mode standard); lite_next's quote is in its docstring and a second task while the lite one was live exited 3, so limits[2] holds. In a standard task the brief was written to .agentic/adversary-brief.md (exit 0). cmd_adversary returns 0 for checks-held, no-divergence and inconclusive and 1 for suite-defeated, as the evidence says. check_adversary.attackable keeps only acceptance, differential and property checks; the attack runs in .agentic/adversary-scratch on a copy of the baseline plus the frozen check scripts; place_secrets and remove_placed bracket the runs; an unparseable attack is inconclusive. Claims[1] and [2] re-read: 'bounds the suite, it does not certify it' (Setup/earned-green.md) and 'Optional, and highly recommended for complex or high-risk tasks' (START-HERE step 5) are verbatim and fairly read."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-awbp-author-admit",
+      "ok": true,
+      "problems": [
+        "Verified (no defect), run in a throwaway repo: author wrote author-brief.md (exit 0). admit on a crafted reply admitted a red-before check that failed on the baseline through an assertion and a green-before guard, rejected a red-before check that passed on the old code (vacuous), and marked one that failed on an ImportError suspicious (not admitted). The admitted checks were written to <repo>/checks/, run from .agentic/author-scratch, frozen with authored_by harness, and the step {from, to, by: check_authoring.merge, added} was appended both to the suite's refreezes and to <AWBP_ANCHOR_DIR>/<key>/anchor.json. The pre-submit gate had FAILED on the unproven requirement with green repo tests and an EARNED probe; after admitting a check with that requirement_ref it PASSED with requirement_proof.by_check naming it, so do[1] holds.",
+        "Verified (no defect): deleting the admitted check together with the refreezes record and resetting the digest failed the gate for integrity while the anchor existed ('re-frozen checks were removed or steps were added outside the harness'); with the anchor moved away the gate printed 'WARNING: no external freeze anchor at ...' and raised no integrity failure, as limits[2] says. In a lite task and in a task whose snapshot was size-skipped, admit exited 2 naming the command to run first. check_authoring.runnable raises when no test command was detected, so admit reports 'could not be used' and admits nothing (exit 1). Converted claims 6 to 8 locate check_authoring.merge, harness_checks.verify_external_anchor and pre_submit_gate._verification_loop, and each quote says there what the claim says.",
+        "Code note, not a card defect: .agentic/admission-report.json keeps only the rejected and suspicious ids per round, not check_admission's reasons, so do[2]'s re-brief from that file cannot tell the author why a check was refused."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-awbp-check",
+      "ok": true,
+      "problems": [
+        "Verified (no defect), run in a throwaway repo against awbp.py EXIT_CODES and LOOP_EXIT_TO_AWBP: GREEN exit 0; RED exit 1 with failures from loop-feedback.json; the same failure twice gave STOPPED exit 5 (verdict no-progress, iteration 2 of 5) and a later non-green run stayed 5; max_iterations edited in the suite gave 'Suite integrity failure' exit 4; a pack loop step that exits 7 printed UNEXPECTED EXIT and exited 1; an edited harness check script (.agentic/harness-checks/conv.py) failed that check with 'check script was modified after freeze' and exit 1; a lite task exited 2 with 'Missing: check-suite.json' and the task --finish then --force-mode standard hint. After task --finish the next task moved loop-state.json into .agentic/archive/<time>-<id>/ and its first check ran as iteration 1. verification_loop.step refreshes task.lock first. relation_oracle does not exist in awbp, so a layer relation derived check fails closed on import. All 12 quotes re-read at their locators; the mapping sentence in Setup/adaptive-modes.md and the Core module's loop-step exits are stated correctly as the loop's own codes.",
+        "Minor, optional: limits[1] says an uncaught exception in the loop exits 1 and prints RED, and to read the output above when loop-feedback.json names no failing check. Reproduced: a crashing loop step after an earlier RED printed RED with the earlier run's failures, because cmd_check reads loop-feedback.json on exit 1 without checking it was written by this run. The better fix is in awbp.py cmd_check; the card could say 'loop-feedback.json may then be from an earlier run; read the output above it'."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-awbp-init",
+      "ok": true,
+      "problems": [
+        "Verified (no defect), run: a green unittest repo printed 'baseline run   GREEN (exit 0)', a per test line, Ready, exit 0, and recorded command_run with -v added (project_detect.baseline_command adds -rA for pytest, -v for unittest and go test). A red repo printed NOT READY, 'Per test: the 1 test green at baseline still counts as an oracle; the 1 red one does not (named in .agentic/project.json)', exit 1. A test importing a missing module was a red run (baseline run RED, PROBLEM line), not a missing runner, because the module is not the one run with -m. --no-verify printed 'Ready, but the baseline was NOT verified', exit 0. A repo with no tests printed 'No test command could be identified', exit 1. awbp task on an uninitialised red repo stopped with exit 1, and a rerun proceeded with NO REPO-TESTS CHECK. HEADS UP prints six (touched[:6]); timeout 300 s. Converted claims 3 to 5 sit in baseline_command, oracle_plan._repo_tests_row (the partly-red 'how' text) and read_baseline (state not-recorded, outside _COUNTED_STATES), with the same meaning."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-awbp-probe",
+      "ok": true,
+      "problems": [
+        "Verified (no defect), run: no change gave NOTHING TO PROBE exit 1; an untested new function gave 'NOT EARNED: 0 of 1 substantive hunk(s) necessary for a check, 1 uncovered. Uncovered: calc.py#1.1 (lines 9-10).' exit 1 with the repo-test-or-author remedy; a change of only a new tests/test_mul.py gave NOTHING TO PROBE exit 1 (test-file hunks are check_addition, never substantive); the same test plus the product hunk gave 'EARNED - 1 of 1 substantive hunks are necessary for at least one check.' exit 0 (the frozen public-tests check ran the new file). In a lite task and with a size-skipped snapshot the probe exited 2 before probing. necessity_probe copies the workspace to a temp folder per hunk without .agentic, .git, __pycache__, .pytest_cache and node_modules; a suite with no behavioural check reports CANNOT PROBE, exit 1. START-HERE step 5 quotes verbatim.",
+        "Code note, not a card defect: for a tests-only change awbp.py cmd_probe prints 'each holding only blank lines, comment lines ... or import lines' and a list that leaves out test files; the card's do[2] is right and the printed line is not."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-awbp-status",
+      "ok": false,
+      "problems": [
+        "claims[4] duplicates claims[2] and claims[5] duplicates claims[3]: same text, source, locator, quote and section_hash (START-HERE 'it also shows where the task stands'; awbp.py cmd_status '# Only a live task counts status as activity'). The fixer added the two new claims twice.",
+        "Verified otherwise, run: before init, status printed 'not initialised - run: <runnable init>' and exited 2 (--json: verdict not-initialised, exit 2). In a live task it showed the task line, 'strategy solo (declared)' or 'undeclared (proposal solo, advice only)', frozen checks, last check, probe and gate; after a gate PASS on a non-empty change the task read 'finished' and task.lock was left unchanged (a live task only is touched). In a live lite task it named task --finish then --force-mode standard, and --json next_command was the gate command. eg_repo_status is read-only (mcp_capabilities description)."
+      ],
+      "fix": "Delete claims[4] and claims[5], then reformat the card."
+    },
+    {
+      "id": "tool-awbp-task",
+      "ok": false,
+      "problems": [
+        "do[1] says 'a task routed to lite (or advisory) mode ... Either go on with the pre-submit gate alone, or finish it ...'. An advisory task has no gate: prepare_context.prepare returns right after routing when analysis.advisory is set, writing only mode-decision.json and an appendix that reads 'Advisory read-only mode selected. Do not mutate files; answer with sources.' No enforcement.json, pre_submit_gate.py or run-pre-submit scripts are written. Reproduced with 'Explain what the add function in calc.py does; read only, do not change anything': awbp printed 'Prepared WITHOUT a check suite' with the gate as Next step 3, and running that step failed ('The argument .agentic/run-pre-submit.ps1 to the -File parameter does not exist').",
+        "Verified otherwise, run in throwaway repos: task wrote task.lock, oracle plan, execution-strategy.json (strategy undeclared, proposal shown as advice), ledger, suite (symbol-sweep, public-tests from the green init, harness-checks.json row with python3 .agentic/harness-checks/conv.py sha-pinned), baseline-record.json snapshot complete, and the anchor under AWBP_ANCHOR_DIR; the next task renamed the old anchor to anchor-<UTC time>.json. task --strategy solo --reason with 2 and 7 words exited 2, with 8 words exited 0 (no task text). A second task while live exited 3, touched nothing and printed git worktree add. After a gate PASS on a non-empty change, and after task --finish, the next task archived the old one into .agentic/archive/<time>-<id>/ keeping project.json and facts.jsonl. .env was left out of the snapshot. --max-baseline-bytes 10 skipped the snapshot and recorded the cap fact; after task --finish the next task printed 'Applying a recorded fact' and took a complete snapshot. The unittest fallback applies only with no project.json test block (prepare_context.repo_tests_check). Converted claims 4 and 5 are the anchor_root and _start_anchor docstrings.",
+        "Code notes, not card defects: awbp prints the gate step for an advisory task although no gate exists; the skipped-snapshot remedy (harness_checks.snapshot_baseline) still reads 're-run with  awbp task --max-baseline-bytes N', a bare awbp that a live task refuses with exit 3."
+      ],
+      "fix": "do[1]: replace the first two sentences after the appendix with 'a task routed to lite gets no snapshot or suite and ends with 'Prepared WITHOUT a check suite': either go on with the pre-submit gate alone, or finish it with python <earned-green>/awbp/awbp.py task --finish and start it again with --force-mode standard. A task routed advisory (read-only) gets no gate either and its appendix says not to change files; to change code, finish it and start it again with --force-mode standard.'"
+    },
+    {
+      "id": "tool-calibration-gate",
+      "ok": true,
+      "problems": [
+        "Verified (no defect): claims[0] to [3] verbatim in manifest release_0_6_3_delta and release_0_6_4_delta; claims[4] and [5] verbatim in BENCHMARKS.md 'The meta-result' and the status table. Run: --good 0.9 --hollow 0.1 exit 0 (--output to scratch); --hollow 0.8 exit 2 with the band failure and the separation line side by side; a 90/10 score on the 0 to 100 scale exit 2; loose custom bands refused on separation alone (exit 2) and passed with min_separation 0.01, so 'cannot refuse on its own under the default bands' holds; eg_check_calibration uses the default bands only. In a task pack: no calibration.json gives not-registered, {0.9, 0.8} adds a calibration failure, a file without hollow is 'present but unusable'.",
+        "Code note, not a card defect: calibration.json with {good: null} crashes pre_submit_gate._calibration with a TypeError (only ImportError, KeyError, ValueError and OSError are caught); the gate still does not pass."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-claims-ledger",
+      "ok": true,
+      "problems": [
+        "Verified (no defect): claims[0] and [3] verbatim in CAPABILITIES.md E; claims[1] is the DEFAULT_MAP assignment and claims[2] the last line of main. Run from a scratch repo: it read <checkout>/Research/claims/claims-rules-map.json, PASS, exit 0 (expired rechecks only warned); --as-of 2030-01-01 still PASS; a missing --map FAIL, exit 1. awbp.py mcp --tools from outside the checkout lists 25 of 34 and marks eg_claims_ledger among the 9 not listed; hidden_tools filters only tools/list, so it stays callable by name.",
+        "Code note: mcp_capabilities.h_claims_ledger still looks for awbp/claims-rules-map.json first under a comment saying it matches the CLI; that file no longer exists, so both routes read the Research map today."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-commit-miner",
+      "ok": true,
+      "problems": [
+        "Verified (no defect): claims verbatim (manifest notes; CAPABILITIES.md C 'not credited with the two wins: release_0_6_2_delta names oracle_cli derive'; Setup/oracle-guide.md). Run on an 11-commit throwaway repo: a one-file fix with churn 18 scored 6 (3+2+1); churn over 400 gets no churn point; a README-only commit, churn under 5, a merge, the root commit and a commit over --max-source-files were skipped; --top 2 printed 2 while --output saved all candidates with before_ref '<sha>^' and after_ref '<sha>'; the closing line counted the commits git log returned ('from 3 commits scanned' with --limit 3).",
+        "Optional addition: on a folder that is not a git repository the CLI dies with a RuntimeError traceback (exit 1), while eg_commit_miner answers NOT A GIT REPOSITORY."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-coverage-manifest",
+      "ok": true,
+      "problems": [
+        "Verified (no defect), run: the CLI opened with 'NOT MECHANICALLY COVERED' naming the requirement by its statement (a dimension covered only by reviewed-unverified stayed there, 'reviewed (NOT verified)'), then ORACLE INDEPENDENCE (repo-tests counted, spec not), then EARNED GREEN on; a check claiming an undeclared id was listed under BOOKKEEPING DEFECTS and exited 1; duplicate dimension ids, an id-less check and an unknown provenance raised ManifestError; a duplicate check id was accepted. PROVENANCE_RANK matches do[1]. In the real gate: with green repo tests and an EARNED probe the gate FAILED with '<id> has no proof' (requirement_proof.unproven), because public-tests names no requirement; a check with requirement_ref moved it into by_check and the gate PASSED. pre_submit_gate._coverage maps covers or requirement_ref only. claims[5] and [6] quote _coverage and START-HERE step 6 verbatim."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-eg-doctor",
+      "ok": false,
+      "problems": [
+        "tool.cli is 'powershell -File <earned-green>/tools/doctor.ps1 [-TargetRepo DIR] [-Json]', without -ExecutionPolicy Bypass, which the card's own do[0] and Setup/quickstart.md use; under a Restricted or AllSigned policy that command is refused. Every .ps1 run must be written 'powershell -ExecutionPolicy Bypass -File' (pwsh -File elsewhere).",
+        "do[0], minor: eg_doctor is listed not only inside the checkout but anywhere with AWBP_MCP_ALL_TOOLS=1 (mcp_server hidden_tools; mcp --tools from a throwaway folder listed all 34 with it set, 25 without).",
+        "do[0], minor overclaim: 'FAIL rows name what to fix'. Only the global-pointer FAIL row names a remedy (setup.ps1 -GlobalPointers or tools/init.ps1 -Global); the file, target-repo, source-memory, stable-manifest and model-catalogue FAIL rows give a path, a count or an exception message.",
+        "Verified (no defect), sandboxed home: with no .claude or .codex folder and no claude or codex on PATH both global pointer rows were INFO and doctor exited 0 with 4 WARN rows; with a ~/.claude folder and no CLAUDE.md global-claude was FAIL and it exited 2. The platform, execution-policy and long-path rows run only on Windows. The 25 of 34 and 9 counts in claims[1] are true; eg_doctor is eg_only and callable by name from outside. pwsh not installed here."
+      ],
+      "fix": "tool.cli: 'powershell -ExecutionPolicy Bypass -File <earned-green>/tools/doctor.ps1 [-TargetRepo DIR] [-Json]'. do[0]: 'powershell -ExecutionPolicy Bypass -File <earned-green>/tools/doctor.ps1 [-TargetRepo <repo>] [-Json]; FAIL rows say what failed, and the global-pointer row names the setup command. Over MCP: eg_doctor, listed only when the server runs inside the Earned Green checkout or with AWBP_MCP_ALL_TOOLS=1, and callable by name elsewhere.'"
+    },
+    {
+      "id": "tool-eg-preflight",
+      "ok": false,
+      "problems": [
+        "tool.cli is 'powershell -File <earned-green>/tools/preflight.ps1 -Mode core|benchmark ...', without -ExecutionPolicy Bypass, which do[0] and Setup/quickstart.md use.",
+        "The summary and limits[1] say handoff-check runs when the target is the checkout itself. It runs only when -TargetRepo is the checkout's absolute path (or is omitted with the checkout as current folder): preflight.ps1 line 74 calls .TrimEnd('', '/'), whose empty first argument always throws, so the catch compares the raw -TargetRepo string with the source root. Confirmed in PowerShell 5.1 ('Cannot convert value \"\" to type System.Char'); with the checkout given as a relative path the row was INFO 'not checked'. A code defect (probably meant a backslash); the card needs a qualifier until it is fixed.",
+        "limits[0] reads as if -NoWrite covers benchmark mode too. It does not: lines 123-126 always pass -OutputPath to Setup/bootstrap/doctor-agenticbench.ps1, which writes Evals/local/agenticbench-status.json. Benchmark mode also adds a provider-record check (Evals/local/provider-settings.json) the summary does not name. Not run (live provider checks, writes into the checkout).",
+        "Verified (no defect): preflight -Mode core -TargetRepo <throwaway> -NoWrite -Json in a sandbox: setup_required true, failures 0, exit 0; next_action named setup.ps1 with the optional -InstallCodex advice; with a sandbox ~/.claude folder it gained -GlobalPointers and doctor's FAIL made preflight exit 2. The checkout's preflight-status.json did not change. setup.ps1 (read, not run) installs Codex into the default WSL distribution unless -Distro names another; -GlobalPointers runs init.ps1 -Global. Claim quotes verbatim (Claude/BOOTSTRAP.md; Get-SetupCommand; Get-SetupOptionalAdvice)."
+      ],
+      "fix": "tool.cli: 'powershell -ExecutionPolicy Bypass -File <earned-green>/tools/preflight.ps1 -Mode core|benchmark [-TargetRepo DIR] [-Json] [-NoWrite]'. Summary: '... and the checkout's current workstream handoff when the target is the checkout itself, given by its absolute path or with -TargetRepo omitted from the checkout root; benchmark mode adds a provider-record check and live provider login and WSL isolation checks.' limits[0]: 'Writes Evals/local/preflight-status.json unless -NoWrite; benchmark mode also writes Evals/local/agenticbench-status.json even with -NoWrite, and checks live logins. Exits 2 when any check fails, otherwise 0, even when setup_required is set.' limits[1]: '... only when the target is the checkout given by its absolute path, handoff-check ...'. Better still, fix preflight.ps1 line 74."
+    },
+    {
+      "id": "tool-fact-ledger",
+      "ok": false,
+      "problems": [
+        "Summary and do[2] overclaim 'empty or zero derivations are reported as failures'. FactLedger.derive_all fails only 'value is None or value == 0 or value == \"\" or value == [] or value == {}' (fact_ledger.py line 131). Run: None, 0, 0.0, False, '', [], {} and a raising derivation failed; an empty tuple and an empty set were reported ok.",
+        "do[1] 'derive_all refuses unlabelled facts then' (when more than one store is involved) is imprecise: it raises ValueError only when two or more different layer labels are registered and some fact has none (lines 113-117). One labelled layer plus an unlabelled fact derived normally; two stores nobody labelled cannot be detected.",
+        "limits[0] 'it skips 0 to 10, 100, ISO dates, version strings and clock times' is imprecise: _UNINTERESTING holds only the whole numbers 0 to 10 and 100 (12.5 was flagged), and _NOT_A_CLAIM blanks only three-part versions, so '3.11' was flagged while 0.6.5, v1.2.3, 2026-07-21 and 14:30:05 were skipped.",
+        "Minor: fact_ledger.py --demo exits 1 on purpose (its document carries an unledgered 1990); do[3] says only that it shows the output.",
+        "Verified (no defect): claims[0] to [2] verbatim in manifest release_0_6_5_delta; claims[3] and [4] verbatim in BENCHMARKS.md; the 947-row wording and 'promoted in 0.6.5; no A/B' match BENCHMARKS and W5-doc-final; a missing or blank source is refused; the audit matches by value only; py:fact_ledger is excluded from MCP; it writes only through write(path)."
+      ],
+      "fix": "do[1]: '...derive_all raises ValueError and derives nothing when two or more different layers are named and any fact names none (it cannot tell that unlabelled facts come from different stores).' limits[0]: replace 'it skips 0 to 10, 100, ISO dates, version strings and clock times' with 'it skips the whole numbers 0 to 10 and 100, ISO dates, three-part version strings (1.2.3) and clock times (a two-part version such as 3.11 is flagged)'. Summary or a limit: 'derive_all fails None, zero (0, 0.0, False), the empty string, [] and {}; an empty tuple, set or other container is reported ok, so return a list or a count.' Optional do[3]: '(it exits 1 on purpose: its document carries an unledgered 1990).'"
+    },
+    {
+      "id": "tool-facts-store",
+      "ok": true,
+      "problems": [
+        "Verified (no defect): claims[0] and [1] verbatim in the CAPABILITIES.md C facts_store row; claims[2] ('mechanically, with no model comprehension in the loop.') sits in the awbp.py _apply_recorded_facts docstring and fits the claim. Run: awbp facts before init printed an empty store and created nothing; with seeded facts it listed advisory facts first and the rediscovery count; facts_store.py --store <file> --report printed the same without changing the file; facts --close <unknown> exited 1 and a real key exited 0 and rewrote the store. --max-baseline-bytes 10 made harness_checks.snapshot_baseline record baseline-exceeds-default-cap (project_detect writes none); after task --finish the next task archived the old task with 'kept: project.json, facts.jsonl' and applied the fact (reproduced independently in two repos).",
+        "Optional clarity: awbp.py facts reads the current folder's .agentic and prints an empty store when run elsewhere; eg_facts says there is no store."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-awbp-demo",
+      "ok": true,
+      "problems": [
+        "Acked card re-checked: README.md 'Earned Green' still holds both quotes verbatim ('No install, no API key, no network, no config. It runs in under a second and' and 'Same change. Same repository. Two verdicts. **The disagreement is the product.**'). Run from a throwaway folder: awbp.py demo printed ARM 1 7 of 7 and ARM 2 two derived predicates FAIL, silent_defect_rate 0.22 against 0.00, in 0.48 s; demo.py --json reported total 7, passed 7, derived failed 2, provider_calls 0, exit 0. No __pycache__ appeared under awbp after either -B run; demo.py itself does not set dont_write_bytecode and awbp/demo/__pycache__ already exists from an earlier run, so limits[1] holds. eg_demo takes no arguments (inputSchema empty).",
+        "Code note, not a card defect: the demo's closing line prints 'Next:  python -m awbp init', not the runnable eg_paths.cli_command form the org-readiness round requires everywhere else."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-execution-strategy",
+      "ok": false,
+      "problems": [
+        "Stale after the 2026-09-28 owner decision #42 (execution_strategy.py module docstring; START-HERE step 2; CAPABILITIES.md C): the proposal is advice, nothing is applied, and without a declaration the task's strategy is recorded as 'undeclared' with no model roles. The summary ('awbp task proposes solo or reviewed ... or records the strategy you declare') and do[1] ('an explicit choice overrides the proposal') still read as if the proposal became the strategy when none is declared; there is nothing to override. Run: a task with no --strategy wrote strategy 'undeclared' and printed 'Strategy: UNDECLARED - nothing was applied'; awbp support then exited 2 with 'undeclared is not solo'.",
+        "do[1] names only the start-time form. The form START-HERE step 2 and every awbp message now give is 'python -B <earned-green>/awbp/awbp.py task --strategy <solo|reviewed|council|full> --reason \"...\"' with no task text, declaring the strategy of the task already prepared (awbp.py declare_current). Run: 2 and 7 word reasons exited 2, 8 words exited 0.",
+        "Evidence 'CAPABILITIES.md: wired, n=1' is stale: section C now says the execution_strategy row carries two measurements (one task one trial per arm, and the 4 arm by 3 trial benchmark) and that what is unmeasured is the declaration mechanism.",
+        "Verified (no defect): execution_strategy.py --list prints each strategy with its measurements, exit 0; eg_execution_strategy takes mode list, propose or declare; propose never names council or full; REQUIRED_REASON_WORDS is 8; --out DIR writes execution-strategy.json; claims[0] to [2] verbatim. Code note: STRATEGIES['solo']['measured'] still begins 'the default.', which --list prints although nothing is defaulted now."
+      ],
+      "fix": "Summary: 'awbp task shows a proposal (solo or reviewed, from the task text and oracle plan; council and full never proposed) as advice and applies nothing: the strategy stays undeclared until you declare one with a reason of at least eight words, so the choice can later be correlated with outcomes; it does not make the choice better.' do[1]: 'Declare before the work starts: python <earned-green>/awbp/awbp.py task --strategy reviewed --reason \"<eight or more words about this task>\" (no task text needed; the same flags can be given with the task text when it starts). A shorter reason exits 2; an undeclared task has no support roles, and awbp support exits 2.' Evidence: replace 'CAPABILITIES.md: wired, n=1' with 'CAPABILITIES.md C: two measurements of the strategies; the declaration mechanism itself is unmeasured. Since the 2026-09-28 owner decision the proposal is advice only and an undeclared strategy stays undeclared.'"
+    }
+  ],
+  "summary": {
+    "n": 20,
+    "all_ok": false,
+    "not_ok": [
+      "tool-agentic-dispatcher",
+      "tool-api-catalog",
+      "tool-awbp-status",
+      "tool-awbp-task",
+      "tool-eg-doctor",
+      "tool-eg-preflight",
+      "tool-fact-ledger",
+      "tool-execution-strategy"
+    ],
+    "scope": "The 18 changed cards, the acked tool-awbp-demo, tool-execution-strategy, and all 13 locators_converted claims.",
+    "method": "Every claim resolved with knowledge.validate_card_parts: all quotes verbatim at their locators, all section hashes current, no broken, drift or whole-file WARN lines for the 20 cards. Each converted locator names the def, function or assignment holding its quote, with the same meaning. Card text checked against the code by reading it and by running the commands in throwaway git repositories with AWBP_ANCHOR_DIR, HOME, USERPROFILE, LOCALAPPDATA and APPDATA in private scratch folders: init (green, red, missing import, --no-verify, no tests), task (standard, lite, advisory, size-skipped snapshot, short and eight-word reasons, second task exit 3 with git worktree add, --finish, archive with project.json and facts.jsonl kept, anchor renamed), check (exit 0, 1, 5, 4, UNEXPECTED EXIT 1, edited script 1, lite 2), probe (NOTHING TO PROBE, NOT EARNED with hunk id, tests-only, EARNED, lite and skipped 2), author, admit (admitted, vacuous, suspicious, refreezes in suite and anchor), adversary brief and lite 2, status (2 before init, live, finished, lite, --json), the real pre-submit gate (FAIL on an unproven requirement with green repo tests, PASS once a check names it, integrity FAIL after deleting admitted checks with their record, WARNING and no catch with the anchor removed), coverage_manifest, demo; the PowerShell tools in a sandbox with -WhatIf or -NoWrite only. Two helper agents ran the PowerShell and standalone Python cards; their key findings were spot-checked (agentic.ps1 TargetRepo default, preflight.ps1 TrimEnd, eg_api_catalog git ls-files, fact_ledger failure rule). Nothing was written into the checkout.",
+    "parallel_changes_seen": "During this audit another agent edited awbp/pre_submit_gate.py (requirement_proof.weak warnings, verdict unchanged) and added awbp/tests/test_org_gate_weak_proof.py, and its route run for 'Fix three awbp code defects: advisory lite task Next list names gate files it never writes ...' wrote .agentic/context-pack.json at the checkout root. None of that is this audit's; all 20 cards still validate after it (no broken, drift or WARN lines). If that fix makes advisory tasks stop printing a gate step, the tool-awbp-task do[1] fix still applies: an advisory task has no gate.",
+    "code_defects_out_of_card_scope": [
+      "tools/preflight.ps1 line 74 .TrimEnd('', '/') always throws, so a relative -TargetRepo to the checkout skips the handoff check.",
+      "awbp task prints the pre-submit gate as a Next step for an advisory task, which writes no gate.",
+      "harness_checks.snapshot_baseline remedy still says 're-run with  awbp task --max-baseline-bytes N' (bare awbp; a live task refuses a rerun).",
+      "awbp.py cmd_probe's NOTHING TO PROBE lines leave out test-file-only changes.",
+      "awbp.py cmd_check shows a stale loop-feedback.json when the loop step crashes with exit 1.",
+      "admission-report.json drops the rejection reasons.",
+      "pre_submit_gate._calibration crashes (TypeError) on calibration.json {good: null}.",
+      "demo prints 'python -m awbp init' as its Next step; execution_strategy STRATEGIES solo 'measured' still says 'the default.'"
+    ]
+  }
+}

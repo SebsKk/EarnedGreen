@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "run_id": "2026-09-21-023354",
+  "status": "pending",
+  "required_eval_arms": ["vanilla", "core", "core-router", "core-router-enforcement"],
+  "provider_spend_required": false,
+  "rationale": "Candidate proposes a model-catalog refresh and a small source-registry patch only - no change to Runtime/stable behaviour, Router modules, or adaptive tooling. Acceptable on zero-provider checks.",
+  "cases": [
+    {
+      "id": "EV-MODEL",
+      "name": "Model-catalog re-verification before catalog refresh",
+      "kind": "review",
+      "blocking": true,
+      "method": "Re-open the official provider doc for EACH of the 24 accepted model-catalog claims (aliases, CLI version gates, effort enums, retention status) at promotion time, since these are live docs pages that can drift between this run (2026-09-21) and promotion. Only then copy proposed_catalog from models-providers.patch.json over the live Models/providers.json.",
+      "pass_criteria": "Every claim re-verified against an official source at promotion time; no fabricated id/number; live catalog refresh matches models-providers.patch.json's proposed_catalog exactly or is amended with a recorded reason."
+    },
+    {
+      "id": "EV-GATE-CLEAR",
+      "name": "Preflight WARN clears after promotion",
+      "kind": "static",
+      "blocking": true,
+      "method": "After copying proposed_catalog over Models/providers.json, run `powershell -ExecutionPolicy Bypass -File tools/preflight.ps1 -Mode core` and confirm the model-catalog check no longer WARNs on an expired catalog.",
+      "pass_criteria": "model-catalog check reports PASS (or a WARN unrelated to expiry, e.g. a future legitimate staleness) with `expires` reflecting the new 2026-09-28 (or later, if promotion re-verification took time) expiry."
+    },
+    {
+      "id": "EV-REJ",
+      "name": "Rejected claims stay out of guidance",
+      "kind": "static",
+      "blocking": true,
+      "method": "Confirm neither rejected-claims.json id (model-catalog-refresh-rej-01, -rej-02) appears in proposed-changes.md's applied guidance or in the promoted Models/providers.json - i.e. the openai-codex effort_levels enum does NOT gain max/ultra, and no citation to the blocked openai.com/index/gpt-6-astra/ URL is promoted without a successful re-fetch.",
+      "pass_criteria": "Zero occurrences of the rejected inferences in the promoted artifact."
+    },
+    {
+      "id": "EV-SRC",
+      "name": "Source-registry patch applies and fixes both stale URLs",
+      "kind": "static",
+      "blocking": true,
+      "method": "Dry-run source-registry.patch.json against registry.json; confirm the 7 new platform.claude.com/learn.chatgpt.com/developers.openai.com entries resolve (HTTP 200, no redirect) and that both updated changelog URLs (openai-codex-changelog, anthropic-claude-code-changelog) resolve directly without a redirect at promotion time.",
+      "pass_criteria": "All 7 adds resolve; both updates resolve without further redirect; rollback restores the pre-patch registry.json hash."
+    },
+    {
+      "id": "EV-VS",
+      "name": "Version-sensitive claim sample re-verification",
+      "kind": "review",
+      "blocking": true,
+      "method": "Randomly sample 8 of the 22 version-sensitive claims in claims.json and re-open the cited tier-1 source at promotion.",
+      "pass_criteria": ">=7/8 still supported; any failure blocks that claim's inclusion pending a full recheck."
+    },
+    {
+      "id": "EV-RPT",
+      "name": "Report source integrity + PDF URIs",
+      "kind": "static",
+      "blocking": false,
+      "method": "Every Sources-appendix entry in report.md appears in claims.json, rejected-claims.json, or source-registry.patch.json; rendered report.pdf exposes clickable URI annotations.",
+      "pass_criteria": "No orphan sources; PDF URI annotations > 0."
+    }
+  ]
+}

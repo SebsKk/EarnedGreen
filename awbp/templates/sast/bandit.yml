@@ -1,0 +1,26 @@
+# T3: Bandit config for company Python services. Shipped by Earned Green (awbp/templates/sast);
+# copied to .earned-green/ci/bandit.yml and run as
+#   bandit -c .earned-green/ci/bandit.yml -r . -f json -o bandit.json
+# sast_gate.py then blocks only on HIGH severity, MEDIUM or HIGH confidence findings on lines the
+# change added. Everything else is reported. Extend skips only by owner ruling, with the reason
+# written next to the id.
+
+exclude_dirs:
+  - .git
+  - .venv
+  - venv
+  - node_modules
+  - .earned-green
+  - .eg
+  - tests
+  - test
+  - migrations/versions
+
+skips:
+  - B101   # assert: tests are excluded above; asserts in service code still show via Semgrep review
+  - B404   # import subprocess: the call sites (B602 to B607) are what matter
+
+# All other plugins run, including:
+#   B102 exec, B301 pickle, B307 eval, B324 weak hash, B501 verify=False, B506 yaml.load,
+#   B602 to B607 subprocess and shell, B608 SQL built from strings, B105 to B107 hard coded
+#   passwords, B201 flask debug, B104 binding to all interfaces.

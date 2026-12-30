@@ -1,0 +1,91 @@
+{
+  "id": "lesson-long-warning-list-is-no-warning",
+  "type": "lesson",
+  "title": "A near-miss list too long to read works like no list",
+  "summary": "Adding a warning or near-miss list to a tool's output: match names by whole token, not substring, and check its length on a real repository; Earned Green's substring matcher flagged files such as latest-brief.ts and spec_synthesis.py and gave 466 near misses on one repository, as good as no list.",
+  "status": "superseded",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Release 0.6.7, test discovery: matching moved to tokens; 'it' was dropped as a token because it is the Italian language code and flagged locales/it.d.ts. Near misses are printed and counted, which surfaced archive/clients/test.py on an Airflow repository. Superseded 2026-10-03 by lesson-silent-under-counting: merged in the keep review (review-2026-10-03)."
+  },
+  "tier": "reference",
+  "scope": "portable",
+  "applies_when": "adding warnings, near miss lists, fuzzy or substring matches to a tool's output, where too many false hits on a real repository would make people stop reading them",
+  "situations": [
+    "the near miss list has hundreds of entries and nobody reads it",
+    "a substring matcher flags any file whose name contains the word test",
+    "the two letter token it matched the Italian locale file",
+    "match names by token, not substring, when flagging candidate files",
+    "add a fuzzy match warning list to the CLI output",
+    "the linter emits so many warnings that the team ignores them",
+    "check the warning count on a real repository before shipping",
+    "the discovery step printed 466 near misses on one repository"
+  ],
+  "concerns": [
+    "observability"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Match names by token (split on separators and case), not by substring, when flagging candidates.",
+    "Check the size of any warning list on a real repository; if nobody would read it, tighten the matcher before shipping."
+  ],
+  "check": [
+    {
+      "text": "The warning or near-miss list on a real repository is short enough to review item by item.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "One tool's matcher; the threshold for too long is a judgement."
+  ],
+  "claims": [
+    {
+      "text": "Token matching and the 466 near misses.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.7.md",
+        "locator": "Release 0.6.7",
+        "quote": "Matching is by TOKEN, never substring - the substring version flagged `latest-brief.ts` and `spec_synthesis.py` and produced 466 near misses on one repository, and a near-miss list that long is the same as none."
+      },
+      "section_hash": "11c3d9fc5d9adea6"
+    },
+    {
+      "text": "A two-letter token collided with a language code.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.7.md",
+        "locator": "Release 0.6.7",
+        "quote": "`it` was dropped as a token: it is the Italian language code and flagged `locales/it.d.ts`."
+      },
+      "section_hash": "11c3d9fc5d9adea6"
+    },
+    {
+      "text": "Near misses are printed, not filed: anything test-adjacent that matched nothing is counted and named in the report.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.7.md",
+        "locator": "Release 0.6.7",
+        "quote": "NEAR MISSES ARE PRINTED, NOT FILED. Anything test-adjacent that matched nothing is counted and named in the report."
+      },
+      "section_hash": "11c3d9fc5d9adea6"
+    },
+    {
+      "text": "On an Airflow repository the near-miss list surfaced archive/clients/test.py.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.7.md",
+        "locator": "Release 0.6.7",
+        "quote": "on an Airflow repository it surfaced `archive/clients/test.py`, a shape no built-in covers"
+      },
+      "section_hash": "11c3d9fc5d9adea6"
+    }
+  ],
+  "related": [
+    "lesson-silent-under-counting"
+  ],
+  "superseded_by": "lesson-silent-under-counting",
+  "covers": [
+    "lesson-match-by-token-not-substring"
+  ],
+  "tool": null,
+  "last_review": "2026-10-03"
+}

@@ -1,0 +1,79 @@
+{
+  "id": "rule-findings-close-by-proof-not-prose",
+  "type": "rule",
+  "title": "Close a verifier finding with a re-run command or owner waiver, not prose",
+  "summary": "About to mark an independent reviewer's, auditor's or verifier's finding closed with an explanation that it is fixed: prose does not close it. It stays open until a command that proves the fix has been re-executed, or the owner explicitly waives it.",
+  "status": "superseded",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Finding check kind in the verification-loop module of the stable Core. Superseded 2026-10-03 by rule-reexecution-not-reported-green: merged in the keep review (review-2026-10-03)."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "work has open findings from a reviewer, auditor, QA or verifier, such as review comments, audit items or reported bugs, that must be closed before the work counts as done",
+  "situations": [
+    "the reviewer flagged a SQL injection, I fixed it and replied that it is resolved",
+    "close the open QA bugs before the release",
+    "audit items are marked fixed with only a comment explaining the change",
+    "respond to pull request review comments on the error handling",
+    "the security scan finding was closed but the vulnerable path still exists",
+    "a verifier said the export drops rows, show that it no longer does",
+    "the owner agreed to accept a finding as is, record that decision",
+    "a bug was marked fixed based on pasted test output that nobody reran",
+    "work through the list of issues the independent reviewer raised on the report",
+    "the eval grader flagged three tasks as failing and I explained why they are fine"
+  ],
+  "concerns": [
+    "false-completion",
+    "self-grading",
+    "honest-reporting"
+  ],
+  "phases": [
+    "verify",
+    "report"
+  ],
+  "do": [
+    "For each finding, name a command whose result shows the fix, and have the checker re-run it rather than accepting pasted output.",
+    "Where no such command exists, get an explicit, recorded owner waiver."
+  ],
+  "check": [
+    {
+      "text": "Every closed finding cites a re-runnable command or a recorded owner waiver.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "In Earned Green the command or waiver is recorded in the workspace's finding-resolutions file and re-executed by the harness."
+  ],
+  "claims": [
+    {
+      "text": "Prose never resolves a finding.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-loop.md",
+        "locator": "Verification Loop",
+        "quote": "names a command that proves the fix (re-executed by the harness) or records an explicit owner waiver. Prose never resolves a finding."
+      },
+      "section_hash": "c82048f67a8e641d"
+    },
+    {
+      "text": "A finding stays failing until .agentic/finding-resolutions.json names a proving command.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-loop.md",
+        "locator": "Verification Loop",
+        "quote": "It stays failing until `.agentic/finding-resolutions.json` names a command"
+      },
+      "section_hash": "c82048f67a8e641d"
+    }
+  ],
+  "related": [
+    "rule-reexecution-not-reported-green"
+  ],
+  "superseded_by": "rule-reexecution-not-reported-green",
+  "covers": [
+    "rule-finding-resolution-requires-command-or-waiver",
+    "rule-prose-never-resolves-finding",
+    "definition-finding-check"
+  ],
+  "tool": null,
+  "last_review": "2026-10-03"
+}

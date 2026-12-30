@@ -1,0 +1,76 @@
+{
+  "id": "rule-orient-proportionally",
+  "type": "rule",
+  "title": "Orient before changing anything, scaled to the risk",
+  "summary": "About to make the first edit in a repository, perhaps an unfamiliar one: first confirm the goal, the repository state and how the change will be verified, scaling that discovery to the risk and keeping it light on trivial or read-only work.",
+  "status": "retired",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Core runtime rule 2 (release 0.6.8; shortened in release 0.7.3 to one sentence: goal, repository state and verification path, scaled to risk). A stable rule, not a measured result. Retired 2026-10-03: current Claude Code and Codex explore before the first edit and scale it to the task; Core runtime rule 2 keeps the shortened sentence (keep review review-2026-10-03)."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "starting a code change, bug fix or feature in a repository, especially an unfamiliar one, before the first edit, while the goal, branch state, nearby architecture and how to verify the result are not yet clear",
+  "situations": [
+    "fix a bug in a repository I have never opened before",
+    "start the feature right away; I am not sure which branch I am on or what is uncommitted",
+    "jumped into editing the service and later found the logic lived in a shared library",
+    "add an endpoint to an unfamiliar codebase without knowing how its tests are run",
+    "I made the change but have no idea how to check that it works",
+    "a one line typo fix in the docs; no need for a full architecture review",
+    "the working tree had someone else's uncommitted changes that I overwrote",
+    "before refactoring the payment module, figure out who calls it and how it is tested",
+    "answer a read only question about how the scheduler works; no plan document needed",
+    "the goal of the ticket is unclear: fix the symptom or change the data model?",
+    "change the Terraform module used by every environment in an infra repo I just cloned"
+  ],
+  "concerns": [
+    "unfamiliar-codebase",
+    "process-overhead"
+  ],
+  "phases": [
+    "orient",
+    "plan"
+  ],
+  "do": [
+    "State the goal, check the working tree and branch state, and name the command or observation that will verify the change, before the first edit.",
+    "Spend more discovery on risky, wide or unfamiliar changes and little on trivial edits or read-only questions."
+  ],
+  "check": [
+    {
+      "text": "The plan names how the change will be verified before implementation starts.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [],
+  "claims": [
+    {
+      "text": "Core rule 2.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Stable Runtime Core",
+        "quote": "2. **Orient proportionally.** Before changing anything, confirm the goal, the repository state and how you will verify the result, with discovery scaled to the risk."
+      },
+      "section_hash": "a5dd9c64da442cdc"
+    },
+    {
+      "text": "Release 0.7.3 shortened rule 2 to the goal, the repository state and the verification path, scaled to risk.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.3.md",
+        "locator": "Release 0.7.3",
+        "quote": "Rule 2 keeps confirming the goal, the repository state and the verification path before a change, scaled to risk."
+      },
+      "section_hash": "e3306944f5bd7b8f"
+    }
+  ],
+  "related": [
+    "rule-analyze-change-impact"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-orient-before-changing",
+    "rule-scale-discovery-to-risk"
+  ],
+  "tool": null,
+  "last_review": "2026-10-03"
+}

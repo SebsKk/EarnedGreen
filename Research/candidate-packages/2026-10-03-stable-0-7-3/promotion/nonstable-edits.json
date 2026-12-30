@@ -1,0 +1,54 @@
+{
+ "schema_version": 1,
+ "note": "Non-Stable edits for the lead (awbp tests, outside Stable), applied after promotion in the same batch; this candidate does not apply them to the live repository. Applied in order, each 'old' occurs exactly once in the file at that point; applying all of them gives the drafts in workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/stable-drafts/awbp/tests/ byte for byte.",
+ "edits": [
+  {
+   "file": "awbp/tests/test_owner_router_signals.py",
+   "where": "hunk 1",
+   "old": "\ndef route(task: str, adaptive: bool) -> set[str]:\n    cmd = [POWERSHELL, \"-NoProfile\", \"-ExecutionPolicy\", \"Bypass\", \"-File\", str(ROOT / \"tools\" / \"route.ps1\"),\n",
+   "new": "\ndef route_records(task: str, adaptive: bool) -> dict[str, dict]:\n    cmd = [POWERSHELL, \"-NoProfile\", \"-ExecutionPolicy\", \"Bypass\", \"-File\", str(ROOT / \"tools\" / \"route.ps1\"),\n"
+  },
+  {
+   "file": "awbp/tests/test_owner_router_signals.py",
+   "where": "hunk 2",
+   "old": "    out = subprocess.run(cmd, capture_output=True, text=True, encoding=\"utf-8\", errors=\"replace\", timeout=180, cwd=ROOT).stdout\n    return {m[\"id\"] for m in json.loads(out).get(\"selected_modules\", [])}\n\n",
+   "new": "    out = subprocess.run(cmd, capture_output=True, text=True, encoding=\"utf-8\", errors=\"replace\", timeout=180, cwd=ROOT).stdout\n    return {m[\"id\"]: m for m in json.loads(out).get(\"selected_modules\", [])}\n\n\ndef route(task: str, adaptive: bool) -> set[str]:\n    return set(route_records(task, adaptive))\n\n"
+  },
+  {
+   "file": "awbp/tests/test_owner_router_signals.py",
+   "where": "hunk 3",
+   "old": "                  \"security-boundaries\" in route(\"Run the linter on an untrusted repository a user uploaded\", adaptive_mode))\n            check(f\"{tag}: a restyle task with no security signal does not load security-boundaries\",\n                  \"security-boundaries\" not in route(\"Restyle the checkout page buttons and spacing in the React app\", adaptive_mode))\n            check(f\"{tag}: an author-list edit does not load security-boundaries\",\n                  \"security-boundaries\" not in route(\"Update the author list in the README credits section\", adaptive_mode))\n        check(\"adaptive: a retries-and-timeouts task loads reliability-contract\", \"reliability-contract\" in route(reliability_task, True))\n\n",
+   "new": "                  \"security-boundaries\" in route(\"Run the linter on an untrusted repository a user uploaded\", adaptive_mode))\n            # Release 0.7.3: security-boundaries is always on in both Stable catalogs, so a task with no security\n            # signal loads it too; the signal still shows in its reasons, and a near miss adds none.\n            check(f\"{tag}: a restyle task with no security signal still loads security-boundaries (always on)\",\n                  \"security-boundaries\" in route(\"Restyle the checkout page buttons and spacing in the React app\", adaptive_mode))\n            author = route_records(\"Update the author list in the README credits section\", adaptive_mode).get(\"security-boundaries\")\n            author_reasons = [str(r) for r in (author or {}).get(\"reasons\", [])]\n            check(f\"{tag}: an author-list edit loads security-boundaries only as always on, with no 'auth' reason\",\n                  author is not None and not any(\"auth\" in r.lower() for r in author_reasons), str(author_reasons))\n        check(\"adaptive: reliability-contract is no longer routed (release 0.7.3), even for a retries-and-timeouts task\",\n              \"reliability-contract\" not in route(reliability_task, True))\n\n"
+  },
+  {
+   "file": "awbp/tests/test_owner_security_slot.py",
+   "where": "hunk 1",
+   "old": "    live = load(ROOT / \"Router/catalog/adaptive-modules.json\")\n    security = next(m for m in live[\"modules\"] if m[\"id\"] == SEC)\n\n",
+   "new": "    live = load(ROOT / \"Router/catalog/adaptive-modules.json\")\n    # Release 0.7.3 made security-boundaries always on in the Stable catalog. The reserved slot still exists in the\n    # router for a catalog that does not, so the fixture keeps the live vocabulary with the entry not always on.\n    security = {k: v for k, v in next(m for m in live[\"modules\"] if m[\"id\"] == SEC).items() if k != \"always_from_mode\"}\n    security[\"minimum_mode\"] = \"standard\"\n\n"
+  },
+  {
+   "file": "awbp/tests/test_owner_security_slot.py",
+   "where": "hunk 2",
+   "old": "    live = load(ROOT / \"Router/catalog/modules.json\")\n    security = next(m for m in live[\"modules\"] if m[\"id\"] == SEC)\n    return {\n",
+   "new": "    live = load(ROOT / \"Router/catalog/modules.json\")\n    # Same as the adaptive fixture: the live vocabulary, with the entry not always on (release 0.7.3 made it so).\n    security = dict(next(m for m in live[\"modules\"] if m[\"id\"] == SEC), always=False)\n    return {\n"
+  },
+  {
+   "file": "awbp/tests/test_owner_security_slot.py",
+   "where": "hunk 3",
+   "old": "    if POWERSHELL is not None:\n        out = adaptive_cli(\"Fix a typo in the README.\", repo)\n",
+   "new": "    if POWERSHELL is not None:\n        # Release 0.7.3: the live catalog marks security-boundaries always on, so with no signal it is still\n        # selected, as always on and not through the reserved slot.\n        out = adaptive_cli(\"Fix a typo in the README.\", repo)\n"
+  },
+  {
+   "file": "awbp/tests/test_owner_security_slot.py",
+   "where": "hunk 4",
+   "old": "        out = adaptive_cli(\"Fix a typo in the README.\", repo)\n        check(\"E2 route.ps1 -Adaptive, no signal: security-boundaries not selected\", SEC not in ids(out[\"selected_modules\"]),\n              str(ids(out[\"selected_modules\"])))\n",
+   "new": "        out = adaptive_cli(\"Fix a typo in the README.\", repo)\n        sec = [m for m in out[\"selected_modules\"] if m[\"id\"] == SEC]\n        check(\"E2 route.ps1 -Adaptive, no signal: security-boundaries selected as always on, not by the reserved slot\",\n              len(sec) == 1 and not any(\"reserved security slot\" in str(r) for r in sec[0].get(\"reasons\", [])),\n              str(ids(out[\"selected_modules\"])))\n"
+  },
+  {
+   "file": "awbp/tests/test_org_evidence_command.py",
+   "where": "hunk 1",
+   "old": "          \"evidence approval\" in step6 and \"evidence verification\" in step6 and \"critical\" in step6, step6[-900:])\n    check(\"START-HERE's lite route records runs, ambiguities and the claim with the command, not JSON\",\n          all(word in lite for word in (\"evidence run\", \"evidence done\", \"evidence ambiguity\"))\n          and '\"completion_claim\"' not in lite and '\"verification_runs\"' not in lite, lite[:600])\n",
+   "new": "          \"evidence approval\" in step6 and \"evidence verification\" in step6 and \"critical\" in step6, step6[-900:])\n    # Keep review 2026-10-03 (release 0.7.3): the gate no longer demands a run or a claim for a lite task;\n    # START-HERE's lite route records ambiguities with the command and says runs and the claim are not demanded.\n    check(\"START-HERE's lite route records ambiguities with the command, says a run and a claim are not demanded, not JSON\",\n          \"evidence ambiguity\" in lite and \"does not demand\" in lite\n          and '\"completion_claim\"' not in lite and '\"verification_runs\"' not in lite, lite[:600])\n"
+  }
+ ]
+}

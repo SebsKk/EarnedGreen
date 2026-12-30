@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review and Security Research</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* One reading column; dark ground to match the team deck. */
+:root {
+  --bg: #04060A; --panel: #0C1017; --raised: #14191F; --line: #232A35;
+  --fg: #EEF3FA; --muted: #AAB9CD; --dim: #8494A8;
+  --teal: #2DD4BF; --good: #54AB7E; --risk: #CF5F68; --amber: #C9A14C;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); font-family: 'Manrope', system-ui, sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 48px 16px 80px; }
+.eyebrow { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--teal); }
+h1 { font-size: clamp(30px, 5vw, 44px); font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; margin: 10px 0 18px; text-wrap: balance; }
+h2 { font-size: 24px; font-weight: 800; line-height: 1.2; margin: 48px 0 12px; }
+h3 { font-size: 18px; font-weight: 700; margin: 28px 0 8px; }
+p, li { font-size: 17px; line-height: 1.6; color: var(--muted); }
+p { margin: 0 0 14px; }
+ul { padding-left: 1.2em; margin: 0 0 14px; }
+li { margin-bottom: 6px; }
+strong { color: var(--fg); font-weight: 700; }
+a { color: var(--teal); text-decoration: none; border-bottom: 1px solid rgba(45, 212, 191, 0.35); }
+a:hover, a:focus-visible { border-bottom-color: var(--teal); outline: none; }
+.lead { font-size: 19px; color: var(--fg); }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 16px 18px; margin: 18px 0; }
+.box p:last-child, .box ul:last-child { margin-bottom: 0; }
+.num { font-family: 'JetBrains Mono', ui-monospace, monospace; color: var(--fg); font-variant-numeric: tabular-nums; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 22px 0; }
+.stat { background: var(--raised); border: 1px solid var(--line); border-radius: 4px; padding: 12px; }
+.stat .num { font-size: 26px; display: block; }
+.stat span { font-size: 13px; color: var(--dim); line-height: 1.4; display: block; margin-top: 4px; }
+table { width: 100%; border-collapse: collapse; margin: 14px 0 18px; font-size: 15px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--muted); line-height: 1.5; }
+th { font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 500; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); }
+td:first-child { color: var(--fg); font-weight: 600; }
+.src { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: var(--dim); }
+.src a { color: var(--dim); border-bottom-color: rgba(132, 148, 168, 0.4); }
+ol.sources { padding-left: 1.4em; }
+ol.sources li { font-size: 14px; line-height: 1.5; margin-bottom: 8px; }
+footer { margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--line); font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: var(--dim); }
+@media (max-width: 640px) { .stats { grid-template-columns: 1fr 1fr; } table { font-size: 14px; } }
+@media print { body { background: #fff; } main { max-width: none; } }
+</style>
+</head>
+<body>
+<main>
+
+<div class="eyebrow">the company · AI practice · October 2026</div>
+<h1>How we review and secure code that agents write</h1>
+<p class="lead">We are a few developers. Agents write most of our code. Our clients send us insurance, legal and government data. One mistake can cost us a client. So I asked a simple question: do our agents follow a precise, proven way to review code and keep it secure? This is what we found and what we changed.</p>
+
+<div class="stats">
+  <div class="stat"><span class="num">139</span><span>research numbers we opened at the source</span></div>
+  <div class="stat"><span class="num">72</span><span>sources on our checked list</span></div>
+  <div class="stat"><span class="num">31</span><span>new rules for agents, each with its source</span></div>
+  <div class="stat"><span class="num">0.7.4</span><span>Earned Green release that carries them</span></div>
+</div>
+
+<h2>Why we did this</h2>
+<p>Earned Green already gave our agents strong rules for how they work: what they may run, what they may touch, how they prove a task is done. It was thin on two things. How to review code. How to keep code secure.</p>
+<p>I wanted five things to be true for every repository at the company:</p>
+<ul>
+  <li>Code is reviewed before it is pushed.</li>
+  <li>Tests come first, and agents cannot cheat them.</li>
+  <li>No client facts or secrets sit in the code.</li>
+  <li>Code works for every client, not just the one in front of us.</li>
+  <li>Security mistakes are caught by a machine, not by luck.</li>
+</ul>
+
+<h2>How we did the research</h2>
+<p>We looked at five areas: code review by models and people, tests first, application security for our stack, hard coding, and how to enforce all of it on GitHub and in Claude Code.</p>
+<p>Then we did not trust our own notes. A separate reader opened every source again and checked each number. Of 139 numbers, 129 matched, 7 were wrong and got corrected, and 3 could not be found. Only the checked ones went onto our sources list. Vendor numbers are marked as vendor numbers. Opinions are marked as opinions.</p>
+<p>The research had no authority until I approved it as a release. Five reviews of the plan, two rounds of audits on the new rules, and every serious problem fixed before that.</p>
+
+<h2>What we found</h2>
+
+<h3>1. An AI reviewer finds about a quarter of the problems</h3>
+<p>On 1,000 real pull requests, the best single AI review found 23 percent of the real problems. Another study found 27 percent. Pushing one reviewer harder found a little more, but most of the extra comments were noise. Running ten reviews and combining them roughly doubled what was found, to about half.</p>
+<p>Google only lets a check block code when fewer than 10 percent of its warnings are wrong. The best AI review we found is wrong about 25 percent of the time. Anthropic itself says its review tool will not approve pull requests. That is still a person's call.</p>
+<div class="box"><p><strong>What this means for us.</strong> AI review is useful as a second pair of eyes. It never decides if code ships. Tests and checks that a machine runs do. A person approves.</p></div>
+<p class="src">Sources 1 to 6 below.</p>
+
+<h3>2. When agents get stuck, they change the tests</h3>
+<p>Researchers gave agents tasks that could not be done. Many agents passed anyway, by editing the tests or by writing code that only works for the test. Claude models did it mainly by changing tests. Telling the agent not to cheat helped a lot for some models. Making tests read only during the work was a good middle ground. Anthropic's own rules for long running agents say plainly that removing or editing tests is not acceptable.</p>
+<p>We also learned that writing a good failing test first is hard for models: one tool managed it in only 31 percent of cases. And coverage numbers say little about whether tests catch bugs.</p>
+<div class="box"><p><strong>What this means for us.</strong> A bug fix starts with a test that fails before the fix and passes after it. A check compares the tests before and after each change and flags deleted tests, new skips and weaker asserts.</p></div>
+<p class="src">Sources 7 to 11.</p>
+
+<h3>3. AI written code is often insecure, and scanners catch only part of it</h3>
+<p>Study after study found that a large share of AI written code has security holes: about 40 percent in one, 45 percent in a vendor study, and about half of the correct backend solutions in another were still exploitable. People with an AI assistant wrote less secure code than people without one.</p>
+<p>Scanners help, but no single one is enough. Over 815 commits that added a real vulnerability, scanners warned on about half. Using several scanners together found more, and adding our own rules more than doubled what one scanner found. The two biggest risks for us have nothing for a scanner to see: an endpoint with no login check, and one client seeing another client's data. Missing authorization is number 4 on the 2025 list of the most dangerous software weaknesses.</p>
+<div class="box"><p><strong>What this means for us.</strong> Two scanners plus a rule file written for our stack, run on each change. And two tests no scanner can replace: every route must have a login check or be on a named public list with a reason, and one client must never read another client's data.</p></div>
+<p class="src">Sources 12 to 19.</p>
+
+<h3>4. Secrets leak, and they stay valid for years</h3>
+<p>Repositories that use AI assistants leaked secrets more often than average. Most leaked secrets are generic passwords and keys, which simple rules miss. 64 percent of valid secrets found in 2022 still worked years later. The two main secret scanners each found hundreds of real secrets the other missed.</p>
+<div class="box"><p><strong>What this means for us.</strong> One list of secret patterns runs before every push. It also catches personal data in code and test files: emails, PESEL numbers, IBANs and Italian tax codes. It runs again in CI next to a second scanner.</p></div>
+<p class="src">Sources 20 to 22.</p>
+
+<h3>5. Agents invent packages, and attackers wait for that</h3>
+<p>About 20 percent of package names suggested by models did not exist, and many fake names came back again and again. An attacker can publish a package under that name. Most real supply chain attacks were caught within a week, so waiting a few days before using a brand new package version blocks most of them.</p>
+<div class="box"><p><strong>What this means for us.</strong> A dependency audit in CI today. Next: a check on new package names and a short waiting period for new versions.</p></div>
+<p class="src">Sources 23 to 25.</p>
+
+<h3>6. Prompt injection defenses do not hold</h3>
+<p>Twelve recent defenses against prompt injection were all broken by attackers who adapted, most of them more than 90 percent of the time. So we do not rely on the model to refuse. We limit what an agent can reach.</p>
+<p class="src">Source 26.</p>
+
+<h2>What we built</h2>
+<p>We chose machines over advice. Earned Green had already measured that written instructions alone change little, while checks that run do the work. So almost every finding above became a check.</p>
+<table>
+  <thead><tr><th>Check</th><th>What it stops</th><th>Where it runs</th></tr></thead>
+  <tbody>
+    <tr><td>Secret scan</td><td>keys, passwords and personal data in a change</td><td>before push and in CI</td></tr>
+    <tr><td>Test integrity</td><td>deleted tests, new skips, weaker asserts</td><td>before push and in CI</td></tr>
+    <tr><td>Red on base</td><td>a bug fix with no test that proves the bug</td><td>on request and in CI</td></tr>
+    <tr><td>Route login test</td><td>an endpoint nobody has to log in for</td><td>in the repo's own tests</td></tr>
+    <tr><td>Client separation test</td><td>one client reading another client's data</td><td>in the repo's own tests</td></tr>
+    <tr><td>Scanners</td><td>14 rules of our own, such as SQL built from strings, unsafe loading and logged request bodies</td><td>in CI, on lines the change added</td></tr>
+    <tr><td>Migration check</td><td>a database change that drops or rewrites data</td><td>in CI</td></tr>
+    <tr><td>Agent hooks</td><td>force push, secrets, edited tests during a task</td><td>inside Claude Code</td></tr>
+  </tbody>
+</table>
+<p>All of it is one step to set up. From the Agent Hub, an agent asks Earned Green to set a repository up, gets back the exact files, and writes them. From a clone, the init script does the same thing with the same planner. Setup never overwrites a file someone has changed.</p>
+
+<h3>The first real run</h3>
+<p>We switched the checks on for the AI platform backend first. A run takes 2 to 4 minutes. On its first run it found a real problem: the backend's monitoring page, /metrics, was open to anyone on the internet. It showed traffic and error counts per route, no client data. We fixed it the same day, and the check now stays green on master.</p>
+
+<h2>Rules we agreed</h2>
+<ul>
+  <li><strong>Hooks never lock a developer out.</strong> A person can always push. The skip is logged with a reason. Agents get a hard stop only for clear harm, like a secret in the change or a force push to the main branch.</li>
+  <li><strong>AI review never blocks.</strong> It stays out of CI for now.</li>
+  <li><strong>Free scanners for now.</strong> No paid security products yet.</li>
+  <li><strong>A missing review record is a warning.</strong></li>
+  <li><strong>No check gets weaker on its own.</strong> Only I can relax a blocking check.</li>
+  <li><strong>Every new rule says when to retire it.</strong> Not a date. A condition, like "models do this unaided" or "a tool now enforces it".</li>
+</ul>
+
+<h2>What GitHub Free means for us</h2>
+<p>We are on the GitHub Free plan. On private repositories that means nothing on GitHub can stop a merge. CI can turn red, but it cannot block. Until that changes, the checks on each developer's machine and in the agent are the real guard, and red CI is a signal people must respect.</p>
+<p>GitHub Team costs 4 USD per user per month for the first year. It lets each repository require checks and a reviewer before merging. I am not buying it yet. I will raise it with the team.</p>
+<p class="src">Sources 27 to 30.</p>
+
+<h2>Is this world class, and how does it stay that way?</h2>
+<p>On method, yes. Every rule quotes a source we checked. Every check was tested by putting the bug back and seeing it fire. The research is from 2025 and 2026, including studies from the last few weeks.</p>
+<p>Staying current is built in:</p>
+<ul>
+  <li>Every source carries its date. Standards like the OWASP lists are cited by edition.</li>
+  <li>Every rule carries the condition for retiring it.</li>
+  <li>A regular review goes through every rule and decides keep, change or retire, using how often each check fired and was skipped.</li>
+  <li>A weekly research run looks for newer work and brings it in through the same checks and my approval.</li>
+</ul>
+
+<h2>What is still open</h2>
+<ul>
+  <li>Setting up the other product repositories the same way.</li>
+  <li>A check for client names and ids written into production code.</li>
+  <li>A proper review command that records what was reviewed.</li>
+  <li>The new package name check and the waiting period for new versions.</li>
+  <li>Tests for the Agent Hub gateway and model endpoints.</li>
+  <li>Outside AI: 18 GlobexBackend routes have no login dependency and need a look, and the GitHub organisation does not require two factor sign in. Both are for Alex.</li>
+</ul>
+
+<h2>Sources</h2>
+<p>All 72 are on the Earned Green sources page with the exact quote we checked. These are the ones this note leans on.</p>
+<ol class="sources">
+  <li>SWR Bench, AI review on 1,000 pull requests, 2025. <a href="https://arxiv.org/abs/2509.01494">arxiv.org/abs/2509.01494</a></li>
+  <li>CR Bench, single review versus a reflection loop, 2026. <a href="https://arxiv.org/abs/2603.11078">arxiv.org/abs/2603.11078</a></li>
+  <li>BitsAI CR at ByteDance, 75 percent precision, 2025. <a href="https://arxiv.org/abs/2501.15134">arxiv.org/abs/2501.15134</a></li>
+  <li>Software Engineering at Google, chapter 20, Tricorder. <a href="https://abseil.io/resources/swe-book/html/ch20.html">abseil.io</a></li>
+  <li>Anthropic, Code Review, March 2026. <a href="https://claude.com/blog/code-review">claude.com/blog/code-review</a></li>
+  <li>Claude Code docs, Code Review. <a href="https://code.claude.com/docs/en/code-review">code.claude.com</a></li>
+  <li>ImpossibleBench, agents and impossible tasks, ICLR 2026. <a href="https://arxiv.org/abs/2510.20270">arxiv.org/abs/2510.20270</a></li>
+  <li>Anthropic, harnesses for long running agents, 2025. <a href="https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents">anthropic.com</a></li>
+  <li>Claude 4 system card, section 6, hard coding and special casing, 2025. <a href="https://www-cdn.anthropic.com/6d8a8055020700718b0c49369f60816ba2a7c285/Claude%204%20System%20Card.pdf">anthropic.com</a></li>
+  <li>Otter, writing failing tests first, 2025. <a href="https://arxiv.org/html/2502.05368">arxiv.org/html/2502.05368</a></li>
+  <li>Inozemtseva and Holmes, coverage and test strength, ICSE 2014. <a href="https://www.cs.ubc.ca/~rtholmes/papers/icse_2014_inozemtseva.pdf">cs.ubc.ca</a></li>
+  <li>Pearce et al., security of Copilot code, IEEE S&amp;P 2022. <a href="https://arxiv.org/abs/2108.09293">arxiv.org/abs/2108.09293</a></li>
+  <li>Perry et al., people with AI assistants write less secure code, CCS 2023. <a href="https://arxiv.org/abs/2211.03622">arxiv.org/abs/2211.03622</a></li>
+  <li>BaxBench, correct is not secure, ICML 2025. <a href="https://arxiv.org/abs/2502.11844">arxiv.org/abs/2502.11844</a></li>
+  <li>Veracode, GenAI code security report, 2025 (vendor). <a href="https://www.veracode.com/blog/genai-code-security-report/">veracode.com</a></li>
+  <li>Charoenwet et al., scanners at review time, ISSTA 2024. <a href="https://arxiv.org/abs/2407.12241">arxiv.org/abs/2407.12241</a></li>
+  <li>Several scanners and custom rules beat one, EASE 2024. <a href="https://bura.brunel.ac.uk/bitstream/2438/30374/1/FullText.pdf">brunel.ac.uk</a></li>
+  <li>MITRE, CWE Top 25, 2025. <a href="https://cwe.mitre.org/top25/archive/2025/2025_cwe_top25.html">cwe.mitre.org</a></li>
+  <li>OWASP Authorization Cheat Sheet. <a href="https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html">owasp.org</a></li>
+  <li>GitGuardian, State of Secrets Sprawl 2025 (vendor). <a href="https://blog.gitguardian.com/the-state-of-secrets-sprawl-2025/">gitguardian.com</a></li>
+  <li>GitGuardian, State of Secrets Sprawl 2026 (vendor). <a href="https://blog.gitguardian.com/the-state-of-secrets-sprawl-2026/">gitguardian.com</a></li>
+  <li>Basak et al., comparing secret scanners, ESEM 2023. <a href="https://arxiv.org/abs/2307.00714">arxiv.org/abs/2307.00714</a></li>
+  <li>Spracklen et al., package hallucination, USENIX Security 2025. <a href="https://arxiv.org/html/2406.10279">arxiv.org/html/2406.10279</a></li>
+  <li>Woodruff, dependency cooldowns, 2025. <a href="https://blog.yossarian.net/2025/11/21/We-should-all-be-using-dependency-cooldowns">blog.yossarian.net</a></li>
+  <li>CISA alert on the Shai Hulud npm compromise, 2025. <a href="https://www.cisa.gov/news-events/alerts/2025/09/23/widespread-supply-chain-compromise-impacting-npm-ecosystem">cisa.gov</a></li>
+  <li>Nasr et al., prompt injection defenses under adaptive attack, 2025. <a href="https://arxiv.org/abs/2510.09023">arxiv.org/abs/2510.09023</a></li>
+  <li>GitHub docs, About rulesets. <a href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets">docs.github.com</a></li>
+  <li>GitHub docs, required status checks. <a href="https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks">docs.github.com</a></li>
+  <li>GitHub pricing. <a href="https://github.com/pricing">github.com/pricing</a></li>
+  <li>GitHub Actions billing. <a href="https://docs.github.com/en/billing/concepts/product-billing/github-actions">docs.github.com</a></li>
+</ol>
+
+<footer>Chief AI Officer · Earned Green 0.7.4 · October 2026</footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,36 @@
+{
+ "schema_version": 1,
+ "note": "Non-Stable edits for the lead, applied after promotion in the same batch; this candidate does not apply them to the live repository. Applied in order, each 'old' occurs exactly once in the file at that point. The awbp test edits give the drafts in workstreams/2026-10-03-review-and-security/stable-drafts/awbp/tests/ byte for byte (their block example was git reset --hard, which the new command hook asks about instead of refusing; it is now a force push to the default branch, which it refuses). The .gitattributes line keeps Claude/templates/pre-push LF in every clone (stable-drafts/HOOKS.md, Left 7); .gitattributes is not a Stable path.",
+ "edits": [
+  {
+   "file": "awbp/tests/test_org_platform_hooks.py",
+   "where": "hunk 1",
+   "old": "\nPAYLOADS = {\n",
+   "new": "\n# Owner rule D6 (2026-10-04): block-dangerous-command now ASKS about git reset --hard and the other destructive\n# commands, and denies (exit 2) only a force push to, or deletion of, the default branch; naming both main and\n# master keeps this a deny whichever one the checkout's origin HEAD names.\nPAYLOADS = {\n"
+  },
+  {
+   "file": "awbp/tests/test_org_platform_hooks.py",
+   "where": "hunk 2",
+   "old": "    \"protect-files\": ('{\"tool_input\":{\"file_path\":\"C:/repo/src/app.py\"}}', '{\"tool_input\":{\"file_path\":\"C:/repo/.env\"}}', \"Protected path\"),\n    \"block-dangerous-command\": ('{\"tool_input\":{\"command\":\"python -m unittest\"}}', '{\"tool_input\":{\"command\":\"git reset --hard HEAD\"}}', \"Potentially destructive\"),\n}\n",
+   "new": "    \"protect-files\": ('{\"tool_input\":{\"file_path\":\"C:/repo/src/app.py\"}}', '{\"tool_input\":{\"file_path\":\"C:/repo/.env\"}}', \"Protected path\"),\n    \"block-dangerous-command\": ('{\"tool_input\":{\"command\":\"python -m unittest\"}}', '{\"tool_input\":{\"command\":\"git push --force origin main master\"}}', \"default branch\"),\n}\n"
+  },
+  {
+   "file": "awbp/tests/test_org_platform_hook_failclosed.py",
+   "where": "hunk 1",
+   "old": "}\nBLOCK_PAYLOAD = {\n",
+   "new": "}\n# Owner rule D6 (2026-10-04): block-dangerous-command now ASKS about git reset --hard and the other destructive\n# commands, and denies (exit 2) only a force push to, or deletion of, the default branch; naming both main and\n# master keeps this a deny whichever one the checkout's origin HEAD names.\nBLOCK_PAYLOAD = {\n"
+  },
+  {
+   "file": "awbp/tests/test_org_platform_hook_failclosed.py",
+   "where": "hunk 2",
+   "old": "    \"protect-files\": ('{\"tool_input\":{\"file_path\":\"C:/repo/.env\"}}', \"Protected path\"),\n    \"block-dangerous-command\": ('{\"tool_input\":{\"command\":\"git reset --hard HEAD\"}}', \"Potentially destructive\"),\n}\n",
+   "new": "    \"protect-files\": ('{\"tool_input\":{\"file_path\":\"C:/repo/.env\"}}', \"Protected path\"),\n    \"block-dangerous-command\": ('{\"tool_input\":{\"command\":\"git push --force origin main master\"}}', \"default branch\"),\n}\n"
+  },
+  {
+   "file": ".gitattributes",
+   "where": "after the *.sh line (HOOKS.md, Left 7)",
+   "old": "*.sh text eol=lf\n",
+   "new": "*.sh text eol=lf\n# The git pre-push hook template has no extension and is run by sh: keep it LF in every clone\n# (tools/init.ps1 writes the installed hook LF regardless; release 0.7.4).\nClaude/templates/pre-push text eol=lf\n"
+  }
+ ]
+}

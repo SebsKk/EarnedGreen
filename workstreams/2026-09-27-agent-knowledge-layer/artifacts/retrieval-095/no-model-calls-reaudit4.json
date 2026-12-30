@@ -1,0 +1,261 @@
+{
+ "audited": "2026-10-01",
+ "method": "Read-only re-audit per Knowledge/AUTHORING.md (C1 to C13, verdict rules); no-model-calls-reaudit3.json and owner decision L1-mcp-read-only read for context. knowledge check: 211 cards, 0 problems, no line naming the three cards. Code read: awbp/eg_embeddings.py in full; awbp/knowledge.py DENSE_* constants, _dense_compute, finish_dense_workers, _finish_dense_workers_at_exit, _dense_rankings, retrieve, main, _run; awbp/mcp_server.py docstring, show_all_tools, hidden_tools, k_status, default_scope, retrieval_embeddings, k_retrieve, _emit, serve, _serve_loop, main; mcp_capabilities frame and h_demo; Setup/earned-green.md 'Using it'; httpcore 1.0.9 SyncStream.start_tls and Python 3.11 ssl wrap_socket. Real meter (ai_cost_meter 0.9.4) read only from <meter-repo>/src (install, flush, installed, Writer.submit/flush/_write/_spool, hooks Call.finish/begin/_patch_httpx, stop) and copied into the sandbox to import. Sandbox: a scratch folder outside the checkout; HOME, USERPROFILE, APPDATA, LOCALAPPDATA, TEMP, TMP and AWBP_ANCHOR_DIR private; EG_EMBEDDINGS, EG_EMBEDDINGS_CACHE, both key variables, OPENAI_BASE_URL, AI_METER_DSN, UDS_DATABASE_URL, DB_*, proxies, AWBP_MCP_* and PYTHONPATH unset; a sitecustomize audit hook refusing non-loopback socket.connect, getaddrinfo, gethostbyname and urllib.Request (no hit in any run); -B and PYTHONDONTWRITEBYTECODE. Metering runs set EG_EMBEDDINGS=1, a fake key and installed the REAL meter in-process with no DSN (rows spool to a per-run scratch folder); the real httpx 0.28.1 / httpcore 1.0.9 stack was used unchanged except that SyncBackend.connect_tcp is redirected to a loopback stand-in server (optionally after a set delay). Two transport set-ups: plain TCP (start_tls made a no-op, as earlier audits and the repo tests do) and REAL TLS (a throwaway self-signed certificate for api.openai.com trusted through SSL_CERT_FILE, which production's verify=True honours; nothing in the code path changed). Every command had a timeout; every stand-in server was killed by PID and verified gone; no audit process left running. No paid or external call; sealed/ and graded/ not opened; no repo file written except this one.",
+ "cards": {
+  "definition-awbp-no-model-calls": {
+   "verdict": "FAIL",
+   "defects": [
+    {
+     "where": "limits[1] 'A watchdog shuts down a request's sockets 20 s after it is sent, at any stage (TLS, upload, headers, body), and the meter records a cut one as failed' and 'So nothing is sent after 20 s and no request is on the wire past 22 s'; claims[46] 'A watchdog cuts each request 20 s after it is sent, at any stage.', claims[47] 'The longest a request can take is the watchdog limit plus a grace.', claims[48] 'The cut works at any stage: TLS, upload, waiting for headers, reading the body.', claims[57] 'Nothing is sent after REQUEST_MAX_SECONDS, and no request is on the wire past REQUEST_WALL_MAX.', claims[44] '... above the 22 s a request can last.'",
+     "problem": "C7/C8: false for every request production can make. host_refusal admits only https, and on an https connection the watchdog cuts nothing: _WatchedBackend._watch registers the TCP socket that connect_tcp returns, then httpcore's SyncStream.start_tls calls ssl_context.wrap_socket on it, and Python's SSLSocket takes over the file descriptor and detaches the original socket object (fileno() becomes -1). At 20 s _shut calls shutdown and close on that detached object; both raise OSError, which _shut suppresses, and the TLS socket that carries the request is never touched. Only httpx's per-operation limits remain (connect 5 s, each read or write 10 s), so a response whose bytes arrive less than 10 s apart is never cut. The quotes are verbatim and the code comments say the same, but the behaviour is not what they say. The cut works only on plain TCP, which host_refusal never allows; the slow-connect guard (a connection completed after the cut is closed before anything is sent) does hold, since it runs before TLS.",
+     "evidence": "Diagnostic with REQUEST_MAX_SECONDS set to 3 s in-process and a spy on _shut: over real TLS the watchdog fired and saw [('socket', -1)], and the request ran its full 16 s; over plain TCP it saw a live fd and the call was cut at 3.3 s. Real CLI, real meter, TLS stand-in sending one header line every 4 s: the provider had the whole request (14,479 bytes, 96 texts) 0.02 s after connect; the client was still accepting header lines 28 s after send and only dropped at process exit (32 s). With a 26 s trickle the call completed after 26 s, status ok. Plain TCP runs of the same cases were cut at 20.0 s, as the card says, which is why the earlier loopback tests pass.",
+     "fix": "Code, test first with a loopback TLS server (a throwaway certificate via SSL_CERT_FILE or a test verify context) that trickles headers or body: make the watchdog reach the socket TLS actually uses, for example a stream wrapper from _WatchedBackend whose start_tls registers the returned stream's socket (get_extra_info('socket')) and checks the cut flag, or shut down by file descriptor. Card: until then remove or narrow every claim that the watchdog cuts at any stage and the 20 s / 22 s bounds (limits[1], claims 44, 46, 47, 48, 57); say a request lasts as long as its server keeps sending within httpx's 10 s per-operation limit."
+    },
+    {
+     "where": "limits[1] 'at exit the process waits once, up to 30 s, for a request already sent ..., then flushes the meter, so the call is stored. A process killed outright skips that wait.'; do[1] '... send the queries and the card texts to OpenAI's text-embedding-3-small, metered under the product Operations'; summary and applies_when rest on it",
+     "problem": "C7: the central promise does not hold over https. Because the first defect leaves requests unbounded, a request already sent that outlives the one 30 s exit wait is still in flight when the wait ends; the dense worker is a daemon thread, the process exits and the meter never stores the call, on normal and exceptional exits of both the CLI and the MCP server. The exit wait itself does run once (30 s) and the flush after it works: every call that ended inside the wait was stored.",
+     "evidence": "Real httpx over real TLS, real meter, header line every 4 s for 88 s, timeout 1 s: CLI normal exit 0 at 32.3 s, sent 1, stored 0; CLI with stdout closed (print raised OSError, finally ran) exit 1 at 32.3 s, sent 1, stored 0; MCP server, stdin EOF after one eg_retrieve, exit 0 at 35.0 s, sent 1, stored 0; MCP with stdout closed (_emit raised OSError, serve's finally ran) exit 1 at 34.5 s, sent 1, stored 0; body trickled one byte every 4 s, CLI exit 0 at 32.2 s, stored 0. In each the stand-in had read the full request at once. See real_meter_rows.",
+     "fix": "Fixing the first defect (a working cut below DENSE_EXIT_WAIT) restores the promise; test it with the TLS trickle on both exits of both entry points. Card: until then say a request still running when the 30 s wait ends goes unrecorded."
+    },
+    {
+     "where": "claims[0] text 'no step of the harness sequence makes a network or model call' (quote 'network call or a model call - the only model call is the subagent *you* choose to spawn in'); claims[18] text 'Every attempt, retries included, is checked before it is sent.' (quote 'retried on 429 and 5xx, its parsed JSON answer. Every attempt is checked against the')",
+     "problem": "C3: each quote alone carries only part of its claim, the same pattern re-audit 3 failed for the 'no port' claim. The START-HERE quote starts after 'No step here makes a', so alone it does not say no step makes a network or model call. The _post quote stops at 'against the': 'switch, key, meter and host first' is on the next line, so alone it does not say the check comes before sending. Both statements are true in the source.",
+     "evidence": "START-HERE.md 'If something breaks', lines 'No step here makes a' / 'network call or a model call ...'; awbp/eg_embeddings.py OpenAIEmbeddings._post docstring line breaks.",
+     "fix": "Re-quote to a span that holds the whole statement (or narrow the claim texts), then knowledge ack."
+    }
+   ],
+   "advisories": [
+    "Everything else checked held: switch exactly '1'; refusal() before httpx is imported and again before every attempt, retries included; the stop flag before every attempt and every batch; only knowledge.py _run and mcp_server.py retrieval_embeddings reach eg_embeddings; metered() is refusal() is None; every stored row was openai / embedding / Operations / earned-green-retrieval; 24 URL forms: 16 pass host_refusal, 8 of them sent changed by httpx (scheme lower-cased, path percent-encoded), 0 that pass and the real meter's begin() would not record; the slow-connect guard sent 0 bytes (25 s and 40 s delays, CLI and MCP); exit wait runs once (process ends about 31 s after a 1 s deadline).",
+    "check[0] run as written from a sandbox folder outside the checkout: exit 0, dense.used false, reason 'ProviderUnavailable: EG_EMBEDDINGS is not set to 1: embedding calls are paid and off by default', metered false, no network attempt.",
+    "'A process killed outright skips that wait' (and Setup's 'Only a process killed outright'): on POSIX a plain SIGTERM, which MCP clients commonly send after closing stdin, also skips it; the meter's own SIGTERM handler stores only rows already queued, then re-raises with the default action, so no finally or exit handler runs. Code reading only (Windows host, where terminate is TerminateProcess).",
+    "Not in the card but the lead's: Setup/earned-green.md 'Using it' ('A watchdog cuts each request 20 s after it is sent, at any stage' ... 'so the call is stored'), the eg_embeddings module docstring, the REQUEST_WALL_MAX comment and the _post / _WatchedBackend docstrings carry the first two defects. awbp/tests/test_retrieval_dense.py exercises the watchdog over plain TCP only, so its bug-back cannot see the TLS gap.",
+    "A cut call is stored as status error with no tokens even when the provider had the request; over TLS the 26 s call was stored ok. Note for the cost owner, unchanged from re-audit 3.",
+    "Related links both ways (3 cards, all current); counted size 23,815 of 24,000; no machine path; no em dash outside quotes; 60 claims, none duplicated."
+   ]
+  },
+  "tool-mcp-server": {
+   "verdict": "ok",
+   "defects": [],
+   "advisories": [
+    "read_only: true taken as correct under ruling L1-mcp-read-only: limits[0] states the one exception ('with embeddings on and EG_EMBEDDINGS_CACHE set, eg_retrieve writes vector files into that folder (refused inside the Earned Green checkout)'), and evidence.detail cites the ruling. Exactness nit: VectorCache._save also creates that folder and any missing parents (mkdir parents=True) and writes a temporary file there that it renames; and with embeddings on and no reachable meter database, the meter (not a tool) spools rows to AI_METER_SPOOL_DIR or the temp folder.",
+    "summary 'commands that write or run tests stay in the CLI': eg_demo runs the shipped demo fixture's authored suite in process (writing nothing); 'that run the repository's tests' would be exact.",
+    "Run as written from a sandbox folder outside the checkout: mcp --tools exit 0, 35 lines, 9 marked not listed, first nine eg_status, eg_list_concerns, eg_retrieve, eg_find_guidance, eg_check_plan, eg_get_card, eg_get_cards, eg_list_cards, eg_search; stdio initialize 2025-06-18 then tools/list 26, 35 with AWBP_MCP_ALL_TOOLS=1; eg_status has cli, cli_powershell and roots; eg_repo_status, eg_oracle_plan and eg_host_rules on a scratch git repository under the start-up folder answered without error, first line UNTRUSTED CONTENT; eg_detect_project and eg_api_catalog (JSON objects) carry untrusted_content true; the checkout and a folder outside the roots were refused '`repo` is not a directory inside the allowed roots'; AWBP_MCP_ROOTS of the home folder and a drive root: both rejected, every call 'no allowed roots are configured'.",
+    "limits[2] on a copy of awbp/ without -B or PYTHONDONTWRITEBYTECODE: the script form wrote no .pyc; python -m awbp mcp --tools from the copy's root wrote awbp/__pycache__/__main__.cpython-311.pyc; from another folder it failed 'No module named awbp'.",
+    "limits[0] 'EG_EMBEDDINGS_TIMEOUT (20 s by default) bounds how long it waits for them before answering' holds (with a 1 s limit the answer came 3.5 s after the process started, start-up included, while the request ran on); the card makes no claim about bounding or storing a request already sent, so the definition card's defects do not touch it.",
+    "Related both ways (6 cards); counted size 12,423; no machine path; no em dash outside quotes; 20 claims, none duplicated."
+   ]
+  },
+  "procedure-awbp-harness-workflow": {
+   "verdict": "ok",
+   "defects": [],
+   "advisories": [
+    "No line changed since re-audit 3: the card file was last written before re-audit 3's verdict file, its counted size is 23,975 as re-audit 3 recorded, no workstream log entry after re-audit 3 names it, and knowledge check prints no line naming it. Nothing to re-audit; re-audit 3's ok stands.",
+    "Its one statement touching this round's code, 'No step of this sequence calls a model; only subagents the driving agent spawns do', still holds: the sequence (init to task --finish) never reaches knowledge retrieve or eg_retrieve.",
+    "Related lists ten current cards, each listing it back; no machine path; 50 claims, none duplicated."
+   ]
+  }
+ },
+ "real_meter_rows": {
+  "set_up": "Real ai_cost_meter 0.9.4 installed in-process by a sitecustomize, no DSN, a scratch spool folder per run; stored = rows in the spool files after exit; sent = connections on which the stand-in read the whole request; timings from send start (connect_tcp entry). CLI: knowledge retrieve \"budget the API spend\" --embeddings openai --embeddings-timeout 1 (60 for the all-answered run). MCP: python -B <earned-green>/awbp/awbp.py mcp, one eg_retrieve, EG_EMBEDDINGS_TIMEOUT=1.",
+  "plain_tcp (start_tls a no-op, as the repo tests)": {
+   "cli_all_answered (0.05 s each)": {
+    "exit": 0,
+    "sent": 24,
+    "stored": 24,
+    "status": "ok"
+   },
+   "cli_late_answer_3_s": {
+    "exit": 0,
+    "sent": 1,
+    "stored": 1,
+    "status": "ok"
+   },
+   "cli_header_trickle_8_s_for_88_s": {
+    "exit": 0,
+    "sent": 1,
+    "stored": 1,
+    "status": "error",
+    "client_gone_s": 20.0,
+    "process_s": 21.9
+   },
+   "cli_body_trickle_8_s": {
+    "exit": 0,
+    "sent": 1,
+    "stored": 1,
+    "status": "error",
+    "client_gone_s": 20.0,
+    "process_s": 21.9
+   },
+   "cli_silent_after_request": {
+    "exit": 0,
+    "sent": 1,
+    "stored": 1,
+    "status": "error",
+    "client_gone_s": 10.0,
+    "note": "httpx read timeout"
+   },
+   "cli_connect_19_s_then_silent": {
+    "exit": 0,
+    "sent": 1,
+    "stored": 1,
+    "status": "error",
+    "request_at_s": 19.0,
+    "client_gone_s": 20.0
+   },
+   "cli_slow_connect_25_s": {
+    "exit": 0,
+    "bytes_at_server": 0,
+    "stored": 1,
+    "status": "error (not sent)"
+   },
+   "cli_slow_connect_40_s": {
+    "exit": 0,
+    "bytes_at_server": 0,
+    "stored": 0,
+    "process_s": 31.8,
+    "note": "never connected before exit; nothing sent"
+   },
+   "cli_stdout_closed_late_3_s": {
+    "exit": 1,
+    "sent": 1,
+    "stored": 1,
+    "status": "ok"
+   },
+   "cli_stdout_closed_header_trickle": {
+    "exit": 1,
+    "sent": 1,
+    "stored": 1,
+    "status": "error",
+    "client_gone_s": 20.0
+   },
+   "cli_killed_at_4_s": {
+    "exit": 1,
+    "sent": 1,
+    "stored": 0,
+    "note": "killed outright, expected"
+   },
+   "mcp_eof_late_3_s": {
+    "exit": 0,
+    "sent": 1,
+    "stored": 1,
+    "status": "ok"
+   },
+   "mcp_eof_header_trickle": {
+    "exit": 0,
+    "sent": 1,
+    "stored": 1,
+    "status": "error",
+    "client_gone_s": 20.0
+   },
+   "mcp_eof_body_trickle": {
+    "exit": 0,
+    "sent": 1,
+    "stored": 1,
+    "status": "error",
+    "client_gone_s": 20.0
+   },
+   "mcp_eof_silent": {
+    "exit": 0,
+    "sent": 1,
+    "stored": 1,
+    "status": "error",
+    "client_gone_s": 10.0
+   },
+   "mcp_eof_slow_connect_25_s": {
+    "exit": 0,
+    "bytes_at_server": 0,
+    "stored": 1,
+    "status": "error (not sent)"
+   },
+   "mcp_stdout_closed_late_3_s": {
+    "exit": 1,
+    "sent": 1,
+    "stored": 1,
+    "status": "ok"
+   },
+   "mcp_stdout_closed_header_trickle": {
+    "exit": 1,
+    "sent": 1,
+    "stored": 1,
+    "status": "error",
+    "client_gone_s": 20.0
+   },
+   "mcp_killed_after_answer": {
+    "exit": 1,
+    "sent": 1,
+    "stored": 0,
+    "note": "killed outright, expected"
+   }
+  },
+  "real_tls (the production path)": {
+   "cli_late_answer_3_s": {
+    "exit": 0,
+    "sent": 1,
+    "stored": 1,
+    "status": "ok"
+   },
+   "mcp_eof_late_answer_3_s": {
+    "exit": 0,
+    "sent": 1,
+    "stored": 1,
+    "status": "ok"
+   },
+   "cli_header_trickle_4_s_for_26_s": {
+    "exit": 0,
+    "sent": 1,
+    "stored": 1,
+    "status": "ok",
+    "request_s": 26,
+    "process_s": 29.3,
+    "note": "past 22 s, stored only because it ended inside the wait"
+   },
+   "cli_header_trickle_4_s_for_88_s": {
+    "exit": 0,
+    "sent": 1,
+    "stored": 0,
+    "process_s": 32.3,
+    "note": "still receiving at 28 s; dropped at exit"
+   },
+   "cli_body_trickle_4_s": {
+    "exit": 0,
+    "sent": 1,
+    "stored": 0,
+    "process_s": 32.2
+   },
+   "cli_stdout_closed_header_trickle_88_s": {
+    "exit": 1,
+    "sent": 1,
+    "stored": 0,
+    "process_s": 32.3
+   },
+   "mcp_eof_header_trickle_88_s": {
+    "exit": 0,
+    "sent": 1,
+    "stored": 0,
+    "process_s": 35.0
+   },
+   "mcp_stdout_closed_header_trickle_88_s": {
+    "exit": 1,
+    "sent": 1,
+    "stored": 0,
+    "process_s": 34.5
+   },
+   "cli_handshake_trickle (no request sent)": {
+    "exit": 0,
+    "sent": 0,
+    "stored": 1,
+    "status": "error",
+    "process_s": 6.2,
+    "note": "bounded by httpx's 5 s connect limit, not the watchdog"
+   },
+   "cli_and_mcp_silent_at_tls": {
+    "exit": 0,
+    "sent": 0,
+    "stored": 1,
+    "status": "error",
+    "client_gone_s": 5.0
+   }
+  },
+  "verdict_on_the_promise": "Holds on plain TCP: nothing sent after 20 s, client gone by 20.0 s, every call sent was stored on normal and exceptional exits of the CLI and the MCP server, and only a kill lost a row. Broken on https, the only scheme the code allows: the watchdog's socket is detached by the TLS wrap, a sent request runs as long as the server keeps it alive, and one outliving the 30 s exit wait is not stored on any exit (0 of 5 runs)."
+ }
+}

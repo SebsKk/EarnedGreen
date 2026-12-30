@@ -1,0 +1,133 @@
+{
+  "id": "deadend-agent-transcribed-evidence",
+  "type": "dead-end",
+  "title": "Making the agent transcribe evidence spent its budget on paperwork",
+  "summary": "Designing a workflow where the agent writes evidence rows, checklists or completion claims by hand: let the harness record check runs instead. In an earlier Earned Green design the heavyweight scaffold spent its turn budget on paperwork, ran out mid-fix and scored 88.",
+  "status": "superseded",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Setup/adaptive-modes.md, section on generated evidence: an earlier design, replaced by the release 0.4.0 architecture; the source names neither the task nor the trial count. Since the harness re-executes every check, the harness writes the evidence and the agent owns the judgement (material ambiguities, what it verified at a consumer site). In the code today, when the verification-loop capability is active, the pre-submit gate re-runs every independent check of the frozen suite itself, and only that re-execution is evidence, not a green report the agent wrote; a requirement no check proves still needs an evidence row, and a lite task keeps all its evidence in evidence.json in .agentic. Both record it with awbp evidence commands, never by hand (START-HERE.md step 6). Superseded 2026-12-26 by deadend-scaffolding-no-correctness-lift: merged in the card refresh."
+  },
+  "tier": "reference",
+  "scope": "portable",
+  "applies_when": "designing a workflow where an agent must write down proof that its work is done: evidence rows, completion claims, checklists or status logs it fills in by hand while doing the task",
+  "situations": [
+    "make the agent fill in a checklist of evidence rows for each requirement as it works",
+    "the agent ran out of turns while updating the status log and never finished the fix",
+    "require the agent to write a completion report with proof for every acceptance criterion",
+    "the agent spends most of its budget on paperwork instead of the code change",
+    "design a workflow where the agent records test results by hand in a markdown table",
+    "the agent pasted test output into the evidence file, but nobody reran the tests to confirm it",
+    "ask the coding agent to log every command it ran and its result as proof of done",
+    "the pipeline asks the model to self report which checks it ran before merging",
+    "the agent's status update claims tests passed, but the CI log shows they never ran"
+  ],
+  "concerns": [
+    "process-overhead",
+    "cost-control"
+  ],
+  "phases": [
+    "plan"
+  ],
+  "do": [
+    "Let the harness record check runs and results; ask the agent only for the judgements a harness cannot make."
+  ],
+  "check": [
+    {
+      "text": "Evidence of check runs comes from harness output, not agent-written text.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "A single reported score (88) on an unnamed task; the trial count is not recorded."
+  ],
+  "claims": [
+    {
+      "text": "Paperwork burned the budget.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "Evidence is generated, not transcribed",
+        "quote": "Measurement killed that design: the heavyweight scaffold burned its turn budget on paperwork and ran out mid-fix, scoring 88 with a gate that honestly refused to certify it."
+      },
+      "section_hash": "fab490014ad8f3e6"
+    },
+    {
+      "text": "The gate fails while any requirement has no proof, and prints the command that records it.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "6. Run the pre-submit gate",
+        "quote": "gate fails while any of them has no proof, and the failure prints the command that records it."
+      },
+      "section_hash": "71a499189701d59b"
+    },
+    {
+      "text": "A lite task keeps all its evidence in evidence.json, all of it recorded.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "6. Run the pre-submit gate",
+        "quote": "A **lite** task keeps all its evidence in `.agentic/evidence.json`, all of it recorded with the"
+      },
+      "section_hash": "71a499189701d59b"
+    },
+    {
+      "text": "evidence.json is never edited by hand: the evidence command keeps its other keys and replaces the row.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "6. Run the pre-submit gate",
+        "quote": "Never edit `.agentic/evidence.json` by hand: `evidence` keeps its other keys, replaces the row for"
+      },
+      "section_hash": "71a499189701d59b"
+    },
+    {
+      "text": "Since the harness re-executes every check, the harness writes the evidence.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "Evidence is generated, not transcribed",
+        "quote": "Since the harness re-executes every check anyway, **the harness writes the evidence**."
+      },
+      "section_hash": "fab490014ad8f3e6"
+    },
+    {
+      "text": "The gate verifies the frozen suite's integrity and re-runs every independent check itself.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_verification_loop",
+        "quote": "suite's integrity and RE-RUNS every independent check itself. A green"
+      },
+      "section_hash": "4e5189952ac87ce4"
+    },
+    {
+      "text": "A green loop report the agent wrote is not evidence; only the gate's re-execution is.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_verification_loop",
+        "quote": "loop report the agent wrote is not evidence; only this re-execution is."
+      },
+      "section_hash": "4e5189952ac87ce4"
+    },
+    {
+      "text": "The gate re-runs the suite only when the verification-loop capability is active.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_verification_loop",
+        "quote": "if \"verification-loop\" in capabilities:"
+      },
+      "section_hash": "4e5189952ac87ce4"
+    }
+  ],
+  "related": [
+    "deadend-loop-77-to-100-retracted",
+    "deadend-scaffolding-no-correctness-lift",
+    "tool-pre-submit-gate",
+    "rule-reexecution-not-reported-green",
+    "tool-awbp-evidence",
+    "tool-awbp-evidence-done"
+  ],
+  "superseded_by": "deadend-scaffolding-no-correctness-lift",
+  "covers": [
+    "deadend-agent-transcribed-evidence",
+    "guidance-harness-writes-evidence"
+  ],
+  "tool": null,
+  "last_review": "2026-12-26"
+}

@@ -1,0 +1,127 @@
+{
+  "auditor": "final-reaudit-D (fresh, independent, read-only)",
+  "date": "2026-09-29",
+  "release": "0.7.0",
+  "sandbox": "%TEMP%/egD-reaudit (system temp): robocopy of the checkout (node_modules and __pycache__ left out, workstreams included), origin removed, knowledge build run and committed inside the copy; HOME, USERPROFILE, TEMP, TMP, LOCALAPPDATA, APPDATA, AWBP_ANCHOR_DIR and GIT_CONFIG_GLOBAL under it; throwaway git repositories under work/; every command run from work/ or a throwaway repository. Against the real checkout only the read-only knowledge check. setup.ps1 -LoginCodex NOT run (caller's instruction; issue-setup-logincodex-exit-unexplained). No -Approve, no knowledge ack. Sandbox removed afterwards.",
+  "knowledge_check_real_checkout": "exit 1: 208 cards, 75 problems, all 'generated file out of date' or 'index.json was built for another release' (the lead's build step); 0 warnings. No broken, drift or WARN line names any of the seven cards. knowledge round --since none on the sandbox copy: no hints for any of the seven; issue-setup-logincodex-exit-unexplained has cited_by [] and issue-state-lives-in-wording-0-7-0 cited_by [lesson-ask-where-state-lives] only.",
+  "overall": "FAIL",
+  "failing": ["rule-run-preflight-yourself", "procedure-clone-to-ready-setup", "tool-awbp-task", "tool-execution-strategy"],
+  "commands_run": [
+    {"cmd": "python -B <eg>/awbp/awbp.py task \"Add a subtract function to app.py with a unit test\" --state-lives-in \"library only; no persisted state\" (uninitialised green repo with .env, .env.example, a git-ignored file)", "exit": 0, "seen": "state.json, check-suite.json, baseline-record.json snapshot complete; .env and the ignored file left out, .env.example kept; one anchor.json under AWBP_ANCHOR_DIR"},
+    {"cmd": "task --state-lives-in \"postgres, shared across the team\" (live, no text)", "exit": 0, "seen": "only state.json and task.lock changed"},
+    {"cmd": "task --state-lives-in \"   \"", "exit": 2},
+    {"cmd": "task --strategy reviewed --reason \"too short here\"; support (undeclared); task --strategy reviewed --reason <12 words>; support", "exit": "2, 2, 0, 0", "seen": "reviewed: reviewer-brief.md only"},
+    {"cmd": "task --state-lives-in \"x y\" --strategy solo --reason <10 words>", "exit": 0},
+    {"cmd": "task \"Another task here now please\" (live)", "exit": 3, "seen": "git worktree add command printed"},
+    {"cmd": "check; powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1; result edited to PASS on the non-empty change; status; task --state-lives-in \"after a gate pass\"; task --strategy solo --reason <10 words>; task --state-lives-in \" \"", "exit": "0, 1, 0, 2, 2, 2", "seen": "refusals name 'finished (the pre-submit gate passed for it ...)'; task.lock and state.json byte-identical after; status still finished (the round-5 revival is fixed)"},
+    {"cmd": "task --finish; task --state-lives-in \"late\"; task --strategy solo --reason <10 words>", "exit": "0, 2, 2"},
+    {"cmd": "AWBP_TASK_IDLE_HOURS=0.0001: task \"Fix a typo in a comment\" (lite); task --state-lives-in \"abandoned try\"", "exit": "0, 2", "seen": "previous task archived, project.json kept; lite: no suite, no baseline, 'Prepared WITHOUT a check suite' then its Next list; abandoned refusal names 'abandoned'"},
+    {"cmd": "check (lite); task --force-mode bogus \"x y z\"", "exit": "2, 2"},
+    {"cmd": "task --state-lives-in anything; task --strategy solo --reason <10 words> (no task in folder)", "exit": "2, 2"},
+    {"cmd": "task \"Explain only: how does addition work in this repository\" (advisory); task --finish; status", "exit": "0, 0, 0", "seen": "pack: appendix, execution-strategy, mode-decision, oracle-plan, project.json, task.lock, task.md; probe and gate 'not applicable'"},
+    {"cmd": "task ... --state-lives-in on an uninitialised RED repo, then again; same on a repo with no tests", "exit": "1, 0; 1, 0", "seen": "first run leaves only project.json, no state.json; rerun proceeds with NO REPO-TESTS CHECK"},
+    {"cmd": "harness-checks.json with checks/no_print.py; task ... --max-baseline-bytes 1000000", "exit": 0, "seen": "recorded as python3 .agentic/harness-checks/no_print.py with its sha256"},
+    {"cmd": "task \"Fix a typo in a comment\" --force-mode standard", "exit": 0, "seen": "check-suite.json written"},
+    {"cmd": "python -B <eg>/awbp/execution_strategy.py --list; --list --out o1; --declare reviewed --reason \"too short\" --out o2; --declare reviewed --reason <10 words> --out o3", "exit": "0, 0 (o1 not written), 2 (o2 not written), 0 (o3/execution-strategy.json)"},
+    {"cmd": "task --strategy council / full --reason <11 words>; support", "exit": "0, 0", "seen": "reviewer-brief.md plus council-brief-1.md and council-brief-2.md for both"},
+    {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <eg>/tools/preflight.ps1 -Mode core -TargetRepo <throwaway> (no setup record, clean home)", "exit": 0, "seen": "local-setup WARN; next_action 'From the repository root run: powershell -NoProfile -ExecutionPolicy Bypass -File setup.ps1 (optional: add -InstallCodex ...)'; preflight-status.json written"},
+    {"cmd": "same with -NoWrite and an empty .claude folder in the home", "exit": 2, "seen": "-GlobalPointers added; doctor failed; nothing written"},
+    {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <eg>/tools/promote-candidate.ps1 -Candidate zz-reaudit-d (synthetic valid) / zz-reaudit-d-bad (id mismatch)", "exit": "3, 1 (error names the problem)"},
+    {"cmd": "... -Candidate zz-reaudit-d -CheckReleaseGate (committed copy)", "exit": 3, "seen": "gate passed, preview printed with the gate result, report under <TEMP>/earned-green-reports, git status clean before and after. The failing-gate branch (throw naming each failing check) was read in Invoke-ReleaseGate, not reproduced: an untracked unused file did not fail the gate"},
+    {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <eg>/tools/rollback-release.ps1 -Release 0.7.0; -Release 0.0.0-none", "exit": "3, 1"},
+    {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <eg>/setup.ps1 -InstallCodex -GlobalPointers -Distro NoSuchDistroD -SkipSelfTest (not as written: npm-capable real WSL Ubuntu would be modified)", "exit": 0, "seen": "core_ready true, codex-install WARN, command:wsl WARN, global pointers in the test home"},
+    {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <eg>/setup.ps1 (first plain run, right after the one above; no -LoginCodex anywhere)", "exit": 1, "seen": "core_ready false: infrastructure-gate 15/16, awbp-tests 99/100, not ok test_org_platform_tools.py; wsl-isolation PASS, knowledge-check PASS. The test passed when run on its own right after"},
+    {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <eg>/setup.ps1 (immediate rerun)", "exit": 0, "seen": "core_ready true, 16/16"},
+    {"cmd": "preflight -NoWrite after the failing run / after the passing run", "exit": "2 (local-setup FAIL), 0 (local-setup PASS)"},
+    {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <eg>/Setup/benchmark.ps1 -RefreshProviderCatalog (from another folder; AgenticBench absent, checked first)", "exit": 1, "seen": "Missing AgenticBench"}
+  ],
+  "cards": {
+    "rule-run-preflight-yourself": {
+      "ok": false,
+      "problems": [
+        {
+          "item": "C3 (quote carries half the claim)",
+          "evidence": "claim 'core_ready is four rows; the infrastructure gate counts every check except wsl-isolation and knowledge-check.' quotes only Setup/README.md line 48 (\"- `infrastructure-gate`: ... passed every check except `wsl-isolation` and `knowledge-check`. `-SkipSelfTest` leaves the gate out.\"), which says nothing about four rows; that is on line 43.",
+          "fix": "Change that claim's text to 'The infrastructure gate row counts every check except wsl-isolation and knowledge-check.' and add {\"text\": \"core_ready is true exactly when none of four rows is FAIL.\", \"source\": {\"path\": \"Setup/README.md\", \"locator\": \"Clone-to-ready\", \"quote\": \"it is true exactly when none of these four rows is FAIL, and no other row can be FAIL.\"}} (line 43, verbatim), then knowledge ack."
+        }
+      ],
+      "verified": "Other 16 quotes verbatim and carrying. Preflight code read whole: Get-SetupCommand, Test-AgentInstalled (PATH or home folder), Get-SetupOptionalAdvice (Windows, wsl on PATH, no codex), -NoWrite, exit 2 on any FAIL. setup.ps1 read whole: only the four rows can be FAIL; wsl-isolation PASS/WARN/INFO, knowledge-check PASS/WARN; gate run without -OutputPath. Evidence runs reproduced (exit 0 WARN with the exact next_action; exit 2 with -GlobalPointers once a .claude folder exists)."
+    },
+    "rule-research-promotion": {
+      "ok": true,
+      "problems": [],
+      "notes": ["The failing-gate branch was verified by reading Invoke-ReleaseGate (throw naming each failing row) and CONTRIBUTING.md, not reproduced in this audit (final-reaudit-C reproduced it)."],
+      "verified": "All 15 quotes verbatim and carrying. do[1] matches tools/promote-candidate.ps1 line by line; -CheckReleaseGate preview reproduced: exit 3, temp-folder report, checkout clean. Core and README quotes back the summary."
+    },
+    "procedure-clone-to-ready-setup": {
+      "ok": false,
+      "problems": [
+        {
+          "item": "Issues rule (AUTHORING.md > Issues: cite it from every card that depends on the disputed point) / C9",
+          "evidence": "limits[2] describes the -LoginCodex exit 1 whose cause is open, but neither limits nor evidence.detail names issue-setup-logincodex-exit-unexplained; knowledge round lists that issue with cited_by [].",
+          "fix": "In limits[2] replace 'The cause is open, and' with 'The cause is open (issue-setup-logincodex-exit-unexplained), and'."
+        },
+        {
+          "item": "C7 / C4 (the failure is not tied to -LoginCodex; the last step can also exit 1)",
+          "evidence": "limits[2] says plain setup 'runs before and after passed 16/16' and that the last step 'is the run whose exit and core_ready count', and check says setup exits 0. In this audit the plain command as written, powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/setup.ps1, run right after the -InstallCodex -GlobalPointers step, exited 1 with core_ready false: infrastructure-gate 15/16, awbp-tests not ok test_org_platform_tools.py (the same failure), with no -LoginCodex in the sequence; the test passed alone, and an immediate rerun exited 0 with 16/16.",
+          "fix": "Replace the -LoginCodex sentences of limits[2] from 'Even so, in three agent sandbox runs' to the end with: 'Even so, in agent sandbox runs on 2026-09-29 the infrastructure gate's awbp-tests check failed intermittently on test_org_platform_tools.py, which passes when run on its own: three setup.ps1 -LoginCodex runs and one plain setup.ps1 run exited 1 with core_ready false, and a plain rerun right after passed 16/16. The cause is open (issue-setup-logincodex-exit-unexplained). The last step, setup.ps1 with no options, is the run whose exit and core_ready count; when it fails only on awbp-tests, run it again.' Also append to evidence.detail: 'The final re-audit D's first plain setup run (after -InstallCodex -GlobalPointers, no -LoginCodex) exited 1 the same way; its immediate rerun exited 0, 16/16.' The lead should update the issue: the -LoginCodex hypothesis does not explain a plain run failing."
+        }
+      ],
+      "notes": [
+        "Step 1 was run with -Distro NoSuchDistroD -SkipSelfTest (not as written) to keep the real WSL untouched; step 2 (-LoginCodex) not run by instruction. Both are documented behaviour, not defects."
+      ],
+      "verified": "All 7 quotes verbatim. setup.ps1, install-codex-wsl.sh, init.ps1 -Global and the CLAUDE.md @AGENTS.md rule read; benchmark.ps1 -RefreshProviderCatalog from another folder exits 1 at the missing AgenticBench; preflight after a passing plain setup reports local-setup PASS."
+    },
+    "lesson-ask-where-state-lives": {
+      "ok": true,
+      "problems": [],
+      "verified": "related now lists tool-awbp-task. Manifest 0.6.3 and 0.7.0 quotes verbatim; _answer_for_live_task and record_state_current read. do[2] and do[3] run as written: exit 0; red and no-test uninitialised repos exit 1 with only project.json, rerun proceeds; no-text form changes only state.json and task.lock; finished (gate PASS and --finish), abandoned, no task and blank all exit 2 and leave the task unchanged. issue-state-lives-in-wording-0-7-0 cited in limits."
+    },
+    "tool-awbp-task": {
+      "ok": false,
+      "problems": [
+        {
+          "item": "Issues rule (AUTHORING.md > Issues) / C9",
+          "evidence": "do[0] and claims[20] state the no-text --state-lives-in form refreshes task.lock, the point on which manifest release_0_7_0_delta (9.12) ('touching only its .agentic/state.json') disagrees; issue-state-lives-in-wording-0-7-0 records it, but this card cites it nowhere (knowledge round: cited_by [lesson-ask-where-state-lives] only).",
+          "fix": "Add to limits: 'issue-state-lives-in-wording-0-7-0: the manifest's release 0.7.0 item (9.12) says the no-text --state-lives-in form touches only state.json; this card follows the code, which also refreshes the task's activity time in task.lock.'"
+        },
+        {
+          "item": "C3 (quote does not carry the claim)",
+          "evidence": "(a) 'The advisory Next list: answer from the code, then task --finish.' quotes \"answer from the code, naming the files and lines you read\": nothing about task --finish. (b) 'task --finish and status report the gate as not applicable for an advisory task.' quotes only the ADVISORY_NO_GATE assignment, which names neither --finish nor status. (c) 'What an advisory pack holds, and what it lacks.' quotes \"task.lock, oracle-plan.json, execution-strategy.json). No requirement ledger, check\": part of each list only. Behaviour itself reproduced (Next list, --finish and status lines).",
+          "fix": "(a) text -> 'The advisory Next list says to answer from the code, naming the files and lines read.' (b) text -> 'For an advisory task the gate verdict reads: not applicable, an advisory (read-only) task has no pre-submit gate.' (c) text -> 'An advisory pack holds task.lock, oracle-plan.json and execution-strategy.json, and no requirement ledger.' Then knowledge ack."
+        }
+      ],
+      "notes": [
+        "do[1] 'ends with Prepared WITHOUT a check suite': that line is followed by 'Only the pre-submit gate applies to this task. Next:' and the steps; 'prints Prepared WITHOUT a check suite' is exact.",
+        "claims 'A second task while one is live ...' and 'Finish is the last step ...' lean on context outside their quotes (the 'While that task is LIVE' line; the list's length); acceptable as labels but could be narrowed."
+      ],
+      "verified": "Every do form and tool.cli form run as written with the stated exits (see commands_run), including the fixed no-text refusals for a gate-PASS-finished, --finish-finished and abandoned task (2, task.lock and state.json unchanged), live refusal 3 with git worktree add, lite and advisory packs, archive keeping project.json, --force-mode bogus 2, harness-checks recorded as python3 with sha256, portable_command Windows rule, snapshot selection, anchor rename and loud-not-fatal write."
+    },
+    "tool-promote-and-rollback": {
+      "ok": true,
+      "problems": [],
+      "verified": "Summary fixed ('only with -Approve ... copy'). promote-candidate.ps1 and rollback-release.ps1 read whole; valid preview 3, invalid candidate 1 with the error, -CheckReleaseGate 3 on a passing gate with a temp report and a clean checkout, rollback preview 3, unknown release 1. Failing-gate throw read in code. pwsh form written whole. Claims verbatim and carrying."
+    },
+    "tool-execution-strategy": {
+      "ok": false,
+      "problems": [
+        {
+          "item": "C3 (quote does not carry the claim)",
+          "evidence": "claims[0] 'Declared, not defaulted.' quotes \"the reviewed arm produced the best-formatted document at 52% of the uniform-expensive cost AND dropped three of four checkable figures, so there is no winner\", which says nothing about declaring; the next sentence of release_0_6_4_delta does: \"NOT default-off and NOT default-on: DECLARED, with a reason of at least eight words that must refer to this task\".",
+          "fix": "Change claims[0] text to 'The reviewed arm gave the best-formatted document at 52% of the uniform-expensive cost and dropped three of four checkable figures, so there is no winner.' and add {\"text\": \"A strategy is declared, not defaulted, with a reason of at least eight words about this task.\", \"source\": {\"path\": \"Runtime/stable/manifest.json\", \"locator\": \"release_0_6_4_delta\", \"quote\": \"NOT default-off and NOT default-on: DECLARED, with a reason of at least eight words that must refer to this task\"}}, then knowledge ack."
+        },
+        {
+          "item": "C3 (quote does not carry the claim)",
+          "evidence": "claim 'The execution-strategy benchmark's first half: one design task, four arms, three trials each, one cheap base.' quotes \"One judgement-heavy design task (...), four arms, three trials each, one cheap base\"; 'first half' is only in the item's heading \"(7) THE EXECUTION-STRATEGY BENCHMARK, FIRST HALF (#43)\".",
+          "fix": "Change that claim's text to 'Release 0.7.0 item (7): one design task, four arms, three trials each, one cheap base.' and add {\"text\": \"Item (7) of release 0.7.0 is the execution-strategy benchmark's first half.\", \"source\": {\"path\": \"Runtime/stable/manifest.json\", \"locator\": \"release_0_7_0_delta\", \"quote\": \"THE EXECUTION-STRATEGY BENCHMARK, FIRST HALF (#43)\"}}, then knowledge ack."
+        }
+      ],
+      "notes": ["claim 'With --list, or without --declare, ... only prints ...' quotes only the if condition; the branch body (print(describe()); raise SystemExit(0)) was read and reproduced."],
+      "verified": "do[2] fixed: reviewed writes reviewer-brief.md only; council and full also council-brief-1/2. evidence.detail now says 'uniform-expensive arm's cost'. --list shows measurements; --out ignored with --list; short reason one line exit 2; support exits 2 while undeclared; no-text --strategy refused (2) for finished and absent tasks; propose never returns council or full; MCP declare returns recorded false. CAPABILITIES.md C quote verbatim."
+    }
+  },
+  "round_notes": [
+    "setup.ps1's intermittent awbp-tests failure on test_org_platform_tools.py also hit a plain setup run here (first run after -InstallCodex -GlobalPointers -SkipSelfTest; the rerun passed), so issue-setup-logincodex-exit-unexplained's working hypothesis (-LoginCodex's device login) does not explain it; the lead should broaden the issue.",
+    "Sandbox note: deleting Evals/local (tracked .gitkeep) makes setup.ps1 throw on writing setup-status.json; a fresh clone has the folder, so no card defect."
+  ]
+}

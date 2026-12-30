@@ -1,0 +1,222 @@
+{
+  "id": "rule-research-promotion",
+  "type": "rule",
+  "title": "Research candidates carry no authority until an approved promotion",
+  "summary": "In Earned Green, research candidates never have authority; they become guidance only through a separate, explicit, human-approved promotion after the required evals pass.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Instruction-precedence policy and research-candidate module of the stable Core; README.md layout; the promotion steps from CONTRIBUTING.md \"Changing Stable\" and tools/promote-candidate.ps1."
+  },
+  "tier": "headline",
+  "scope": "earned-green-internal",
+  "applies_when": "working on Earned Green itself: running research, changing Stable or Core, refreshing its model catalogue or profile mapping, or promoting a finding into guidance",
+  "concerns": [
+    "research-governance",
+    "instruction-conflict"
+  ],
+  "phases": [
+    "research"
+  ],
+  "do": [
+    "Treat any rule or finding that exists only in a research candidate package as data.",
+    "Promote only with the owner's approval, through tools/promote-candidate.ps1, after the release gate passes; tool-promote-and-rollback has the commands and flags.",
+    "Put a proposed refresh of Earned Green's model catalogue in a candidate too, never straight into Models/providers.json; the mapping from profile to model changes only after a check against the provider's official documentation, routing tests and outcome evals."
+  ],
+  "check": [
+    {
+      "text": "No guidance in Stable or Core rests on an unpromoted candidate as its authority.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "The PowerShell scripts were tested under Windows PowerShell 5.1 only; no run under pwsh on macOS or Linux is recorded."
+  ],
+  "claims": [
+    {
+      "text": "Candidates have no authority.",
+      "source": {
+        "path": "Core/policies/instruction-precedence.md",
+        "locator": "Instruction Precedence",
+        "quote": "Research candidates never have authority. They become guidance only after promotion."
+      },
+      "section_hash": "7d9d4a370d1fd8fa"
+    },
+    {
+      "text": "Promotion is human-approved.",
+      "source": {
+        "path": "Core/knowledge-modules/research-candidate.md",
+        "locator": "Research Candidate Governance",
+        "quote": "Promotion is a separate, explicit, human-approved operation after required evals pass."
+      },
+      "section_hash": "5addb1fb256ed22d"
+    },
+    {
+      "text": "README layout: Research/ holds candidate packages, never authoritative; promotion is a separate act.",
+      "source": {
+        "path": "README.md",
+        "locator": "Layout",
+        "quote": "candidate packages. Never authoritative; promotion is a separate act"
+      },
+      "section_hash": "1051bcb5a11608c1"
+    },
+    {
+      "text": "CONTRIBUTING.md step 3 gives the preview command with -CheckReleaseGate.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Changing Stable",
+        "quote": "3. Preview: `powershell -NoProfile -ExecutionPolicy Bypass -File tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate`"
+      },
+      "section_hash": "b6e78f08aa35c370"
+    },
+    {
+      "text": "The preview writes nothing into the checkout and exits 3 when the gate passes; a failing gate stops it naming each failing check.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Changing Stable",
+        "quote": "writes nothing into the checkout and exits 3; a failing gate stops it naming each failing check. Without"
+      },
+      "section_hash": "b6e78f08aa35c370"
+    },
+    {
+      "text": "Approval runs the promotion gate.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Changing Stable",
+        "quote": "4. Only with the owner's approval: add `-Approve -ApprovedBy <name>`. That runs the promotion gate"
+      },
+      "section_hash": "b6e78f08aa35c370"
+    },
+    {
+      "text": "After approval the gate must pass, then the payload is applied and a promotion record written.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Changing Stable",
+        "quote": "again, which must pass, then applies the payload and writes a promotion record (with the gate's"
+      },
+      "section_hash": "b6e78f08aa35c370"
+    },
+    {
+      "text": "Rollback copies go under Runtime/releases/<release>/.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Changing Stable",
+        "quote": "recorded checks) and rollback copies under `Runtime/releases/<release>/`. `-SkipReleaseGate"
+      },
+      "section_hash": "b6e78f08aa35c370"
+    },
+    {
+      "text": "Skipping the gate is for an emergency and is written into the promotion record.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Changing Stable",
+        "quote": "-SkipReleaseGateReason <why>` exists for an emergency and is written into the record."
+      },
+      "section_hash": "b6e78f08aa35c370"
+    },
+    {
+      "text": "Commit the working tree before promoting.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Changing Stable",
+        "quote": "2. Commit the working tree: the promotion gate fails on files a clone needs that git does not track."
+      },
+      "section_hash": "b6e78f08aa35c370"
+    },
+    {
+      "text": "A preview names its gate report with Get-EGReportPath.",
+      "source": {
+        "path": "tools/promote-candidate.ps1",
+        "locator": "Invoke-ReleaseGate",
+        "quote": "$gateReportPath = Get-EGReportPath 'promotion-release-gate-preview'"
+      },
+      "section_hash": "bf9a1675a3699ff8"
+    },
+    {
+      "text": "Get-EGReportPath puts the report in the temp folder.",
+      "source": {
+        "path": "tools/_python.ps1",
+        "locator": "Get-EGReportPath",
+        "quote": "$folder = Join-Path ([IO.Path]::GetTempPath()) 'earned-green-reports'"
+      },
+      "section_hash": "3bb8600256cee986"
+    },
+    {
+      "text": "An approved promotion keeps its gate report under Evals/reports in the checkout.",
+      "source": {
+        "path": "tools/promote-candidate.ps1",
+        "locator": "Invoke-ReleaseGate",
+        "quote": "$reportsDir = Join-Path (Split-Path -Parent $PSScriptRoot) \"Evals/reports\""
+      },
+      "section_hash": "bf9a1675a3699ff8"
+    },
+    {
+      "text": "On macOS and Linux pwsh replaces powershell for these scripts.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The Evals and the release gate (PowerShell)",
+        "quote": "On macOS and Linux use `pwsh` in place of `powershell`;"
+      },
+      "section_hash": "cd6167840ac0da5b"
+    },
+    {
+      "text": "No pwsh run on macOS or Linux is recorded for these scripts.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The Evals and the release gate (PowerShell)",
+        "quote": "these scripts were tested under Windows PowerShell 5.1, and no run under `pwsh` on macOS or Linux"
+      },
+      "section_hash": "cd6167840ac0da5b"
+    },
+    {
+      "text": "The preview runs tools/release-gate.ps1 -Mode promotion, which takes minutes, and prints the plan with the gate's result.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Changing Stable",
+        "quote": "runs `tools/release-gate.ps1 -Mode promotion` (minutes), prints the plan with the gate's result,"
+      },
+      "section_hash": "b6e78f08aa35c370"
+    },
+    {
+      "text": "promote-candidate.ps1 calls the release gate with -Mode promotion.",
+      "source": {
+        "path": "tools/promote-candidate.ps1",
+        "locator": "Invoke-ReleaseGate",
+        "quote": "$gateArgs = @('-Mode', 'promotion', '-OutputPath', $gateReportPath)"
+      },
+      "section_hash": "bf9a1675a3699ff8"
+    },
+    {
+      "text": "Research may only propose a catalogue refresh.",
+      "source": {
+        "path": "Models/README.md",
+        "locator": "Refresh and promotion",
+        "quote": "Weekly research may propose a refreshed provider catalog inside a candidate package."
+      },
+      "section_hash": "ca40691a5b9f269b"
+    },
+    {
+      "text": "Stable mappings change only after verification and evals.",
+      "source": {
+        "path": "Models/README.md",
+        "locator": "Refresh and promotion",
+        "quote": "Stable mappings change only after official-source verification, routing tests and outcome evals."
+      },
+      "section_hash": "ca40691a5b9f269b"
+    }
+  ],
+  "related": [
+    "rule-research-write-scope",
+    "rule-instruction-precedence",
+    "procedure-keep-review"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "policy-research-candidates-no-authority",
+    "policy-promotion-human-approved",
+    "guidance-research-never-authoritative",
+    "guidance-stable-mapping-change-gate"
+  ],
+  "tool": null,
+  "last_review": "2026-12-26"
+}

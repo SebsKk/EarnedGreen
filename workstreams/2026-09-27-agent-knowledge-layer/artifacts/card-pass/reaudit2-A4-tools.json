@@ -1,0 +1,133 @@
+{
+  "slice": "A4-tools",
+  "auditor": "independent re-auditor, round 2",
+  "method": "Scope = the 10 ids in round2-A4-tools.json 'changed' (none created, none superseded, no disagreements recorded). Every claim (28) re-located with awbp/knowledge.py located_section and section_hash recomputed from a private scratch script run with -B: 28/28 quotes found, 28/28 hashes current; validate_card clean on all 10; knowledge.py check --no-coverage reports only 2 stale hashes, both outside this slice (procedure-oracle-cli-pins, procedure-write-capture). Code read against the cards: awbp.py (Context.require, cmd_init, cmd_task, lite_hint, cmd_check, cmd_probe, cmd_adversary, cmd_status, cmd_demo, parser), verification_loop.py (budgets, evaluate_state, step, ingest_findings, main), harness_checks.py (_workspace_selection, snapshot_baseline, _purge_bytecode, run_suite, _check_derived, _verify_check_files, verify_suite_integrity, harness_freeze_sha256), prepare_context.py (prepare, compile_check_suite, run-pre-submit writers, AWBP_FORCE_MODE), necessity_probe.py (probe, revert_hunk, main), check_adversary.py (attackable, verdicts), project_detect.py (verify_test_command, init, main), api_catalog.py (extract), facts_store.py (store_for), mcp_capabilities.py/mcp_server.py (eg_ names), tools/agentic.ps1, tools/init.ps1, Setup/quickstart.md, START-HERE.md. Runs only in a scratch copy of awbp/: 'python awbp.py demo' without -B wrote no __pycache__; 'python demo.py --json' without -B wrote __pycache__ only under awbp/demo (5 folders).",
+  "cards": [
+    {
+      "id": "tool-awbp-check",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Resolved, verified in verification_loop.step/evaluate_state: loop-state.json is loaded if present and appended to, never reset by prepare_context or cmd_task; len(iterations) counts green runs too, so a second task is STOPPED at iteration >= max_iterations (default 5 from prepare_context line 148) after fewer own runs, and every later non-green run exits 2. loop-feedback.json carries iteration and max_iterations, so the new STOPPED advice is checkable. Exit 2 before any run from Context.require (missing suite, lite hint) is stated. __pycache__/.pyc purge (_purge_bytecode, called by run_suite) is stated as by design. Absorbed exit-code content from rule-eg-loop-exit-codes is present with Core and START-HERE quotes.",
+        "Still open outside the card: the stale-.agentic defect (loop-state.json carry-over; stale suite and snapshot after a lite task) is stated on the cards but has no entry in Knowledge/data/issues.json or defect-status.json, as the round-1 fix asked.",
+        "Minor (tags): the absorbed rule was tagged long-running-work; this card is not, so a long-running-work query reaches the loop's stop-at-budget rule only through rule-bound-automation's general wording.",
+        "Minor (labels, owner's call): the exit-code handling is a stable Core rule (Core/knowledge-modules/verification-loop.md); served only on a tool card it now carries evidence.strength mechanism and tier supporting, not stable-rule."
+      ],
+      "fix": "Optional: add an issues.json entry for 'awbp task never clears .agentic state from an earlier task' (loop-state.json, stale check-suite.json and baseline-workspace), and consider long-running-work in place of regression-risk."
+    },
+    {
+      "id": "tool-awbp-probe",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Resolved: the check now passes only on plain EARNED with exit 0 and otherwise requires the verdict to be reported as it is; it no longer claims the report names unprobed hunks. Verified in necessity_probe.probe: uncovered_hunks rows carry path and current_span, hunks_substantive and hunks_probed exist in every report shape; earned = bool(necessary) and not uncovered; main exits 0 only when earned. cmd_probe prints EARNED FOR THE PROBED HUNKS ONLY for a truncated earned run (exit 0), INCONCLUSIVE, CANNOT PROBE and NOTHING TO PROBE with exit 1. Limit 3's exit 2 matches Context.require (missing baseline-workspace, or the skipped-size-cap record).",
+        "Minor: for CANNOT PROBE the report sets hunks_substantive to 0 without diffing, so 'hunks_substantive minus hunks_probed' gives 0 unprobed hunks although none was probed; the verdict itself says so, so nothing is hidden.",
+        "Minor: limit 3's exit 2 holds only when .agentic has no earlier baseline-workspace: snapshot_baseline returns before rmtree on a size skip and a lite task takes no snapshot, so an earlier task's tree survives and Context.require passes on it. tool-awbp-task do 5 (reset before a second task) covers this."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-awbp-task",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Resolved, verified: prepare writes check-suite.json and baseline-record.json only in the loop_enabled branch and records snapshot 'complete' or 'skipped-size-cap', so the mtime-plus-complete check cannot pass on an earlier task's files; cmd_task chooses 'Prepared WITHOUT a check suite' vs 'Prepared. Next:' by context.suite.exists() alone (line 311), which is the stale-file trap do 5 names; facts_store.store_for keeps facts.jsonl in .agentic, so 'keep project.json and facts.jsonl' is right; _SECRET_TEMPLATES keeps .env.example/.sample/.template/.dist as limit 1 says; --force-mode choices and the AWBP_FORCE_MODE parser.error match limit 3; compile_check_suite adds the detected command only when baseline_run.green is True, else falls back to unittest discover on tests/ (limit 2)."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-awbp-status",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Resolved: do step 2 no longer repeats 'everything the environment created lives in that folder' and adds the reset-before-a-new-task reason, which matches verification_loop.step and cmd_task. cmd_status prints 'not initialised - run:  awbp init' and returns 1; awbp.py sets sys.dont_write_bytecode before importing project_detect, so status writes nothing.",
+        "Minor: claim 1 still quotes START-HERE's 'Everything the environment created lives in `.agentic/`;', which is not true after awbp admit writes checks/ (claim 2's text records the exception). START-HERE 'If something breaks' was not corrected when README was; no issues.json entry names it. Quoting only '`awbp status` shows what the repo has.' (38 characters) would avoid carrying the stale half."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-awbp-demo",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Resolved, verified by a scratch run: 'python awbp.py demo' without -B wrote no __pycache__ (awbp.py sets dont_write_bytecode before importing demo); 'python demo.py --json' without -B wrote __pycache__ only under awbp/demo (demo.py imports only stdlib and loads fixtures by spec_from_file_location, and does not set the flag). eg_demo exists in mcp_server.py and mcp_worker.py."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-awbp-adversary",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Resolved: the summary now names the acceptance, differential and property checks, matching check_adversary.attackable (necessity_probe._BEHAVIOURAL_KINDS) and limit 2."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-awbp-init",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Resolved, verified in project_detect: verify_test_command returns ran False only for a missing runner (FileNotFoundError, or 'No module named' for the -m runner) or a timeout after 300 s; project['test']['fix'] is set only for a missing runner of a known kind (pytest, npm, go, cargo, dotnet), and cmd_init prints 'Fix:' only when it is set. Do step 2 now says exactly that."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-api-catalog",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Resolved, verified in api_catalog.extract: the direct-route pass runs only under 'if not endpoints' and only on files containing 'FastAPI(', so a main.py with mounts that yield endpoints loses its own @app routes, as the limit now says."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-agentic-dispatcher",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Resolved: the init.ps1 preview and tool.cli use powershell -ExecutionPolicy Bypass -File. Verified: agentic.ps1 is [CmdletBinding()] without SupportsShouldProcess and forwards only -TargetRepo and -Global to init.ps1 (no preview through the dispatcher, as limit 2 says); init.ps1 is SupportsShouldProcess and wraps WriteAllText in ShouldProcess."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-bootstrap-init",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Resolved: do command and tool.cli use -ExecutionPolicy Bypass. Limits re-verified in tools/init.ps1: CLAUDE.md skipped when it has a line '@AGENTS.md'; prefix TrimEnd, suffix TrimStart, CRLF joins, UTF8Encoding(false)."
+      ],
+      "fix": ""
+    }
+  ],
+  "superseded_checks": [
+    {
+      "old": "rule-eg-loop-exit-codes",
+      "new": "tool-awbp-check",
+      "ok": true,
+      "note": "Pair listed in round2-A1-rules.json, not this slice; checked because tool-awbp-check absorbed it. Old card is status superseded with superseded_by tool-awbp-check (resolves). Everything the old card stated is on the new one: exit 0 probe then pre-submit gate (gate re-runs the suite), exit 1 fix at cause, exit 2 stop/checkpoint/tell the owner with the judgement check, exit 3 integrity, UNEXPECTED EXIT, uncaught exception exits 1 as RED, lite hint to --force-mode standard, and the 0.6.0 retraction and 0.6.2 positive in evidence.detail; its four covers ids moved over. Lost only: the long-running-work tag, the named families behind 0.6.2 (kept on finding-forcing-loop-hard-families, which is related), and the stable-rule label. procedure-awbp-harness-workflow (outside this slice) still lists the superseded id in related."
+    }
+  ],
+  "disagreement_rulings": [],
+  "summary": {
+    "n": 10,
+    "all_ok": 10,
+    "resolved": 10,
+    "regressions": 0,
+    "quotes_verified": "28 of 28 found at their locators, all section_hash current",
+    "open_outside_cards": [
+      "Stale-.agentic defect (loop-state.json never reset; stale suite and snapshot after a lite task) stated on tool-awbp-check, tool-awbp-task, tool-awbp-status but not recorded in Knowledge/data/issues.json.",
+      "START-HERE.md 'If something breaks' still says everything lives in .agentic/ and deleting it touches nothing of the user's; admit writes checks/."
+    ]
+  }
+}

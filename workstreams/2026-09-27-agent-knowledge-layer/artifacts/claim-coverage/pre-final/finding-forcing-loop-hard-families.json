@@ -1,0 +1,430 @@
+{
+  "id": "finding-forcing-loop-hard-families",
+  "type": "finding",
+  "title": "A loop over frozen history-derived predicates lifted two hard tasks",
+  "summary": "An agent likely to stop with parts of a hard rework missing, where history holds a before and after: looping against a frozen suite of history-derived predicates beat a well-configured agent, 88.7 vs 33.3 on an edition PDF renderer rework in JS and 71.3 vs 43.0 on an analytics era rework in Python.",
+  "status": "current",
+  "evidence": {
+    "strength": "measured-positive",
+    "detail": "Release 0.6.2, pre-registered, scores 0 to 100. globex-era-v3-gen4 (the BENCHMARKS.md win headed as an edition PDF renderer rework in JS; a hard, wide, underspecified rework; instrument admitted with before=17, after=100, alt=100): the loop iterated against 30 frozen gen-4 relational predicates derived with oracle_cli derive; 88.7 vs 33.3 mean over 3 valid trials per arm, per trial 100/83/83 vs 50/33/17, non-overlapping. portal-insights-era-v1 (a third repository, API-analytics domain in the manifest; the BENCHMARKS.md win headed as an analytics era rework on an existing API surface of a Python service, regime wide rework): 71.3 vs 43.0, per trial 71/86/57 vs 29/71/29, gap 28.3 above the pre-committed 16-point band; its bare difficulty canary scored 57, in the gray zone, and it was admitted as hard by an explicit, recorded owner decision, not by the difficulty gate. The baseline had the same model, repository, task text and a competent prompt. silent_defect_rate was 0.0 in both arms on globex-era-v3-gen4. About 2.5x token cost was registered as scope for globex-era-v3-gen4 only. The second-family attempt, on globex-dataflow-era-v1, could not test the claim: the manifest and BENCHMARKS.md record it as untestable as hard (lesson-easy-tasks-cannot-show-lift). CAPABILITIES.md lists the same wins as +55.4 and +28.3 points under oracle_cli derive and calls verification_loop plus harness_checks the forcing half of the win; what was measured was the loop over a frozen derived suite, not derivation alone."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "an agent is likely to stop early with parts of a hard rework missing (a renderer, an analytics layer, a parser), and repo history holds before and after examples of the behaviour to loop against",
+  "situations": [
+    "the agent keeps declaring the renderer rework done with whole sections still missing",
+    "large rework of the analytics layer; a single pass agent stopped early with half the metrics wrong",
+    "loop the agent against fixed checks derived from git history until they are all green",
+    "is a verification loop worth 2.5 times the tokens on this hard parser rewrite",
+    "the agent edited the check file to get out of the retry loop",
+    "rewrite the PDF export pipeline; history has an earlier version of the same output to compare",
+    "first run one unaided attempt to see if this task is hard enough for a loop to help",
+    "underspecified rework of an API response layer where the agent misses fields nobody listed",
+    "freeze the predicate suite before implementation so it cannot drift toward the agent's output",
+    "report the canary score and number of trials behind the claimed improvement from the loop"
+  ],
+  "concerns": [
+    "wide-rework",
+    "false-completion",
+    "process-overhead"
+  ],
+  "phases": [
+    "plan",
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Find a fix in the repository's history covering the behaviour at stake and derive a predicate suite from it before implementing: python -B <earned-green>/awbp/oracle_cli.py derive --repo <repo> --before-ref <fix>~1 --after-ref <fix> --valid-ref <valid> --relational --output pins.json --capture \"{python}\" <capture.py> (<valid> is another commit whose behaviour is also correct; give one whenever history has one, since without it nothing filters predicates that pin incidental choices and the pins file carries a warning instead; <capture.py> is the capture's absolute path, because derive runs it inside a temporary checkout of each ref, unless the capture is committed at every ref; --capture takes the rest of the line, so it goes last).",
+    "Iterate the implementation against the frozen suite (python -B <earned-green>/awbp/oracle_cli.py evaluate --pins pins.json --tree <repo>) until it is green or the budget ends; the suite is not edited to get out of the loop.",
+    "Before spending on the loop, run one bare canary attempt; if it already reaches the ceiling, the task cannot show the loop's value.",
+    "Validate the instrument before the campaign: red on the before state, green on the reference and on an independent valid variant, with partial credit rather than exact-output matching (exact projections zeroed real work); that trio is necessary, not sufficient, so also check stubs and test doubles under the instrument for pinned reference quirks. Release 0.6.2 names a hard task, a valid instrument and a loop over frozen predicates each necessary: without the loop, dimensions every arm neglected (citation hygiene, block citations) stayed at zero.",
+    "Judge the loop by its worst trial against the bare canary, not by its best trial: its value was a higher floor, not a higher ceiling. On portal-insights-era-v1 the loop's worst trial (57) matched the bare canary (57) while two of three configured-agent trials fell to 29; on globex-era-v3-gen4 the run record's canary was 33 and the loop's worst trial 83, so the floor matched the canary on one family only."
+  ],
+  "check": [
+    {
+      "text": "The predicate suite was derived and frozen before implementation began, and its file is unchanged at the end.",
+      "kind": "mechanical"
+    },
+    {
+      "text": "The report states the task's difficulty evidence (canary score) and the trials per arm behind any claimed lift.",
+      "kind": "judgement"
+    },
+    {
+      "text": "The comparison reports each arm's minimum trial alongside the mean.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Two task families, 3 trials per arm each, replay paradigm only: work with no before/after in history is not covered, and envelope guards remain the layer that deploys everywhere. portal-insights-era-v1's difficulty canary (57) was in the gray zone; an owner decision, not the gate, admitted it as hard.",
+    "The same kinds of loops, scaffolding and authored checks measured null on easier in-context tasks (release 0.6.0); this lift needed a hard task and a valid instrument. The baseline had the same model, repository, task text and a competent prompt, so the gap is not prompt quality. Cost: about 2.5x tokens, registered as scope for globex-era-v3-gen4.",
+    "CAPABILITIES.md puts the +55.4 and +28.3 points on its oracle_cli derive row, calls verification_loop plus harness_checks the forcing half of the win, and does not credit commit_miner with the wins; derive never runs automatically. What was measured was the loop over a frozen derived suite."
+  ],
+  "claims": [
+    {
+      "text": "globex-era-v3-gen4 result.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "beat WELL-CONFIGURED VANILLA 88.7 vs 33.3 mean over 3 valid trials per arm, non-overlapping distributions (worst loop trial 83 > best configured 50)"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "portal-insights-era-v1 replication.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "oracle-loop mean 71.3 vs well-configured vanilla 43.0 over 3 valid trials per arm, gap 28.3 > the 16-pt band (P-3V1 pre-committed rule)"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "Scope registered before the first call.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "SCOPE, registered before the first call: replay paradigm (predicates derive from history via oracle_cli derive - available where history provides a before/after; guards remain the everywhere-deployable layer); one task family so far; ~2.5x token cost"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "It refines the release 0.6.0 null for wide reworks that have a valid relational instrument.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "This claim REFINES, not replaces, the 0.6.0 three-regime map: regime-3 wide reworks are now conquerable when a valid relational instrument exists and a loop enforces it."
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "The baseline was well-configured, not bare.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Family 1 — edition PDF renderer rework (JS)",
+        "quote": "Note the baseline is **well-configured**, not bare. It had the same model, the"
+      },
+      "section_hash": "ba0783d28af482b3"
+    },
+    {
+      "text": "Per-trial scores on portal-insights-era-v1.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Family 3 — analytics era rework on an existing API surface (Python)",
+        "quote": "| oracle loop | 71 / 86 / 57 | **71.3** |"
+      },
+      "section_hash": "96d5053ac8d23ee0"
+    },
+    {
+      "text": "CAPABILITIES.md credits +55.4 and +28.3 points to oracle_cli derive, which never runs automatically.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "A. Measured positive",
+        "quote": "| **`oracle_cli derive`** — turn a real prior repair into predicates | yes, 2 families | **+55.4** and **+28.3** points | **NEVER automatically** |"
+      },
+      "section_hash": "df0cf71a0fc1a848"
+    },
+    {
+      "text": "README summary of the two results.",
+      "source": {
+        "path": "README.md",
+        "locator": "The number",
+        "quote": "repair history: **88.7 against 33.3**, and **71.3 against 43.0**. The baseline in"
+      },
+      "section_hash": "34dfde534f0508ab"
+    },
+    {
+      "text": "The gray-zone canary on portal-insights-era-v1 was resolved by owner decision.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "Difficulty gates remain essential: the gray-zone difficulty canary (57) was resolved by explicit owner decision, recorded."
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "The gap is not prompt quality.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Family 1 — edition PDF renderer rework (JS)",
+        "quote": "same repository, the same task text and a competent prompt. The gap is not"
+      },
+      "section_hash": "ba0783d28af482b3"
+    },
+    {
+      "text": "Release 0.6.2 rules the second-family replication attempt untestable as hard, the claim then staying scoped to the first task.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "Verdict: family 2 is UNTESTABLE-AS-HARD; the decisive claim remains scoped to family 1"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "BENCHMARKS.md names the globex-era-v3-gen4 fixture under its edition PDF renderer rework heading.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Family 1 — edition PDF renderer rework (JS)",
+        "quote": "markers, blocks out of their declared order (fixture `globex-era-v3-gen4`; the"
+      },
+      "section_hash": "ba0783d28af482b3"
+    },
+    {
+      "text": "The BENCHMARKS.md results table describes the 71.3 vs 43.0 win as an analytics era rework on an existing API surface of a Python service, a wide rework.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Results",
+        "quote": "| 3 | analytics era rework on an existing API surface, Python service | wide rework | 4 | 2 × 3 | **71.3 vs 43.0** |"
+      },
+      "section_hash": "bc53de87a64515b3"
+    },
+    {
+      "text": "CAPABILITIES.md does not credit commit_miner with the two wins.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "C. Wired, unmeasured",
+        "quote": "not credited with the two wins: release_0_6_2_delta names `oracle_cli derive`"
+      },
+      "section_hash": "00bd490352a09c3b"
+    },
+    {
+      "text": "The oracle guide says to give a valid-ref whenever history has one.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "Layer 1 — predicates from your git history (`derive`)",
+        "quote": "valid-ref whenever history has one.** Measured: with one valid variant, 40 of"
+      },
+      "section_hash": "3deaa56408884a7d"
+    },
+    {
+      "text": "derive runs the capture inside a temporary checkout of each ref, so the capture's path is absolute unless the capture is committed at every ref.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "capture's absolute path unless the capture file is committed at every ref."
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "The recipe, each ingredient necessary.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "The measured RECIPE, each ingredient necessary: hard task (easy ones saturate: etl-skip all-100) + VALID instrument (gen-3 exact projections zeroed real work; gen-4 relational rewards partial work without pinning) + loop with frozen mechanical predicates (without it the neglected dimensions stay at zero)"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "Neglected dimensions went green only under forcing.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "the universally-neglected dimensions (citation hygiene, block citations) going green ONLY under forcing"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "The admission trio missed over-constraint in a recording stub.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "every arm flat at 43 because the recording stub served rows in the reference's column aliases and pinned the fix-invented watermark schema (the over-constraint class one layer down, invisible to the before/after/alt admission trio)"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "The regularity as the manifest states it.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "the loop's floor equals the bare-canary level while unforced arms fall below it (configured 29/29 vs bare 57 here)"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "BENCHMARKS.md wording: the floor equals the level a bare canary reaches.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Family 3 — analytics era rework on an existing API surface (Python)",
+        "quote": "The sharpest regularity across both: the loop's **floor** equals the level a bare"
+      },
+      "section_hash": "96d5053ac8d23ee0"
+    },
+    {
+      "text": "The loop refuses to let work stop early.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Family 3 — analytics era rework on an existing API surface (Python)",
+        "quote": "raising a ceiling; it is refusing to let the work stop early."
+      },
+      "section_hash": "96d5053ac8d23ee0"
+    },
+    {
+      "text": "Same regularity in the receipts page.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "4. The loop's value is real, and it is bounded by difficulty",
+        "quote": "equals the bare-canary level, while unforced arms fall below it**."
+      },
+      "section_hash": "e3715783adb29b93"
+    },
+    {
+      "text": "Release 0.6.2 was measured under pre-registered falsification conditions and names the globex-era-v3-gen4 run record as its evidence.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "measured under pre-registered falsification conditions (evidence decisive-campaign-{predictions,observed}.json)"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "The receipts page cites the globex-era-v3-gen4 and portal-insights-era-v1 run records for the regularity.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "4. The loop's value is real, and it is bounded by difficulty",
+        "quote": "Evidence: `decisive-campaign-observed.json`, `portal-family3-observed.json`,"
+      },
+      "section_hash": "e3715783adb29b93"
+    },
+    {
+      "text": "Release 0.6.2: globex-era-v3-gen4's instrument was admitted with before=17, after=100, alt=100.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "(globex-era-v3-gen4, admitted PASS, before=17/after=100/alt=100)"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "Release 0.6.2: the loop iterated against a frozen suite of 30 gen-4 relational predicates.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "a frozen suite of 30 gen-4 diff-derived relational predicates"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "Per-trial scores of the well-configured baseline on globex-era-v3-gen4: 50, 33, 17.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Family 1 — edition PDF renderer rework (JS)",
+        "quote": "| well-configured baseline | 50 / 33 / 17 | **33.3** |"
+      },
+      "section_hash": "ba0783d28af482b3"
+    },
+    {
+      "text": "Per-trial scores of the oracle loop on globex-era-v3-gen4: 100, 83, 83.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Family 1 — edition PDF renderer rework (JS)",
+        "quote": "| oracle loop | 100 / 83 / 83 | **88.7** |"
+      },
+      "section_hash": "ba0783d28af482b3"
+    },
+    {
+      "text": "Per-trial scores of the well-configured baseline on portal-insights-era-v1: 29, 71, 29.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Family 3 — analytics era rework on an existing API surface (Python)",
+        "quote": "| well-configured baseline | 29 / 71 / 29 | **43.0** |"
+      },
+      "section_hash": "96d5053ac8d23ee0"
+    },
+    {
+      "text": "Release 0.6.2 confirms the replication on portal-insights-era-v1, a third repository in the API-analytics domain.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "FAMILY-3 REPLICATION CONFIRMED (2026-07-20, 13 pre-registered calls on portal-insights-era-v1 - third repo, API-analytics domain"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "Release 0.6.2: on globex-era-v3-gen4 silent_defect_rate was 0.0 in both arms.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "the silent-defect-rate envelope advantage was NOT differentiated on this task (0.0 both arms)"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "CAPABILITIES.md calls verification_loop plus harness_checks the forcing half of the win.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "A. Measured positive",
+        "quote": "| **`verification_loop` + `harness_checks`** — run the checks, hand failures back, iterate | yes, same 2 families | the forcing half of the win |"
+      },
+      "section_hash": "df0cf71a0fc1a848"
+    },
+    {
+      "text": "Release 0.6.2: that second, fully disjoint replication attempt was on globex-dataflow-era-v1.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "a replication attempt on a second, fully disjoint family (globex-dataflow-era-v1"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "The oracle guide's derive command carries --valid-ref <valid>.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "Layer 1 — predicates from your git history (`derive`)",
+        "quote": "python -B <earned-green>/awbp/oracle_cli.py derive --repo <your-repo> --before-ref <fix>~1 --after-ref <fix> --valid-ref <valid> --output pins.json --capture \"{python}\" <capture.py>"
+      },
+      "section_hash": "3deaa56408884a7d"
+    },
+    {
+      "text": "With no --valid-ref, derive writes a warning into the pins file.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "cmd_derive",
+        "quote": "\"warning\": (\"with no --valid-ref, nothing filters predicates that pin incidental formatting; \""
+      },
+      "section_hash": "3e37879d1d4b1478"
+    },
+    {
+      "text": "derive's --capture takes everything after it as the command.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "main",
+        "quote": "derive.add_argument(\"--capture\", nargs=argparse.REMAINDER, required=True,"
+      },
+      "section_hash": "f4636663397c2f66"
+    },
+    {
+      "text": "Release 0.6.0 retracted every claim that scaffolding, verification loops, check authoring, notes or admission gates improve correctness of new behaviour on in-context tasks, measured null on two task families.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "Release 0.6.0 is THE HONEST MAP: it retracts every claim that scaffolding, verification loops, check authoring, notes or admission gates improve CORRECTNESS OF NEW BEHAVIOUR for frontier models on in-context tasks (measured null on two independent task families"
+      },
+      "section_hash": "4d21894fa909489d"
+    }
+  ],
+  "related": [
+    "lesson-easy-tasks-cannot-show-lift",
+    "deadend-scaffolding-no-correctness-lift",
+    "finding-diff-derived-predicates-narrow"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "finding-forcing-loop-beats-configured-vanilla-era",
+    "finding-family3-replication-71-vs-43",
+    "finding-history-predicates-two-families",
+    "finding-loop-beats-vanilla-hard-families",
+    "finding-oracle-cli-derive-lift",
+    "finding-baseline-well-configured-gap-not-prompt",
+    "finding-regime3-conquerable-with-relational-instrument-and-loop",
+    "lesson-replay-paradigm-scope-guards-everywhere",
+    "finding-measured-recipe-three-ingredients",
+    "finding-neglected-dimensions-green-only-under-forcing",
+    "deadend-no-loop-neglected-dimensions-stay-zero",
+    "deadend-gen3-exact-projections-zeroed-work",
+    "finding-loop-floor-equals-bare-canary",
+    "finding-loop-refuses-to-let-work-stop-early",
+    "finding-loop-floor-bare-canary"
+  ],
+  "tool": null
+}

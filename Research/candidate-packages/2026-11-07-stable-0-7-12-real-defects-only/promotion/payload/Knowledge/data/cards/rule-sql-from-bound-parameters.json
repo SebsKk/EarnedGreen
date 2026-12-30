@@ -1,0 +1,172 @@
+{
+  "id": "rule-sql-from-bound-parameters",
+  "type": "rule",
+  "title": "Build SQL only from bound parameters and identifiers from code",
+  "summary": "Writing or changing a database query: pass every value as a bound parameter, never format it into the SQL text, and take table, column and sort names from a fixed mapping in code, mapping the requested name to a legal one.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "The practice is the OWASP SQL Injection Prevention Cheat Sheet as admitted on the promoted sources page (Stable 0.7.4, SRC-37), CWE-89 ranks 2nd in the CWE Top 25 2025 (SRC-31); Pearce et al. and Veracode 2025 (vendor) show generated code still gets it wrong (SRC-46, SRC-50). The Earned Green Semgrep rule is a shipped template (awbp/templates/sast, item T3)."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "writing, changing or reviewing code that sends SQL to a database (raw SQL, SQLAlchemy text(), asyncpg, psycopg, an ORM raw query) where any part of the statement comes from a request, a file, a model or another service",
+  "situations": [
+    "add a search endpoint that filters notes by a name the user types",
+    "the report query builds its WHERE clause with an f-string from the filter form",
+    "let the client choose the sort column of the claims table through a query parameter",
+    "port the old psycopg2 script that concatenates the tenant id into the query",
+    "write a helper that takes a table name and returns its row count for the admin page",
+    "the model generates a filter value that goes straight into the SQL statement",
+    "use sqlalchemy text() for a complex report query with three user inputs",
+    "add an ORDER BY built from the column name the grid component sends",
+    "our read_multiple_records helper runs the SQL it is given, so make the scanner block caller data reaching it"
+  ],
+  "concerns": [
+    "security-boundary"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Pass every value as a bound parameter ($1 for asyncpg, :name with text() in SQLAlchemy, a parameter tuple for psycopg); never put a value into the SQL with an f-string, %, + or format.",
+    "Take table, column and sort names from a fixed mapping in code and map the requested name to one of them; refuse a name that is not in it. The shipped rule cannot prove a mapping unchanged, so a reviewed lookup carries # nosemgrep: <rule id> and # eg-reason: <why the value is fixed> on the line Semgrep reports.",
+    "Treat a model's output and another service's data like user input when either reaches a query.",
+    "If the repository runs SQL through its own helper (read_multiple_records(query, params) and kin), declare it a sink: python -B <earned-green>/awbp/sql_helper_rule.py --root . --helper read_multiple_records writes .earned-green/semgrep-sql-helpers.yml, the shipped ERROR rule with that helper as its sink; the eg-required SAST step loads every .earned-green/semgrep-*.yml, and setup never writes, refreshes or removes them. Run it again after an Earned Green update."
+  ],
+  "check": [
+    {
+      "text": "No query in the diff is built with an f-string, %, + or format around user, file, model or service data; where the repository runs the shipped T3 Semgrep step, it reports no new finding of the SQL rules.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "The shipped Semgrep SQL rules are intraprocedural taint rules. They block (ERROR) only when a route or request value reaches a SQL looking string that a supported driver's query method runs (asyncpg, psycopg, sqlite3, SQLAlchemy text() and execute; matched by those drivers' method names on any receiver); the same string going to a log, a message or a repository helper is a WARNING (an ERROR at a helper the repository declared in its own .earned-green/semgrep-*.yml rule file), and so is a function parameter in a SQL looking string.",
+    "Outside the rules: SQL joined from fragments without a formatted SQL looking string, helpers in another function, file or module, and a value read elsewhere; a reviewer still reads every query built from strings; also an alias chain (B = A = D), a container reached through an attribute (self.d), runtime patching of a built-in (builtins.int = f), a name bound by nested unpacking, and a file where Semgrep times out (the rules cost more time than before on very large files).",
+    "Nothing is cleared unless its provenance is proven inside the function (G-002-04): no container lookup sanitizes (MAP.get(key) and MAP[key] keep the key's taint, because another function, module, alias or helper may have written to MAP), and taint is kept through item assignment, the writing methods of dict, list and set, a container changed through an alias or an element taken out of it, a container handed to a call, and loops. int(), float(), bool(), len(), uuid.UUID(), psycopg sql composition, a placeholder helper and a parameter typed int, float, bool, UUID, date or datetime count only while no def, class, import, assignment, loop, with or except target, parameter or star import of that name reaches the use. A helper handed an allow list (assignments(body, EDITABLE)) keeps the finding; a reviewed exception is a nosemgrep comment that also carries eg-reason: <why> on the same line (sast_gate.py blocks a suppression without one)."
+  ],
+  "claims": [
+    {
+      "text": "The OWASP SQL Injection Prevention Cheat Sheet makes parameterized queries the primary defense and takes table and column names from code.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "Parameterized queries are the primary defense; table and column names should come from the code, with user values mapped to the legal names."
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "CWE-89 ranks 2nd in the CWE Top 25 2025.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "Ranks: CWE-79 1, CWE-89 2, CWE-862 4"
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "About 40 percent of Copilot programs in security relevant scenarios were vulnerable (89 scenarios, 1,689 programs).",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "4. Application security: what models get wrong",
+        "quote": "Pearce et al.: about 40 percent of Copilot programs vulnerable."
+      },
+      "section_hash": "55bf903a9b56f0cf"
+    },
+    {
+      "text": "Veracode reports 45 percent of generated code failed its security tests (vendor).",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "4. Application security: what models get wrong",
+        "quote": "Veracode 2025: 45 percent of generated code failed security tests."
+      },
+      "section_hash": "55bf903a9b56f0cf"
+    },
+    {
+      "text": "The shipped Semgrep test target marks a query built with an f-string as a finding.",
+      "source": {
+        "path": "awbp/templates/sast/eg-semgrep.py",
+        "locator": "sql_cases",
+        "quote": "await db.fetch(f\"SELECT * FROM notes WHERE name = '{name}'\")"
+      },
+      "section_hash": "9fa564d48b8a5ad5"
+    },
+    {
+      "text": "The same target marks a query with a bound $1 parameter as clean.",
+      "source": {
+        "path": "awbp/templates/sast/eg-semgrep.py",
+        "locator": "sql_cases",
+        "quote": "await db.fetch(\"SELECT * FROM notes WHERE name = $1\", name)"
+      },
+      "section_hash": "9fa564d48b8a5ad5"
+    },
+    {
+      "text": "sql_helper_rule.py writes the repository's rule to .earned-green/semgrep-sql-helpers.yml by default.",
+      "source": {
+        "path": "awbp/sql_helper_rule.py",
+        "locator": "DEFAULT_OUT",
+        "quote": "DEFAULT_OUT = \".earned-green/semgrep-sql-helpers.yml\""
+      },
+      "section_hash": "54aee04a60179ef2"
+    },
+    {
+      "text": "sql_helper_rule.py writes the repository rule with the shipped rule's sources and the declared helpers as sinks.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "_helper_rule",
+        "quote": "check(\"the helper rule copies the shipped rule's sources, propagators, sanitizers and options unchanged\","
+      },
+      "section_hash": "e9d5dc35e8037444"
+    },
+    {
+      "text": "The SAST step passes the repository's .earned-green/semgrep-*.yml to Semgrep with the Earned Green rules and the packs.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "_optional_steps",
+        "quote": "check(\"SAST loads the repository's .earned-green/semgrep-*.yml with the Earned Green rules and the packs\","
+      },
+      "section_hash": "18af01ab1615c28f"
+    },
+    {
+      "text": "Setup never plans a .earned-green/semgrep-*.yml, and applying it twice leaves the repository's rule file byte identical.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "test_installer",
+        "quote": "check(\"repo_setup --apply, twice, leaves the repository's semgrep-sql-helpers.yml byte identical\","
+      },
+      "section_hash": "f7e5ead8c85da9d1"
+    },
+    {
+      "text": "The shipped test target marks a sort column looked up in a dict literal with a route parameter as a finding.",
+      "source": {
+        "path": "awbp/templates/sast/eg-semgrep.py",
+        "locator": "sql_sort_from_literal_dict",
+        "quote": "col = SORT_SQL.get(sort)"
+      },
+      "section_hash": "014f363971a230f2"
+    },
+    {
+      "text": "The shipped test target marks a local function named int as no sanitizer.",
+      "source": {
+        "path": "awbp/templates/sast/eg-semgrep.shadow-local-def.py",
+        "locator": "sql_local_function_named_int",
+        "quote": "return await db.execute(f\"SELECT * FROM notes WHERE id = {int(name)}\")"
+      },
+      "section_hash": "e2d5603c0529d1ac"
+    }
+  ],
+  "related": [
+    "rule-crossed-data-never-executed",
+    "rule-html-output-escaped",
+    "finding-scanners-catch-a-minority",
+    "rule-model-output-validated"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-sql-from-bound-parameters"
+  ],
+  "tool": null,
+  "last_review": "2026-10-06",
+  "retire_when": "the data access layer accepts only parameterized statements (no raw string execute is reachable), or a blocking scanner step in every repository refuses SQL built from strings and a keep review finds the card adds nothing to it"
+}

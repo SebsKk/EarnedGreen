@@ -1,0 +1,345 @@
+{
+  "id": "definition-earned-green",
+  "type": "definition",
+  "title": "Earned green versus claimed green",
+  "summary": "About to report an Earned Green awbp task as passing because its tests are green: the green is earned only when awbp probe prints plain EARNED, at least one substantive hunk necessary for a frozen behavioural check and none uncovered; any other verdict is claimed green.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Setup/earned-green.md, The mechanism (release 0.5.0 mechanics, which the manifest notes keep authoritative, restated on 2026-09-28 as the current code applies it): earned is the probe's EARNED verdict. The vacuity gate judges only checks added through awbp admit, and adding checks is optional: admitted agent-authored checks measured zero lift (release 0.6.3). START-HERE.md step 5 and Setup/earned-green.md call adversarial review optional but highly recommended for complex or high-risk tasks. CAPABILITIES.md lists the necessity probe and the adversary as wired and unmeasured."
+  },
+  "tier": "reference",
+  "scope": "portable",
+  "applies_when": "tests will pass at the end of an Earned Green awbp task, but that green could pass as success while no check needs the change; the report must say whether it is earned (probe EARNED) or only claimed",
+  "situations": [
+    "all tests pass after the refactor, but none of them would fail if I reverted my change",
+    "write the completion report and say whether the green test run actually proves the fix",
+    "the PR is green but the new code path is never exercised by any test",
+    "claimed the bug fix was verified because CI passed; later the tests never touched that function",
+    "the probe printed EARNED FOR THE PROBED HUNKS ONLY and I need to know if I can call it done",
+    "probe says CANNOT PROBE because the repo's tests were already failing before my change",
+    "data pipeline change passes the suite, yet reverting the transform still leaves every check green",
+    "the reviewer asks how we know the tests check the new pricing rule and do not just run it",
+    "the repo had no green test run at init, so nothing frozen can judge the change",
+    "high risk auth change; should I run an adversarial attack on the tests before reporting green",
+    "a hunk in a Python file cannot be reverted cleanly, and the summary still says verified"
+  ],
+  "concerns": [
+    "false-completion",
+    "misjudging-checks"
+  ],
+  "phases": [
+    "verify",
+    "report"
+  ],
+  "do": [
+    "Necessity probe: after GREEN, python -B <earned-green>/awbp/awbp.py probe reverts each substantive hunk and reruns the frozen behavioural checks (acceptance, differential, property); only a plain EARNED is earned. NOT EARNED, NOTHING TO PROBE, CANNOT PROBE, EARNED FOR THE PROBED HUNKS ONLY and INCONCLUSIVE are claimed green.",
+    "Vacuity gate, only for checks added with python -B <earned-green>/awbp/awbp.py admit <reply-file>: a new-behaviour check is frozen only if it fails on the pre-change snapshot through an assertion, a regression guard only if it passes there. Adding checks is optional.",
+    "Adversarial review, optional but highly recommended for complex or high-risk tasks: python -B <earned-green>/awbp/awbp.py adversary writes the brief, and python -B <earned-green>/awbp/awbp.py adversary <reply-file> judges the attack with a divergence witness.",
+    "Call a green earned only on a plain EARNED, quote the probe line with its counts, and say whether any check went through admit and whether the adversary ran and which verdict it returned."
+  ],
+  "check": [
+    {
+      "text": "The report quotes the probe verdict as printed and says whether any check was admitted and whether the adversary ran.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "EARNED is worth what the frozen suite is worth. The repository's tests become the frozen public-tests check only when awbp init recorded them green; otherwise the probe answers CANNOT PROBE until a behavioural check is added.",
+    "A hunk in a .py file whose revert leaves the file unparseable cannot be judged, and EARNED then says how many could not be judged; hunks in test files count as check additions, never as code to cover.",
+    "Earned means the checks reach every judged hunk, not that they are correct or cover every requirement: the adversary bounds the suite and does not certify it, and the pre-submit gate separately demands a proof for each requirement."
+  ],
+  "claims": [
+    {
+      "text": "Earned is the probe's EARNED verdict.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "The mechanism",
+        "quote": "A green result is **earned** when `awbp probe` prints EARNED."
+      },
+      "section_hash": "3bf185ee45ee593e"
+    },
+    {
+      "text": "Anything else is claimed green.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "The mechanism",
+        "quote": "Anything else is **claimed** green, and the probe does not certify it."
+      },
+      "section_hash": "3bf185ee45ee593e"
+    },
+    {
+      "text": "EARNED is worth what the frozen suite is worth.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "The mechanism",
+        "quote": "EARNED is worth what the frozen suite is worth."
+      },
+      "section_hash": "3bf185ee45ee593e"
+    },
+    {
+      "text": "A check added later with admit must first pass the vacuity gate.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "The mechanism",
+        "quote": "check you add later with `awbp admit` must first pass the vacuity gate."
+      },
+      "section_hash": "3bf185ee45ee593e"
+    },
+    {
+      "text": "Adversarial review is optional but highly recommended for complex or high-risk tasks.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "The mechanism",
+        "quote": "is optional but highly recommended for complex or high-risk tasks."
+      },
+      "section_hash": "3bf185ee45ee593e"
+    },
+    {
+      "text": "A green-before-green-after check must pass on the baseline, else it is rejected.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "1. Vacuity gate — zero model calls",
+        "quote": "| `green-before-green-after` | **PASS** | asserts something already broken → rejected |"
+      },
+      "section_hash": "6f8e0edbbf2351c7"
+    },
+    {
+      "text": "The adversary bounds the suite; checks-held means this attack failed.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "What this does not do, stated plainly",
+        "quote": "**The adversary bounds the suite, it does not certify it.** `checks-held` means *this attack*"
+      },
+      "section_hash": "233a532146617c02"
+    },
+    {
+      "text": "START-HERE.md makes the adversary step optional and highly recommended for complex or high-risk tasks.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "5. Prove the green was earned",
+        "quote": "Optional, and highly recommended for complex or high-risk tasks:"
+      },
+      "section_hash": "985beec2449303b8"
+    },
+    {
+      "text": "The necessity probe is wired but unmeasured.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "C. Wired, unmeasured",
+        "quote": "**`necessity_probe`** — revert each hunk, demand a check notices"
+      },
+      "section_hash": "8dbf44b10731c7ec"
+    },
+    {
+      "text": "Admitted agent-authored checks measured zero lift.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92)"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "EARNED needs at least one substantive hunk.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "The mechanism",
+        "quote": "That needs at least one substantive"
+      },
+      "section_hash": "3bf185ee45ee593e"
+    },
+    {
+      "text": "That hunk must be shown necessary for a frozen behavioural check (acceptance, differential or property).",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "The mechanism",
+        "quote": "hunk of the change shown necessary for a frozen behavioural check (acceptance, differential or"
+      },
+      "section_hash": "3bf185ee45ee593e"
+    },
+    {
+      "text": "And no hunk may be uncovered: every hunk that could be judged is necessary.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "The mechanism",
+        "quote": "property), and no uncovered hunk: every hunk that could be judged is necessary."
+      },
+      "section_hash": "3bf185ee45ee593e"
+    },
+    {
+      "text": "NOT EARNED is a probe verdict, exit 1.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "5. Prove the green was earned",
+        "quote": "- **NOT EARNED**, exit 1"
+      },
+      "section_hash": "985beec2449303b8"
+    },
+    {
+      "text": "NOTHING TO PROBE is a probe verdict, exit 1.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "5. Prove the green was earned",
+        "quote": "- **NOTHING TO PROBE**, exit 1"
+      },
+      "section_hash": "985beec2449303b8"
+    },
+    {
+      "text": "CANNOT PROBE, exit 1: the suite has no behavioural check, for example after a red init.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "5. Prove the green was earned",
+        "quote": "- **CANNOT PROBE**, exit 1: the suite has no behavioural check, for example after a red `init`."
+      },
+      "section_hash": "985beec2449303b8"
+    },
+    {
+      "text": "Any other verdict, EARNED FOR THE PROBED HUNKS ONLY or INCONCLUSIVE, is not EARNED.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "5. Prove the green was earned",
+        "quote": "Any other verdict (EARNED FOR THE PROBED HUNKS ONLY, INCONCLUSIVE) is not EARNED."
+      },
+      "section_hash": "985beec2449303b8"
+    },
+    {
+      "text": "A red-before-green-after check must fail on the baseline, else it is rejected as vacuous.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "1. Vacuity gate — zero model calls",
+        "quote": "| `red-before-green-after` | **FAIL** | vacuous → rejected |"
+      },
+      "section_hash": "6f8e0edbbf2351c7"
+    },
+    {
+      "text": "The baseline failure of an admitted check must be an assertion.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "1. Vacuity gate — zero model calls",
+        "quote": "**The subtlety that makes it real:** the baseline failure must be an **assertion**, not an"
+      },
+      "section_hash": "6f8e0edbbf2351c7"
+    },
+    {
+      "text": "Not an import or collection error.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "1. Vacuity gate — zero model calls",
+        "quote": "import/collection error."
+      },
+      "section_hash": "6f8e0edbbf2351c7"
+    },
+    {
+      "text": "The adversary must also supply a divergence witness, a deterministic observing program.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "3. Adversarial review — and the part that needed solving",
+        "quote": "So the adversary must also supply a **divergence witness**: a deterministic program that observes"
+      },
+      "section_hash": "8635dd6f8e6eab99"
+    },
+    {
+      "text": "The second adversary command judges the attack saved in the reply file.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "5. Prove the green was earned",
+        "quote": "the second judges the attack saved in `<reply-file>`."
+      },
+      "section_hash": "985beec2449303b8"
+    },
+    {
+      "text": "CAPABILITIES.md lists check_adversary under wired, unmeasured, with no measurement.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "C. Wired, unmeasured",
+        "quote": "| **`check_adversary`** — can a different implementation pass all the checks? | no | — | `awbp adversary`, opt-in |"
+      },
+      "section_hash": "8dbf44b10731c7ec"
+    },
+    {
+      "text": "The test command init detected becomes an acceptance check only if init recorded it passing.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "The mechanism",
+        "quote": "detected becomes an acceptance check only if init recorded it passing when it ran"
+      },
+      "section_hash": "3bf185ee45ee593e"
+    },
+    {
+      "text": "This holds when init recorded the repository's tests green.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "5. Prove the green was earned",
+        "quote": "**Cover new behaviour with a repository test.** When `init` recorded the repository's tests green,"
+      },
+      "section_hash": "985beec2449303b8"
+    },
+    {
+      "text": "The frozen public-tests check runs the repository's test command.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "5. Prove the green was earned",
+        "quote": "the frozen `public-tests` check runs the repository's test command. So add a test in a new file"
+      },
+      "section_hash": "985beec2449303b8"
+    },
+    {
+      "text": "The case is a hunk in a .py file whose revert leaves the file unparseable.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "5. Prove the green was earned",
+        "quote": "A hunk in a `.py` file whose revert leaves the"
+      },
+      "section_hash": "985beec2449303b8"
+    },
+    {
+      "text": "Such a hunk cannot be judged, and EARNED then says how many could not be judged.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "5. Prove the green was earned",
+        "quote": "file unparseable cannot be judged; EARNED then says how many could not be judged."
+      },
+      "section_hash": "985beec2449303b8"
+    },
+    {
+      "text": "Those test-file hunks are listed as check additions, never as uncovered code.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "5. Prove the green was earned",
+        "quote": "files as check additions, never as uncovered code, and the product hunk your new test needs"
+      },
+      "section_hash": "985beec2449303b8"
+    },
+    {
+      "text": "The pre-submit gate fails while any requirement has no proof.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "6. Run the pre-submit gate",
+        "quote": "gate fails while any of them has no proof, and the failure prints the command that records it."
+      },
+      "section_hash": "71a499189701d59b"
+    },
+    {
+      "text": "The probe lists hunks in test files (for Python's unittest, tests/test_<name>.py).",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "5. Prove the green was earned",
+        "quote": "that command finds (for Python's unittest, `tests/test_<name>.py`). The probe lists hunks in test"
+      },
+      "section_hash": "985beec2449303b8"
+    }
+  ],
+  "related": [
+    "tool-awbp-probe",
+    "tool-awbp-adversary",
+    "lesson-check-must-be-seen-red"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "definition-earned-vs-claimed-green"
+  ],
+  "tool": null,
+  "placement": "harness",
+  "last_review": "2026-12-26"
+}

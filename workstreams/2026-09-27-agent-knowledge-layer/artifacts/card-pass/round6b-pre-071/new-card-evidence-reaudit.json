@@ -1,0 +1,104 @@
+{
+  "card": "tool-awbp-evidence",
+  "date": "2026-09-29",
+  "reauditor": "fresh independent re-auditor (did not write or fix the card)",
+  "ok": false,
+  "verdict": "FAIL",
+  "method": "knowledge check (no line names the card); every claim's quote read at its locator; the code behind every stated behaviour read (awbp.py cmd_evidence, _read_evidence, _write_evidence, _upsert, _record_*, _requirement_items, _run_now, _evidence_list, _answer_for_live_task, touch_task; pre_submit_gate.py _requirement_row, _requirement_evidence, _verification_runs, _completion_claim, UNPROVEN, run_gate; harness_checks.run, portable_command); every do, check and tool command run as written in a sandbox under a private folder in the system temp dir (HOME, USERPROFILE, TEMP, TMP, LOCALAPPDATA, APPDATA, AWBP_ANCHOR_DIR sandboxed) on a throwaway git repository, a lite task (--force-mode lite) and a standard task (--force-mode standard, capability harness-evidence); sandbox removed after.",
+  "author_log": "The named author log round6b-pre-071/new-card-evidence-log.json does not exist; nothing in it could be checked. The folder holds only the round files.",
+  "reproduced": [
+    "no task: evidence inspected exit 2, evidence list exit 2",
+    "lite task: done exit 2 printing Not ready, the pending requirement and the missing verification run, each with its command",
+    "unknown requirement id exit 2 listing the ledger ids; --command exiting 3 gave exit 1 and the row stayed pending; a passing --command exit 0 (kind test)",
+    "--kind documentation --path exit 0 keeping the test item; --kind test --path, --path without --kind, --kind documentation --command each exit 2; --kind migration --command exit 0 kept the other kinds",
+    "after a verified record, the ledger's other asked kind (documentation, injected) was named with its command",
+    "run: failing exit 1, passing exit 0; inspected: empty note, ../outside path, missing file each exit 2; a second note on the same file replaced the first",
+    "--not-applicable empty exit 2; unknown ambiguity id exit 2; empty --resolution exit 2; an injected material ambiguity blocked done until resolved; done then exit 0 with the top-level keys unchanged",
+    "task --finish: inspected exit 2 with the live-task message; list exit 0",
+    "malformed evidence.json: list exit 2 and a write (standard task) exit 2, the file byte-identical after",
+    "standard task: done exit 0 printing that the gate does not read the claim; --kind migration --command exit 0",
+    "one evidence command wrote only .agentic/evidence.json and .agentic/task.lock (file mtime scan of the whole sandbox)",
+    "do[0] loop in the standard task: check exit 1 (symbol sweep), two evidence inspected exit 0, check exit 0 GREEN"
+  ],
+  "problems": [
+    {
+      "item": "C7",
+      "where": "summary",
+      "problem": "Says the completion claim is one 'which done refuses while the gate would still fail'. done checks only requirement rows (without re-running them), verification runs and material ambiguities, and only when the task lacks harness-evidence. In the sandbox standard task done exited 0 while the gate then exited 1 (FAIL on verification-runs and check:symbol-sweep); consumer inspections, protected files and the frozen suite are never looked at by done.",
+      "evidence": "awbp.py _record_done: 'lean = \"harness-evidence\" in set(current.get(\"capabilities\") or [])' and the missing list built only under 'if not lean:' from _requirement_row(..., {}, False), _ambiguities and verification_runs; sandbox: done exit 0, run-pre-submit.ps1 exit 1.",
+      "fix": "Replace the summary's ending with: \"...a verification run, and the completion claim, which done refuses in a lite task while a requirement row, a verification run or a material ambiguity resolution the gate reads is missing.\""
+    },
+    {
+      "item": "C7",
+      "where": "do[4]",
+      "problem": "'When done exits 2 it prints Not ready and each missing item' is false on other exit-2 paths: an empty --summary exits 2 with 'Say in one line what was done', and no task, a finished task and a malformed file also exit 2 without Not ready.",
+      "evidence": "sandbox: evidence done --summary \"\" exit 2, output 'Say in one line what was done: ...'; awbp.py _record_done returns EXIT_USAGE for an empty summary before the missing list.",
+      "fix": "Start do[4] with: \"When done refuses with Not ready (exit 2), it lists each missing item with the command that records it: record each and run done again.\""
+    },
+    {
+      "item": "C7",
+      "where": "check[0]",
+      "problem": "The check passes with nothing proven in a lite task: awbp task writes a pending row for every requirement into a lite task's evidence.json, so evidence list prints no 'No row for' line from the start. And in a lite task a frozen check naming the requirement does not prove it: the gate demands a row for every requirement when the task lacks harness-evidence.",
+      "evidence": "sandbox lite task, first evidence list: 'Requirement rows (1): REQ-TASK-... pending', no 'No row for' line, exit 0; pre_submit_gate.py _requirement_evidence: 'for req in [] if lean else ledger.get(\"requirements\", []):' then _requirement_row fails a pending row.",
+      "fix": "Replace check[0] text with: \"python -B <earned-green>/awbp/awbp.py evidence list shows every requirement row verified or not_applicable, none pending; in a task whose capabilities include harness-evidence, a requirement listed under 'No row for' is instead proven by a frozen check naming it in requirement_ref.\""
+    },
+    {
+      "item": "C7, C8",
+      "where": "limits[2]",
+      "problem": "'the gate re-runs the frozen suite instead of reading requirement rows, verification runs and the completion claim' is false for rows and runs: with harness-evidence the gate still re-runs every recorded verification run and fails on one that fails now, and reads a requirement row to prove a requirement no check covers (the same limit's next clause says so, so the limit contradicts itself).",
+      "evidence": "sandbox standard task (harness-evidence): evidence run recorded a command that passed, its marker file then removed; run-pre-submit.ps1 exit 1 with failure 'verification-runs | re-execution failed (observed exit 1)'; pre_submit_gate.py _verification_runs: 'for run in runs:' re-executes regardless of lean; _requirement_proof accepts an evidence row.",
+      "fix": "Replace the first sentence of limits[2] with: \"When the task's capabilities include harness-evidence (the standard task in the sandbox run did, the lite one did not), the gate re-runs the frozen suite and demands no requirement rows, verification runs or completion claim; it still re-runs any verification run recorded and fails on one that fails now. done then checks only its summary and says the gate does not read the claim, and a requirement is proven by a check naming it or by a requirement row, the two forms the gate's UNPROVEN line gives.\""
+    },
+    {
+      "item": "C6, C7",
+      "where": "limits[2], last sentence",
+      "problem": "'the command is Python with no platform branch' is false: a recorded --command runs through harness_checks.run, whose portable_command branches on the platform (on Windows, and where python3 is missing, a leading python3 is replaced with awbp's Python) and which runs a string command through the platform shell.",
+      "evidence": "harness_checks.py portable_command: 'elif sys.platform != \"win32\" and shutil.which(\"python3\"):'; run: 'shell=isinstance(executable_command, str)'; START-HERE.md step 6: 'On Windows, and wherever `python3` is missing, the command and the gate run a leading `python3` with their own Python.'",
+      "fix": "Replace the last sentence with: \"Run on Windows only. A --command runs through the platform's shell, and a leading python3 runs under awbp's Python on Windows and wherever python3 is missing.\""
+    },
+    {
+      "item": "C3",
+      "where": "claims[40] (awbp/pre_submit_gate.py > _requirement_evidence)",
+      "problem": "The quote 'suite itself, so per-requirement agent evidence rows, verification_runs' alone says nothing is not demanded and does not name the harness-generated model; the words 'are NOT demanded' are on the next docstring line.",
+      "evidence": "pre_submit_gate.py _requirement_evidence docstring, two lines: 'suite itself, so per-requirement agent evidence rows, verification_runs' / 'and the completion claim are NOT demanded - transcribing what the'. knowledge check requires a one-line quote.",
+      "fix": "Replace claims[40] with three code claims, each hashed with knowledge hash: (a) text \"With harness-generated (lean) evidence the gate demands no requirement row from the agent.\", path awbp/pre_submit_gate.py, locator _requirement_evidence, quote \"for req in [] if lean else ledger.get(\\\"requirements\\\", []):\"; (b) text \"Nor a verification run.\", locator _verification_runs, quote \"if not runs and not lean:\"; (c) text \"Nor a completion claim marked ready.\", locator _completion_claim, quote \"if not lean and claim.get(\\\"status\\\") != \\\"ready\\\":\"."
+    },
+    {
+      "item": "C3",
+      "where": "claims[0] (START-HERE.md > 4. Loop until green)",
+      "problem": "The quote is only the command line; it does not carry 'a file the symbol sweep names that still works'.",
+      "evidence": "Quote: 'python -B <earned-green>/awbp/awbp.py evidence inspected <file> --note \"<what you checked in it>\"'.",
+      "fix": "Change claims[0] text to: \"START-HERE.md step 4 gives the command that records a file as inspected, with a note.\" (quote unchanged)."
+    },
+    {
+      "item": "C3",
+      "where": "claims[27] (START-HERE.md > 6. Run the pre-submit gate)",
+      "problem": "The quote ends '...all of it recorded with the' and does not carry 'with the command'.",
+      "evidence": "START-HERE.md step 6: the word 'command:' is on the next line.",
+      "fix": "Change claims[27] text to: \"START-HERE.md step 6: a lite task keeps all its evidence in evidence.json in .agentic.\" (quote unchanged)."
+    },
+    {
+      "item": "C11",
+      "where": "related",
+      "problem": "None of the four related cards (tool-awbp-check, tool-pre-submit-gate, rule-prove-every-ledger-requirement, deadend-agent-transcribed-evidence) lists tool-awbp-evidence in its related; the checklist asks for links both ways.",
+      "evidence": "each of the four cards' related array read; none contains tool-awbp-evidence.",
+      "fix": "When the card becomes current, add \"tool-awbp-evidence\" to related in those four cards (each then needs its own re-audit)."
+    },
+    {
+      "item": "C9 (minor)",
+      "where": "evidence.detail",
+      "problem": "'--kind migration --command exited 0 and named the test kind the ledger still asked for' was not reproduced: a standard task's ledger row asks only for behavior, so nothing else is named unless test was added to evidence_required first; the detail does not say it was injected, and the author log it would come from is missing.",
+      "evidence": "sandbox standard task: ledger evidence_required ['behavior']; --kind migration --command exit 0 printed no other kind.",
+      "fix": "Write: \"--kind migration --command exited 0 and, with test added to the row's evidence_required, named the test kind the ledger still asked for.\" and supply the author log."
+    }
+  ],
+  "passed_items": {
+    "C1": "knowledge check prints no line naming the card; every quote found at its locator",
+    "C2": "no WARN; code claims name the def or assignment, document claims the step heading",
+    "C4": "every do, check and tool form ran as written from a throwaway repository with the stated exits",
+    "C5": "no numbers",
+    "C10": "status and strength candidate with a Proposed strength sentence",
+    "C12": "no em or en dashes, no outside links",
+    "C13": "names only START-HERE.md and awbp code present in a clone"
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "id": "rule-report-failures-and-skips",
+  "type": "rule",
+  "title": "Report pre-existing failures and skipped checks, never hide them",
+  "summary": "Writing up test, CI or lint results when some checks already failed before the change or were skipped, disabled or never run: report every one, even if unrelated, old failures apart from new and each skip with its reason; leaving them out overstates what was verified.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Core runtime rule 10 and the verification-evidence module of the stable Core (release 0.6.8)."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "reporting test, CI, lint or check results, especially when some checks already failed before the change, or were skipped, disabled or not run",
+  "situations": [
+    "write the PR summary; three tests were already failing on main before my change",
+    "the report says all tests passed but twelve were skipped",
+    "some integration tests are disabled in CI; mention them in the release notes?",
+    "summarize the lint results; there are old warnings unrelated to this change",
+    "the e2e suite did not run because the browser was missing, yet I reported green",
+    "the summary hid a failing test because it was flaky before my change",
+    "report the eval results; five benchmark items errored and were dropped",
+    "the test runner says 2 failed, 140 passed, 8 skipped; my report only mentions the passes",
+    "the data validation step was skipped for the archive partitions in this run",
+    "the mobile UI tests were not run on iOS; only Android ran"
+  ],
+  "concerns": [
+    "honest-reporting"
+  ],
+  "phases": [
+    "report"
+  ],
+  "do": [
+    "List failures that existed before the change separately from new ones.",
+    "List every skipped, disabled or not-run check with its reason."
+  ],
+  "check": [
+    {
+      "text": "The failure and skip counts in the report match the test runner's output.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [],
+  "claims": [
+    {
+      "text": "Report, never hide.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-evidence.md",
+        "locator": "Verification and Evidence",
+        "quote": "Existing failures and skipped checks must be reported, never hidden."
+      },
+      "section_hash": "8bbfcaa2024ce603"
+    },
+    {
+      "text": "Core rule 10.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Stable Runtime Core",
+        "quote": "Do not weaken tests, hide failed checks or mark incomplete work done."
+      },
+      "section_hash": "a5dd9c64da442cdc"
+    }
+  ],
+  "related": [
+    "rule-never-weaken-checks",
+    "rule-verify-final-state"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-report-existing-failures-and-skips"
+  ],
+  "tool": null
+}

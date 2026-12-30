@@ -1,0 +1,81 @@
+# Builds the bundle the AI platform serves (cards, serving code, release, the recorded knowledge check, every
+# file hashed) on every push to main, verifies it, keeps it as a build artifact named by commit, and publishes
+# it on the rolling GitHub release `earned-green-bundle` (assets earned-green-bundle.tar.gz and its .sha256),
+# which a host downloads, verifies with `knowledge bundle --verify` and serves.
+name: earned-green-bundle
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write          # publishing the bundle on its release; nothing else is written
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      checks: ${{ steps.knowledge.outcome == 'failure' && 'KNOWLEDGE=failure' || 'BUNDLE=failure' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Knowledge check (a bundle is only built from a clean check)
+        id: knowledge
+        run: python -B awbp/awbp.py knowledge check
+
+      - name: Build the bundle
+        run: python -B awbp/awbp.py knowledge bundle --out "$RUNNER_TEMP/earned-green-bundle"
+
+      - name: Verify the bundle
+        run: python -B awbp/awbp.py knowledge bundle --verify "$RUNNER_TEMP/earned-green-bundle"
+
+      - name: Keep the bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: earned-green-bundle-${{ github.sha }}
+          path: ${{ runner.temp }}/earned-green-bundle
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Publish the bundle on its release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP"
+          tar -czf earned-green-bundle.tar.gz -C earned-green-bundle .
+          sha256sum earned-green-bundle.tar.gz > earned-green-bundle.tar.gz.sha256
+          notes="Earned Green bundle from ${GITHUB_SHA}. Verify with: python3 -B awbp/awbp.py knowledge bundle --verify <folder>"
+          gh release view earned-green-bundle --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create earned-green-bundle --repo "$GITHUB_REPOSITORY" --title "Earned Green bundle" \
+                 --notes "$notes" --latest=false
+          gh release edit earned-green-bundle --repo "$GITHUB_REPOSITORY" --notes "$notes" --latest=false
+          gh release upload earned-green-bundle --repo "$GITHUB_REPOSITORY" --clobber \
+            earned-green-bundle.tar.gz earned-green-bundle.tar.gz.sha256
+
+  # A red bundle means nothing new reaches a host that serves it, and for weeks in October nobody was told.
+  notify:
+    needs: bundle
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tell the right person
+        env:
+          EG_SLACK_BOT_TOKEN: ${{ secrets.EG_SLACK_BOT_TOKEN }}
+          EG_PEOPLE_FILE: .github/eg-people.json
+          GITHUB_TOKEN: ${{ github.token }}
+          EG_RESULT: failure
+          EG_CHECKS: ${{ needs.bundle.outputs.checks }}
+        run: python3 -B awbp/ci_notify.py notify

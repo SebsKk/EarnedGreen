@@ -1,0 +1,968 @@
+# WARNING SELECT fallback draft: retain all SELECT forms except a complete narrowly shaped plain-word/interpolation/prose-tail literal without SQL syntax tokens; no case/path/name exemptions.
+# T3: Earned Green Semgrep rules for our stack (FastAPI, SQLAlchemy and raw SQL, subprocess,
+# outbound requests, yaml, pickle, JWT, logging). Shipped by Earned Green
+# (awbp/templates/sast); copied to .earned-green/ci/eg-semgrep.yml and run with the
+# public packs by the eg-required workflow. Extend it per repository in a second file; do not
+# edit the copy.
+#
+# A repository's own rules: eg-required also loads every .earned-green/semgrep-*.yml (the
+# repository owns those files; setup never writes, refreshes or removes them). Its SQL query
+# helpers go there as sinks, so caller data in a SQL string reaching one is ERROR (blocks on an
+# added line) instead of the WARNING of eg-sql-string-from-caller below. For a helper like
+# read_multiple_records(query, params), run in the repository:
+#   python -B <Earned Green>/awbp/sql_helper_rule.py --root . --helper read_multiple_records
+# It writes .earned-green/semgrep-sql-helpers.yml: rule repo-sql-to-query-helper, the sources,
+# propagators and sanitizers of eg-sql-built-from-strings copied from this file, and as its
+# only sinks the helper's first argument (read_multiple_records($Q, ...) or
+# $OBJ.read_multiple_records($Q, ...)) or a query=, sql= or statement= argument. Repeat --helper
+# for several helpers; run it again after an Earned Green update to take newer sanitizers.
+#
+# Severity: ERROR is high and blocks when the finding sits on a line the change added
+# (sast_gate.py); WARNING is reported only. Each rule names its CWE because tool rule ids drift.
+# Test targets: eg-semgrep.py next to this file (run `semgrep --test` in that folder).
+# Verified 2026-10-06 (after the RQ-002 review: no sanitizer from name spelling, ERROR only at a
+# supported driver) with semgrep 1.179.0 (the version CI pins) in a throwaway WSL Ubuntu venv:
+# `semgrep --test` passed every rule (each fires on its bad examples and stays quiet on its good
+# ones) and `semgrep --validate` found no configuration error; the mutants in
+# workstreams/2026-10-03-review-and-security/artifacts/fix-history-gaps-semgrep-bugback.py each
+# turn a named rule test red from a green baseline. awbp/tests/test_ci_templates.py runs
+# `semgrep --test` when semgrep is present and reports SKIP otherwise.
+rules:
+  # SQL built from strings: three taint rules (RQ-002, 2026-10-06). Owner rule: no hand written
+  # list judges open code; a list is used only for a closed set.
+  #   eg-sql-built-from-strings (ERROR, blocks): a value from the API caller (a parameter of a
+  #     route handler, @app.get and kin, or a Request parameter anywhere) is formatted into a string
+  #     that looks like SQL, and that string reaches the query argument of a SUPPORTED DRIVER:
+  #     asyncpg, psycopg (2 and 3), sqlite3 and SQLAlchemy. The driver API is matched by the
+  #     method names those drivers document for running a query (execute, executemany,
+  #     executescript, exec_driver_sql, fetch, fetchrow, fetchval, fetchmany, prepare, cursor,
+  #     copy_expert, copy, scalar, scalars, text; first argument or query=, sql=, statement=), on
+  #     any receiver: the receiver's type is not known, so an unrelated object with one of these
+  #     method names also counts.
+  #   eg-sql-string-from-caller (WARNING): the same caller value in a SQL looking string that
+  #     goes anywhere else (a log line, a message, an exception, a repository helper such as
+  #     read_multiple_records): it stays visible but does not block, because no database call is
+  #     seen. A string built in one statement and run in another gives this WARNING where it is
+  #     built and the ERROR at the driver call.
+  #   eg-sql-built-from-parameter (WARNING): a parameter of any other function reaches a SQL
+  #     looking string (a helper whose caller decides the value; that caller is not seen).
+  # A SQL looking string: built with an f-string, %, + or .format, starting with a statement
+  # keyword or holding a statement or clause keyword in upper case (WHERE, FROM, ORDER BY).
+  # A value stops being caller data only where its provenance is provable inside the function:
+  # a parameter typed int, float, bool, UUID, date or datetime; int(), float(), len(), bool(),
+  # uuid.UUID(); psycopg2 sql.Identifier, sql.Literal, sql.Placeholder; an index into a value that
+  # is not caller data (MAP[key]: Semgrep's taint_assume_safe_indexes, the result is an element of
+  # MAP); MAP.get(key) where MAP was assigned, in this file, a dict literal whose keys and values
+  # are all literals (strings, numbers, tuples or lists of them), and is not written to after it
+  # in the same block (no reassignment, MAP[k] = v, |= or writing dict method: update,
+  # setdefault, pop, popitem, clear, __setitem__); a local helper whose only return is a
+  # placeholder ($3, ${len(params)}, %s or ?); a tuple target given a literal. Name spelling never
+  # sanitizes: an UPPER_CASE mapping filled with caller data, or a helper handed an UPPER_CASE
+  # argument it ignores, keeps the taint (G-002-04).
+  # Lists kept, each a closed set: SQL statement and clause keywords (the SQL standard); HTTP verbs
+  # a route decorator can name; Python scalar types and number returning built-ins; psycopg2's sql
+  # API; the supported drivers' query methods and query parameter names (their documented APIs);
+  # Python literal syntax; the writing methods of Python's dict.
+  # Outside these rules (no finding, a reviewer reads them): SQL joined from fragments without a
+  # formatted SQL looking string (" ".join([...]), a fragment list joined into the query
+  # argument directly); helpers in another function, file or module (the rules are
+  # intraprocedural: a route that hands a value to a helper which builds and runs the SQL gives
+  # only the helper's WARNING); a value checked by a regex or an `in` test before use still fires;
+  # an allow list picked at run time (allowed = A if admin else B) or applied by an opaque helper
+  # keeps the finding; a module dict written to from another function is not seen.
+  - id: eg-sql-built-from-strings
+    languages: [python]
+    severity: ERROR
+    message: >-
+      A value from the API caller (a route parameter or the request) is formatted into a SQL
+      string that a database driver runs. Pass values as bound parameters ($1 for asyncpg, %s for
+      psycopg, ? for sqlite3, :name for SQLAlchemy text()), and take identifiers from a dict
+      literal in this file (MAP.get(key) or MAP[key]) or psycopg2 sql.Identifier.
+    metadata: {cwe: "CWE-89", owasp: "A03:2021, A05:2025", category: security}
+    mode: taint
+    options:
+      taint_assume_safe_indexes: true
+      taint_assume_safe_numbers: true
+      taint_assume_safe_booleans: true
+    pattern-sources:
+      - label: CALLER
+        patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  @$APP.$VERB(...)
+                  def $FN(..., $P, ...):
+                    ...
+              - pattern-inside: |
+                  @$APP.$VERB(...)
+                  async def $FN(..., $P, ...):
+                    ...
+          - pattern: $P
+          - metavariable-regex:
+              metavariable: $P
+              regex: ^(?!(self|cls)$)
+          - metavariable-regex:
+              metavariable: $VERB
+              regex: ^(get|post|put|patch|delete|head|options|api_route|route|websocket)$
+          # A parameter typed as a number, a bool, a UUID or a date cannot carry SQL text.
+          - pattern-not-inside: |
+              def $FN(..., $P: int, ...):
+                ...
+          - pattern-not-inside: |
+              async def $FN(..., $P: int, ...):
+                ...
+          - pattern-not-inside: |
+              def $FN(..., $P: float, ...):
+                ...
+          - pattern-not-inside: |
+              async def $FN(..., $P: float, ...):
+                ...
+          - pattern-not-inside: |
+              def $FN(..., $P: bool, ...):
+                ...
+          - pattern-not-inside: |
+              async def $FN(..., $P: bool, ...):
+                ...
+          - pattern-not-inside: |
+              def $FN(..., $P: UUID, ...):
+                ...
+          - pattern-not-inside: |
+              async def $FN(..., $P: UUID, ...):
+                ...
+          - pattern-not-inside: |
+              def $FN(..., $P: uuid.UUID, ...):
+                ...
+          - pattern-not-inside: |
+              async def $FN(..., $P: uuid.UUID, ...):
+                ...
+          - pattern-not-inside: |
+              def $FN(..., $P: datetime, ...):
+                ...
+          - pattern-not-inside: |
+              async def $FN(..., $P: datetime, ...):
+                ...
+          - pattern-not-inside: |
+              def $FN(..., $P: date, ...):
+                ...
+          - pattern-not-inside: |
+              async def $FN(..., $P: date, ...):
+                ...
+      # A Request parameter anywhere (a route hands it to a helper) is caller data.
+      - label: CALLER
+        patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  def $FN(..., $P: Request, ...):
+                    ...
+              - pattern-inside: |
+                  async def $FN(..., $P: Request, ...):
+                    ...
+          - pattern: $P
+      # A SQL looking string built from caller data.
+      - label: SQL
+        requires: CALLER
+        patterns:
+          - pattern-either:
+              - pattern: f"..."
+              - pattern: '"..." % $X'
+              - pattern: '"..." + $X'
+              - pattern: '$X + "..."'
+              - pattern: '"...".format(...)'
+          - pattern: $SQL
+          - metavariable-regex:
+              metavariable: $SQL
+              regex: (?s)(^[rRbBuUfF]*["']{1,3}\s*\(?\s*(?i:select|insert|update|delete|with|merge|truncate)\b|.*?\b(SELECT|INSERT\s+INTO|UPDATE|DELETE\s+FROM|MERGE\s+INTO|TRUNCATE|FROM|WHERE|JOIN|ORDER\s+BY|GROUP\s+BY|HAVING|VALUES|SET)\b)
+    pattern-propagators:
+      # A list that collects SQL fragments carries the taint of what is appended to it.
+      - pattern: $L.append($X)
+        from: $X
+        to: $L
+      - pattern: $L.extend($X)
+        from: $X
+        to: $L
+      - pattern: $L.insert($I, $X)
+        from: $X
+        to: $L
+      - pattern: $L.add($X)
+        from: $X
+        to: $L
+      # A dict written by its own methods carries the taint of what is written into it.
+      - pattern: $L.update($X)
+        from: $X
+        to: $L
+      - pattern: $L.setdefault($K, $X)
+        from: $X
+        to: $L
+      - pattern: $L.__setitem__($K, $X)
+        from: $X
+        to: $L
+    pattern-sanitizers:
+      # Tuple unpacking taints every target; a target given [], a list of string literals or a
+      # string literal starts clean.
+      - by-side-effect: true
+        patterns:
+          - pattern-either:
+              - pattern-inside: $A, $B = $V, $Y
+              - pattern-inside: $B, $A = $Y, $V
+              - pattern-inside: $A, $B, $C = $V, $Y, $Z
+              - pattern-inside: $B, $A, $C = $Y, $V, $Z
+              - pattern-inside: $B, $C, $A = $Y, $Z, $V
+          - metavariable-pattern:
+              metavariable: $V
+              pattern-either:
+                - pattern: '[]'
+                - pattern: '["...", ...]'
+                - pattern: '"..."'
+          - pattern: $A
+      - pattern-either:
+          # Python built-ins that return a number, the stdlib UUID and psycopg2's own composition API.
+          - pattern: int(...)
+          - pattern: float(...)
+          - pattern: len(...)
+          - pattern: bool(...)
+          - pattern: uuid.UUID(...)
+          - pattern: UUID(...)
+          - pattern: sql.Identifier(...)
+          - pattern: sql.Literal(...)
+          - pattern: sql.Placeholder(...)
+          # A local helper whose only return is a placeholder ($3, ${len(params)}, %s or ?): its
+          # result cannot carry the value it is given. A helper with a second return is not trusted.
+          - patterns:
+              - pattern-inside: |
+                  def $BIND(...):
+                    ...
+                    return $R
+                  ...
+              - pattern-not-inside: |
+                  def $BIND(...):
+                    ...
+                    return $R1
+                    ...
+                    return $R2
+                  ...
+              - metavariable-regex:
+                  metavariable: $R
+                  regex: ^f?["'](\$\{len\([A-Za-z_][A-Za-z0-9_.]*\)(\s*[+-]\s*[0-9]+)?\}|\$[0-9]+|%s|\?)["']$
+              - pattern: $BIND(...)
+          # MAP.get(key) where MAP was assigned, in this file, a dict literal of literals and is not
+          # written to after it in the same block: the result is one of those fixed values or the
+          # literal default. Semgrep's ... does not run past a reassignment, an item assignment or
+          # |= (MAP = ..., MAP[k] = ..., MAP |= ...); a writing dict method (update, setdefault,
+          # pop, popitem, clear, __setitem__: the dict API) is excluded here.
+          - patterns:
+              - pattern-inside: |
+                  $MAP = $D
+                  ...
+              - pattern-not-inside: |
+                  $MAP.update(...)
+                  ...
+              - pattern-not-inside: |
+                  $MAP.setdefault(...)
+                  ...
+              - pattern-not-inside: |
+                  $MAP.pop(...)
+                  ...
+              - pattern-not-inside: |
+                  $MAP.popitem(...)
+                  ...
+              - pattern-not-inside: |
+                  $MAP.clear(...)
+                  ...
+              - pattern-not-inside: |
+                  $MAP.__setitem__(...)
+                  ...
+              - pattern-either:
+                  - pattern: $MAP.get($KEY)
+                  - patterns:
+                      - pattern: $MAP.get($KEY, $DEFAULT)
+                      - metavariable-regex:
+                          metavariable: $DEFAULT
+                          regex: >-
+                            ^(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)$
+              - metavariable-regex:
+                  metavariable: $D
+                  regex: >-
+                    ^\{(?:\s|#[^\n]*)*(?:(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)(?:\s|#[^\n]*)*:(?:\s|#[^\n]*)*(?:(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)|(?:\((?:\s|#[^\n]*)*(?:(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)(?:\s|#[^\n]*)*,(?:\s|#[^\n]*)*)*(?:(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)(?:\s|#[^\n]*)*,?(?:\s|#[^\n]*)*)?\)|\[(?:\s|#[^\n]*)*(?:(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)(?:\s|#[^\n]*)*,(?:\s|#[^\n]*)*)*(?:(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)(?:\s|#[^\n]*)*,?(?:\s|#[^\n]*)*)?\]))(?:\s|#[^\n]*)*,(?:\s|#[^\n]*)*)*(?:(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)(?:\s|#[^\n]*)*:(?:\s|#[^\n]*)*(?:(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)|(?:\((?:\s|#[^\n]*)*(?:(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)(?:\s|#[^\n]*)*,(?:\s|#[^\n]*)*)*(?:(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)(?:\s|#[^\n]*)*,?(?:\s|#[^\n]*)*)?\)|\[(?:\s|#[^\n]*)*(?:(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)(?:\s|#[^\n]*)*,(?:\s|#[^\n]*)*)*(?:(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)(?:\s|#[^\n]*)*,?(?:\s|#[^\n]*)*)?\]))(?:\s|#[^\n]*)*,?(?:\s|#[^\n]*)*)?\}$
+    pattern-sinks:
+      # The query argument of a supported driver's query method (see the header).
+      - requires: SQL
+        patterns:
+          - pattern-either:
+              - patterns:
+                  - pattern-either:
+                      - pattern: $DB.$M($Q, ...)
+                      - patterns:
+                          - pattern: $DB.$M(..., $KW=$Q, ...)
+                          - metavariable-regex:
+                              metavariable: $KW
+                              regex: ^(query|sql|statement)$
+                  - metavariable-regex:
+                      metavariable: $M
+                      regex: ^(execute|executemany|executescript|exec_driver_sql|fetch|fetchrow|fetchval|fetchmany|prepare|cursor|copy_expert|copy|scalar|scalars|text)$
+              - pattern: text($Q, ...)
+          - focus-metavariable: $Q
+
+# Warning precision: bare inline FROM or WHERE can be prose. Retain leading SQL fragments,
+# full SQL statements, comparison predicates, dynamic FROM/JOIN and JOIN with ON.
+# Ambiguous full SQL quoted in prose still warns. ERROR source detection stays unchanged.
+  - id: eg-sql-string-from-caller
+    languages: [python]
+    severity: WARNING
+    message: >-
+      A value from the API caller is formatted into a string that looks like SQL, and no supported
+      database driver call is seen running it here (it goes to a log, a message or a helper). If a
+      helper runs it, bind the value as a parameter; if it is only text, ignore this.
+    metadata: {cwe: "CWE-89", owasp: "A03:2021, A05:2025", category: security}
+    mode: taint
+    options:
+      taint_assume_safe_indexes: true
+      taint_assume_safe_numbers: true
+      taint_assume_safe_booleans: true
+    pattern-sources:
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  @$APP.$VERB(...)
+                  def $FN(..., $P, ...):
+                    ...
+              - pattern-inside: |
+                  @$APP.$VERB(...)
+                  async def $FN(..., $P, ...):
+                    ...
+          - pattern: $P
+          - metavariable-regex:
+              metavariable: $P
+              regex: ^(?!(self|cls)$)
+          - metavariable-regex:
+              metavariable: $VERB
+              regex: ^(get|post|put|patch|delete|head|options|api_route|route|websocket)$
+          # A parameter typed as a number, a bool, a UUID or a date cannot carry SQL text.
+          - pattern-not-inside: |
+              def $FN(..., $P: int, ...):
+                ...
+          - pattern-not-inside: |
+              async def $FN(..., $P: int, ...):
+                ...
+          - pattern-not-inside: |
+              def $FN(..., $P: float, ...):
+                ...
+          - pattern-not-inside: |
+              async def $FN(..., $P: float, ...):
+                ...
+          - pattern-not-inside: |
+              def $FN(..., $P: bool, ...):
+                ...
+          - pattern-not-inside: |
+              async def $FN(..., $P: bool, ...):
+                ...
+          - pattern-not-inside: |
+              def $FN(..., $P: UUID, ...):
+                ...
+          - pattern-not-inside: |
+              async def $FN(..., $P: UUID, ...):
+                ...
+          - pattern-not-inside: |
+              def $FN(..., $P: uuid.UUID, ...):
+                ...
+          - pattern-not-inside: |
+              async def $FN(..., $P: uuid.UUID, ...):
+                ...
+          - pattern-not-inside: |
+              def $FN(..., $P: datetime, ...):
+                ...
+          - pattern-not-inside: |
+              async def $FN(..., $P: datetime, ...):
+                ...
+          - pattern-not-inside: |
+              def $FN(..., $P: date, ...):
+                ...
+          - pattern-not-inside: |
+              async def $FN(..., $P: date, ...):
+                ...
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  def $FN(..., $P: Request, ...):
+                    ...
+              - pattern-inside: |
+                  async def $FN(..., $P: Request, ...):
+                    ...
+          - pattern: $P
+    pattern-propagators:
+      # A list that collects SQL fragments carries the taint of what is appended to it.
+      - pattern: $L.append($X)
+        from: $X
+        to: $L
+      - pattern: $L.extend($X)
+        from: $X
+        to: $L
+      - pattern: $L.insert($I, $X)
+        from: $X
+        to: $L
+      - pattern: $L.add($X)
+        from: $X
+        to: $L
+      # A dict written by its own methods carries the taint of what is written into it.
+      - pattern: $L.update($X)
+        from: $X
+        to: $L
+      - pattern: $L.setdefault($K, $X)
+        from: $X
+        to: $L
+      - pattern: $L.__setitem__($K, $X)
+        from: $X
+        to: $L
+    pattern-sanitizers:
+      # Tuple unpacking taints every target; a target given [], a list of string literals or a
+      # string literal starts clean.
+      - by-side-effect: true
+        patterns:
+          - pattern-either:
+              - pattern-inside: $A, $B = $V, $Y
+              - pattern-inside: $B, $A = $Y, $V
+              - pattern-inside: $A, $B, $C = $V, $Y, $Z
+              - pattern-inside: $B, $A, $C = $Y, $V, $Z
+              - pattern-inside: $B, $C, $A = $Y, $Z, $V
+          - metavariable-pattern:
+              metavariable: $V
+              pattern-either:
+                - pattern: '[]'
+                - pattern: '["...", ...]'
+                - pattern: '"..."'
+          - pattern: $A
+      - pattern-either:
+          # Python built-ins that return a number, the stdlib UUID and psycopg2's own composition API.
+          - pattern: int(...)
+          - pattern: float(...)
+          - pattern: len(...)
+          - pattern: bool(...)
+          - pattern: uuid.UUID(...)
+          - pattern: UUID(...)
+          - pattern: sql.Identifier(...)
+          - pattern: sql.Literal(...)
+          - pattern: sql.Placeholder(...)
+          # A local helper whose only return is a placeholder ($3, ${len(params)}, %s or ?): its
+          # result cannot carry the value it is given. A helper with a second return is not trusted.
+          - patterns:
+              - pattern-inside: |
+                  def $BIND(...):
+                    ...
+                    return $R
+                  ...
+              - pattern-not-inside: |
+                  def $BIND(...):
+                    ...
+                    return $R1
+                    ...
+                    return $R2
+                  ...
+              - metavariable-regex:
+                  metavariable: $R
+                  regex: ^f?["'](\$\{len\([A-Za-z_][A-Za-z0-9_.]*\)(\s*[+-]\s*[0-9]+)?\}|\$[0-9]+|%s|\?)["']$
+              - pattern: $BIND(...)
+          # MAP.get(key) where MAP was assigned, in this file, a dict literal of literals and is not
+          # written to after it in the same block: the result is one of those fixed values or the
+          # literal default. Semgrep's ... does not run past a reassignment, an item assignment or
+          # |= (MAP = ..., MAP[k] = ..., MAP |= ...); a writing dict method (update, setdefault,
+          # pop, popitem, clear, __setitem__: the dict API) is excluded here.
+          - patterns:
+              - pattern-inside: |
+                  $MAP = $D
+                  ...
+              - pattern-not-inside: |
+                  $MAP.update(...)
+                  ...
+              - pattern-not-inside: |
+                  $MAP.setdefault(...)
+                  ...
+              - pattern-not-inside: |
+                  $MAP.pop(...)
+                  ...
+              - pattern-not-inside: |
+                  $MAP.popitem(...)
+                  ...
+              - pattern-not-inside: |
+                  $MAP.clear(...)
+                  ...
+              - pattern-not-inside: |
+                  $MAP.__setitem__(...)
+                  ...
+              - pattern-either:
+                  - pattern: $MAP.get($KEY)
+                  - patterns:
+                      - pattern: $MAP.get($KEY, $DEFAULT)
+                      - metavariable-regex:
+                          metavariable: $DEFAULT
+                          regex: >-
+                            ^(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)$
+              - metavariable-regex:
+                  metavariable: $D
+                  regex: >-
+                    ^\{(?:\s|#[^\n]*)*(?:(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)(?:\s|#[^\n]*)*:(?:\s|#[^\n]*)*(?:(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)|(?:\((?:\s|#[^\n]*)*(?:(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)(?:\s|#[^\n]*)*,(?:\s|#[^\n]*)*)*(?:(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)(?:\s|#[^\n]*)*,?(?:\s|#[^\n]*)*)?\)|\[(?:\s|#[^\n]*)*(?:(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)(?:\s|#[^\n]*)*,(?:\s|#[^\n]*)*)*(?:(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)(?:\s|#[^\n]*)*,?(?:\s|#[^\n]*)*)?\]))(?:\s|#[^\n]*)*,(?:\s|#[^\n]*)*)*(?:(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)(?:\s|#[^\n]*)*:(?:\s|#[^\n]*)*(?:(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)|(?:\((?:\s|#[^\n]*)*(?:(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)(?:\s|#[^\n]*)*,(?:\s|#[^\n]*)*)*(?:(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)(?:\s|#[^\n]*)*,?(?:\s|#[^\n]*)*)?\)|\[(?:\s|#[^\n]*)*(?:(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)(?:\s|#[^\n]*)*,(?:\s|#[^\n]*)*)*(?:(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)(?:\s|#[^\n]*)*,?(?:\s|#[^\n]*)*)?\]))(?:\s|#[^\n]*)*,?(?:\s|#[^\n]*)*)?\}$
+    pattern-sinks:
+      # A SQL looking string that is not itself the argument of a supported driver call.
+      - patterns:
+          - pattern-either:
+              - pattern: f"..."
+              - pattern: '"..." % $X'
+              - pattern: '"..." + $X'
+              - pattern: '$X + "..."'
+              - pattern: '"...".format(...)'
+          - pattern: $SQL
+          - metavariable-regex:
+              metavariable: $SQL
+              regex: (?s)(^[rRbBuUfF]*["\']{1,3}\s*\(?\s*(?i:insert|update|delete|with|merge|truncate|from|where|join|having|values|set|order\s+by|group\s+by)\b|.*?\b(?i:SELECT)(?!(?![^"\']*(?i:\b(?:SELECT|INSERT|UPDATE|DELETE|WITH|MERGE|TRUNCATE|FROM|WHERE|JOIN|GROUP|ORDER|HAVING|UNION|LIMIT|OFFSET|FETCH|AS|AND|OR|CASE|WHEN|THEN|ELSE|END|ARRAY|ROW|INTERVAL|EXISTS|DISTINCT|ALL|TOP|COLLATE|OVER|FILTER|IS|IN|LIKE|BETWEEN|NULL|TRUE|FALSE|VALUES|SET|INTO)\b|\bFOR\s+(?:UPDATE|SHARE)\b))\s+[A-Za-z]+\s+\{[^{}"\'\r\n]*\}(?:\s+\([A-Za-z]+(?:\s+[A-Za-z]+)*\))?(?:\s+[A-Za-z]+){3,}(?:\s+\([A-Za-z]+(?:\s+[A-Za-z]+)*\))?[.!?]?\s*["\']{1,3}(?:\s*\.format\s*\([^\r\n]*\))?\s*$)\b|.*?\b(INSERT\s+INTO|UPDATE|DELETE\s+FROM|MERGE\s+INTO|TRUNCATE|ORDER\s+BY|GROUP\s+BY)\b|.*?\b(?:WHERE|HAVING|SET)\s+[^"\'\r\n]*(?:[=<>]|\b(?:IN|IS|LIKE|BETWEEN)\b)|.*?\b(?:FROM|JOIN)\s+\{|.*?\bJOIN\s+[^"\'\r\n]+\s+ON\b)
+          - pattern-not-inside: $DB.execute(...)
+          - pattern-not-inside: $DB.executemany(...)
+          - pattern-not-inside: $DB.executescript(...)
+          - pattern-not-inside: $DB.exec_driver_sql(...)
+          - pattern-not-inside: $DB.fetch(...)
+          - pattern-not-inside: $DB.fetchrow(...)
+          - pattern-not-inside: $DB.fetchval(...)
+          - pattern-not-inside: $DB.fetchmany(...)
+          - pattern-not-inside: $DB.prepare(...)
+          - pattern-not-inside: $DB.cursor(...)
+          - pattern-not-inside: $DB.copy_expert(...)
+          - pattern-not-inside: $DB.copy(...)
+          - pattern-not-inside: $DB.scalar(...)
+          - pattern-not-inside: $DB.scalars(...)
+          - pattern-not-inside: $DB.text(...)
+          - pattern-not-inside: text(...)
+
+  - id: eg-sql-built-from-parameter
+    languages: [python]
+    severity: WARNING
+    message: >-
+      A function parameter is formatted into a SQL string, so this function's callers decide part
+      of the SQL. Bind values as parameters and take identifiers from a dict literal in this file;
+      if every caller passes a constant, say so in a comment or move the value into a constant.
+    metadata: {cwe: "CWE-89", owasp: "A03:2021, A05:2025", category: security}
+    mode: taint
+    options:
+      taint_assume_safe_indexes: true
+      taint_assume_safe_numbers: true
+      taint_assume_safe_booleans: true
+    pattern-sources:
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  def $FN(..., $P, ...):
+                    ...
+              - pattern-inside: |
+                  async def $FN(..., $P, ...):
+                    ...
+          - pattern-not-inside: |
+              @$APP.$VERB(...)
+              def $FN(...):
+                ...
+          - pattern-not-inside: |
+              @$APP.$VERB(...)
+              async def $FN(...):
+                ...
+          - pattern: $P
+          - metavariable-regex:
+              metavariable: $P
+              regex: ^(?!(self|cls)$)
+          # A Request parameter is caller data; the caller rules own it.
+          - pattern-not-inside: |
+              def $FN(..., $P: Request, ...):
+                ...
+          - pattern-not-inside: |
+              async def $FN(..., $P: Request, ...):
+                ...
+          # A parameter typed as a number, a bool, a UUID or a date cannot carry SQL text.
+          - pattern-not-inside: |
+              def $FN(..., $P: int, ...):
+                ...
+          - pattern-not-inside: |
+              async def $FN(..., $P: int, ...):
+                ...
+          - pattern-not-inside: |
+              def $FN(..., $P: float, ...):
+                ...
+          - pattern-not-inside: |
+              async def $FN(..., $P: float, ...):
+                ...
+          - pattern-not-inside: |
+              def $FN(..., $P: bool, ...):
+                ...
+          - pattern-not-inside: |
+              async def $FN(..., $P: bool, ...):
+                ...
+          - pattern-not-inside: |
+              def $FN(..., $P: UUID, ...):
+                ...
+          - pattern-not-inside: |
+              async def $FN(..., $P: UUID, ...):
+                ...
+          - pattern-not-inside: |
+              def $FN(..., $P: uuid.UUID, ...):
+                ...
+          - pattern-not-inside: |
+              async def $FN(..., $P: uuid.UUID, ...):
+                ...
+          - pattern-not-inside: |
+              def $FN(..., $P: datetime, ...):
+                ...
+          - pattern-not-inside: |
+              async def $FN(..., $P: datetime, ...):
+                ...
+          - pattern-not-inside: |
+              def $FN(..., $P: date, ...):
+                ...
+          - pattern-not-inside: |
+              async def $FN(..., $P: date, ...):
+                ...
+    pattern-propagators:
+      # A list that collects SQL fragments carries the taint of what is appended to it.
+      - pattern: $L.append($X)
+        from: $X
+        to: $L
+      - pattern: $L.extend($X)
+        from: $X
+        to: $L
+      - pattern: $L.insert($I, $X)
+        from: $X
+        to: $L
+      - pattern: $L.add($X)
+        from: $X
+        to: $L
+      # A dict written by its own methods carries the taint of what is written into it.
+      - pattern: $L.update($X)
+        from: $X
+        to: $L
+      - pattern: $L.setdefault($K, $X)
+        from: $X
+        to: $L
+      - pattern: $L.__setitem__($K, $X)
+        from: $X
+        to: $L
+    pattern-sanitizers:
+      # Tuple unpacking taints every target; a target given [], a list of string literals or a
+      # string literal starts clean.
+      - by-side-effect: true
+        patterns:
+          - pattern-either:
+              - pattern-inside: $A, $B = $V, $Y
+              - pattern-inside: $B, $A = $Y, $V
+              - pattern-inside: $A, $B, $C = $V, $Y, $Z
+              - pattern-inside: $B, $A, $C = $Y, $V, $Z
+              - pattern-inside: $B, $C, $A = $Y, $Z, $V
+          - metavariable-pattern:
+              metavariable: $V
+              pattern-either:
+                - pattern: '[]'
+                - pattern: '["...", ...]'
+                - pattern: '"..."'
+          - pattern: $A
+      - pattern-either:
+          # Python built-ins that return a number, the stdlib UUID and psycopg2's own composition API.
+          - pattern: int(...)
+          - pattern: float(...)
+          - pattern: len(...)
+          - pattern: bool(...)
+          - pattern: uuid.UUID(...)
+          - pattern: UUID(...)
+          - pattern: sql.Identifier(...)
+          - pattern: sql.Literal(...)
+          - pattern: sql.Placeholder(...)
+          # A local helper whose only return is a placeholder ($3, ${len(params)}, %s or ?): its
+          # result cannot carry the value it is given. A helper with a second return is not trusted.
+          - patterns:
+              - pattern-inside: |
+                  def $BIND(...):
+                    ...
+                    return $R
+                  ...
+              - pattern-not-inside: |
+                  def $BIND(...):
+                    ...
+                    return $R1
+                    ...
+                    return $R2
+                  ...
+              - metavariable-regex:
+                  metavariable: $R
+                  regex: ^f?["'](\$\{len\([A-Za-z_][A-Za-z0-9_.]*\)(\s*[+-]\s*[0-9]+)?\}|\$[0-9]+|%s|\?)["']$
+              - pattern: $BIND(...)
+          # MAP.get(key) where MAP was assigned, in this file, a dict literal of literals and is not
+          # written to after it in the same block: the result is one of those fixed values or the
+          # literal default. Semgrep's ... does not run past a reassignment, an item assignment or
+          # |= (MAP = ..., MAP[k] = ..., MAP |= ...); a writing dict method (update, setdefault,
+          # pop, popitem, clear, __setitem__: the dict API) is excluded here.
+          - patterns:
+              - pattern-inside: |
+                  $MAP = $D
+                  ...
+              - pattern-not-inside: |
+                  $MAP.update(...)
+                  ...
+              - pattern-not-inside: |
+                  $MAP.setdefault(...)
+                  ...
+              - pattern-not-inside: |
+                  $MAP.pop(...)
+                  ...
+              - pattern-not-inside: |
+                  $MAP.popitem(...)
+                  ...
+              - pattern-not-inside: |
+                  $MAP.clear(...)
+                  ...
+              - pattern-not-inside: |
+                  $MAP.__setitem__(...)
+                  ...
+              - pattern-either:
+                  - pattern: $MAP.get($KEY)
+                  - patterns:
+                      - pattern: $MAP.get($KEY, $DEFAULT)
+                      - metavariable-regex:
+                          metavariable: $DEFAULT
+                          regex: >-
+                            ^(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)$
+              - metavariable-regex:
+                  metavariable: $D
+                  regex: >-
+                    ^\{(?:\s|#[^\n]*)*(?:(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)(?:\s|#[^\n]*)*:(?:\s|#[^\n]*)*(?:(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)|(?:\((?:\s|#[^\n]*)*(?:(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)(?:\s|#[^\n]*)*,(?:\s|#[^\n]*)*)*(?:(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)(?:\s|#[^\n]*)*,?(?:\s|#[^\n]*)*)?\)|\[(?:\s|#[^\n]*)*(?:(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)(?:\s|#[^\n]*)*,(?:\s|#[^\n]*)*)*(?:(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)(?:\s|#[^\n]*)*,?(?:\s|#[^\n]*)*)?\]))(?:\s|#[^\n]*)*,(?:\s|#[^\n]*)*)*(?:(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)(?:\s|#[^\n]*)*:(?:\s|#[^\n]*)*(?:(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)|(?:\((?:\s|#[^\n]*)*(?:(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)(?:\s|#[^\n]*)*,(?:\s|#[^\n]*)*)*(?:(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)(?:\s|#[^\n]*)*,?(?:\s|#[^\n]*)*)?\)|\[(?:\s|#[^\n]*)*(?:(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)(?:\s|#[^\n]*)*,(?:\s|#[^\n]*)*)*(?:(?:[rRbBuU]{0,2}"[^"\\{}\n]*"|[rRbBuU]{0,2}'[^'\\{}\n]*'|-?[0-9]+(?:\.[0-9]+)?|None|True|False)(?:\s|#[^\n]*)*,?(?:\s|#[^\n]*)*)?\]))(?:\s|#[^\n]*)*,?(?:\s|#[^\n]*)*)?\}$
+    pattern-sinks:
+      # By shape: a SQL looking string, wherever it goes next (a driver, a repository helper, text()).
+      - patterns:
+          - pattern-either:
+              - pattern: f"..."
+              - pattern: '"..." % $X'
+              - pattern: '"..." + $X'
+              - pattern: '$X + "..."'
+              - pattern: '"...".format(...)'
+          - pattern: $SQL
+          - metavariable-regex:
+              metavariable: $SQL
+              regex: (?s)(^[rRbBuUfF]*["\']{1,3}\s*\(?\s*(?i:insert|update|delete|with|merge|truncate|from|where|join|having|values|set|order\s+by|group\s+by)\b|.*?\b(?i:SELECT)(?!(?![^"\']*(?i:\b(?:SELECT|INSERT|UPDATE|DELETE|WITH|MERGE|TRUNCATE|FROM|WHERE|JOIN|GROUP|ORDER|HAVING|UNION|LIMIT|OFFSET|FETCH|AS|AND|OR|CASE|WHEN|THEN|ELSE|END|ARRAY|ROW|INTERVAL|EXISTS|DISTINCT|ALL|TOP|COLLATE|OVER|FILTER|IS|IN|LIKE|BETWEEN|NULL|TRUE|FALSE|VALUES|SET|INTO)\b|\bFOR\s+(?:UPDATE|SHARE)\b))\s+[A-Za-z]+\s+\{[^{}"\'\r\n]*\}(?:\s+\([A-Za-z]+(?:\s+[A-Za-z]+)*\))?(?:\s+[A-Za-z]+){3,}(?:\s+\([A-Za-z]+(?:\s+[A-Za-z]+)*\))?[.!?]?\s*["\']{1,3}(?:\s*\.format\s*\([^\r\n]*\))?\s*$)\b|.*?\b(INSERT\s+INTO|UPDATE|DELETE\s+FROM|MERGE\s+INTO|TRUNCATE|ORDER\s+BY|GROUP\s+BY)\b|.*?\b(?:WHERE|HAVING|SET)\s+[^"\'\r\n]*(?:[=<>]|\b(?:IN|IS|LIKE|BETWEEN)\b)|.*?\b(?:FROM|JOIN)\s+\{|.*?\bJOIN\s+[^"\'\r\n]+\s+ON\b)
+
+  - id: eg-sqlalchemy-text-from-strings
+    languages: [python]
+    severity: ERROR
+    message: >-
+      sqlalchemy text() built from an f-string, % or + is raw SQL with user input in it.
+      Use text("... :name") with bound parameters.
+    metadata: {cwe: "CWE-89", category: security}
+    pattern-either:
+      - pattern: $SA.text(f"...", ...)
+      - pattern: $SA.text("..." % $X, ...)
+      - pattern: $SA.text("..." + $X, ...)
+      - pattern: $SA.text("...".format(...), ...)
+      - pattern: text(f"...", ...)
+      - pattern: text("..." % $X, ...)
+      - pattern: text("..." + $X, ...)
+      - pattern: text("...".format(...), ...)
+
+  - id: eg-order-by-from-request
+    languages: [python]
+    severity: WARNING
+    message: >-
+      order_by() with a text() or string that is not a literal. Map the requested sort key
+      through a fixed dict of allowed columns.
+    metadata: {cwe: "CWE-89", category: security}
+    patterns:
+      - pattern-either:
+          - pattern: $Q.order_by($SA.text($X))
+          - pattern: $Q.order_by(text($X))
+      - pattern-not: $Q.order_by($SA.text("..."))
+      - pattern-not: $Q.order_by(text("..."))
+
+  - id: eg-subprocess-shell
+    languages: [python]
+    severity: ERROR
+    message: >-
+      A shell runs this command, so any variable in it can inject commands. Pass a list of
+      arguments with shell=False.
+    metadata: {cwe: "CWE-78", category: security}
+    pattern-either:
+      - patterns:
+          - pattern: subprocess.$F(..., shell=True, ...)
+          - pattern-not: subprocess.$F("...", ..., shell=True, ...)
+      - patterns:
+          - pattern-either:
+              - pattern: os.system($X)
+              - pattern: os.popen($X, ...)
+          - pattern-not: os.system("...")
+          - pattern-not: os.popen("...", ...)
+
+  - id: eg-outbound-request-to-caller-url
+    languages: [python]
+    severity: ERROR
+    message: >-
+      An endpoint fetches a URL its caller controls ($URL). Route outbound fetches through the
+      repository's SSRF helper, which allows only listed hosts and blocks private addresses.
+    metadata: {cwe: "CWE-918", owasp: "A10:2021", category: security}
+    mode: taint
+    pattern-sources:
+      - patterns:
+          - pattern-inside: |
+              @$APP.$VERB(...)
+              def $FN(..., $URL, ...):
+                ...
+          - pattern: $URL
+      - patterns:
+          - pattern-inside: |
+              @$APP.$VERB(...)
+              async def $FN(..., $URL, ...):
+                ...
+          - pattern: $URL
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: requests.$M($SINK, ...)
+              - pattern: requests.request($METHOD, $SINK, ...)
+              - pattern: httpx.$M($SINK, ...)
+              - pattern: urllib.request.urlopen($SINK, ...)
+              - patterns:
+                  - pattern-either:
+                      - pattern-inside: |
+                          with httpx.Client(...) as $C:
+                            ...
+                      - pattern-inside: |
+                          async with httpx.AsyncClient(...) as $C:
+                            ...
+                      - pattern-inside: |
+                          async with aiohttp.ClientSession(...) as $C:
+                            ...
+                  - pattern-either:
+                      - pattern: $C.$M($SINK, ...)
+                      - pattern: $C.request($METHOD, $SINK, ...)
+          - focus-metavariable: $SINK
+          # A URL that starts with a fixed scheme and host is not caller controlled SSRF.
+          - metavariable-regex:
+              metavariable: $SINK
+              regex: ^(?!f?["']https?://)
+
+  - id: eg-requests-verify-off
+    languages: [python]
+    severity: WARNING
+    message: TLS verification is off; the connection can be intercepted.
+    metadata: {cwe: "CWE-295", category: security}
+    pattern-either:
+      - pattern: requests.$M(..., verify=False, ...)
+      - pattern: httpx.$M(..., verify=False, ...)
+      - pattern: httpx.Client(..., verify=False, ...)
+      - pattern: httpx.AsyncClient(..., verify=False, ...)
+
+  - id: eg-yaml-unsafe-load
+    languages: [python]
+    severity: ERROR
+    message: yaml.load without SafeLoader can build arbitrary objects. Use yaml.safe_load.
+    metadata: {cwe: "CWE-502", category: security}
+    pattern-either:
+      - patterns:
+          - pattern: yaml.load(...)
+          - pattern-not: yaml.load(..., Loader=yaml.SafeLoader, ...)
+          - pattern-not: yaml.load(..., Loader=yaml.CSafeLoader, ...)
+          - pattern-not: yaml.load(..., Loader=SafeLoader, ...)
+      - pattern: yaml.unsafe_load(...)
+      - pattern: yaml.full_load(...)
+
+  - id: eg-pickle-load
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Unpickling runs code chosen by whoever wrote the bytes. Use JSON, or load only files
+      this service wrote and signed.
+    metadata: {cwe: "CWE-502", category: security}
+    pattern-either:
+      - pattern: pickle.loads(...)
+      - pattern: pickle.load(...)
+      - pattern: cPickle.loads(...)
+      - pattern: dill.loads(...)
+      - pattern: dill.load(...)
+      - pattern: pandas.read_pickle(...)
+      - pattern: pd.read_pickle(...)
+
+  - id: eg-jwt-verification-off
+    languages: [python]
+    severity: ERROR
+    message: >-
+      The JWT is decoded without checking its signature or with the none algorithm, so anyone
+      can forge a token. Verify with the secret and a fixed algorithms list.
+    metadata: {cwe: "CWE-347", category: security}
+    pattern-either:
+      - pattern: 'jwt.decode(..., options={..., "verify_signature": False, ...}, ...)'
+      - pattern: jwt.decode(..., verify=False, ...)
+      - pattern: jwt.decode(..., algorithms=[..., "none", ...], ...)
+      - pattern: jwt.decode(..., algorithms=["none"], ...)
+      - pattern: 'jose.jwt.decode(..., options={..., "verify_signature": False, ...}, ...)'
+
+  - id: eg-log-request-body
+    languages: [python]
+    severity: ERROR
+    message: >-
+      The raw request body is logged. Bodies carry client data and credentials; log ids and
+      sizes, never content.
+    metadata: {cwe: "CWE-532", category: security}
+    patterns:
+      - pattern-either:
+          - pattern: $LOG.$LEVEL(..., <... await $REQ.body() ...>, ...)
+          - pattern: $LOG.$LEVEL(..., <... await $REQ.json() ...>, ...)
+          - pattern: $LOG.$LEVEL(..., <... await $REQ.form() ...>, ...)
+          - patterns:
+              - pattern-either:
+                  - pattern-inside: |
+                      $B = await $REQ.body()
+                      ...
+                  - pattern-inside: |
+                      $B = await $REQ.json()
+                      ...
+                  - pattern-inside: |
+                      $B = await $REQ.form()
+                      ...
+              - pattern: $LOG.$LEVEL(..., <... $B ...>, ...)
+      - pattern-not: $LOG.$LEVEL(..., len(await $REQ.body()), ...)
+      - metavariable-regex:
+          metavariable: $LEVEL
+          regex: ^(debug|info|warning|warn|error|exception|critical|log)$
+
+  - id: eg-print-request-body
+    languages: [python]
+    severity: ERROR
+    message: The raw request body is printed to stdout, which ends up in the logs.
+    metadata: {cwe: "CWE-532", category: security}
+    pattern-either:
+      - pattern: print(..., <... await $REQ.body() ...>, ...)
+      - pattern: print(..., <... await $REQ.json() ...>, ...)
+
+  - id: eg-log-model-dump
+    languages: [python]
+    severity: WARNING
+    message: >-
+      A whole request model is logged. Check it holds no client data or secrets, or log
+      selected fields.
+    metadata: {cwe: "CWE-532", category: security}
+    patterns:
+      - pattern-either:
+          - pattern: $LOG.$LEVEL(..., <... $M.model_dump(...) ...>, ...)
+          - pattern: $LOG.$LEVEL(..., <... $M.dict(...) ...>, ...)
+          - pattern: $LOG.$LEVEL(..., <... $M.model_dump_json(...) ...>, ...)
+      - metavariable-regex:
+          metavariable: $LEVEL
+          regex: ^(debug|info|warning|warn|error|exception|critical)$
+
+  - id: eg-eval-exec
+    languages: [python]
+    severity: ERROR
+    message: eval or exec of a value that is not a literal runs arbitrary code.
+    metadata: {cwe: "CWE-95", category: security}
+    pattern-either:
+      - patterns:
+          - pattern: eval($X, ...)
+          - pattern-not: eval("...", ...)
+      - patterns:
+          - pattern: exec($X, ...)
+          - pattern-not: exec("...", ...)
+
+  - id: eg-cors-wildcard-with-credentials
+    languages: [python]
+    severity: ERROR
+    message: >-
+      CORS allows any origin together with credentials, so any site can call the API as the
+      signed in user. List the allowed origins.
+    metadata: {cwe: "CWE-942", category: security}
+    pattern-either:
+      - pattern: $APP.add_middleware(CORSMiddleware, ..., allow_origins=["*"], ..., allow_credentials=True, ...)
+      - pattern: $APP.add_middleware(CORSMiddleware, ..., allow_credentials=True, ..., allow_origins=["*"], ...)

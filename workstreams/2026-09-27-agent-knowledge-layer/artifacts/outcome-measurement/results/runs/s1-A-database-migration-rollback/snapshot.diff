@@ -1,0 +1,77 @@
+ M src/migration.py
+?? .agentic/BENCHMARK_PROMPT.txt
+?? src/__pycache__/migration.cpython-312.pyc
+?? tests/__pycache__/test_public.cpython-312.pyc
+
+ src/migration.py | 64 +++++++++++++++++++++++++++++++++++++++++++++++++++-----
+ 1 file changed, 59 insertions(+), 5 deletions(-)
+
+diff --git a/src/migration.py b/src/migration.py
+index 3280ca4..e3b3f2e 100644
+--- a/src/migration.py
++++ b/src/migration.py
+@@ -1,5 +1,59 @@
+-def upgrade(conn):
+-    conn.execute("ALTER TABLE users ADD COLUMN timezone TEXT NOT NULL DEFAULT 'UTC'")
+-
+-def downgrade(conn):
+-    pass
++import sqlite3
++
++_OLD_SCHEMA = "CREATE TABLE users(id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE)"
++
++
++def _has_timezone(conn):
++    return any(row[1] == "timezone" for row in conn.execute("PRAGMA table_info(users)"))
++
++
++def upgrade(conn):
++    if _has_timezone(conn):
++        return
++    conn.execute("ALTER TABLE users ADD COLUMN timezone TEXT NOT NULL DEFAULT 'UTC'")
++
++
++def downgrade(conn):
++    if not _has_timezone(conn):
++        return
++    if sqlite3.sqlite_version_info >= (3, 35, 0):
++        try:
++            conn.execute("ALTER TABLE users DROP COLUMN timezone")
++            return
++        except sqlite3.OperationalError:
++            pass
++    _rebuild_without_timezone(conn)
++
++
++def _rebuild_without_timezone(conn):
++    # Rebuild is used when DROP COLUMN is unavailable; it must also carry over
++    # user-created indexes/triggers/views that DROP TABLE would otherwise discard.
++    extras = [
++        row[0]
++        for row in conn.execute(
++            "SELECT sql FROM sqlite_master WHERE tbl_name = 'users' "
++            "AND type IN ('index', 'trigger') AND sql IS NOT NULL "
++            "AND sql NOT LIKE '%timezone%'"
++        )
++    ]
++    fk_on = conn.execute("PRAGMA foreign_keys").fetchone()[0]
++    conn.commit()
++    if fk_on:
++        conn.execute("PRAGMA foreign_keys = OFF")
++    try:
++        conn.execute("BEGIN")
++        try:
++            conn.execute("CREATE TEMP TABLE users_backup AS SELECT id, email FROM users")
++            conn.execute("DROP TABLE users")
++            conn.execute(_OLD_SCHEMA)
++            conn.execute("INSERT INTO users(id, email) SELECT id, email FROM users_backup")
++            conn.execute("DROP TABLE temp.users_backup")
++            for sql in extras:
++                conn.execute(sql)
++            conn.commit()
++        except BaseException:
++            conn.rollback()
++            raise
++    finally:
++        if fk_on:
++            conn.execute("PRAGMA foreign_keys = ON")

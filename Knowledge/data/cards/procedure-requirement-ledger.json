@@ -1,0 +1,201 @@
+{
+  "id": "procedure-requirement-ledger",
+  "type": "procedure",
+  "title": "Draft the requirement ledger from the task text with objective_compiler",
+  "summary": "A ticket holds requirements that could be dropped: Earned Green's objective_compiler drafts a requirement ledger (stable ids, evidence types, material ambiguities) from task text to review before coding. It reads list items, a '# Task:' line and normative prose; implicit ones are added by hand.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "The rule it serves is Core/knowledge-modules/objective-integrity.md (Stable): convert every material requirement into a stable ledger row before implementation. objective_compiler.py is a tool for that rule: it turns task text into requirement ids, evidence types and material ambiguities; it is infrastructure, not measured (CAPABILITIES.md). Its own strategy string: explicit list items, task objective and normative prose outside code fences."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "a spec, ticket or multi part request holds several requirements and one could be dropped or left unproven, including ones stated only implicitly; drafts numbered ledger rows (Earned Green objective_compiler)",
+  "situations": [
+    "the ticket has seven bullet points and an implied performance requirement nobody listed",
+    "turn the spec into numbered requirement rows before starting implementation",
+    "the agent finished the feature and quietly skipped one item from the customer's request",
+    "a long Slack thread holds the real requirements and the task text only has the summary",
+    "multi part request: add export, keep the old format, notify users; make sure none is dropped",
+    "requirement ids changed between plan and report, so nobody could match proof to requirement",
+    "the spec says the endpoint should be fast but gives no number; record it as an ambiguity",
+    "draft a checklist from the migration plan so each step has evidence at the end",
+    "the compiler produced one row holding the whole task because the request was plain prose",
+    "the customer email asks for three changes and the ticket only mentions one of them"
+  ],
+  "concerns": [
+    "false-completion",
+    "spec-ambiguity"
+  ],
+  "phases": [
+    "plan",
+    "report"
+  ],
+  "do": [
+    "python -B <earned-green>/awbp/objective_compiler.py --task \"<task text>\" prints a draft ledger (--output F writes it); over MCP eg_compile_objective.",
+    "Review the draft against the task and the conversation: add requirements stated implicitly, drop rows for prose that cannot change the outcome, and keep the ids stable from then on."
+  ],
+  "check": [
+    {
+      "text": "The draft ledger was reviewed and every requirement the user or spec stated has a row.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "The compiler takes explicit list items, the objective from a line starting '# Task:' and prose sentences with normative keywords, all outside code fences (fenced lines are skipped); when it finds none of these it falls back to one row holding the whole task, and requirements stated implicitly are missed, so review its draft.",
+    "Infrastructure, not a correctness mechanism, and not measured (CAPABILITIES.md)."
+  ],
+  "claims": [
+    {
+      "text": "CAPABILITIES.md lists objective_compiler as infrastructure that builds the requirement ledger.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "E. Infrastructure, not a correctness mechanism",
+        "quote": "| `objective_compiler` | `prepare_context` | requirement ledger |"
+      },
+      "section_hash": "35229471cc8080db"
+    },
+    {
+      "text": "Ledger rows before implementation.",
+      "source": {
+        "path": "Core/knowledge-modules/objective-integrity.md",
+        "locator": "Objective Integrity Gate",
+        "quote": "Convert every material requirement into a stable ledger row before implementation."
+      },
+      "section_hash": "068ccf8fddb0d380"
+    },
+    {
+      "text": "Fenced and blank lines are skipped before list items are read.",
+      "source": {
+        "path": "awbp/objective_compiler.py",
+        "locator": "candidate_statements",
+        "quote": "if in_fence or not stripped:"
+      },
+      "section_hash": "3ef261476431ac18"
+    },
+    {
+      "text": "eg_compile_objective turns a task statement into a requirement ledger with one stable id per requirement.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "SPECS",
+        "quote": "Turns a task statement into a requirement ledger: one stable id per requirement, the"
+      },
+      "section_hash": "fe7304d18624504c"
+    },
+    {
+      "text": "The ledger also holds the evidence each requirement needs and the material ambiguities to resolve before starting.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "SPECS",
+        "quote": "evidence each needs, and the material ambiguities to resolve before starting."
+      },
+      "section_hash": "fe7304d18624504c"
+    },
+    {
+      "text": "The MCP tool that compiles a task into requirements is eg_compile_objective.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "SPECS",
+        "quote": "{\"name\": \"eg_compile_objective\", \"title\": \"Compile a task into requirements\","
+      },
+      "section_hash": "fe7304d18624504c"
+    },
+    {
+      "text": "The ledger's coverage strategy is: explicit list items, task objective and normative prose outside code fences.",
+      "source": {
+        "path": "awbp/objective_compiler.py",
+        "locator": "compile_ledger",
+        "quote": "\"strategy\": \"explicit list items, task objective and normative prose outside code fences\","
+      },
+      "section_hash": "1e7bf2fc3793b793"
+    },
+    {
+      "text": "The compiler tests each line for a '# Task:' prefix.",
+      "source": {
+        "path": "awbp/objective_compiler.py",
+        "locator": "candidate_statements",
+        "quote": "if stripped.lower().startswith(\"# task:\"):"
+      },
+      "section_hash": "3ef261476431ac18"
+    },
+    {
+      "text": "Such a line becomes a task-objective row.",
+      "source": {
+        "path": "awbp/objective_compiler.py",
+        "locator": "candidate_statements",
+        "quote": "rows.append((number, stripped.split(\":\", 1)[1].strip(), \"task-objective\"))"
+      },
+      "section_hash": "3ef261476431ac18"
+    },
+    {
+      "text": "extract_requirements adds a fallback row when it found no requirement.",
+      "source": {
+        "path": "awbp/objective_compiler.py",
+        "locator": "extract_requirements",
+        "quote": "if not requirements:"
+      },
+      "section_hash": "4a7f5adee4f204f2"
+    },
+    {
+      "text": "The fallback row's statement is the whole normalized task.",
+      "source": {
+        "path": "awbp/objective_compiler.py",
+        "locator": "extract_requirements",
+        "quote": "statement = normalized(task)"
+      },
+      "section_hash": "4a7f5adee4f204f2"
+    },
+    {
+      "text": "The fallback row's source_kind is whole-task-fallback.",
+      "source": {
+        "path": "awbp/objective_compiler.py",
+        "locator": "extract_requirements",
+        "quote": "\"source_kind\": \"whole-task-fallback\","
+      },
+      "section_hash": "4a7f5adee4f204f2"
+    },
+    {
+      "text": "The CLI takes --task.",
+      "source": {
+        "path": "awbp/objective_compiler.py",
+        "locator": "main",
+        "quote": "group.add_argument(\"--task\")"
+      },
+      "section_hash": "92a7d3b5343140c3"
+    },
+    {
+      "text": "The CLI takes --output.",
+      "source": {
+        "path": "awbp/objective_compiler.py",
+        "locator": "main",
+        "quote": "parser.add_argument(\"--output\", type=Path)"
+      },
+      "section_hash": "92a7d3b5343140c3"
+    },
+    {
+      "text": "With --output the ledger text is written to that file.",
+      "source": {
+        "path": "awbp/objective_compiler.py",
+        "locator": "main",
+        "quote": "args.output.write_text(text + "
+      },
+      "section_hash": "92a7d3b5343140c3"
+    }
+  ],
+  "related": [
+    "tool-coverage-manifest",
+    "rule-verify-final-state",
+    "rule-requirement-ledger"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-objective-compiler"
+  ],
+  "tool": {
+    "cli": "python -B <earned-green>/awbp/objective_compiler.py --task TEXT | --task-file F",
+    "mcp_tool": "eg_compile_objective",
+    "read_only": true,
+    "platform": "any"
+  },
+  "last_review": "2026-10-03"
+}

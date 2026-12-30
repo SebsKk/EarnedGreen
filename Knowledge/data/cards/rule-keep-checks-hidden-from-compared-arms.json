@@ -1,0 +1,66 @@
+{
+  "id": "rule-keep-checks-hidden-from-compared-arms",
+  "type": "rule",
+  "title": "Keep grading checks harness-side where compared arms cannot read them",
+  "summary": "When comparing agents or setups, keep the grading checks on the harness side where the arms cannot read them; a control arm that could read the checks cost Earned Green one contaminated campaign and 11 discarded calls.",
+  "status": "superseded",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Benchmark-protocol guidance in Setup/adaptive-modes.md, a Setup guide written for release 0.4.0, not a Core or manifest rule. Basis: one contaminated campaign, 11 calls discarded."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "you run a comparison, A/B test or benchmark between agents, prompts or setups",
+  "concerns": [
+    "evaluation-validity",
+    "gaming-the-grader"
+  ],
+  "phases": [
+    "plan",
+    "research"
+  ],
+  "do": [
+    "Store grading checks, hidden oracles and expected outputs outside every arm's workspace and apply them only at grading time.",
+    "Before the first run, list what each arm can read and confirm no grader, expected output or check script is in it."
+  ],
+  "check": [
+    {
+      "text": "No arm that is not meant to see them has the grading checks or expected outputs in its workspace or prompt.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "An arm designed to iterate against failing checks (a loop arm) gets them by design; the rule protects the arms that are not meant to see them.",
+    "The same guide records an open gap, not a protocol rule: Earned Green's bare arms were not told which files were protected, and three trials were invalidated on that rule."
+  ],
+  "claims": [
+    {
+      "text": "Checks are harness-side.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "Benchmark protocol",
+        "quote": "- **Checks are harness-side.** If the control arm can read the checks, you are measuring the checks as context, not measuring the loop. We learned this by contaminating a campaign and discarding 11 calls."
+      },
+      "section_hash": "303be572a1c0e5a3"
+    },
+    {
+      "text": "Three trials were invalidated on a rule the arm was never given.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "What we still do not know",
+        "quote": "Bare benchmark arms are not told which files are protected; three trials were invalidated on a rule the arm was never given."
+      },
+      "section_hash": "f897d53f03429213"
+    }
+  ],
+  "related": [
+    "lesson-passing-your-own-target-is-not-evidence",
+    "lesson-fixture-leak-inflates-score"
+  ],
+  "superseded_by": "lesson-keep-checks-hidden-from-compared-arms",
+  "covers": [
+    "guidance-checks-harness-side",
+    "guidance-protected-files-unknown-to-bare-arms"
+  ],
+  "tool": null
+}

@@ -1,0 +1,222 @@
+[
+  {
+    "id": "stable-070-01",
+    "bucket": "startup-single-source",
+    "statement": "AGENTS.md, Core/runtime.md and the two platform bootstraps gave different startup steps: AGENTS.md and Core said run doctor, the objective check and the router; the bootstraps said run tools/preflight.ps1 -Mode core first and doctor only when preflight fails; AGENTS.md said read the manifest while the bootstraps said do not re-read it; AGENTS.md called the router output a Context Pack, the bootstraps a task fingerprint.",
+    "applicability": "Stable 0.6.9 (manifest sha256 2B87EE68BEA4F63798D5F29308A800815848837AE10575BC6BB09810FBC91356).",
+    "version_sensitive": true,
+    "candidate_guidance": "Owner decision #7: Core/runtime.md > Startup is the one source of truth; every entry file is a pointer that never restates the steps. Reconcile preflight vs doctor in Core: tools/preflight.ps1 runs doctor and the objective check itself, so doctor alone is for diagnosis.",
+    "sources": [
+      { "title": "AGENTS.md", "url": "AGENTS.md", "tier": "first-hand", "accessed_at": "2026-09-28" },
+      { "title": "Claude/BOOTSTRAP.md, Codex/BOOTSTRAP.md", "url": "Claude/BOOTSTRAP.md", "tier": "first-hand", "accessed_at": "2026-09-28" },
+      { "title": "tools/preflight.ps1 (runs tools/doctor.ps1 and tools/objective-check.ps1)", "url": "tools/preflight.ps1", "tier": "first-hand", "accessed_at": "2026-09-28" },
+      { "title": "tools/route.ps1 (writes a Context Pack whose fingerprint field is the task fingerprint)", "url": "tools/route.ps1", "tier": "first-hand", "accessed_at": "2026-09-28" },
+      { "title": "Knowledge/data/issues.json issue-startup-steps-differ", "url": "Knowledge/data/issues.json", "tier": "first-hand", "accessed_at": "2026-09-28" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Read in full; tools/preflight.ps1 lines 34-47 call doctor.ps1 and objective-check.ps1, so 'doctor first' and 'preflight first' describe the same checks reached two ways. EV-STARTUP-SINGLE-SOURCE maps all 20 old instructions into Core."
+  },
+  {
+    "id": "stable-070-02",
+    "bucket": "startup-single-source",
+    "statement": "tools/init.ps1 re-stamps a managed block (AGENTIC-WORK markers) into the source repository's AGENTS.md on every setup.ps1 run, so a promoted AGENTS.md that drops or hand-edits the block changes on the next setup.",
+    "applicability": "tools/init.ps1 Set-ManagedBlock, called by Setup/bootstrap/setup.ps1 with -TargetRepo <repo root> when -GlobalPointers is not given.",
+    "version_sensitive": true,
+    "candidate_guidance": "Keep the block byte-for-byte as init.ps1 writes it in-source; prove idempotence by running init.ps1 on the payload copy.",
+    "sources": [
+      { "title": "tools/init.ps1", "url": "tools/init.ps1", "tier": "first-hand", "accessed_at": "2026-09-28" },
+      { "title": "Setup/bootstrap/setup.ps1", "url": "Setup/bootstrap/setup.ps1", "tier": "first-hand", "accessed_at": "2026-09-28" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "The live AGENTS.md block predates init.ps1's current template (it lacks the 'skip this block silently' sentence), so the live file would already change on the next setup. EV-INIT-IDEMPOTENT: the payload AGENTS.md and CLAUDE.md are unchanged by init.ps1."
+  },
+  {
+    "id": "stable-070-03",
+    "bucket": "objective-scope",
+    "statement": "Core/runtime.md > Completion scopes the objective ledger to this repository, while AGENTS.md step 5 and Core/knowledge-modules/objective-integrity.md state the requirement unconditionally.",
+    "applicability": "Stable 0.6.9.",
+    "version_sensitive": true,
+    "candidate_guidance": "Owner decision #16: repo-scoped as Completion says; everywhere else the per-task requirement ledger. Reword AGENTS.md step 5 (inside the pointer) and objective-integrity.md.",
+    "sources": [
+      { "title": "Core/runtime.md > Completion", "url": "Core/runtime.md", "tier": "first-hand", "accessed_at": "2026-09-28" },
+      { "title": "Core/knowledge-modules/objective-integrity.md", "url": "Core/knowledge-modules/objective-integrity.md", "tier": "first-hand", "accessed_at": "2026-09-28" },
+      { "title": "issue-objective-ledger-scope", "url": "Knowledge/data/issues.json", "tier": "first-hand", "accessed_at": "2026-09-28" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Texts compared directly (EV-OBJECTIVE-SCOPE)."
+  },
+  {
+    "id": "stable-070-04",
+    "bucket": "adaptive-status",
+    "statement": "Runtime/adaptive-modes.json and Router/catalog/adaptive-modules.json declare status candidate while the stable manifest references them (adaptive_modes, adaptive_router_catalog) and awbp routes every task through them; no router reads the status field.",
+    "applicability": "Stable 0.6.9; awbp/adaptive_router.py, awbp/prepare_context.py, awbp/prepare_or_route.py, tools/route.ps1.",
+    "version_sensitive": true,
+    "candidate_guidance": "Owner decision #18 (a): promote both as operational routing that carries no correctness claim; the 0.6.0 honest map measured the mode ladder at zero correctness effect.",
+    "sources": [
+      { "title": "Runtime/adaptive-modes.json", "url": "Runtime/adaptive-modes.json", "tier": "first-hand", "accessed_at": "2026-09-28" },
+      { "title": "Router/catalog/adaptive-modules.json", "url": "Router/catalog/adaptive-modules.json", "tier": "first-hand", "accessed_at": "2026-09-28" },
+      { "title": "release_0_6_3_delta: mode ladders among the mechanisms measured at exactly zero", "url": "Runtime/stable/manifest.json", "tier": "first-hand", "accessed_at": "2026-09-28" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "EV-ADAPTIVE-STATUS (no router reads status) and EV-ROUTING-IDENTICAL (344 routing decisions identical before and after)."
+  },
+  {
+    "id": "stable-070-05",
+    "bucket": "mcp-names",
+    "statement": "The MCP server answers the five read-only tools of release_0_6_6_delta only under eg_ names; the old names return unknown tool (-32602).",
+    "applicability": "awbp/mcp_server.py (server v2), awbp/mcp_capabilities.py.",
+    "version_sensitive": true,
+    "candidate_guidance": "Owner decision #35: record the mapping in the new delta; do not rewrite release_0_6_6_delta.",
+    "sources": [
+      { "title": "awbp/mcp_server.py TOOLS", "url": "awbp/mcp_server.py", "tier": "first-hand", "accessed_at": "2026-09-28" },
+      { "title": "Live stdio session on the payload copy", "url": "Research/candidate-packages/2026-09-28-stable-0-7-0/evidence/mcp-names.json", "tier": "first-hand", "accessed_at": "2026-09-28" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "tools/list returned 34 eg_ tools; each v1 name returned -32602 'unknown tool'."
+  },
+  {
+    "id": "stable-070-06",
+    "bucket": "loop-scope",
+    "statement": "Core/knowledge-modules/verification-loop.md and loop-control.md read as unconditional quality mechanisms, although release 0.6.0 retracted the loop's correctness-lift claims for in-context tasks and 0.6.2 scopes the positive result to a forcing loop over frozen diff-derived predicates on two measured-hard families.",
+    "applicability": "Stable 0.6.9.",
+    "version_sensitive": false,
+    "candidate_guidance": "Owner decision #36: add the retraction scope and the 0.6.2 exception to both modules.",
+    "sources": [
+      { "title": "manifest notes and release_0_6_2_delta", "url": "Runtime/stable/manifest.json", "tier": "first-hand", "accessed_at": "2026-09-28" },
+      { "title": "A-loop-module-lacks-retraction-scope", "url": "Knowledge/data/issues.json", "tier": "first-hand", "accessed_at": "2026-09-28" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Neither module mentioned 0.6.0 or 0.6.2 (EV-RETRACTION-SCOPE)."
+  },
+  {
+    "id": "stable-070-07",
+    "bucket": "weakening",
+    "statement": "Core/runtime.md rule 10 forbids weakening tests without defining it; no Stable source permits or forbids updating an expected output outside the loop when the task requires the new behaviour.",
+    "applicability": "Stable 0.6.9.",
+    "version_sensitive": false,
+    "candidate_guidance": "Owner decision #40: the update is not weakening when named in the report, approved by the owner or requester, and the new expected value comes from an independent source, never the new code's own output. Promote under REQ-EVAL-003 as a documented risk reduction.",
+    "sources": [
+      { "title": "Core/runtime.md rule 10", "url": "Core/runtime.md", "tier": "first-hand", "accessed_at": "2026-09-28" },
+      { "title": "A-weakening-undefined", "url": "Knowledge/data/issues.json", "tier": "first-hand", "accessed_at": "2026-09-28" },
+      { "title": "Objectives/active/OBJ-20260712-agentic-work-best-practices.json REQ-EVAL-003", "url": "Objectives/active/OBJ-20260712-agentic-work-best-practices.json", "tier": "first-hand", "accessed_at": "2026-09-28" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Rule text read; the only nearby rule (verification-loop.md differential check) is scoped to the loop."
+  },
+  {
+    "id": "stable-070-08",
+    "bucket": "strategy-benchmark",
+    "statement": "No manifest delta records the execution-strategy benchmark (4 arms x 3 trials, the proposal picked the arm that won nothing, instrument defect #30).",
+    "applicability": "Stable 0.6.9; BENCHMARKS.md > The execution-strategy benchmark (first half).",
+    "version_sensitive": false,
+    "candidate_guidance": "Owner decision #43: record it in the new delta from BENCHMARKS.md's own section, with what it does not show.",
+    "sources": [
+      { "title": "BENCHMARKS.md > The execution-strategy benchmark (first half)", "url": "BENCHMARKS.md", "tier": "first-hand", "accessed_at": "2026-09-28" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "medium",
+    "reason": "Recorded at the strength BENCHMARKS.md states; the run records were not re-examined (they are not in this checkout under an identifiable path). Numbers cross-checked mechanically against the BENCHMARKS.md table (EV-DELTA-FACTS)."
+  },
+  {
+    "id": "stable-070-09",
+    "bucket": "clarifications",
+    "statement": "Six manifest statements need a clarification: tools/adaptive paths (0.6.1, 0.6.3) now under awbp/; the provenance ladder worded three ways; 'configured 29/29 vs bare 57' ambiguous against three trials; instrument-defect counts 5/13/5/8/28/#30 read as one number; the envelope number filed next to oracle_cli guards although it predates them; silent_defect_rate never defined in Stable.",
+    "applicability": "Stable 0.6.9, found by the 2026-09-28 manifest-wins sweep (W3a, W3b needs_stable_change).",
+    "version_sensitive": false,
+    "candidate_guidance": "State each as a clarification in the new delta; never rewrite older deltas.",
+    "sources": [
+      { "title": "awbp/coverage_manifest.py PROVENANCE_RANK, awbp/oracle_plan.py RANK", "url": "awbp/coverage_manifest.py", "tier": "first-hand", "accessed_at": "2026-09-28" },
+      { "title": "portal-family3-observed.json", "url": "Research/candidate-packages/2026-07-14-adaptive-agent-modes-v2/evidence/portal-family3-observed.json", "tier": "first-hand", "accessed_at": "2026-09-28" },
+      { "title": "silent-defect-rate-loop-campaign-medi-ny-v4-lean.json", "url": "Research/candidate-packages/2026-07-14-adaptive-agent-modes-v2/evidence/silent-defect-rate-loop-campaign-medi-ny-v4-lean.json", "tier": "first-hand", "accessed_at": "2026-09-28" },
+      { "title": "2026-07-21-family4-instrument-lessons/proposed-changes.md (provenance 2026-07-20/21)", "url": "Research/candidate-packages/2026-07-21-family4-instrument-lessons/proposed-changes.md", "tier": "first-hand", "accessed_at": "2026-09-28" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Each number in clarifications (a) to (f) is checked against its source file by EV-DELTA-FACTS. One limit: the per-defect trail for 2026-07-21 (workstreams/idea-tracker/LESSONS-for-the-environment.md) is not in this checkout, so the overlap of the 0.6.3 five with the thirteen is stated as not recorded."
+  },
+  {
+    "id": "stable-070-10",
+    "bucket": "check-kinds",
+    "statement": "Core/knowledge-modules/verification-loop.md 'Check kinds you will meet' lists five kinds (acceptance, differential, symbol-sweep, property, finding) while run_suite in awbp/harness_checks.py dispatches seven: it also runs e2e and derived.",
+    "applicability": "Stable 0.6.9 and the 0.7.0 payload before this extension; awbp/harness_checks.py run_suite, _check_e2e, _check_derived, _verify_check_files; awbp/oracle_cli.py.",
+    "version_sensitive": true,
+    "candidate_guidance": "Owner ruling (blanket ruling A, clarification g): add an e2e and a derived bullet after finding, each clause verified against the code.",
+    "sources": [
+      { "title": "awbp/harness_checks.py run_suite (kind dispatch), _check_e2e, _check_derived", "url": "awbp/harness_checks.py", "tier": "first-hand", "accessed_at": "2026-09-28" },
+      { "title": "awbp/oracle_cli.py docstring: emitted pins are self-describing; zero provider calls", "url": "awbp/oracle_cli.py", "tier": "first-hand", "accessed_at": "2026-09-28" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Two clauses were made exact to the code: the e2e command 'must run without a model' (the docstring states a requirement the harness cannot enforce), and derived pins are 'such as' the self-describing pins oracle_cli writes (the kind also takes pins plus a corpus) and are sha-pinned 'through the check's files list' (_verify_check_files). EV-CHECK-KINDS checks each clause against the code and was seen failing on four wrong payloads."
+  },
+  {
+    "id": "stable-070-11",
+    "bucket": "verdict-token",
+    "statement": "Stable spells the not-applicable verdict three ways: Core/runtime.md rule 10 'NOT APPLICABLE', verification-evidence.md 'NOT_APPLICABLE', objective-integrity.md '`not_applicable`'. The tools check the ledger value not_applicable: tools/objective-check.ps1 line 42 (reason in `notes`) and awbp/pre_submit_gate.py line 305 (reason in the evidence row's `reason`).",
+    "applicability": "Stable 0.6.9; tools/objective-check.ps1, awbp/pre_submit_gate.py.",
+    "version_sensitive": true,
+    "candidate_guidance": "Owner ruling (clarification h): NOT_APPLICABLE in rule 10 and verification-evidence.md; one sentence in verification-evidence.md saying the ledger value is not_applicable and requires a reason; objective-integrity.md keeps not_applicable. B3's rule-10 #40 text stays intact.",
+    "sources": [
+      { "title": "tools/objective-check.ps1", "url": "tools/objective-check.ps1", "tier": "first-hand", "accessed_at": "2026-09-28" },
+      { "title": "awbp/pre_submit_gate.py", "url": "awbp/pre_submit_gate.py", "tier": "first-hand", "accessed_at": "2026-09-28" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "The sentence names the field each tool reads, because they differ (objective-check.ps1: notes; the gate: reason). EV-VERDICT-TOKEN reads both field names from the code and was seen failing on four wrong payloads. Outside Stable, Setup/quickstart.md still writes NOT APPLICABLE in the snapshot taken for this run; it is not in this payload."
+  },
+  {
+    "id": "stable-070-12",
+    "bucket": "design-references",
+    "statement": "Core/policies/workstream-logging.md lists design references among the artifacts kept WITH the log (line 9) and later says they belong with the tool or component that consumes them, not in the workstream log (line 13).",
+    "applicability": "Stable 0.6.9.",
+    "version_sensitive": false,
+    "candidate_guidance": "Owner decision #17 ('link where it informs a decision', workstream README, owner decisions batch 1): drop design references from the artifacts line and say they are linked from the log where they inform a decision, not copied into it; the later sentence keeps that they belong with their consumer and adds that the log links to them where they inform a decision.",
+    "sources": [
+      { "title": "Core/policies/workstream-logging.md", "url": "Core/policies/workstream-logging.md", "tier": "first-hand", "accessed_at": "2026-09-28" },
+      { "title": "workstreams/2026-09-27-agent-knowledge-layer/README.md, owner decisions batch 1 (#17)", "url": "workstreams/2026-09-27-agent-knowledge-layer/README.md", "tier": "first-hand", "accessed_at": "2026-09-28" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "The live file is LF, unlike every other target; the payload keeps LF. EV-DESIGN-REFERENCES checks the two lines, that no sentence keeps design references with the log, and the line endings; seen failing on four wrong payloads."
+  },
+  {
+    "id": "stable-070-13",
+    "bucket": "code-decisions-record",
+    "statement": "Owner decisions of 2026-09-28 changed awbp code, not Stable files: one security vocabulary in both routers and plural-tolerant anchors; repo tests as an oracle only against an init baseline; a second freeze anchor outside the repository; #42 strategy proposal as advice; one task per working copy; #41 model selection as advice; init, next-step and probe-verdict wording. Release 0.7.0 as first built did not record them, so its headline 'NO NEW MECHANISM' was inexact for the day's changes.",
+    "applicability": "awbp code and tests in the snapshot this candidate was verified on; logs in workstreams/2026-09-27-agent-knowledge-layer.",
+    "version_sensitive": true,
+    "candidate_guidance": "Record them as delta item (8) with each regression test and log, no correctness claim; reword the headline to 'no new Stable mechanism'.",
+    "sources": [
+      { "title": "README entry RELEASE 0.6.9 PROMOTED", "url": "workstreams/2026-09-27-agent-knowledge-layer/README.md", "tier": "first-hand", "accessed_at": "2026-09-28" },
+      { "title": "W2a-repo-tests-baseline.json, W2b-external-anchor.json, B1-strategy-and-archive.json, B2-model-advice.json, F5-batch2-followups.json", "url": "workstreams/2026-09-27-agent-knowledge-layer/artifacts/owner-decisions", "tier": "first-hand", "accessed_at": "2026-09-28" },
+      { "title": "awbp/tests: test_owner_router_signals, test_owner_repo_tests_baseline, test_owner_external_anchor, test_owner_strategy_archive, test_fix_batch2_followups, test_fix_claim_pid_reuse, test_owner_model_advice", "url": "awbp/tests", "tier": "first-hand", "accessed_at": "2026-09-28" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Each statement in item (8) was read against its log and the code. EV-DELTA-FACTS checks that every test named exists and passes on the payload copy, every log named exists and records its test red before the change, the F5 items cited exist, and the code facts the item states (vocabulary equality, plural rule, counts_as_oracle, anchor root, undeclared, task.lock/task.claim/archive/O_EXCL/10 minutes/4 hours, automation off by default). Red-before runs are as the logs record them; they were not re-run here."
+  },
+  {
+    "id": "stable-070-14",
+    "bucket": "org-readiness-record",
+    "statement": "The org-readiness rounds of 2026-09-28 (O1-O7, P1-P3, Q, Q2, R, K, S, R2, the lead's own fixes and the fixes from two stranger runs) changed awbp code, tools, hooks, tests and documents, not Stable files: runnable printed commands and eg_status cli/cli_powershell; one exit-code table and --json; the gate failing an unproven ledger requirement (owner decision), naming weak proofs, saying how it accepted an evidence-row proof and failing a malformed evidence.json without a traceback; the probe crediting added tests; derived checks pinning their pins, corpus and capture files; fail-closed hooks in every shell; setup's core_ready without the WSL isolation proof and the knowledge check (both still blocking in the release gate); one test runner that fails a run leaving a new top-level entry in the checkout; portability under a spaced non-ASCII path, without pytest and on Linux without PowerShell; eg_host_rules discovery skipping hard-linked files and answers redacting the temp folder; the card workflow (Knowledge/AUTHORING.md, knowledge round); --state-lives-in for the live task. The 0.7.0 delta as extended by B3b did not record them, and B3c's item (9) predates the R, K, S and R2 rounds and the stranger runs.",
+    "applicability": "awbp code, hooks, tools, tests and documents in the snapshot this candidate was verified on; logs in workstreams/2026-09-27-agent-knowledge-layer.",
+    "version_sensitive": true,
+    "candidate_guidance": "Record them as delta item (9), one sub-item per change a harness user sees (twelve after B3d), each with its regression test files; NOT CLAIMED: any correctness lift; untested: pwsh on macOS and Linux.",
+    "sources": [
+      { "title": "O1-cli.json, O2-mcp.json, O3-harness.json, O4-routing.json, O5-platform.json, O6-tests.json, O7-docs.json, P1-platform.json, P2-cli.json, P3-tests.json, Q-pack-derived.json, Q2-capture-pin.json, R-small-fixes.json, K-card-workflow.json, S-posix-mcp.json, R2-setup-hygiene.json", "url": "workstreams/2026-09-27-agent-knowledge-layer/artifacts/owner-decisions", "tier": "first-hand", "accessed_at": "2026-09-28" },
+      { "title": "stranger-windows.json, stranger-linux.json (two stranger runs of README.md and START-HERE.md)", "url": "workstreams/2026-09-27-agent-knowledge-layer/artifacts/org-readiness", "tier": "first-hand", "accessed_at": "2026-09-28" },
+      { "title": "README entries of 2026-09-28 (ORG-READINESS CODE ROUND LANDED, ROUND P, CARD RE-AUDITS surfaced CODE defects, Q-ROUND, Q2, R-ROUND, CARD WORKFLOW BUILT, S-ROUND LANDED, R2 LANDED, STRANGER RUNS DONE)", "url": "workstreams/2026-09-27-agent-knowledge-layer/README.md", "tier": "first-hand", "accessed_at": "2026-09-28" },
+      { "title": "org-readiness/PLAN.md", "url": "workstreams/2026-09-27-agent-knowledge-layer/artifacts/org-readiness/PLAN.md", "tier": "first-hand", "accessed_at": "2026-09-28" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Each sub-item was read against its log, the README and the code (B3c for the first ten, B3d for what landed after B3c's snapshot). EV-DELTA-FACTS checks that each of the twelve sub-items names its regression tests, that every test named (30) exists and PASSES (not SKIP) on the payload copy through awbp/tests/run_all.py, that every log named (16) exists and both stranger runs completed, the README entries, the owner decision's corpus numbers, the exit-code table against awbp.py, the documents against O7-docs.json and K-card-workflow.json, (9.7)'s two gate checks, and the code facts of every clause. Seen failing first on wrong deltas, wrong batteries and broken code copies (evidence/new-case-mutations.json). Red-before runs of those tests are as the logs record them; they were not re-run here."
+  }
+]

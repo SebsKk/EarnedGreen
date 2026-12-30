@@ -1,0 +1,263 @@
+{
+  "slice": "A8-procedures-definitions",
+  "auditor": "independent re-auditor, round 3 (read-only)",
+  "scope_caveat": "round3-A8-procedures-definitions.json did not exist. I watched for it from 11:07 to 11:28 and it never appeared, and no other A8 round-3 record exists. So the scope below is RECONSTRUCTED, not read from the list. The 11 A8 cards whose JSON changed on 2026-09-28 (11:02-11:03) were diffed with render_card against the last built Knowledge/cards/*.md. 8 have text changes, so they count as 'changed'. 3 have no text change (hash only), so they count as 'acked_only', and all 3 are checked because fewer than 5 exist. The 12 unchanged A8 cards flagged in round3-problems.json behaviour_review were also checked. The lead should confirm this split against the A8 editor's own report.",
+  "method": "Every claim was re-located with awbp/knowledge.py located_section from a scratch script (python -B, no repo writes). All 98 claims on the 28 A8 cards were found verbatim and their section_hash matches (48 of them on the 11 in-scope cards). validate_card reports 0 problems on all 28, and every card file equals fmt_card output. The generated .md files are stale until build runs. Sources read: START-HERE.md in full, Setup/earned-green.md in full, Setup/adaptive-modes.md > The seven kinds of check, BENCHMARKS.md (How to read this, Results, The parser rework, Null 1), CAPABILITIES.md (C, E, What has to change), Core/knowledge-modules/verification-loop.md, Claude/BOOTSTRAP.md, Core/runtime.md Startup, manifest notes and release_0_6_2/0_6_3/0_6_4/0_6_9 deltas, owner decisions W1, W2a, W2b, W3a and W3b. Code read where a card names behaviour: awbp.py (per_test_note, cmd_init, cmd_task, cmd_admit, cmd_check, cmd_probe, argparse), harness_checks.py (record_refreeze, anchor_root, start_anchor, _append_anchor_step, verify_external_anchor, the kind dispatch, _wait_until_ready), check_authoring.py (_ALLOWED_KINDS, materialize, merge), pre_submit_gate.py (the anchor and lean-mode block), prepare_context.py (run-pre-submit scripts, advisory early return, the modules copied into .agentic), oracle_cli.py, commit_miner.py and objective_compiler.py argparse, tools/route.ps1 and tools/preflight.ps1 NoWrite. No git and no knowledge.py write commands were used.",
+  "cards": [
+    {
+      "id": "definition-earned-green",
+      "scope": "changed",
+      "ok": false,
+      "problems": [
+        "evidence.detail says 'Setup/earned-green.md (...) and START-HERE.md step 5, both corrected on 2026-09-28: earned needs the first two nets, and adversarial review is optional but highly recommended'. That credits START-HERE.md with the two-net definition. Only Setup/earned-green.md > The mechanism states it ('earned only if the first two hold: the vacuity gate and the necessity probe'). START-HERE.md no longer mentions the vacuity gate, because step 3 (author/admit) was removed. Its step 5 and step 6 take EARNED from 'awbp probe' alone, and W3a records this ('START-HERE already takes EARNED from the probe alone'). W3a changed only the adversary line in START-HERE. The reaudit3-A6 check found the same misattribution on lesson-attack-the-suite-with-a-witness. The card's own limits[0] states the gap correctly, so the detail contradicts the card."
+      ],
+      "fix": "evidence.detail: replace 'Setup/earned-green.md (release 0.5.0 mechanics, which the manifest notes keep authoritative) and START-HERE.md step 5, both corrected on 2026-09-28: earned needs the first two nets, and adversarial review is optional but highly recommended for complex or high-risk tasks.' with 'Setup/earned-green.md (release 0.5.0 mechanics, which the manifest notes keep authoritative), corrected on 2026-09-28: earned needs the first two nets. It and START-HERE.md step 5 call adversarial review optional but highly recommended for complex or high-risk tasks. START-HERE.md takes EARNED from awbp probe alone and, since its author step was removed, runs no vacuity gate.'",
+      "notes": [
+        "The other changes are right. Claims 0 and 1 quote the new The mechanism text and claim 4 quotes START-HERE '5. Prove the green was earned'. Hashes match. do[1] matches cmd_probe: plain EARNED only when code 0 and not truncated. EARNED FOR THE PROBED HUNKS ONLY, INCONCLUSIVE, CANNOT PROBE, NOTHING TO PROBE and NOT EARNED are the other printed lines. limits[0] is true: only awbp admit runs check_authoring.author, the vacuity gate. The wording change to limits[1] is right.",
+        "Non-blocking: in the summary, 'reverting any probed hunk turns a check red' also describes a truncated probe, which do[1] correctly excludes. do[1] makes this unambiguous, so no edit is needed.",
+        "Behaviour review (START-HERE step 3 removed; adversary optional): handled. do[3] requires both nets, so on the default START-HERE path, which admits no check, an EARNED probe alone does not meet the card's definition. limits[0] says so and tells the agent to report it. This is a source-level tension; see summary.out_of_slice."
+      ]
+    },
+    {
+      "id": "definition-awbp-no-model-calls",
+      "scope": "changed",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": [
+        "Claim 0 now quotes the renumbered START-HERE 'If something breaks' line ('the only model call is the subagent *you* choose to spawn in step 5'). Its text says only what the quote supports. The detail is right: START-HERE names one model call (the optional step-5 adversary), awbp.py author still writes a brief, and cmd_support emits reviewer/council briefs. Claim 1 was re-hashed after W3b's path edit to the 'Using it' code block, and the quote still holds.",
+        "Behaviour review (step 3 removed; adversary optional): the card now matches both.",
+        "Non-blocking, older than this round: the e2e check kind makes awbp itself poll the check's declared ready_url over HTTP (harness_checks._wait_until_ready, urllib.request.urlopen). awbp never compiles e2e checks, and check_authoring._ALLOWED_KINDS is acceptance, differential and property only. So the standard flow cannot reach this path, and the card's 'never calls the network' holds in practice. If e2e checks become authorable, add this to limits[0]."
+      ]
+    },
+    {
+      "id": "definition-eg-check-kinds",
+      "scope": "changed",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": [
+        "The five-to-seven rewrite is right. Setup/adaptive-modes.md heading 'The seven kinds of check' holds all 7 kinds, and the e2e and derived quotes are verbatim. harness_checks dispatches exactly acceptance, differential, symbol-sweep, property, e2e, derived and finding. Core/knowledge-modules/verification-loop.md lists five, as limits[0] says.",
+        "limits[0]: 'relation still fails closed' is true. harness_checks imports relation_oracle, which is not in awbp/. prepare_context copies only diff_oracle.py into the pack. limits[1] matches pre_submit_gate: executable_kinds = {acceptance, differential, property, finding}, and in lean mode 'verification-runs' fails when there are no verification_runs.",
+        "Summary is 300 characters or fewer, and do[0] merges acceptance and differential to stay within 5 bullets. The 0.6.2 scope in the detail (globex-era-v3-gen4, portal-insights-era-v1) matches the manifest."
+      ]
+    },
+    {
+      "id": "procedure-awbp-harness-workflow",
+      "scope": "changed",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": [
+        "The author step is correctly marked as off the START-HERE path. W3a removed it and cites 'agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92)'. Claim 2 re-quotes the renumbered line.",
+        "The external anchor is verified in code. record_refreeze appends the step to the suite and to the anchor record (_append_anchor_step). The root is ~/.earned-green/anchors, or AWBP_ANCHOR_DIR when set. start_anchor renames an existing anchor.json to anchor-<utc>.json and never deletes it. Claim 3 (harness_checks.py, top) is verbatim.",
+        "The init strings and exit codes match cmd_init: 'Ready. The repo's own tests pass today' returns 0, NOT READY covers both red and no-verdict, and '--no-verify' prints 'Ready, but the baseline was NOT verified'. The check exit codes are 0/1/2, with 3 for integrity. 'Prepared WITHOUT a check suite' and '--force-mode standard' match cmd_task and lite_hint. run-pre-submit.ps1/.sh write .agentic/pre-submit-result.json.",
+        "Behaviour review. Repo-tests baseline: the card makes no STRONG claim. do[0] ('rely on the suite only when init ends with Ready') still holds for the frozen suite, because prepare_context adds the repo-tests acceptance check only on a green baseline (W2a not_done). Since W2a, a red init also prints a per-test line, e.g. 'the N tests green at baseline still count as an oracle', which oracle_plan uses. Adding it to do[0] would be optional. Router: no module claims. Anchor: done. Step 3: done.",
+        "Non-blocking: awbp task still ends with 'Next: awbp author ...'. So the tool still points to the step START-HERE dropped, and the card correctly treats that step as optional. The anchor is written only when a suite is frozen. A lite task just retires the old anchor, and limits[0] does not say otherwise."
+      ]
+    },
+    {
+      "id": "procedure-report-from-harness",
+      "scope": "changed",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": [
+        "All three claims were moved to '6. Report honestly', and their hashes match. Claim 1 now quotes the shortened bullet '- anything the checks could **not** pin.' (W3a removed the 'uncovered by admission' clause). do[3] correctly keeps admission gaps only 'when checks were admitted'. The detail's 'START-HERE.md step 6' is correct.",
+        "do[1] matches the cmd_probe lines. NOT EARNED names necessity-report.json, but the printed line does not list the hunks. do[2]: the pre-submit-result.json path is confirmed in prepare_context. Behaviour review (step 3 removed): handled."
+      ]
+    },
+    {
+      "id": "procedure-locate-awbp",
+      "scope": "changed",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": [
+        "The only change is the external-anchor half of limits[0] plus claim 4 (harness_checks.py, top), and both are verified in code (anchor_root). The step-0 quotes are unchanged and their hashes match. The top-level --workspace comes before the subcommand in argparse, and awbp/awbp.ps1 exists.",
+        "Behaviour review (START-HERE step 3 removed): the card cites only step 0, so nothing is affected."
+      ]
+    },
+    {
+      "id": "procedure-measure-silent-defect-rate",
+      "scope": "changed",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": [
+        "W3b rewrote Setup/earned-green.md > Prior art, honestly to 'the share of required behaviours a held-out oracle finds broken at the moment the agent reports done'. So the old two-definitions limit was rightly dropped, and claim 3 now quotes the matching definition. Claim 0 was re-hashed. BENCHMARKS 'How to read this' changed only in the provenance ladder, and the 'Two axes' definition is intact.",
+        "The detail now says 'bare baseline' vs 'harness'. This matches the renamed BENCHMARKS parser-rework table. The manifest notes do credit 0.0 vs 0.25 to (1) REGRESSION PROTECTION. BENCHMARKS says 'which does not depend on the leak'. Null 1 has 0.125 for every arm. release_0_6_2_delta has 0.0 in both arms.",
+        "The card no longer cites issue-silent-defect-rate-definition. That issue in Knowledge/data/issues.json still describes the old doc text and card limit (see summary.out_of_slice)."
+      ]
+    },
+    {
+      "id": "procedure-oracle-cli-pins",
+      "scope": "changed",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": [
+        "The only text change is in the detail: 'the path Setup/oracle-guide.md now shows'. This is true: the guide shows python awbp/oracle_cli.py derive, guards and evaluate, and no tools/adaptive path remains. Claims 2 (Using the pins, 'Exit 0 green / 1 red') and 3 (CAPABILITIES item 1, 'It is the measured recipe, unrun.') are verbatim and still true after the W3b edits to their sections.",
+        "The CLI flags are verified: evaluate --pins/--tree and commit_miner --repo. Pinned limits[2] is still true: relation_oracle is absent, diff_oracle is in the pack."
+      ]
+    },
+    {
+      "id": "definition-necessity-probe",
+      "scope": "acked_only",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": [
+        "The ack was right. CAPABILITIES > C changed only in the instrument_hygiene row. The necessity_probe row ('revert each hunk, demand a check notices | no | — | `awbp probe`, opt-in') is unchanged, so 'wired and unmeasured' still holds. Claims 0-2 (Setup/earned-green.md > 2. Necessity probe) are unchanged."
+      ]
+    },
+    {
+      "id": "procedure-preregister-comparisons",
+      "scope": "acked_only",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": [
+        "The ack was right. BENCHMARKS > How to read this changed only in the provenance ladder (rank 3 now includes `finding`). The Pre-registration paragraph is intact, so claims 0 and 1 still say what the card uses. The 0.6.2 detail matches the manifest: the scope rule narrowed to one family, then portal-insights-era-v1 replicated it, the saturation brake stopped globex-dataflow-era-v1, and the gray-zone canary of 57 was an owner decision."
+      ]
+    },
+    {
+      "id": "procedure-requirement-ledger",
+      "scope": "acked_only",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": [
+        "The ack was right. CAPABILITIES > E gained an api_catalog row, and the objective_compiler row ('| `objective_compiler` | `prepare_context` | requirement ledger |') is unchanged. The CLI (--task | --task-file, --output) and the MCP tool eg_compile_objective are confirmed."
+      ]
+    },
+    {
+      "id": "definition-adversary-verdicts",
+      "scope": "behaviour_review_unchanged",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": [
+        "Adversary optional: the card nowhere says the adversary is required, so nothing is now wrong. Claims are unchanged and their hashes match."
+      ]
+    },
+    {
+      "id": "definition-eg-modes",
+      "scope": "behaviour_review_unchanged",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": [
+        "Router 0.6.9: the change affects which modules load, not how a mode is chosen, and the card describes only modes. The reserved security slot adds security-boundaries even in lite when a security signal fires (W1). The card's lite row quotes the Setup table and makes no module claim, so it is not contradicted."
+      ]
+    },
+    {
+      "id": "procedure-earned-green-startup",
+      "scope": "behaviour_review_unchanged",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": [
+        "Router: 'load only the selected Context Pack modules' still holds, and route.ps1 still writes Runtime/session/context-pack.json unless -NoWrite. The detail's 'as of release 0.6.8' is a dated stamp: Runtime/releases/0.6.9/rollback holds only Router and Runtime, and the cited AGENTS, Core and BOOTSTRAP texts are unchanged. So it is not false. procedure-clone-to-ready-setup carries the same stamp."
+      ]
+    },
+    {
+      "id": "procedure-model-decision-order",
+      "scope": "behaviour_review_unchanged",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": [
+        "It was flagged for the anchor and router keywords, but the card makes no claim about either. Models/README.md is unchanged."
+      ]
+    },
+    {
+      "id": "definition-profile-adversarial-review",
+      "scope": "behaviour_review_unchanged",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": [
+        "Router keyword only: 'Model Capability Router' is Models/, and 0.6.9 did not touch it. The detail's 'into every context pack' paraphrases the manifest 0.6.4 wording 'A pack now carries concrete selectors' and D-model-switching-vs-pack-selectors. procedure-model-decision-order narrows it to non-advisory awbp task packs. This is older than this round, sits in the detail only, and is not now wrong. The same applies to all 8 profile cards."
+      ]
+    },
+    {
+      "id": "definition-profile-architecture-high-risk",
+      "scope": "behaviour_review_unchanged",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": ["Router keyword only; nothing in 0.6.9 or the owner decisions touches Models/. The note on definition-profile-adversarial-review about the 'every context pack' paraphrase applies."]
+    },
+    {
+      "id": "definition-profile-balanced-daily",
+      "scope": "behaviour_review_unchanged",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": ["Router keyword only; nothing now wrong."]
+    },
+    {
+      "id": "definition-profile-creative-design",
+      "scope": "behaviour_review_unchanged",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": ["Router keyword only; nothing now wrong."]
+    },
+    {
+      "id": "definition-profile-deep-implementation",
+      "scope": "behaviour_review_unchanged",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": ["Router keyword only; nothing now wrong."]
+    },
+    {
+      "id": "definition-profile-fast-low-risk",
+      "scope": "behaviour_review_unchanged",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": ["Router keyword only; nothing now wrong."]
+    },
+    {
+      "id": "definition-profile-research-synthesizer",
+      "scope": "behaviour_review_unchanged",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": ["Router keyword only; nothing now wrong."]
+    },
+    {
+      "id": "definition-profile-research-worker",
+      "scope": "behaviour_review_unchanged",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": ["Router keyword only; nothing now wrong."]
+    }
+  ],
+  "summary": {
+    "n": 23,
+    "all_ok": false,
+    "ok_count": 22,
+    "not_ok": ["definition-earned-green"],
+    "changed_checked": 8,
+    "changed_ok": 7,
+    "acked_only_checked": 3,
+    "acks_confirmed": 3,
+    "behaviour_review_unchanged_checked": 12,
+    "quotes_verified": "98/98 claims on all 28 A8 cards were found verbatim with matching section_hash (48/48 on the 11 in-scope cards). validate_card reports 0 problems, and every file equals fmt_card.",
+    "non_blocking": [
+      "definition-awbp-no-model-calls: the e2e kind polls ready_url over HTTP. No awbp flow can create an e2e check today.",
+      "procedure-awbp-harness-workflow do[0] could name init's new per-test line (the tests green at baseline still count in oracle_plan), and awbp task still prints 'Next: awbp author'.",
+      "procedure-earned-green-startup and procedure-clone-to-ready-setup say 'as of release 0.6.8'. This is dated, not false in substance."
+    ],
+    "out_of_slice": [
+      "Knowledge/data/issues.json (unchanged since 09-27) is now stale. issue-silent-defect-rate-definition says Setup/earned-green.md uses another definition and that the card states it as a limit. Both are no longer true. D-earned-definition-vs-optional-adversary quotes 'all three hold' and 'Optionally, for work you want to be sure about', both since replaced. Its adversary half is resolved by owner decision #32. What remains is a new tension from decision #21: Setup/earned-green.md says earned needs the vacuity gate, but the START-HERE path no longer runs one and reports EARNED from awbp probe. Rewrite the issue to that remainder, or have the owner rule on it.",
+      "No round3-A8-procedures-definitions.json was written. Record the A8 editor's own changed/acked lists so this scope can be confirmed.",
+      "Generated Knowledge/cards/*.md are stale for the 8 changed cards. Run python awbp/knowledge.py build (release_0_6_9_delta asks for it)."
+    ]
+  }
+}

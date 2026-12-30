@@ -1,0 +1,96 @@
+{
+  "id": "rule-platform-features-only-when-confirmed",
+  "type": "rule",
+  "title": "Use a platform-specific feature only after the installed version confirms it",
+  "summary": "Work about to rely on a Claude or Codex hook, slash command or setting known from documentation: depend on such a platform-specific mechanism only once the installed version confirms it exists, through its help output, settings schema or a dry run.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "The platform note of Claude/BOOTSTRAP.md and Codex/BOOTSTRAP.md, which release 0.7.0 kept when it reduced both bootstraps to pointers to Core/runtime.md > Startup."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "the work depends on an agent platform feature such as a Claude Code or Codex hook, slash command, setting or config key that may not exist in the version actually installed",
+  "situations": [
+    "add a PreToolUse hook to the Claude Code settings to block certain commands",
+    "use a new Codex config key I saw in the docs for the sandbox mode",
+    "write a custom slash command that relies on argument substitution",
+    "the hook never fired because the installed CLI version did not support that event",
+    "the settings key was silently ignored; it only exists in a newer release",
+    "set up a statusline script based on a blog post about Claude Code",
+    "the setup script assumes a CLI flag that the installed agent version does not have",
+    "configure MCP server permissions with a settings field from the latest changelog"
+  ],
+  "concerns": [
+    "environment-setup",
+    "dependencies"
+  ],
+  "phases": [
+    "configure",
+    "implement"
+  ],
+  "do": [
+    "Check the installed version's help output, settings schema or a dry run before depending on a hook, command or setting."
+  ],
+  "check": [
+    {
+      "text": "Each platform mechanism the work depends on was confirmed on the installed version, not assumed from documentation.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [],
+  "claims": [
+    {
+      "text": "The Claude bootstrap's platform note.",
+      "source": {
+        "path": "Claude/BOOTSTRAP.md",
+        "locator": "Claude Stable Bootstrap",
+        "quote": "Use Claude-specific mechanisms only when the installed version confirms they exist"
+      },
+      "section_hash": "b1cd70aeb5ed137d"
+    },
+    {
+      "text": "The Codex bootstrap's platform note.",
+      "source": {
+        "path": "Codex/BOOTSTRAP.md",
+        "locator": "Codex Stable Bootstrap",
+        "quote": "Use Codex-specific mechanisms only when the installed version confirms they exist"
+      },
+      "section_hash": "3a71cf928025fae0"
+    },
+    {
+      "text": "Release 0.7.0 kept this note in each bootstrap.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.0.md",
+        "locator": "Release 0.7.0",
+        "quote": "each bootstrap keeps its platform note (use a platform mechanism only when the installed version confirms it;"
+      },
+      "section_hash": "b4aab4cce27e2606"
+    },
+    {
+      "text": "Release 0.7.0 made the bootstraps pointers of two lines each that never restate a step.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.0.md",
+        "locator": "Release 0.7.0",
+        "quote": "AGENTS.md, CLAUDE.md, Claude/BOOTSTRAP.md and Codex/BOOTSTRAP.md are now pointers of two lines each that never restate a step"
+      },
+      "section_hash": "b4aab4cce27e2606"
+    },
+    {
+      "text": "The bootstraps point to Core/runtime.md > Startup and never repeat its steps.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Startup",
+        "quote": "`AGENTS.md`, `CLAUDE.md`, `Claude/BOOTSTRAP.md` and `Codex/BOOTSTRAP.md` point here and never repeat them."
+      },
+      "section_hash": "d0fe0d33228ce912"
+    }
+  ],
+  "related": [],
+  "superseded_by": null,
+  "covers": [
+    "rule-claude-mechanisms-only-when-confirmed",
+    "rule-codex-mechanisms-only-when-confirmed"
+  ],
+  "tool": null
+}

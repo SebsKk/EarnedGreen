@@ -1,0 +1,96 @@
+{
+  "id": "lesson-replace-live-step-compare-contents",
+  "type": "lesson",
+  "title": "Before replacing a live step, compare its output field by field",
+  "summary": "A new version is about to replace a live pipeline step, prompt or service with the same output shape: compare the contents of every field on the same real records and list who reads each one. A company step with matching columns but emptier contents left 2,690 of 2,790 rows without tags.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Strength basis: an owner ruling of 2026-12-07 and one incident of 2026-12-10 on a company product."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "about to switch a live step, model, prompt or service to a new version whose output other code or people read, especially when the schema stayed the same",
+  "situations": [
+    "same columns as the old version, so nothing downstream needs to change",
+    "swap the scoring step for the new one and deploy",
+    "the new extractor is better on average, switch production to it",
+    "rewrite the parser and keep the output schema",
+    "the replacement passes its own tests, turn off the old job",
+    "who else reads the table this job writes"
+  ],
+  "concerns": [
+    "change-impact",
+    "regression-risk",
+    "data-semantics"
+  ],
+  "phases": [
+    "plan",
+    "verify"
+  ],
+  "do": [
+    "Run the old and the new version on the same real records and compare every output field: how many are filled, the counts and the values.",
+    "List every reader of each field, in other repositories too, and check that a field still carries what its reader uses.",
+    "Ship only when the new version is at least as good on every measure and better on one. A field with less in it stops the switch until the owner has seen it."
+  ],
+  "check": [
+    {
+      "text": "A comparison per field on the same records exists, and no field lost content without a recorded decision.",
+      "kind": "mechanical"
+    },
+    {
+      "text": "Every reader of each changed field is named.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "One incident and one owner ruling. A strict no worse on any measure rule can reject a change someone would accept; that trade is the owner's to make."
+  ],
+  "claims": [
+    {
+      "text": "A new version ships only when it is at least as good on every measure and better on at least one.",
+      "source": {
+        "path": "Setup/working-lessons.md",
+        "locator": "Replacing a live step",
+        "quote": "a new version ships only when it is at least as good as the live one on every measure and better on at least one."
+      },
+      "section_hash": "e2d756b3b47ac3dd"
+    },
+    {
+      "text": "The new stage had the same columns as the old one but almost empty contents in two of them.",
+      "source": {
+        "path": "Setup/working-lessons.md",
+        "locator": "Replacing a live step",
+        "quote": "a new relevance stage went live with the same columns as the old one but almost empty contents in two of them."
+      },
+      "section_hash": "e2d756b3b47ac3dd"
+    },
+    {
+      "text": "2,690 of 2,790 rows had no tags.",
+      "source": {
+        "path": "Setup/working-lessons.md",
+        "locator": "Replacing a live step",
+        "quote": "A later stage read those two columns, and 2,690 of 2,790 rows had no tags."
+      },
+      "section_hash": "e2d756b3b47ac3dd"
+    },
+    {
+      "text": "The columns had been compared by shape, not by content.",
+      "source": {
+        "path": "Setup/working-lessons.md",
+        "locator": "Replacing a live step",
+        "quote": "The columns had been compared by shape, not by content."
+      },
+      "section_hash": "e2d756b3b47ac3dd"
+    }
+  ],
+  "related": [
+    "rule-analyze-change-impact",
+    "rule-validate-integrated-path"
+  ],
+  "superseded_by": null,
+  "covers": [],
+  "tool": null,
+  "last_review": "2026-12-26",
+  "retire_when": "Our deploy process compares old and new output per field on real records and stops a switch that loses content"
+}

@@ -1,0 +1,117 @@
+{
+  "id": "lesson-ask-where-state-lives",
+  "type": "lesson",
+  "title": "Decide at task start where user-visible state lives in production",
+  "summary": "Building something others must see or share, with a spec line like local-first, correct as scope: a polished team board kept the whole team's data in one person's browser, unnoticed until someone asked if it worked in production; settle at task start where state lives and who else must see it.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Release 0.6.3, earned by the idea-tracker task (the first from-scratch regime measured) and the production build that followed it (one incident). Earned Green's task command records the answer; 'browser-only (demo)' is a valid answer but must be chosen explicitly."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "building an app, tool, board or form whose data other people must see or share, where the state could end up in one browser, a local file or one machine instead of a shared store in production",
+  "situations": [
+    "build a team board app where everyone can add and move cards",
+    "the tracker stores data in localStorage, so each teammate sees a different board",
+    "the spec says local first; should the shared list live in the browser or a database",
+    "it worked in the demo, but in production nobody else could see my entries",
+    "build an internal form tool whose submissions the whole team must review",
+    "the CLI writes state to a local file on one laptop that other users need",
+    "where will the data live once this mobile app syncs across devices",
+    "the prototype keeps every user's settings in memory on one server instance",
+    "decide whether the dashboard's saved views are stored per user or shared",
+    "demo only storage was never stated, and the client assumed it was shared",
+    "the sign up sheet worked for me, but nobody else saw the names"
+  ],
+  "concerns": [
+    "spec-ambiguity",
+    "user-facing-quality",
+    "false-completion"
+  ],
+  "phases": [
+    "plan"
+  ],
+  "do": [
+    "At task start, write down where user-visible state lives in production and who else can see it.",
+    "If the answer is browser-only or local, record it as a deliberate demo choice and state it in the report.",
+    "In Earned Green, record it with python -B <earned-green>/awbp/awbp.py task \"<task>\" --state-lives-in \"<answer>\", or, once the code has been read, give it to the live task with python -B <earned-green>/awbp/awbp.py task --state-lives-in \"<answer>\" and no task text (see tool-awbp-task for the command's other effects)."
+  ],
+  "check": [
+    {
+      "text": "The plan names the production storage location for user-visible state and who can read it.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "One incident; the field records the decision, it does not check the implementation."
+  ],
+  "claims": [
+    {
+      "text": "The field.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "STATE_LIVES_IN (awbp task --state-lives-in): one field, asked at task START"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "Browser-only must be chosen.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "'browser-only (demo)' is a valid answer that must be CHOSEN."
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "Release 0.6.3: a polished team board stored the team's ideas in one person's browser, and nobody noticed until the owner asked whether it worked in production.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "a polished TEAM board storing the team's ideas in one person's browser; nobody noticed until the owner asked whether it worked in production"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "With no task text, the answer goes to the task already prepared here and is written to state.json.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "record_state_current",
+        "quote": "question for the task already prepared here. Writes only state.json (and refreshes the"
+      },
+      "section_hash": "54086d9c231479fe"
+    },
+    {
+      "text": "Release 0.6.3: the incident came from a spec line, local-first is fine and expected, that was correct as scope.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "Earned by a spec line ('local-first is fine and expected') that was correct as scope"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "Release 0.6.3: its mechanisms were earned by the idea-tracker task, the first from-scratch regime measured, and the production build that followed it.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "earned by family-4 (idea-tracker, the first from-scratch regime measured) and by the production build that followed it"
+      },
+      "section_hash": "21fc150cad03315e"
+    }
+  ],
+  "related": [
+    "finding-from-scratch-has-no-measured-oracle",
+    "tool-awbp-task"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "mechanism-state-lives-in",
+    "lesson-local-first-team-board",
+    "guidance-declare-production-state-location"
+  ],
+  "tool": null,
+  "last_review": "2026-10-03"
+}

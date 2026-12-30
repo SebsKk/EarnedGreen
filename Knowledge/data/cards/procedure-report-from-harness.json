@@ -1,0 +1,290 @@
+{
+  "id": "procedure-report-from-harness",
+  "type": "procedure",
+  "title": "Report what the harness found, not how the work felt",
+  "summary": "About to report an awbp task done from how the work felt, though a verdict may disagree: quote the frozen suite's verdict from the last check run, the probe verdict as printed, the pre-submit gate verdict and every requirement the checks could not pin; call the unproven unproven.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "START-HERE.md step 8 (Report honestly), step 7 (task --finish prints the last probe and gate verdicts) and step 5 (any verdict other than EARNED is reported as printed); the gap-first order comes from the coverage manifest (release 0.6.3). CAPABILITIES.md: the gate warns, and does not fail, when the probe never ran, is stale or found uncovered hunks. Nothing here is measured beyond the coverage manifest's reporting rationale."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "writing the final report of an awbp task, where done could pass as success while the probe, the gate or an unchecked requirement says otherwise: which verdicts to quote and what nothing checked",
+  "situations": [
+    "write the final report of the task and quote the check, probe and gate verdicts as printed",
+    "the gate passed with a warning that the probe found uncovered hunks, and the summary says done",
+    "the probe said NOT EARNED, but my report calls the change verified",
+    "list the requirements no check could pin before saying what is green",
+    "task finish printed a warning that the verdicts do not show the work done",
+    "the PR description says all tests pass, but the frozen suite only checks that the app imports",
+    "reporting a migration as complete when the probe never ran",
+    "describe how much a green result is worth when the only checks were written by the agent",
+    "status update to the client says fully tested, while two requirements have no check",
+    "the probe printed EARNED FOR THE PROBED HUNKS ONLY, and the report rounds it up to EARNED"
+  ],
+  "concerns": [
+    "honest-reporting",
+    "false-completion"
+  ],
+  "phases": [
+    "report"
+  ],
+  "do": [
+    "Quote the last python -B <earned-green>/awbp/awbp.py check verdict (GREEN exit 0, RED exit 1, STOPPED exit 5; exit 4 means the frozen checks were modified), not an impression.",
+    "State the python -B <earned-green>/awbp/awbp.py probe verdict line exactly as printed, with its counts; only a plain EARNED covers every judged substantive hunk. NOT EARNED (it names the uncovered hunks and their lines), NOTHING TO PROBE, CANNOT PROBE, EARNED FOR THE PROBED HUNKS ONLY and INCONCLUSIVE are reported as such.",
+    "Quote the pre-submit gate verdict and its warnings (pre-submit-result.json in .agentic); a FAIL blocks completion, and a PASS can carry a NOT EARNED or missing probe as a warning.",
+    "Put the probe and gate verdicts, and any WARNING, that python -B <earned-green>/awbp/awbp.py task --finish prints into the report.",
+    "List first, by name, what the checks could not pin (the coverage manifest's uncovered requirements, and any left uncovered by admission when checks were admitted), then what is green, and name the oracle rank so a reader can judge what green is worth."
+  ],
+  "check": [
+    {
+      "text": "The report contains the suite verdict, the probe verdict, the pre-submit gate verdict and the uncovered list.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "The harness's verdicts are only as good as its checks; a green where every check is the agent's own rendering of the task (spec at rank 2, authored or council at rank 1) means the work agrees with itself.",
+    "Neither a gate PASS nor task --finish makes a green earned: the gate only warns about the probe, and --finish prints a WARNING and still finishes when a verdict does not show the work is done."
+  ],
+  "claims": [
+    {
+      "text": "Report the suite, not the impression.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "8. Report honestly",
+        "quote": "- what the frozen suite says (green or red, from `awbp check`, not from your impression);"
+      },
+      "section_hash": "0cd57b031813dc43"
+    },
+    {
+      "text": "Report what the gate said.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "8. Report honestly",
+        "quote": "- what the gate said (from `.agentic/pre-submit-result.json`);"
+      },
+      "section_hash": "0cd57b031813dc43"
+    },
+    {
+      "text": "Report what could not be pinned.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "8. Report honestly",
+        "quote": "- anything the checks could **not** pin."
+      },
+      "section_hash": "0cd57b031813dc43"
+    },
+    {
+      "text": "Unproven stays unproven.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "8. Report honestly",
+        "quote": "If something is unproven, say it is unproven."
+      },
+      "section_hash": "0cd57b031813dc43"
+    },
+    {
+      "text": "Any other verdict (EARNED FOR THE PROBED HUNKS ONLY, INCONCLUSIVE) is not EARNED.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "5. Prove the green was earned",
+        "quote": "Any other verdict (EARNED FOR THE PROBED HUNKS ONLY, INCONCLUSIVE) is not EARNED."
+      },
+      "section_hash": "985beec2449303b8"
+    },
+    {
+      "text": "task --finish prints the last probe and gate verdicts.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "7. Finish the task",
+        "quote": "It prints the last probe and gate verdicts and marks the task finished (exit 0)."
+      },
+      "section_hash": "042ceeb498b5ba7a"
+    },
+    {
+      "text": "The gate warns, and does not fail, on a missing, stale or NOT EARNED probe.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "C. Wired, unmeasured",
+        "quote": "the gate warns when the probe never ran, is stale, or found uncovered hunks, and does not fail for it"
+      },
+      "section_hash": "8dbf44b10731c7ec"
+    },
+    {
+      "text": "awbp exit 0 is ok: done, GREEN, EARNED.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "Machine-readable output and exit codes",
+        "quote": "| 0 | ok: done, GREEN, EARNED |"
+      },
+      "section_hash": "af8841187842b684"
+    },
+    {
+      "text": "awbp exit 1 is red: a check, the probe or a step failed.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "Machine-readable output and exit codes",
+        "quote": "| 1 | red: a check, the probe or a step failed; read the output, fix the cause, run it again |"
+      },
+      "section_hash": "af8841187842b684"
+    },
+    {
+      "text": "awbp exit 4 is an integrity failure: the frozen check suite was modified.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "Machine-readable output and exit codes",
+        "quote": "| 4 | integrity failure: the frozen check suite was modified |"
+      },
+      "section_hash": "af8841187842b684"
+    },
+    {
+      "text": "awbp exit 5 is stopped: iteration budget spent or no progress.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "Machine-readable output and exit codes",
+        "quote": "| 5 | stopped: iteration budget spent or no progress; escalate to a human, never weaken a check |"
+      },
+      "section_hash": "af8841187842b684"
+    },
+    {
+      "text": "EARNED: at least one substantive hunk is necessary (reverting it turns a check red).",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "5. Prove the green was earned",
+        "quote": "- **EARNED**, exit 0: at least one substantive hunk is necessary (reverting it turns a check red),"
+      },
+      "section_hash": "985beec2449303b8"
+    },
+    {
+      "text": "EARNED also needs every hunk that could be judged to be necessary.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "5. Prove the green was earned",
+        "quote": "and every hunk that could be judged is necessary."
+      },
+      "section_hash": "985beec2449303b8"
+    },
+    {
+      "text": "NOT EARNED names each uncovered hunk and its lines.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "5. Prove the green was earned",
+        "quote": "- **NOT EARNED**, exit 1: it names each uncovered hunk and its lines."
+      },
+      "section_hash": "985beec2449303b8"
+    },
+    {
+      "text": "NOTHING TO PROBE means no hunk is substantive.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "5. Prove the green was earned",
+        "quote": "- **NOTHING TO PROBE**, exit 1: no hunk is substantive."
+      },
+      "section_hash": "985beec2449303b8"
+    },
+    {
+      "text": "CANNOT PROBE means the suite has no behavioural check.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "5. Prove the green was earned",
+        "quote": "- **CANNOT PROBE**, exit 1: the suite has no behavioural check"
+      },
+      "section_hash": "985beec2449303b8"
+    },
+    {
+      "text": "A pre-submit gate FAIL blocks completion.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "6. Run the pre-submit gate",
+        "quote": "A FAIL here blocks completion."
+      },
+      "section_hash": "71a499189701d59b"
+    },
+    {
+      "text": "When either verdict does not show the work is done, task --finish prints a WARNING and still finishes.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "7. Finish the task",
+        "quote": "verdict does not show the work is done, it prints a WARNING and still finishes"
+      },
+      "section_hash": "042ceeb498b5ba7a"
+    },
+    {
+      "text": "When oracle independence is 0%, the report says every check is the agent's own rendering of the task.",
+      "source": {
+        "path": "awbp/coverage_manifest.py",
+        "locator": "render",
+        "quote": "every check is the agent's own rendering of the task. A green here"
+      },
+      "section_hash": "64d70369d490d2d1"
+    },
+    {
+      "text": "That line is printed when oracle independence rounds to 0% and there are certifying checks.",
+      "source": {
+        "path": "awbp/coverage_manifest.py",
+        "locator": "render",
+        "quote": "if pct == 0 and independent[\"certifying_checks\"]:"
+      },
+      "section_hash": "64d70369d490d2d1"
+    },
+    {
+      "text": "The report prints an ORACLE INDEPENDENCE line with a percentage.",
+      "source": {
+        "path": "awbp/coverage_manifest.py",
+        "locator": "render",
+        "quote": "lines.append(f\"ORACLE INDEPENDENCE: {pct}%  \""
+      },
+      "section_hash": "64d70369d490d2d1"
+    },
+    {
+      "text": "The ORACLE INDEPENDENCE line counts the checks that come from a source the agent did not author.",
+      "source": {
+        "path": "awbp/coverage_manifest.py",
+        "locator": "render",
+        "quote": "checks come from a source the agent did not author)"
+      },
+      "section_hash": "64d70369d490d2d1"
+    },
+    {
+      "text": "It goes on: a green there means the work agrees with itself.",
+      "source": {
+        "path": "awbp/coverage_manifest.py",
+        "locator": "render",
+        "quote": "means the work agrees with itself."
+      },
+      "section_hash": "64d70369d490d2d1"
+    },
+    {
+      "text": "The provenance ranks: spec is 2, authored and council are 1.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "spec=2, authored/council=1"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "Release 0.6.3: the report opens with the gap (coverage_manifest.render).",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "(2) THE REPORT OPENS WITH THE GAP (coverage_manifest.render)"
+      },
+      "section_hash": "21fc150cad03315e"
+    }
+  ],
+  "related": [
+    "tool-coverage-manifest",
+    "tool-awbp-probe",
+    "rule-verify-final-state",
+    "tool-pre-submit-gate",
+    "procedure-awbp-harness-workflow"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "procedure-report-from-harness"
+  ],
+  "tool": null,
+  "placement": "harness"
+}

@@ -1,0 +1,176 @@
+{
+  "id": "lesson-silent-cap-disables-capability",
+  "type": "lesson",
+  "title": "A size cap that fires on ordinary work silently switches a capability off",
+  "summary": "A size or count limit that can skip work on ordinary inputs: Earned Green's 50 MB snapshot cap silently skipped the pre-change tree of a repository with 78.7 MB of tracked source, the task still printed 'Prepared', the next error misled. Announce every skip; the cap is now 512 MB and overridable.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Release 0.6.6, one of eight defects from the unseen-repository run: probe then told someone who had just run the task command to run it. Now --max-baseline-bytes overrides the cap, the skip is announced with the numbers and what it costs, and the downstream error states the real reason."
+  },
+  "tier": "reference",
+  "scope": "portable",
+  "applies_when": "your code applies a size, time or count limit (a file size cap, a timeout, a row or page limit) that can skip work on ordinary inputs without saying so",
+  "situations": [
+    "the snapshot was skipped because the repo was over the 50 MB cap, with no message",
+    "a timeout silently drops the slow pages from the crawl",
+    "the API page limit cut the export at 1000 rows and said nothing",
+    "the task printed Prepared, then the next command gave a confusing error",
+    "add a file size limit to the upload processor",
+    "make the default file size cap overridable and print when it skips",
+    "the downstream error should name the upstream skip as the cause",
+    "the batch job ignores files over the limit and still reports success",
+    "the log ingestion truncates large messages without saying so"
+  ],
+  "concerns": [
+    "observability",
+    "performance"
+  ],
+  "phases": [
+    "implement"
+  ],
+  "do": [
+    "When a limit skips work, print what was skipped, the numbers and which capability is lost.",
+    "Size default limits against realistic inputs and make them overridable.",
+    "Make downstream errors name the upstream skip as the cause."
+  ],
+  "check": [
+    {
+      "text": "Hitting the limit in a test produces a visible message naming the limit and its consequence.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "One incident.",
+    "What the 512 MB cap measures today: in a git work tree, every file git does not ignore (tracked or untracked); elsewhere, every file; .env files and tool folders are left out in both cases. When a snapshot is skipped, the remedy is recorded as a repository fact and the next awbp task in that repository applies the recommended cap automatically and says so. The skip notice still labels the size 'tracked source'."
+  ],
+  "claims": [
+    {
+      "text": "The silent skip.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.6.md",
+        "locator": "Release 0.6.6",
+        "quote": "78.7 MB of tracked source exceeded a 50 MB snapshot cap, so the pre-change tree was skipped; `task` printed 'Prepared', and `probe` then told somebody who had just run `awbp task` to run `awbp task`."
+      },
+      "section_hash": "533b13b3d3d6c652"
+    },
+    {
+      "text": "A cap that switches itself off.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.6.md",
+        "locator": "Release 0.6.6",
+        "quote": "a cap that fires on ordinary work is a capability that switches itself off"
+      },
+      "section_hash": "533b13b3d3d6c652"
+    },
+    {
+      "text": "Release 0.6.6 raised the cap to 512 MB.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.6.md",
+        "locator": "Release 0.6.6",
+        "quote": "The cap is raised to 512 MB"
+      },
+      "section_hash": "533b13b3d3d6c652"
+    },
+    {
+      "text": "Since then --max-baseline-bytes overrides the cap, the skip is announced with the numbers and what it costs, and the downstream error states the real reason.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.6.md",
+        "locator": "Release 0.6.6",
+        "quote": "`--max-baseline-bytes` overrides it, the skip is announced with the numbers and what it costs, and the downstream error states the real reason"
+      },
+      "section_hash": "533b13b3d3d6c652"
+    },
+    {
+      "text": "The run on the unseen repository surfaced eight defects, all in Earned Green.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.6.md",
+        "locator": "Release 0.6.6",
+        "quote": "Eight defects surfaced, all in this environment, none in the repository being examined."
+      },
+      "section_hash": "533b13b3d3d6c652"
+    },
+    {
+      "text": "The default snapshot cap in the code is 512 MB.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "BASELINE_MAX_BYTES",
+        "quote": "BASELINE_MAX_BYTES = 512 * 1024 * 1024"
+      },
+      "section_hash": "dbac249af9ed4b66"
+    },
+    {
+      "text": "In a git work tree the snapshot measures every file git does not ignore, tracked and untracked.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "snapshot_baseline",
+        "quote": "What is copied: in a git work tree, every file git does not ignore (tracked"
+      },
+      "section_hash": "d17c5c39e4cd5135"
+    },
+    {
+      "text": "Outside a git work tree it takes every workspace file.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "_workspace_selection",
+        "quote": "else \"every workspace file (not a git work tree, so no .gitignore applies)\")"
+      },
+      "section_hash": "7617c49910d14077"
+    },
+    {
+      "text": "In both cases .env files and tool/cache folders are left out.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "_workspace_selection",
+        "quote": "+ \", minus .env files and tool/cache folders\"),"
+      },
+      "section_hash": "7617c49910d14077"
+    },
+    {
+      "text": "A skipped snapshot records its remedy as a repository fact.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "snapshot_baseline",
+        "quote": "\"baseline-exceeds-default-cap\", \"repo-fact\","
+      },
+      "section_hash": "d17c5c39e4cd5135"
+    },
+    {
+      "text": "The next awbp task sets the cap to the recommended value from that fact.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "_apply_recorded_facts",
+        "quote": "args.max_baseline_bytes = recommended"
+      },
+      "section_hash": "b6fda8ed8e7fea66"
+    },
+    {
+      "text": "It says so when it applies the recorded cap.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "_apply_recorded_facts",
+        "quote": "say(f\"Applying a recorded fact: baseline cap raised to \""
+      },
+      "section_hash": "b6fda8ed8e7fea66"
+    },
+    {
+      "text": "The skip notice labels the size tracked source.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "_say_skipped_snapshot",
+        "quote": "MB of tracked source, "
+      },
+      "section_hash": "c3881e0d37ff8743"
+    }
+  ],
+  "related": [
+    "lesson-empty-result-is-not-a-pass",
+    "lesson-execute-instructions-on-unseen-repo",
+    "tool-awbp-task"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "lesson-cap-that-fires-switches-capability-off"
+  ],
+  "tool": null
+}

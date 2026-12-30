@@ -1,0 +1,1560 @@
+{
+ "owner": "O6 test infrastructure",
+ "date": "2026-09-28",
+ "rules_followed": "Edited only: new awbp/tests/run_all.py, new awbp/tests/conftest.py, awbp/tests/test_api_catalog.py (+ new fixture awbp/tests/fixtures/api_catalog_mount_shapes.json it reads), the five PowerShell suites (interpreter guard; plus coordinator items 7 and 8 in test_owner_router_signals.py and test_fix_report_only_tools.py), test_fix_batch2_followups.py (future timestamps only), awbp/safe_git.py (raw docstring only), new awbp/tests/test_org_tests_{runner,tracked,hermetic}.py. No Stable, no Knowledge/data/cards. The only git command is the read-only 'git ls-files' inside run_all's tracked-files row. python -B throughout; scratch work in the session scratchpad (o6/). Red-before runs used the files as they stood (originals saved to scratch first); bite runs put the original or a mutation back into a scratch copy and ran the new test there.",
+ "items": [
+  {
+   "n": 1,
+   "what": "Contract C4: awbp/tests/run_all.py. Discovers awbp/tests/test_*.py; runs each as '<this interpreter> -B <suite>' from the checkout root, in parallel (--jobs, default min(CPU count, 8)); each suite gets fresh HOME/USERPROFILE (+HOMEDRIVE/HOMEPATH on Windows), TEMP/TMP/TMPDIR and AWBP_ANCHOR_DIR folders, removed afterwards (retried; a folder a process still holds is reported as sandbox_left). Output goes to a file, not a pipe, so a grandchild holding the output cannot stall it; a timeout (--timeout, default 900 s or $EG_RUN_ALL_TIMEOUT) kills the whole process tree (taskkill /T, killpg). Verdicts, never a pass by default: PASS (exit 0 + last 'N passed, M failed' with M=0, N>0, one optional '(...)' allowed after it; or unittest 'Ran N tests' + OK), FAIL (failures in the summary even with exit 0, or non-zero exit after a summary), CRASH (non-zero exit, no summary), NO-SUMMARY (exit 0 without a summary, or zero checks), TIMEOUT, SKIP (exit 0, no failures, a 'SKIP: <reason>' line; listed with its reason and allowed). One table sorted by status (FAIL, CRASH, TIMEOUT, NO-SUMMARY, SKIP, PASS) then time, a TOTAL line, RESULT, skipped reasons, failure tails. --json PATH (schema_version 1: ok, totals, rows[name, kind, status, passed, failed, seconds, exit_code, reason, tail]), --only PATTERN (glob or substring; nothing matched = exit 1), extra rows 'awbp knowledge check' (same sandbox; --no-knowledge) and 'tracked files' (item 3; --no-tracked). Exit 0 only when every row is PASS or SKIP.",
+   "files": [
+    "awbp/tests/run_all.py",
+    "awbp/tests/test_org_tests_runner.py"
+   ],
+   "red_before": "test_org_tests_runner.py: 0 passed, 2 failed (run_all.py and conftest.py do not exist)",
+   "after": "64 passed, 0 failed on 15 fixture suites: passing, failing, failing with exit 0, crashing, no summary, zero checks, trailing words after the summary, '(3 s)' summaries, timing out with a grandchild holding the output (killed, no hang: whole run < 60 s), skipping, skipping-but-failing, unittest pass/fail, two sandbox probes (HOME/USERPROFILE/expanduser, TEMP/TMP/TMPDIR/gettempdir, AWBP_ANCHOR_DIR all sandboxed, distinct per suite, removed afterwards); --only, SKIP-only exit 0, NO-SUMMARY/zero/crash-only exit 1, no-match exit 1, table order, JSON",
+   "bite": "7 mutations in scratch copies, each failed the test: no-summary judged PASS; a SKIP line hiding failures; HOME not sandboxed; timeout killing only the child (grandchild survived); per-suite sandbox not removed (caught on the pytest path); conftest importing scripts as modules again; conftest reporting SKIP as a pass",
+   "consumers": "tools/release-gate.ps1 (O5) lines 67-92: --no-knowledge, --no-tracked (non-full mode), --json; reads ok, rows[].status, rows[].name. All present."
+  },
+  {
+   "n": 2,
+   "what": "awbp/tests/conftest.py: pytest_pycollect_makemodule turns each test_*.py in awbp/tests into ONE pytest item that calls run_all.run_suite (same interpreter, -B, sandbox, verdict rules): PASS -> passed, SKIP -> pytest.skip(reason), anything else -> failed with run_all's description and output tail. `python -B -m pytest awbp/tests` and run_all.py agree suite by suite. The two extra rows (knowledge, tracked) are run_all only.",
+   "files": [
+    "awbp/tests/conftest.py",
+    "awbp/tests/test_org_tests_runner.py"
+   ],
+   "red_before": "control inside the test: plain pytest (no adapter) on the failing check()-style fixture exits 0: the false green",
+   "after": "pytest with the adapter on the same 15 fixtures: exactly one item per script, outcome equal to run_all's verdict for all 15 (passed/skipped/failed), exits 1, no hang on the timeout fixture, sandboxes fresh and removed. Real suite: 'python -B -m pytest awbp/tests -p no:cacheprovider' made 69 items (one per suite, none collected as modules), 1 failed / 68 passed in 486 s, run at the same time as the final run_all: agreement on 67 of 69; the 2 differing (test_org_cli_finish.py, test_org_cli_pack.py) were being edited by O1 between the two runs (their check counts went 15->21 and 14->23) and pass under both runners on an immediate re-run; test_fix_check_exit_codes.py fails under both.",
+   "bite": "see item 1 (two conftest mutations)"
+  },
+  {
+   "n": 3,
+   "what": "Tracked-files row in run_all.py (maintainability finding 1). Required = every local module in the import closure of awbp/*.py and awbp/tests/test_*.py (ast: top-level, lazy imports inside functions, from-imports, import_module()/__import__ with a literal), every suite, run_all.py, conftest.py, awbp/tests/fixtures/**. Git is read only with 'git -c core.fsmonitor=false -C <root> ls-files -z -- awbp' and '... ls-files -z --others --exclude-standard --directory' (the second only lists everything untracked for the owner's commit). SKIP outside a git checkout or without git; CRASH when ls-files fails or a file's imports cannot be parsed; FAIL listing the untracked required files; case-insensitive on Windows.",
+   "files": [
+    "awbp/tests/run_all.py",
+    "awbp/tests/test_org_tests_tracked.py"
+   ],
+   "red_before": "the row on the owner's working tree: FAIL, 69 of 111 required files untracked (list in untracked_for_owner); this is the truthful state, not a test defect",
+   "after": "test_org_tests_tracked.py 19 passed, 0 failed (fake tree and a fake git answering ls-files; no real git command besides the row itself)",
+   "bite": "7 mutations, each failed the test: lazy imports ignored; any folder counted as a checkout; case-sensitive on Windows; unreadable files ignored; fixtures not required; import_module() ignored; failing ls-files read as empty"
+  },
+  {
+   "n": 4,
+   "what": "test_api_catalog.py made hermetic. New checked-in fixture awbp/tests/fixtures/api_catalog_mount_shapes.json, derived once in scratch from the live GlobexBackend tree and anonymised (every module, folder, prefix and path segment a token; no source, handlers, tags or dependencies): one representative mount of each of the 6 resolvable mount-shape classes found live (57 mounts, 7 classes) plus 3 more at the most-mounted prefix; 11 module files, 40 endpoints. Expected counts are the live extraction's rows for those modules (40; per prefix 9/15/14/2), cross-checked equal on the built fixture. The live check is opt-in: EG_API_CATALOG_LIVE_REPO=<path> or 1 (sibling ../GlobexBackend), optional EG_API_CATALOG_LIVE_COUNT; absent-when-requested prints 'SKIP: ...'; unset prints an info line and reads nothing. The live check asserts at least one endpoint per include_router mount (both historic regressions collapsed a table to a handful of rows) and the exact count when given.",
+   "files": [
+    "awbp/tests/test_api_catalog.py",
+    "awbp/tests/fixtures/api_catalog_mount_shapes.json",
+    "awbp/tests/test_org_tests_hermetic.py"
+   ],
+   "red_before": "original: 6 passed, 2 failed here (372 vs pinned 152), 684 open/scandir events under ../GlobexBackend by default, and no SKIP when the requested repo is absent",
+   "after": "10 passed, 0 failed by default (6 synthetic + 4 fixture checks; was 6 passed, 2 failed), 12 with the live check requested; 0 reads of the sibling by default (audit hook); requested-but-absent is SKIP naming the variable and path; opt-in live run here: 372 endpoints for 57 mounts, EG_API_CATALOG_LIVE_COUNT=372 passes, =152 fails",
+   "bite": "the historic lazy-regex regression (MOUNT body [\\w.]+?) reinstated in a scratch process: the fixture checks FAIL; originals run in scratch: FAIL + 684 sibling reads in both modes"
+  },
+  {
+   "n": 5,
+   "what": "The five PowerShell suites resolve the interpreter with mcp_capabilities.powershell_executable() (Windows PowerShell or pwsh on Windows, pwsh elsewhere) instead of the literal 'powershell'. With none: test_fix_route_forcemode and test_fix_setup_globalpointers print one SKIP line and run nothing; test_owner_router_signals, test_fix_report_only_tools and test_owner_security_slot run their Python-only checks and SKIP the PowerShell ones with a reason. test_fix_setup_globalpointers also SKIPs off Windows (setup.ps1 is Windows-only and its sandbox stubs wsl with a .bat). On Windows with PowerShell every check runs as before (same counts).",
+   "files": [
+    "awbp/tests/test_owner_router_signals.py",
+    "awbp/tests/test_fix_route_forcemode.py",
+    "awbp/tests/test_fix_setup_globalpointers.py",
+    "awbp/tests/test_fix_report_only_tools.py",
+    "awbp/tests/test_owner_security_slot.py",
+    "awbp/tests/test_org_tests_hermetic.py"
+   ],
+   "red_before": "PowerShell removed from PATH: 4 of 5 crash with FileNotFoundError (route_forcemode, setup_globalpointers, report_only_tools CRASH; security_slot FAIL with 2 FileNotFoundError sections); static checks: literal 'powershell' in all 5",
+   "after": "PowerShell removed from PATH: all 5 SKIP with a reason naming PowerShell, no FileNotFoundError; with PowerShell: route_forcemode 7/0, setup_globalpointers 9/0, security_slot 54/0, router_signals 17/0, report_only_tools 16/0",
+   "bite": "originals run in a scratch process as the real files with PowerShell hidden: CRASH/FAIL with FileNotFoundError; current: SKIP"
+  },
+  {
+   "n": 6,
+   "what": "test_fix_batch2_followups.py: future_stamp(days=3650) = now + 3650 days replaces the five fixed '2030-01-01T00:00:00Z' in item12_future_times. safe_git.py: the module docstring is raw (r\"\"\"), so '\\\\?\\' is no longer an invalid escape and now renders as the real Windows prefix.",
+   "files": [
+    "awbp/tests/test_fix_batch2_followups.py",
+    "awbp/safe_git.py",
+    "awbp/tests/test_org_tests_hermetic.py"
+   ],
+   "red_before": "5 fixed ISO literals, no helper; 'python -W error -B -c \"import safe_git\"' (fresh PYTHONPYCACHEPREFIX) -> SyntaxError: invalid escape sequence '\\`'; compile of every awbp .py with warnings as errors: safe_git.py only",
+   "after": "no literals; future_stamp() >= now + 3000 days; test_fix_batch2_followups 162 passed, 0 failed; import clean under -W error; every awbp .py compiles with warnings as errors",
+   "bite": "the red_before runs were on these exact original bytes"
+  },
+  {
+   "n": 7,
+   "what": "Coordinator item: test_owner_router_signals.py crashed (its regex scrape of adaptive_router.py and route.ps1 found nothing after contract C2). It now reads the adaptive side from risk-signals.json through eg_paths.risk_vocabularies(adaptive_router.SIGNAL_VOCABULARIES['security']); the classic side is the key route.ps1's riskMap names ('\"security\" = Get-Vocabulary \"<key>\"', read through eg_paths) or, if route.ps1 ever holds a literal list again, that list. Checks: route.ps1's vocabulary can be read (a form it cannot read is a failed check, never a crash); both routers use the same phrases; both read the same key; adaptive_router matches with the vocabulary it names.",
+   "files": [
+    "awbp/tests/test_owner_router_signals.py"
+   ],
+   "red_before": "CRASH: AttributeError: 'NoneType' object has no attribute 'group' (classic_security_words)",
+   "after": "17 passed, 0 failed (4 vocabulary checks + 4 contains() + 9 route.ps1 checks)",
+   "bite": "8 cases in a minimal checkout copy with PowerShell hidden: route.ps1 naming another key FAIL; adaptive_router naming another key FAIL; route.ps1 literal list missing one phrase FAIL; unreadable form FAIL (not crash); controls pass (literal list equal to the JSON; the shared JSON losing a phrase); the original test CRASH"
+  },
+  {
+   "n": 8,
+   "what": "Coordinator item: test_fix_report_only_tools.py builds a skeleton with a copy of vault_hygiene.py, which now imports eg_paths.find_root (C1); the skeleton also copies awbp/eg_paths.py. vault_hygiene reads no risk vocabulary, so risk-signals.json is not copied.",
+   "files": [
+    "awbp/tests/test_fix_report_only_tools.py"
+   ],
+   "red_before": "10 passed, 6 failed (every vault_hygiene run failed to import eg_paths)",
+   "after": "16 passed, 0 failed",
+   "bite": "the red_before run was this file without the copy line, after O4's eg_paths change (no separate scratch mutation)"
+  }
+ ],
+ "run_all_table": {
+  "command": "python -B awbp/tests/run_all.py --json <scratch>",
+  "started_at": "2026-09-28T12:24:25+00:00",
+  "wall_seconds": 182.89,
+  "python": "3.11.9",
+  "jobs": 8,
+  "ok": false,
+  "totals": {
+   "rows": 71,
+   "by_status": {
+    "FAIL": 5,
+    "CRASH": 0,
+    "TIMEOUT": 0,
+    "NO-SUMMARY": 0,
+    "SKIP": 0,
+    "PASS": 66
+   },
+   "suite_checks_passed": 3124,
+   "suite_checks_failed": 6
+  },
+  "rows": [
+   {
+    "status": "FAIL",
+    "name": "test_org_cli_finish.py",
+    "seconds": 11.5,
+    "passed": 14,
+    "failed": 1,
+    "reason": "1 failed"
+   },
+   {
+    "status": "FAIL",
+    "name": "test_org_cli_pack.py",
+    "seconds": 7.22,
+    "passed": 13,
+    "failed": 1,
+    "reason": "1 failed"
+   },
+   {
+    "status": "FAIL",
+    "name": "test_fix_check_exit_codes.py",
+    "seconds": 2.58,
+    "passed": 5,
+    "failed": 4,
+    "reason": "4 failed"
+   },
+   {
+    "status": "FAIL",
+    "name": "tracked files",
+    "seconds": 1.42,
+    "passed": 42,
+    "failed": 69,
+    "reason": "69 of 111 required files are not tracked by git: awbp/eg_paths.py, awbp/knowledge.py, awbp/mcp_capabilities.py, awbp/mcp_worker.py, awbp/safe_git.py and 64 more"
+   },
+   {
+    "status": "FAIL",
+    "name": "awbp knowledge check",
+    "seconds": 0.94,
+    "passed": null,
+    "failed": 206,
+    "reason": "205 cards, 206 problems"
+   },
+   {
+    "status": "PASS",
+    "name": "test_mcp_capabilities.py",
+    "seconds": 182.88,
+    "passed": 275,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_mcp_v2.py",
+    "seconds": 63.31,
+    "passed": 718,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_tests_runner.py",
+    "seconds": 23.91,
+    "passed": 64,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_cli_runnable.py",
+    "seconds": 23.83,
+    "passed": 64,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_mcp_server.py",
+    "seconds": 22.33,
+    "passed": 132,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_batch2_followups.py",
+    "seconds": 16.02,
+    "passed": 162,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_cli_json.py",
+    "seconds": 14.5,
+    "passed": 94,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_mcp_security.py",
+    "seconds": 13.61,
+    "passed": 44,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_owner_external_anchor.py",
+    "seconds": 12.0,
+    "passed": 32,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_owner_security_slot.py",
+    "seconds": 12.0,
+    "passed": 54,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_owner_router_signals.py",
+    "seconds": 10.92,
+    "passed": 17,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_setup_globalpointers.py",
+    "seconds": 10.86,
+    "passed": 9,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_refreeze_gate.py",
+    "seconds": 10.81,
+    "passed": 10,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_harness_gate_change.py",
+    "seconds": 10.7,
+    "passed": 20,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_owner_repo_tests_baseline.py",
+    "seconds": 10.31,
+    "passed": 74,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_probe_truncation.py",
+    "seconds": 8.83,
+    "passed": 6,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_owner_strategy_archive.py",
+    "seconds": 8.64,
+    "passed": 104,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_report_only_tools.py",
+    "seconds": 7.36,
+    "passed": 16,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_route_forcemode.py",
+    "seconds": 5.02,
+    "passed": 7,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_no_bytecode.py",
+    "seconds": 4.8,
+    "passed": 15,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_probe_verdicts.py",
+    "seconds": 4.72,
+    "passed": 11,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_routing_roots.py",
+    "seconds": 4.61,
+    "passed": 29,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_harness_probe_test_hunks.py",
+    "seconds": 4.48,
+    "passed": 13,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_awbp_lite_messages.py",
+    "seconds": 4.25,
+    "passed": 8,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_snapshot_consumers.py",
+    "seconds": 4.11,
+    "passed": 6,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_init_ready_unrun.py",
+    "seconds": 4.05,
+    "passed": 16,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_mcp_knowledge_drift.py",
+    "seconds": 4.02,
+    "passed": 38,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_knowledge.py",
+    "seconds": 3.89,
+    "passed": 88,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_tests_hermetic.py",
+    "seconds": 3.81,
+    "passed": 39,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_mcp_registry.py",
+    "seconds": 3.73,
+    "passed": 37,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_cli_pointers.py",
+    "seconds": 3.25,
+    "passed": 11,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_tests_tracked.py",
+    "seconds": 2.95,
+    "passed": 19,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_pack_imports.py",
+    "seconds": 2.8,
+    "passed": 5,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_lite_task_no_suite.py",
+    "seconds": 2.62,
+    "passed": 8,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_mcp_tool_listing.py",
+    "seconds": 2.42,
+    "passed": 12,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_oracle_plan_data_marker.py",
+    "seconds": 2.3,
+    "passed": 11,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_claim_pid_reuse.py",
+    "seconds": 2.0,
+    "passed": 8,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_mcp_harness_access.py",
+    "seconds": 1.84,
+    "passed": 38,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_cli_extras.py",
+    "seconds": 1.53,
+    "passed": 10,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_facts_store.py",
+    "seconds": 1.52,
+    "passed": 19,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_snapshot_secrets.py",
+    "seconds": 1.48,
+    "passed": 22,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_mcp_safe_paths.py",
+    "seconds": 1.34,
+    "passed": 42,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_fix_commit_words.py",
+    "seconds": 1.3,
+    "passed": 12,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_harness_messages.py",
+    "seconds": 1.09,
+    "passed": 18,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_demo.py",
+    "seconds": 1.08,
+    "passed": 27,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_host_rules_test_files.py",
+    "seconds": 0.86,
+    "passed": 8,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_mcp_repo_status.py",
+    "seconds": 0.86,
+    "passed": 23,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_harness_cleanup.py",
+    "seconds": 0.83,
+    "passed": 10,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_mcp_messages.py",
+    "seconds": 0.83,
+    "passed": 15,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_oracle_plan_ownership.py",
+    "seconds": 0.78,
+    "passed": 14,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_harness_single_sources.py",
+    "seconds": 0.75,
+    "passed": 33,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_mcp_parity.py",
+    "seconds": 0.7,
+    "passed": 135,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_owner_model_advice.py",
+    "seconds": 0.67,
+    "passed": 189,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_test_discovery.py",
+    "seconds": 0.61,
+    "passed": 40,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_routing_signals.py",
+    "seconds": 0.56,
+    "passed": 18,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_diff_oracle_cli.py",
+    "seconds": 0.55,
+    "passed": 9,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fact_ledger_and_host_rules.py",
+    "seconds": 0.48,
+    "passed": 32,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_cli_choices.py",
+    "seconds": 0.44,
+    "passed": 11,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_routing_eg_paths.py",
+    "seconds": 0.39,
+    "passed": 14,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_routing_model_route.py",
+    "seconds": 0.39,
+    "passed": 5,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_api_catalog.py",
+    "seconds": 0.36,
+    "passed": 10,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_independence_and_calibration.py",
+    "seconds": 0.36,
+    "passed": 15,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_commit_miner_scanned.py",
+    "seconds": 0.3,
+    "passed": 6,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_routing_modules.py",
+    "seconds": 0.3,
+    "passed": 2,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_routing_strategy.py",
+    "seconds": 0.28,
+    "passed": 17,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_strategy_proposal.py",
+    "seconds": 0.28,
+    "passed": 22,
+    "failed": 0,
+    "reason": ""
+   }
+  ],
+  "note": "Final re-run while other owners were still editing. test_org_cli_finish.py and test_org_cli_pack.py (O1) failed mid-edit here and passed under run_all and pytest on an immediate re-run; test_fix_check_exit_codes.py (O1), awbp knowledge check (O2/owner) and tracked files (owner commit) are real and not O6 fixes."
+ },
+ "run_all_first_full_run": {
+  "command": "python -B awbp/tests/run_all.py --json <scratch>",
+  "started_at": "2026-09-28T12:20:55+00:00",
+  "wall_seconds": 148.94,
+  "python": "3.11.9",
+  "jobs": 8,
+  "ok": false,
+  "totals": {
+   "rows": 71,
+   "by_status": {
+    "FAIL": 3,
+    "CRASH": 0,
+    "TIMEOUT": 0,
+    "NO-SUMMARY": 7,
+    "SKIP": 0,
+    "PASS": 61
+   },
+   "suite_checks_passed": 2899,
+   "suite_checks_failed": 4
+  },
+  "rows": [
+   {
+    "status": "FAIL",
+    "name": "test_fix_check_exit_codes.py",
+    "seconds": 2.72,
+    "passed": 5,
+    "failed": 4,
+    "reason": "4 failed"
+   },
+   {
+    "status": "FAIL",
+    "name": "tracked files",
+    "seconds": 1.67,
+    "passed": 42,
+    "failed": 69,
+    "reason": "69 of 111 required files are not tracked by git: awbp/eg_paths.py, awbp/knowledge.py, awbp/mcp_capabilities.py, awbp/mcp_worker.py, awbp/safe_git.py and 64 more"
+   },
+   {
+    "status": "FAIL",
+    "name": "awbp knowledge check",
+    "seconds": 1.09,
+    "passed": null,
+    "failed": 206,
+    "reason": "205 cards, 206 problems"
+   },
+   {
+    "status": "NO-SUMMARY",
+    "name": "test_org_cli_runnable.py",
+    "seconds": 23.88,
+    "passed": null,
+    "failed": null,
+    "reason": "exit 0 but no 'N passed, M failed' line"
+   },
+   {
+    "status": "NO-SUMMARY",
+    "name": "test_org_cli_json.py",
+    "seconds": 13.56,
+    "passed": null,
+    "failed": null,
+    "reason": "exit 0 but no 'N passed, M failed' line"
+   },
+   {
+    "status": "NO-SUMMARY",
+    "name": "test_org_cli_finish.py",
+    "seconds": 10.47,
+    "passed": null,
+    "failed": null,
+    "reason": "exit 0 but no 'N passed, M failed' line"
+   },
+   {
+    "status": "NO-SUMMARY",
+    "name": "test_org_cli_pack.py",
+    "seconds": 8.16,
+    "passed": null,
+    "failed": null,
+    "reason": "exit 0 but no 'N passed, M failed' line"
+   },
+   {
+    "status": "NO-SUMMARY",
+    "name": "test_org_cli_pointers.py",
+    "seconds": 2.98,
+    "passed": null,
+    "failed": null,
+    "reason": "exit 0 but no 'N passed, M failed' line"
+   },
+   {
+    "status": "NO-SUMMARY",
+    "name": "test_org_cli_extras.py",
+    "seconds": 1.48,
+    "passed": null,
+    "failed": null,
+    "reason": "exit 0 but no 'N passed, M failed' line"
+   },
+   {
+    "status": "NO-SUMMARY",
+    "name": "test_org_cli_choices.py",
+    "seconds": 0.5,
+    "passed": null,
+    "failed": null,
+    "reason": "exit 0 but no 'N passed, M failed' line"
+   },
+   {
+    "status": "PASS",
+    "name": "test_mcp_capabilities.py",
+    "seconds": 148.88,
+    "passed": 275,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_mcp_v2.py",
+    "seconds": 72.66,
+    "passed": 718,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_tests_runner.py",
+    "seconds": 24.98,
+    "passed": 58,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_mcp_server.py",
+    "seconds": 23.48,
+    "passed": 132,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_batch2_followups.py",
+    "seconds": 19.25,
+    "passed": 162,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_mcp_security.py",
+    "seconds": 18.23,
+    "passed": 44,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_owner_security_slot.py",
+    "seconds": 16.97,
+    "passed": 54,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_owner_repo_tests_baseline.py",
+    "seconds": 15.42,
+    "passed": 74,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_owner_external_anchor.py",
+    "seconds": 13.78,
+    "passed": 32,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_owner_strategy_archive.py",
+    "seconds": 12.45,
+    "passed": 104,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_owner_router_signals.py",
+    "seconds": 12.02,
+    "passed": 17,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_refreeze_gate.py",
+    "seconds": 10.33,
+    "passed": 10,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_probe_truncation.py",
+    "seconds": 9.88,
+    "passed": 6,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_harness_gate_change.py",
+    "seconds": 9.81,
+    "passed": 19,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_report_only_tools.py",
+    "seconds": 6.84,
+    "passed": 16,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_mcp_knowledge_drift.py",
+    "seconds": 6.2,
+    "passed": 38,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_knowledge.py",
+    "seconds": 5.77,
+    "passed": 88,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_setup_globalpointers.py",
+    "seconds": 5.7,
+    "passed": 9,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_route_forcemode.py",
+    "seconds": 5.69,
+    "passed": 7,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_probe_verdicts.py",
+    "seconds": 5.23,
+    "passed": 11,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_no_bytecode.py",
+    "seconds": 5.19,
+    "passed": 15,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_snapshot_consumers.py",
+    "seconds": 4.69,
+    "passed": 6,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_awbp_lite_messages.py",
+    "seconds": 4.53,
+    "passed": 8,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_harness_probe_test_hunks.py",
+    "seconds": 4.39,
+    "passed": 13,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_routing_roots.py",
+    "seconds": 4.23,
+    "passed": 29,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_init_ready_unrun.py",
+    "seconds": 4.06,
+    "passed": 16,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_mcp_registry.py",
+    "seconds": 3.94,
+    "passed": 37,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_tests_hermetic.py",
+    "seconds": 3.72,
+    "passed": 39,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_pack_imports.py",
+    "seconds": 2.88,
+    "passed": 5,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_tests_tracked.py",
+    "seconds": 2.86,
+    "passed": 19,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_lite_task_no_suite.py",
+    "seconds": 2.72,
+    "passed": 8,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_mcp_tool_listing.py",
+    "seconds": 2.7,
+    "passed": 12,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_oracle_plan_data_marker.py",
+    "seconds": 2.55,
+    "passed": 11,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_claim_pid_reuse.py",
+    "seconds": 2.12,
+    "passed": 8,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_snapshot_secrets.py",
+    "seconds": 1.55,
+    "passed": 22,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_mcp_harness_access.py",
+    "seconds": 1.53,
+    "passed": 38,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_fix_commit_words.py",
+    "seconds": 1.44,
+    "passed": 12,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_facts_store.py",
+    "seconds": 1.22,
+    "passed": 19,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_mcp_safe_paths.py",
+    "seconds": 1.14,
+    "passed": 42,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_harness_messages.py",
+    "seconds": 1.11,
+    "passed": 18,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_demo.py",
+    "seconds": 1.08,
+    "passed": 27,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_mcp_parity.py",
+    "seconds": 0.98,
+    "passed": 135,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_oracle_plan_ownership.py",
+    "seconds": 0.98,
+    "passed": 14,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_mcp_messages.py",
+    "seconds": 0.97,
+    "passed": 15,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_mcp_repo_status.py",
+    "seconds": 0.94,
+    "passed": 23,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_host_rules_test_files.py",
+    "seconds": 0.91,
+    "passed": 8,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_harness_cleanup.py",
+    "seconds": 0.88,
+    "passed": 9,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_harness_single_sources.py",
+    "seconds": 0.75,
+    "passed": 33,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_owner_model_advice.py",
+    "seconds": 0.66,
+    "passed": 189,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_diff_oracle_cli.py",
+    "seconds": 0.56,
+    "passed": 9,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_test_discovery.py",
+    "seconds": 0.55,
+    "passed": 40,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fact_ledger_and_host_rules.py",
+    "seconds": 0.52,
+    "passed": 32,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_routing_signals.py",
+    "seconds": 0.52,
+    "passed": 18,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_routing_eg_paths.py",
+    "seconds": 0.48,
+    "passed": 14,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_routing_model_route.py",
+    "seconds": 0.44,
+    "passed": 5,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_api_catalog.py",
+    "seconds": 0.36,
+    "passed": 10,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_routing_modules.py",
+    "seconds": 0.34,
+    "passed": 2,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_independence_and_calibration.py",
+    "seconds": 0.3,
+    "passed": 15,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_org_routing_strategy.py",
+    "seconds": 0.3,
+    "passed": 17,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_fix_commit_miner_scanned.py",
+    "seconds": 0.28,
+    "passed": 6,
+    "failed": 0,
+    "reason": ""
+   },
+   {
+    "status": "PASS",
+    "name": "test_strategy_proposal.py",
+    "seconds": 0.22,
+    "passed": 22,
+    "failed": 0,
+    "reason": ""
+   }
+  ]
+ },
+ "untracked_for_owner": [
+  "awbp/eg_paths.py",
+  "awbp/knowledge.py",
+  "awbp/mcp_capabilities.py",
+  "awbp/mcp_worker.py",
+  "awbp/safe_git.py",
+  "awbp/safe_paths.py",
+  "awbp/tests/conftest.py",
+  "awbp/tests/fixtures/api_catalog_mount_shapes.json",
+  "awbp/tests/run_all.py",
+  "awbp/tests/test_fix_awbp_lite_messages.py",
+  "awbp/tests/test_fix_batch2_followups.py",
+  "awbp/tests/test_fix_check_exit_codes.py",
+  "awbp/tests/test_fix_claim_pid_reuse.py",
+  "awbp/tests/test_fix_commit_miner_scanned.py",
+  "awbp/tests/test_fix_diff_oracle_cli.py",
+  "awbp/tests/test_fix_fix_commit_words.py",
+  "awbp/tests/test_fix_host_rules_test_files.py",
+  "awbp/tests/test_fix_init_ready_unrun.py",
+  "awbp/tests/test_fix_lite_task_no_suite.py",
+  "awbp/tests/test_fix_no_bytecode.py",
+  "awbp/tests/test_fix_oracle_plan_data_marker.py",
+  "awbp/tests/test_fix_pack_imports.py",
+  "awbp/tests/test_fix_probe_truncation.py",
+  "awbp/tests/test_fix_probe_verdicts.py",
+  "awbp/tests/test_fix_refreeze_gate.py",
+  "awbp/tests/test_fix_report_only_tools.py",
+  "awbp/tests/test_fix_route_forcemode.py",
+  "awbp/tests/test_fix_setup_globalpointers.py",
+  "awbp/tests/test_fix_snapshot_consumers.py",
+  "awbp/tests/test_fix_snapshot_secrets.py",
+  "awbp/tests/test_knowledge.py",
+  "awbp/tests/test_mcp_capabilities.py",
+  "awbp/tests/test_mcp_parity.py",
+  "awbp/tests/test_mcp_security.py",
+  "awbp/tests/test_mcp_v2.py",
+  "awbp/tests/test_org_cli_choices.py",
+  "awbp/tests/test_org_cli_extras.py",
+  "awbp/tests/test_org_cli_finish.py",
+  "awbp/tests/test_org_cli_json.py",
+  "awbp/tests/test_org_cli_pack.py",
+  "awbp/tests/test_org_cli_pointers.py",
+  "awbp/tests/test_org_cli_runnable.py",
+  "awbp/tests/test_org_harness_cleanup.py",
+  "awbp/tests/test_org_harness_gate_change.py",
+  "awbp/tests/test_org_harness_messages.py",
+  "awbp/tests/test_org_harness_probe_test_hunks.py",
+  "awbp/tests/test_org_harness_single_sources.py",
+  "awbp/tests/test_org_mcp_harness_access.py",
+  "awbp/tests/test_org_mcp_knowledge_drift.py",
+  "awbp/tests/test_org_mcp_messages.py",
+  "awbp/tests/test_org_mcp_registry.py",
+  "awbp/tests/test_org_mcp_repo_status.py",
+  "awbp/tests/test_org_mcp_safe_paths.py",
+  "awbp/tests/test_org_mcp_tool_listing.py",
+  "awbp/tests/test_org_routing_eg_paths.py",
+  "awbp/tests/test_org_routing_model_route.py",
+  "awbp/tests/test_org_routing_modules.py",
+  "awbp/tests/test_org_routing_roots.py",
+  "awbp/tests/test_org_routing_signals.py",
+  "awbp/tests/test_org_routing_strategy.py",
+  "awbp/tests/test_org_tests_hermetic.py",
+  "awbp/tests/test_org_tests_runner.py",
+  "awbp/tests/test_org_tests_tracked.py",
+  "awbp/tests/test_owner_external_anchor.py",
+  "awbp/tests/test_owner_model_advice.py",
+  "awbp/tests/test_owner_repo_tests_baseline.py",
+  "awbp/tests/test_owner_router_signals.py",
+  "awbp/tests/test_owner_security_slot.py",
+  "awbp/tests/test_owner_strategy_archive.py"
+ ],
+ "untracked_all_for_owner_commit": [
+  ".gitattributes",
+  "Claude/hooks/block-dangerous-command.cmd",
+  "Claude/hooks/protect-files.cmd",
+  "Claude/hooks/run-hook.cmd",
+  "Claude/hooks/run-hook.sh",
+  "Codex/templates/run-hook.cmd",
+  "Codex/templates/run-hook.sh",
+  "Evals/reports/2026-09-26-183920-routing.json",
+  "Evals/reports/2026-09-26-183928-model-routing.json",
+  "Evals/reports/2026-09-26-183933-runtime-controls.json",
+  "Evals/reports/2026-09-26-184012-outcome-harness.json",
+  "Evals/reports/2026-09-26-184021-run-lifecycle.json",
+  "Evals/reports/2026-09-26-184035-benchmark-safety.json",
+  "Evals/reports/2026-09-26-184043-security-hooks.json",
+  "Evals/reports/2026-09-26-184045-windows-platform.json",
+  "Evals/reports/2026-09-26-184045-wsl-isolation.json",
+  "Evals/reports/2026-09-26-184051-platform-portability.json",
+  "Evals/reports/2026-09-26-184159-outcome-harness.json",
+  "Evals/reports/2026-09-26-184248-outcome-harness.json",
+  "Evals/reports/2026-09-26-184317-windows-platform.json",
+  "Evals/reports/2026-09-26-184425-outcome-harness.json",
+  "Evals/reports/2026-09-26-184914-routing.json",
+  "Evals/reports/2026-09-26-184921-model-routing.json",
+  "Evals/reports/2026-09-26-184926-runtime-controls.json",
+  "Evals/reports/2026-09-26-185004-outcome-harness.json",
+  "Evals/reports/2026-09-26-185012-run-lifecycle.json",
+  "Evals/reports/2026-09-26-185026-benchmark-safety.json",
+  "Evals/reports/2026-09-26-185037-security-hooks.json",
+  "Evals/reports/2026-09-26-185039-windows-platform.json",
+  "Evals/reports/2026-09-26-185039-wsl-isolation.json",
+  "Evals/reports/2026-09-26-185045-platform-portability.json",
+  "Evals/reports/2026-09-27-180439-routing.json",
+  "Evals/reports/2026-09-27-180445-model-routing.json",
+  "Evals/reports/2026-09-27-180451-runtime-controls.json",
+  "Evals/reports/2026-09-27-180531-outcome-harness.json",
+  "Evals/reports/2026-09-27-180540-run-lifecycle.json",
+  "Evals/reports/2026-09-27-180556-benchmark-safety.json",
+  "Evals/reports/2026-09-27-180606-security-hooks.json",
+  "Evals/reports/2026-09-27-180607-windows-platform.json",
+  "Evals/reports/2026-09-27-180608-wsl-isolation.json",
+  "Evals/reports/2026-09-27-180614-platform-portability.json",
+  "Evals/reports/2026-09-27-180712-routing.json",
+  "Evals/reports/2026-09-27-180720-model-routing.json",
+  "Evals/reports/2026-09-27-180730-security-hooks.json",
+  "Evals/reports/2026-09-27-190458-routing.json",
+  "Evals/reports/2026-09-27-190503-model-routing.json",
+  "Evals/reports/2026-09-27-190508-runtime-controls.json",
+  "Evals/reports/2026-09-27-190541-outcome-harness.json",
+  "Evals/reports/2026-09-27-190548-run-lifecycle.json",
+  "Evals/reports/2026-09-27-190601-benchmark-safety.json",
+  "Evals/reports/2026-09-27-190610-security-hooks.json",
+  "Evals/reports/2026-09-27-190615-platform-portability.json",
+  "Evals/reports/2026-09-27-191346-routing.json",
+  "Evals/reports/2026-09-27-191352-model-routing.json",
+  "Evals/reports/2026-09-27-191356-runtime-controls.json",
+  "Evals/reports/2026-09-27-191430-outcome-harness.json",
+  "Evals/reports/2026-09-27-191437-run-lifecycle.json",
+  "Evals/reports/2026-09-27-191449-benchmark-safety.json",
+  "Evals/reports/2026-09-27-191459-security-hooks.json",
+  "Evals/reports/2026-09-27-191504-platform-portability.json",
+  "Evals/reports/2026-09-28-101620-routing.json",
+  "Evals/reports/2026-09-28-101634-routing.json",
+  "Evals/reports/2026-09-28-102113-routing.json",
+  "Evals/reports/2026-09-28-102129-routing.json",
+  "Evals/reports/2026-09-28-102148-runtime-controls.json",
+  "Evals/reports/2026-09-28-102233-routing.json",
+  "Evals/reports/2026-09-28-102247-routing.json",
+  "Evals/reports/2026-09-28-102307-routing.json",
+  "Evals/reports/2026-09-28-102321-routing.json",
+  "Evals/reports/2026-09-28-102953-runtime-controls.json",
+  "Evals/reports/2026-09-28-104108-routing.json",
+  "Evals/reports/2026-09-28-104115-model-routing.json",
+  "Evals/reports/2026-09-28-104121-runtime-controls.json",
+  "Evals/reports/2026-09-28-104157-outcome-harness.json",
+  "Evals/reports/2026-09-28-104206-run-lifecycle.json",
+  "Evals/reports/2026-09-28-104220-benchmark-safety.json",
+  "Evals/reports/2026-09-28-104230-security-hooks.json",
+  "Evals/reports/2026-09-28-104232-windows-platform.json",
+  "Evals/reports/2026-09-28-104232-wsl-isolation.json",
+  "Evals/reports/2026-09-28-104244-platform-portability.json",
+  "Evals/reports/2026-09-28-104629-routing.json",
+  "Evals/reports/2026-09-28-104636-model-routing.json",
+  "Evals/reports/2026-09-28-104642-runtime-controls.json",
+  "Evals/reports/2026-09-28-104653-security-hooks.json",
+  "Evals/reports/2026-09-28-104702-run-lifecycle.json",
+  "Evals/reports/2026-09-28-104716-benchmark-safety.json",
+  "Evals/reports/2026-09-28-104753-outcome-harness.json",
+  "Evals/reports/2026-09-28-104753-platform-portability.json",
+  "Evals/reports/2026-09-28-115101-routing.json",
+  "Evals/reports/2026-09-28-115115-routing.json",
+  "Evals/reports/2026-09-28-115646-routing.json",
+  "Evals/reports/2026-09-28-115705-routing.json",
+  "Knowledge/",
+  "Microsoft/",
+  "Research/candidate-packages/2026-09-21-023354/evidence/",
+  "Research/candidate-packages/2026-09-21-023354/promotion/",
+  "Research/candidate-packages/2026-09-27-router-reachability/",
+  "Research/candidate-packages/2026-09-28-stable-0-7-0/",
+  "Runtime/releases/0.6.8/",
+  "Runtime/releases/0.6.9/",
+  "awbp/MCP-PROTOCOL-NOTES.md",
+  "awbp/eg_paths.py",
+  "awbp/knowledge.py",
+  "awbp/mcp_capabilities.py",
+  "awbp/mcp_exclusions.json",
+  "awbp/mcp_worker.py",
+  "awbp/risk-signals.json",
+  "awbp/safe_git.py",
+  "awbp/safe_paths.py",
+  "awbp/tests/conftest.py",
+  "awbp/tests/fixtures/",
+  "awbp/tests/run_all.py",
+  "awbp/tests/test_fix_awbp_lite_messages.py",
+  "awbp/tests/test_fix_batch2_followups.py",
+  "awbp/tests/test_fix_check_exit_codes.py",
+  "awbp/tests/test_fix_claim_pid_reuse.py",
+  "awbp/tests/test_fix_commit_miner_scanned.py",
+  "awbp/tests/test_fix_diff_oracle_cli.py",
+  "awbp/tests/test_fix_fix_commit_words.py",
+  "awbp/tests/test_fix_host_rules_test_files.py",
+  "awbp/tests/test_fix_init_ready_unrun.py",
+  "awbp/tests/test_fix_lite_task_no_suite.py",
+  "awbp/tests/test_fix_no_bytecode.py",
+  "awbp/tests/test_fix_oracle_plan_data_marker.py",
+  "awbp/tests/test_fix_pack_imports.py",
+  "awbp/tests/test_fix_probe_truncation.py",
+  "awbp/tests/test_fix_probe_verdicts.py",
+  "awbp/tests/test_fix_refreeze_gate.py",
+  "awbp/tests/test_fix_report_only_tools.py",
+  "awbp/tests/test_fix_route_forcemode.py",
+  "awbp/tests/test_fix_setup_globalpointers.py",
+  "awbp/tests/test_fix_snapshot_consumers.py",
+  "awbp/tests/test_fix_snapshot_secrets.py",
+  "awbp/tests/test_knowledge.py",
+  "awbp/tests/test_mcp_capabilities.py",
+  "awbp/tests/test_mcp_parity.py",
+  "awbp/tests/test_mcp_security.py",
+  "awbp/tests/test_mcp_v2.py",
+  "awbp/tests/test_org_cli_choices.py",
+  "awbp/tests/test_org_cli_extras.py",
+  "awbp/tests/test_org_cli_finish.py",
+  "awbp/tests/test_org_cli_json.py",
+  "awbp/tests/test_org_cli_pack.py",
+  "awbp/tests/test_org_cli_pointers.py",
+  "awbp/tests/test_org_cli_runnable.py",
+  "awbp/tests/test_org_harness_cleanup.py",
+  "awbp/tests/test_org_harness_gate_change.py",
+  "awbp/tests/test_org_harness_messages.py",
+  "awbp/tests/test_org_harness_probe_test_hunks.py",
+  "awbp/tests/test_org_harness_single_sources.py",
+  "awbp/tests/test_org_mcp_harness_access.py",
+  "awbp/tests/test_org_mcp_knowledge_drift.py",
+  "awbp/tests/test_org_mcp_messages.py",
+  "awbp/tests/test_org_mcp_registry.py",
+  "awbp/tests/test_org_mcp_repo_status.py",
+  "awbp/tests/test_org_mcp_safe_paths.py",
+  "awbp/tests/test_org_mcp_tool_listing.py",
+  "awbp/tests/test_org_routing_eg_paths.py",
+  "awbp/tests/test_org_routing_model_route.py",
+  "awbp/tests/test_org_routing_modules.py",
+  "awbp/tests/test_org_routing_roots.py",
+  "awbp/tests/test_org_routing_signals.py",
+  "awbp/tests/test_org_routing_strategy.py",
+  "awbp/tests/test_org_tests_hermetic.py",
+  "awbp/tests/test_org_tests_runner.py",
+  "awbp/tests/test_org_tests_tracked.py",
+  "awbp/tests/test_owner_external_anchor.py",
+  "awbp/tests/test_owner_model_advice.py",
+  "awbp/tests/test_owner_repo_tests_baseline.py",
+  "awbp/tests/test_owner_router_signals.py",
+  "awbp/tests/test_owner_security_slot.py",
+  "awbp/tests/test_owner_strategy_archive.py",
+  "tools/_python.ps1",
+  "workstreams/2026-09-27-agent-knowledge-layer/"
+ ],
+ "findings_for_other_owners": [
+  {
+   "for": "O1 (awbp/awbp.py exit codes)",
+   "what": "test_fix_check_exit_codes.py fails in both final runs (5 passed, 4 failed): it still expects cmd_check to pass exit 3/4/7 through and exit 2 to read STOPPED; after the exit-code table change it gets exit 1 and 'UNEXPECTED EXIT'. Either the test or the mapping must be updated by its owner."
+  },
+  {
+   "for": "O2 / owner (knowledge layer)",
+   "what": "'awbp knowledge check' in the runner's sandbox (no installed skills in the fake HOME): 205 cards, 206 problems in both full runs (stale claims after this round's code edits, plus whole-file-hash WARN lines). Reported as its row; not O6's to fix."
+  },
+  {
+   "for": "O1",
+   "what": "The first full run reported 7 test_org_cli_* suites as NO-SUMMARY because they print 'N passed, M failed (12 s)'. run_all now accepts one trailing parenthetical (fixtures test_timed/test_timed_fail/test_trailing_words pin it); no change needed in O1's files."
+  },
+  {
+   "for": "O3 (awbp/api_catalog.py)",
+   "what": "The extractor catalogues nothing for include_router(router, prefix=...) when router = APIRouter() is defined in the mount file itself (2 of 57 live GlobexBackend mounts, the acme and initech_proposals client apps), and it resolves mounts by file stem, so a mount also catalogues a same-named module of another app (4 of 57 live mounts resolve to 2-3 files). The fixture records the first as not pinned and reproduces the second as-is; a deliberate change must update its 'expected' block."
+  },
+  {
+   "for": "owner / O2",
+   "what": "Knowledge/data/issues.json 'issue-api-catalog-test-pins-live-repo' is fixed by item 4 and can be closed (Knowledge data is not O6's to edit)."
+  },
+  {
+   "for": "owner",
+   "what": "A folder Microsoft/Windows/PowerShell/ModuleAnalysisCache appeared at the checkout root at 13:55:12 (untracked). PowerShell writes it relative to the working directory when LOCALAPPDATA is empty; no O6 run started PowerShell at that time. Left in place for whoever ran it."
+  },
+  {
+   "for": "owner",
+   "what": "The tracked-files row reports 69 required files untracked (untracked_for_owner) and 174 untracked entries overall (untracked_all_for_owner_commit, folders collapsed): the commit PLAN.md defers to the owner."
+  }
+ ]
+}

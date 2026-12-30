@@ -1,0 +1,373 @@
+{
+  "id": "tool-eg-ci-steps",
+  "type": "tool",
+  "title": "Read what each eg-required CI step checks and why it skipped, warned or failed",
+  "summary": "In the eg-required job: SAST (the T3 files), the migration check (T18), secrets twice (gitleaks and secret_scan.py --diff), client identifiers and dependency names from the Earned Green checkout; a step without its files skips with a notice, a broken install fails.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Split from tool-eg-ci-workflow (one idea per card). The step rules are the eg-required template, tested by awbp/tests/test_ci_templates.py, which runs each step with stand ins; the SAST NOTE lines are release 0.7.7 (F-139b) and the Bandit parse failure rule release 0.7.6. The workflow itself was not run on GitHub here. Not measured."
+  },
+  "tier": "reference",
+  "scope": "portable",
+  "applies_when": "an eg-required CI step skipped, warned, failed or printed NOTE lines on a pull request, or a repository is choosing which optional CI steps (SAST, the migration check, Earned Green's own scans) to turn on",
+  "situations": [
+    "the CI secret scan and SAST should run on every pull request that changes code",
+    "the SAST step skipped with a notice in CI, is that fine",
+    "Semgrep findings below high show up as NOTE lines in the pull request run",
+    "the migration check failed because migrations-paths is set without its files",
+    "the CI client identifier step warned about a client name in the change",
+    "the dependency name step failed on a package that does not exist on PyPI",
+    "the CI secret scan step failed saying Earned Green is not checked out",
+    "the pull request shows a secret scan finding as an annotation on a changed line",
+    "where are the SARIF files of the CI scanners"
+  ],
+  "concerns": [
+    "security-boundary",
+    "regression-risk"
+  ],
+  "phases": [
+    "configure",
+    "verify"
+  ],
+  "do": [
+    "For Earned Green's own secret scan, test integrity and red on base, set earned-green-repository, earned-green-ref (a commit SHA) and the secret ORG_GITHUB_READ_TOKEN in eg-ci.yml; without them those five steps (with the client identifier and dependency name checks) are skipped with a notice, and with earned-green-repository set but no checkout they fail."
+  ],
+  "check": [
+    {
+      "text": "The Verdict step lists every check step as success (or SKIPPED on a docs only change), each step that skipped with a notice was meant to skip, and every NOTE line was read.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "The SAST step needs the T3 files and the migration check needs T18 (.earned-green/ci files init and repo_setup write T3 only for a Python or Node project and T18 only with Alembic); without them each step skips with a notice and passes, while an incomplete T3 set, or migrations-paths set without T18, fails. The SAST step also loads every .earned-green/semgrep-*.yml the repository adds (its own Semgrep rules, such as the SQL query helper sinks awbp/sql_helper_rule.py writes); setup never writes them. Every SAST finding below blocking is listed as a NOTE line (new below high first, then existing high, then existing below high), at most 50 lines and then a count of the rest (release 0.7.7, F-139b).",
+    "Secrets are scanned twice: gitleaks always, pinned by version and sha256, and Earned Green's awbp/secret_scan.py --diff on the change when the Earned Green checkout step ran (earned-green-repository and ORG_GITHUB_READ_TOKEN set). Two more steps run from the Earned Green checkout on what the change adds: client identifiers (G3) warns and passes by default, and fails only when the repository's .earned-green/client-registry.json sets enforcement block or the client-identifiers-mode input is block; dependency names (G11) fails on a new package missing from PyPI or npm, and warns on a brand new or lookalike name or a registry it could not ask (NOT CHECKED, never a pass). An Earned Green checkout of an older release that lacks either module reports that step NOT CHECKED, a warning (a failure only when client-identifiers-mode is block). The Verdict prints each one's summary line. Release 0.7.6 was promoted with an owner approved full release gate exception. Deployed CI and whole current regression remain unverified. Public controls establish only their named coverage.",
+    "Release 0.7.10 (inline-results, on by default): findings with a file and a line from gitleaks, Earned Green's secret scan, test integrity, Semgrep and Bandit become annotations on the pull request, errors for what blocks and warnings for the rest, Semgrep and Bandit only on lines the change adds. GitHub shows at most 10 error and 10 warning annotations per step; the rest are printed in the log. Every scanner's findings are also written as SARIF and uploaded as the workflow artifact eg-sarif, kept 14 days, not to GitHub code scanning (which needs GitHub Advanced Security on private repositories). Both need the Earned Green checkout in .eg (earned-green-repository and ORG_GITHUB_READ_TOKEN set): without it, or with a release that lacks the inline results module, the step prints a notice, writes no annotation or SARIF, and passes; the step never changes the Verdict."
+  ],
+  "claims": [
+    {
+      "text": "Without the T3 files the SAST step skips with a notice and exits 0.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "_optional_steps",
+        "quote": "check(\"SAST without the T3 files skips with a notice (exit 0)\", out.returncode == 0 and \"::notice::SAST skipped\" in out.stdout,"
+      },
+      "section_hash": "8b5284e9dc47c9c9"
+    },
+    {
+      "text": "Without T18 the migration check skips with a notice and exits 0.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "_optional_steps",
+        "quote": "check(\"the migration check without T18 skips with a notice (exit 0)\","
+      },
+      "section_hash": "8b5284e9dc47c9c9"
+    },
+    {
+      "text": "Only some T3 files fails the SAST step.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "_optional_steps",
+        "quote": "check(\"SAST with only some T3 files fails (a broken install)\", out.returncode == 1 and \"incomplete\" in out.stdout, out.stdout)"
+      },
+      "section_hash": "8b5284e9dc47c9c9"
+    },
+    {
+      "text": "migrations-paths set without T18 fails the migration check.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "_optional_steps",
+        "quote": "check(\"the migration check without T18 but with migrations-paths set fails\", out.returncode == 1, out.stdout)"
+      },
+      "section_hash": "8b5284e9dc47c9c9"
+    },
+    {
+      "text": "Earned Green's secret scan runs secret_scan.py --diff from the .eg checkout.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "_optional_steps",
+        "quote": "check(\"the Earned Green secret scan runs secret_scan.py --diff from .eg\","
+      },
+      "section_hash": "8b5284e9dc47c9c9"
+    },
+    {
+      "text": "gitleaks is kept as a second scanner.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "_optional_steps",
+        "quote": "check(\"gitleaks is kept as a second scanner\", \"gitleaks\" in by_id.get(\"secrets\", {}).get(\"run\", \"\"))"
+      },
+      "section_hash": "8b5284e9dc47c9c9"
+    },
+    {
+      "text": "Earned Green configured but not checked out fails the secret scan step.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "_optional_steps",
+        "quote": "check(\"Earned Green configured but not checked out: the secret scan fails\", out.returncode == 1 and \"not checked out\" in out.stdout)"
+      },
+      "section_hash": "8b5284e9dc47c9c9"
+    },
+    {
+      "text": "In CI the client identifier step warns and passes by default.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "_client_and_dependency_steps",
+        "quote": "check(\"G3 in CI: a listed client in the change warns and passes by default (D6)\","
+      },
+      "section_hash": "d60a6a82e793dfdc"
+    },
+    {
+      "text": "client-identifiers-mode block fails the step on the same change.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "_client_and_dependency_steps",
+        "quote": "check(\"G3 in CI: client-identifiers-mode block fails the step on the same change\","
+      },
+      "section_hash": "d60a6a82e793dfdc"
+    },
+    {
+      "text": "A new package missing from PyPI fails the dependency name step.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "_client_and_dependency_steps",
+        "quote": "check(\"G11 in CI: a new package missing from PyPI fails the step and is named\","
+      },
+      "section_hash": "d60a6a82e793dfdc"
+    },
+    {
+      "text": "Offline, the dependency name step reports NOT CHECKED, a warning that passes the step.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "_client_and_dependency_steps",
+        "quote": "check(\"G11 in CI: offline is NOT CHECKED, a warning that passes the step (never a block, never a pass)\","
+      },
+      "section_hash": "d60a6a82e793dfdc"
+    },
+    {
+      "text": "In CI an older pinned release without either module reports NOT CHECKED, a warning, and the step passes.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "_client_and_dependency_steps",
+        "quote": "check(f\"G-001-11 {sid}: an older pinned release without {module} is NOT CHECKED, a warning, and passes\","
+      },
+      "section_hash": "d60a6a82e793dfdc"
+    },
+    {
+      "text": "The SAST step passes the repository's .earned-green/semgrep-*.yml to Semgrep with the Earned Green rules and the packs.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "_optional_steps",
+        "quote": "check(\"SAST loads the repository's .earned-green/semgrep-*.yml with the Earned Green rules and the packs\","
+      },
+      "section_hash": "8b5284e9dc47c9c9"
+    },
+    {
+      "text": "Release 0.7.6 names Bandit file parse failures as unverified coverage and blocks malformed output and global failures.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.6.md",
+        "locator": "Release 0.7.6",
+        "quote": "Bandit parse failures now name unverified files. Malformed output and global failures block."
+      },
+      "section_hash": "f4255cca9d932247"
+    },
+    {
+      "text": "The SAST notice says setup writes the T3 files for Python and Node projects.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "test_sast",
+        "quote": "check(\"F-139b: the SAST notices name Python and Node projects, not Python repositories only\","
+      },
+      "section_hash": "f2d1a34500a82e87"
+    },
+    {
+      "text": "Existing findings below high are each listed as a NOTE line.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "test_sast",
+        "quote": "check(\"F-139b: existing findings below high are each listed as a NOTE line\","
+      },
+      "section_hash": "f2d1a34500a82e87"
+    },
+    {
+      "text": "A long list is capped at 50 NOTE lines with a count of the rest.",
+      "source": {
+        "path": "awbp/templates/ci/sast_gate.py",
+        "locator": "NOTE_LIMIT",
+        "quote": "NOTE_LIMIT = 50  # NOTE lines printed per run; the rest are counted (F-139b: no finding goes unlisted)"
+      },
+      "section_hash": "9e235c933cbbdbef"
+    },
+    {
+      "text": "Release 0.7.7: the SAST step lists every finding, below blocking as NOTE lines, at most 50, then a count.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.7.md",
+        "locator": "What changes for developers and agents",
+        "quote": "The SAST step now lists every finding: findings below blocking are NOTE lines, at most 50, then a count of the rest (F-139b)."
+      },
+      "section_hash": "a64a2a347cb1ed79"
+    },
+    {
+      "text": "Release 0.7.10: findings with a file and a line from five scanners become annotations, errors for what blocks.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.10.md",
+        "locator": "What changes for developers and agents",
+        "quote": "Findings with a file and a line from gitleaks, Earned Green's secret scan, test integrity, Semgrep and Bandit become annotations: errors for what blocks, warnings for the rest."
+      },
+      "section_hash": "9146c56ff967b77b"
+    },
+    {
+      "text": "Release 0.7.10: Semgrep and Bandit are annotated only on lines the change adds.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.10.md",
+        "locator": "What changes for developers and agents",
+        "quote": "Semgrep and Bandit are annotated only on lines the change adds;"
+      },
+      "section_hash": "9146c56ff967b77b"
+    },
+    {
+      "text": "Release 0.7.10: annotations stop at 10 errors and 10 warnings per step.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.10.md",
+        "locator": "Not claimed",
+        "quote": "Annotations stop at 10 errors and 10 warnings per step."
+      },
+      "section_hash": "8c5a0d3e734cb025"
+    },
+    {
+      "text": "Release 0.7.10: SARIF goes to a workflow artifact, not to code scanning.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.10.md",
+        "locator": "Not claimed",
+        "quote": "SARIF goes to a workflow artifact, not to code scanning."
+      },
+      "section_hash": "8c5a0d3e734cb025"
+    },
+    {
+      "text": "The SARIF files are uploaded as the eg-sarif artifact, with no code scanning upload.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "test_speed",
+        "quote": "check(\"S7 the SARIF files are uploaded as the eg-sarif artifact by a pinned upload-artifact, no code scanning upload\","
+      },
+      "section_hash": "cf17f89a763e4db5"
+    },
+    {
+      "text": "The inline results step annotates a gitleaks finding and writes gitleaks.sarif.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "test_speed",
+        "quote": "check(\"S7 the inline results step annotates the gitleaks finding and writes gitleaks.sarif\","
+      },
+      "section_hash": "cf17f89a763e4db5"
+    },
+    {
+      "text": "An Earned Green release without ci_findings.py: a notice, and the step passes.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "test_speed",
+        "quote": "check(\"S7 an Earned Green release without ci_findings.py: a notice, the step passes\","
+      },
+      "section_hash": "cf17f89a763e4db5"
+    },
+    {
+      "text": "The inline results step never changes the Verdict.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "test_speed",
+        "quote": "never changes the Verdict (no id, continue-on-error)\","
+      },
+      "section_hash": "cf17f89a763e4db5"
+    },
+    {
+      "text": "Release 0.7.11: a test file that cannot be imported only because a declared dependency is not installed is reported as not run.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.11.md",
+        "locator": "Release 0.7.11",
+        "quote": "Earned Green reports that file as not run, and the rest of the tests decide the run."
+      },
+      "section_hash": "39dbf7e7fd22348e"
+    },
+    {
+      "text": "Release 0.7.11: the workflow, its inputs, the check name and the Verdict rows stay as they are.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.11.md",
+        "locator": "Release 0.7.11",
+        "quote": "the workflow, its inputs, the check name and the Verdict rows stay as they are."
+      },
+      "section_hash": "39dbf7e7fd22348e"
+    },
+    {
+      "text": "Release 0.7.11: a not run file that collected tests on the base commit fails the run as coverage lost.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.11.md",
+        "locator": "What changes in your CI",
+        "quote": "If it collected tests there, your change made it stop running, and the run fails"
+      },
+      "section_hash": "d2978f7fc147f167"
+    },
+    {
+      "text": "Release 0.7.11: a base that cannot be checked counts as lost, never as fine.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.11.md",
+        "locator": "What changes in your CI",
+        "quote": "A base that cannot be checked counts as lost, never as fine"
+      },
+      "section_hash": "d2978f7fc147f167"
+    },
+    {
+      "text": "Release 0.7.11: setup writes eg_environment_gaps.py next to the plugin and refreshes it only while nobody has edited it.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.11.md",
+        "locator": "How to get it",
+        "quote": "It now writes .earned-green/ci/eg_environment_gaps.py next to the plugin and refreshes the plugin, both only while nobody has edited them."
+      },
+      "section_hash": "61d9aef6b8b2f946"
+    },
+    {
+      "text": "Release 0.7.11: the fix for not run and for coverage lost is to install the dependency in the test environment.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.11.md",
+        "locator": "How to fix what it reports",
+        "quote": "install X in the test environment (add it to your CI install command) so the file runs."
+      },
+      "section_hash": "66a02a4c4075a5de"
+    },
+    {
+      "text": "Release 0.7.11: EG_ENVIRONMENT_GAPS=off turns the rule off.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.11.md",
+        "locator": "How to turn it off",
+        "quote": "Set `EG_ENVIRONMENT_GAPS=off` in the environment of your test command"
+      },
+      "section_hash": "a4b3fcee68fed62b"
+    },
+    {
+      "text": "Release 0.7.11: there is no import name map; a dependency imported under another name stays a failure.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.11.md",
+        "locator": "Not claimed",
+        "quote": "There is no import name map. A dependency imported under another name stays a failure, with a hint."
+      },
+      "section_hash": "bf7c69f190632c28"
+    }
+  ],
+  "related": [
+    "tool-secret-scan",
+    "rule-no-client-identifiers-in-code",
+    "rule-new-dependency-must-exist",
+    "tool-repo-setup",
+    "tool-eg-ci-workflow",
+    "tool-eg-ci-change-scoped-checks"
+  ],
+  "superseded_by": null,
+  "covers": [],
+  "tool": {
+    "cli": "python -B <earned-green>/awbp/ci_templates.py --target DIR [--list] [--what-if] [--only T1,T3] [--tests-dir DIR] [--project-dir DIR]",
+    "mcp_tool": null,
+    "read_only": false,
+    "platform": "any"
+  },
+  "last_review": "2026-10-21",
+  "retire_when": "A step goes when GitHub's own scanning or another required check does the same job; the card goes when the eg-required template no longer runs these steps."
+}

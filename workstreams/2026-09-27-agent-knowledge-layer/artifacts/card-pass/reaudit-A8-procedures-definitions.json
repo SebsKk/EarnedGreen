@@ -1,0 +1,215 @@
+﻿{
+ "slice": "A8-procedures-definitions",
+ "method": "All 18 changed cards re-read. Every claim (66) re-located with awbp/knowledge.py located_section and re-hashed with section_hash: every quote is verbatim at its locator and every section_hash is current; validate_card reports nothing beyond the expected 'generated file out of date' (build not run). Behaviour checked against the code, not the cards: awbp/awbp.py (cmd_init, cmd_task, lite_hint, cmd_admit, cmd_check, cmd_probe, cmd_adversary, cmd_support), prepare_context.py (advisory early return, loop_enabled, gate scripts, resolve_models, NO_SUITE_NOTICE, AWBP_FORCE_MODE), harness_checks.py (_workspace_selection, snapshot_baseline, _purge_bytecode, verify_refreeze, record_refreeze, _check_derived), check_authoring.py (merge, materialize, checks/ root), pre_submit_gate.py (verify_refreeze, executable_kinds), necessity_probe.py, commit_miner.py, oracle_cli.py, objective_compiler.py, resolve_capability_profile.py, mcp_capabilities.py eg_ names, tools/loop-checkpoint.ps1, tools/preflight.ps1, tools/route.ps1, tools/objective-check.ps1, setup.ps1, Setup/bootstrap/setup.ps1, install-codex-wsl.sh, Setup/benchmark.ps1, doctor-agenticbench.ps1, Models/profiles.json, Models/providers.json; sources README.md, START-HERE.md, BENCHMARKS.md, Setup/earned-green.md, Setup/README.md, CAPABILITIES.md, Core/runtime.md, both bootstraps, manifest notes and 0.6.2/0.6.3/0.6.4/0.6.8 deltas.",
+ "cards": [
+  {
+   "id": "procedure-awbp-harness-workflow",
+   "resolved": true,
+   "regression": [],
+   "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+   "problems": [],
+   "fix": "",
+   "notes": "All four original items resolved: do[0] now keys on awbp.py cmd_init's own lines ('Ready. The repo's own tests pass today' exit 0; 'NOT READY' for red or no verdict; 'Ready, but the baseline was NOT verified (--no-verify)'); '.;' typo gone; ISSUES.md lines removed because issue-awbp-refreeze-breaks-gate and issue-awbp-lite-task-no-suite are fixed. do[1] matches cmd_task ('Prepared WITHOUT a check suite', --force-mode lite|standard|critical); standard/critical carry verification-loop in Runtime/adaptive-modes.json, so snapshot+suite only there. do[2] matches check_authoring.materialize (checks/ root) and merge -> record_refreeze. limits match _EXCLUDED_DIRS {.agentic,.git,__pycache__,.pytest_cache,node_modules}, _is_secret_file, _git_ignored, and run_suite -> _purge_bytecode (the intended write defect-status says must stay stated). README.md now says checks go under checks/, consistent with the card."
+  },
+  {
+   "id": "procedure-benchmark-environment",
+   "resolved": true,
+   "regression": [],
+   "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": false,
+   "problems": [
+    "Side effect still understated: tools/preflight.ps1 -Mode benchmark runs Setup/bootstrap/doctor-agenticbench.ps1 -OutputPath Evals/local/agenticbench-status.json (preflight.ps1 lines 86-89) regardless of -NoWrite, and Setup/benchmark.ps1 runs the same doctor (default OutputPath) unless -SkipDoctor. limits[1] reads as if -NoWrite makes preflight write nothing."
+   ],
+   "fix": "limits[1]: '... preflight writes Evals/local/preflight-status.json unless -NoWrite; in benchmark mode it (and Setup/benchmark.ps1 unless -SkipDoctor) also always writes Evals/local/agenticbench-status.json.'",
+   "notes": "Original items resolved: the 'booleans only' overstatement is replaced by Setup/README.md's own wording ('both authentication booleans'; no credentials written); provider-settings.json condition matches benchmark.ps1 line 94 (-Create or -RefreshProviderCatalog or missing)."
+  },
+  {
+   "id": "procedure-clone-to-ready-setup",
+   "resolved": true,
+   "regression": [],
+   "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+   "problems": [
+    "Nit: install-codex-wsl.sh needs npm already present in the Ubuntu distribution (it runs npm install -g n, then n lts, which downloads Node from the Node distribution site, not npm); 'downloading them with npm' is slightly loose and the npm prerequisite is unstated."
+   ],
+   "fix": "limits[0]: 'Installs Codex (npm) and Node (via n) only inside the WSL user's home; needs npm already installed in the Ubuntu distribution and network access.'",
+   "notes": "strength now mechanism (consistent), release 0.6.8 current, npm/network stated. -GlobalPointers message and behaviour match Setup/bootstrap/setup.ps1 (init.ps1 -Global only)."
+  },
+  {
+   "id": "procedure-earned-green-startup",
+   "resolved": true,
+   "regression": [],
+   "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+   "problems": [],
+   "fix": "",
+   "notes": "limits[0] now states the divergence: Core/runtime.md Startup 'Run the repository's doctor, objective check and task router' vs both bootstraps (preflight first, doctor on failure); preflight.ps1 lines 34 and 39 do invoke doctor.ps1 and objective-check.ps1. route.ps1 writes Runtime/session/context-pack.json unless -NoWrite (line 184-188); objective-check.ps1 has a default -ObjectivePath relative to the repo root."
+  },
+  {
+   "id": "procedure-loop-manifest",
+   "resolved": true,
+   "regression": [],
+   "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+   "problems": [],
+   "fix": "",
+   "notes": "Checked against tools/loop-checkpoint.ps1: -Action status no longer writes (line 45 guard) and still exits 4 on a tripped stop; budgets: iterations/no_progress/seconds use -ge on [int]/[double] casts, so missing or 0 stops at the start call; max_cost only when > 0; failures -gt max_failures. strength mechanism with the Core rule named in detail."
+  },
+  {
+   "id": "procedure-measure-silent-defect-rate",
+   "resolved": true,
+   "regression": [],
+   "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null,
+   "problems": [
+    "Open (not a content defect): covers mechanism-silent-defect-rate-second-axis, which finding-silent-defect-rate-medi-ny also covers; the slice records this duplicate pair and left it unmerged."
+   ],
+   "fix": "",
+   "notes": "Unsourced 'separates arms the score does not' removed; summary now matches BENCHMARKS.md ('saturates last') and the one-campaign scope. Detail's bare/well-configured disagreement verified (BENCHMARKS.md 'bare baseline 0.25'; README.md 'well-configured agent, no harness 25%'); leak survival verified ('What survives from this campaign is the envelope number'); 0.0 both arms on globex-era-v3-gen4 (0.6.2 delta) and 0.125 every arm on the citation-rendering family (BENCHMARKS Null 1) verified."
+  },
+  {
+   "id": "procedure-model-decision-order",
+   "resolved": true,
+   "regression": [],
+   "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+   "problems": [
+    "Nit: 'every awbp task pack' is slightly broad: an advisory task returns before enforcement.json (and its model_selection) is written (prepare_context.py lines 175-178)."
+   ],
+   "fix": "limits[1]: 'every non-advisory awbp task pack ...'.",
+   "notes": "The new limit matches prepare_context.resolve_models (automation_allowed True unless catalog_expired or a profile raises). resolve_capability_profile.py flags and eg_resolve_model verified."
+  },
+  {
+   "id": "procedure-oracle-cli-pins",
+   "resolved": true,
+   "regression": [],
+   "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+   "problems": [],
+   "fix": "",
+   "notes": "Diff layer: prepare_context copies diff_oracle.py into .agentic (line 262) so _check_derived's 'import diff_oracle' resolves; relation layer: 'import relation_oracle' still fails with 'oracle modules unavailable here' and relation_oracle.py exists only under Research/candidate-packages, not awbp/. The -B fix was correctly not applied (see ruling). Setup/oracle-guide.md still shows tools/adaptive/oracle_cli.py, and tools/adaptive/ has no .py files, so the detail note stands."
+  },
+  {
+   "id": "procedure-preregister-comparisons",
+   "resolved": true,
+   "regression": [],
+   "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null,
+   "problems": [
+    "Open (deferred by the orchestrator, not a content defect): still a near-duplicate of lesson-preregister-predictions, and mechanism-difficulty-canary-gate is also covered by lesson-easy-tasks-cannot-show-lift."
+   ],
+   "fix": "",
+   "notes": "Detail now matches the 0.6.2 delta: scope rule narrowed the claim to one family after globex-dataflow-era-v1 came back unmeasured, portal-insights-era-v1 later replicated it ('now stands on TWO measured-hard families'); the saturation brake stopped the globex-dataflow-era-v1 campaign; gray-zone canary 57 resolved by recorded owner decision."
+  },
+  {
+   "id": "procedure-report-from-harness",
+   "resolved": true,
+   "regression": [],
+   "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+   "problems": [
+    "Nit: do[1] says NOT EARNED is reported '(with the uncovered hunks)', but the printed line is 'NOT EARNED - some hunks are covered by no check (.agentic/necessity-report.json).'; the hunks are named only in that file."
+   ],
+   "fix": "do[1]: 'NOT EARNED (name the uncovered hunks from .agentic/necessity-report.json)'.",
+   "notes": "The six verdict lines match awbp.py cmd_probe exactly (EARNED; EARNED FOR THE PROBED HUNKS ONLY; NOT EARNED; INCONCLUSIVE; CANNOT PROBE; NOTHING TO PROBE); only plain EARNED is untruncated. The refreeze known-defect limit was correctly not added (see ruling). stable-rule on START-HERE.md is acceptable: it is the manifest's onboarding_entry_point."
+  },
+  {
+   "id": "procedure-requirement-ledger",
+   "resolved": true,
+   "regression": [],
+   "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+   "problems": [
+    "Nit: 'the task objective' is only taken from a '# Task:' line (objective_compiler.candidate_statements); a task with no bullet, no '# Task:' line and no normative keyword falls back to one whole-task row."
+   ],
+   "fix": "",
+   "notes": "False 0.6.0 attribution removed; strength mechanism with Core objective-integrity named; strategy wording matches the code's own string 'explicit list items, task objective and normative prose outside code fences'. --task/--task-file/--output and eg_compile_objective exist."
+  },
+  {
+   "id": "definition-adversary-verdicts",
+   "resolved": true,
+   "regression": [],
+   "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null,
+   "problems": [],
+   "fix": "",
+   "notes": "Limit matches Setup/earned-green.md 'What this does not do, stated plainly' and awbp.py cmd_adversary's own checks-held caveat; claim[2] verified. Four verdicts and exit 1 only on suite-defeated confirmed in cmd_adversary."
+  },
+  {
+   "id": "definition-awbp-no-model-calls",
+   "resolved": true,
+   "regression": [],
+   "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+   "problems": [],
+   "fix": "",
+   "notes": "support subcommand exists ('emit briefs for the declared reviewer/council roles'); cmd_support docstring: 'No provider call happens here'."
+  },
+  {
+   "id": "definition-earned-green",
+   "resolved": true,
+   "regression": [],
+   "faithful": true, "current": false, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+   "problems": [
+    "current: do[1] still says the probe 'reports EARNED or NOT EARNED'. After today's probe fixes (issue-probe-truncation-silent and the probe-verdict fix in defect-status.json) awbp.py cmd_probe also prints EARNED FOR THE PROBED HUNKS ONLY, INCONCLUSIVE (no hunk shown necessary), CANNOT PROBE and NOTHING TO PROBE; necessity_probe now requires at least one necessary hunk for earned. The sibling card procedure-report-from-harness was updated for this; this one was not (pre-existing text, not introduced by the fix)."
+   ],
+   "fix": "do[1]: 'Necessity probe: python <earned-green>/awbp/awbp.py probe reverts each hunk; only a plain EARNED (every substantive hunk necessary to some check, at least one) counts; EARNED FOR THE PROBED HUNKS ONLY, NOT EARNED, INCONCLUSIVE, CANNOT PROBE and NOTHING TO PROBE do not.'",
+   "notes": "Original nit resolved: limits[1] now says the source does not settle whether no-divergence or inconclusive meets the third condition."
+  },
+  {
+   "id": "definition-eg-modes",
+   "resolved": true,
+   "regression": [],
+   "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+   "problems": [],
+   "fix": "",
+   "notes": "New limit matches the code: lite lacks verification-loop, so no snapshot/suite (prepare_context line 266); the advisory early return (lines 175-178) writes only agent_prompt_appendix.txt 'Advisory read-only mode selected'; cmd_task's lite_hint names --force-mode standard. (awbp.py still prints 'only the pre-submit gate applies' for an advisory task with no gate script, as the slice notes; that is a tool wording issue, and the card states the actual behaviour.)"
+  },
+  {
+   "id": "definition-vacuity-gate",
+   "resolved": true,
+   "regression": [],
+   "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+   "problems": [
+    "Open (deferred by the orchestrator, not a content defect): near-duplicate of tool-awbp-author-admit remains unmerged."
+   ],
+   "fix": "",
+   "notes": "Both 'What this does not do' hedges added with verbatim claims [4] and [5]. Admit-breaks-gate limit correctly not added (see ruling)."
+  },
+  {
+   "id": "definition-profile-adversarial-review",
+   "resolved": true,
+   "regression": [],
+   "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+   "problems": [],
+   "fix": "",
+   "notes": "New claim[2] quotes release_0_6_3_delta verbatim. Models/profiles.json profiles/5: strong-reasoning, independent-family+critique, effort high, max_risk critical, human_gate true; both providers have a selector for the profile; catalogue expires 2026-10-03."
+  },
+  {
+   "id": "definition-eg-check-kinds",
+   "resolved": true,
+   "regression": [],
+   "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null,
+   "problems": [],
+   "fix": "",
+   "notes": "Ack is sound: claims[5] quote is still verbatim in awbp/pre_submit_gate.py (line 403) and its hash is current; executable_kinds is still {acceptance, differential, property, finding} (line 396), so limits[1] still holds."
+  }
+ ],
+ "disagreement_rulings": [
+  {
+   "id": "procedure-report-from-harness",
+   "ruling": "Upheld: the gate no longer fails after admit. pre_submit_gate.py calls harness_checks.verify_refreeze, which accepts a recorded, recomputable re-freeze chain (check_authoring.merge -> record_refreeze) and still rejects hand edits. Adding the old known-defect limit would now be false.",
+   "quote": "for problem in harness_checks.verify_refreeze(check_suite, expected_freeze):"
+  },
+  {
+   "id": "definition-vacuity-gate",
+   "ruling": "Upheld: check_authoring.merge records the re-freeze (awbp/check_authoring.py line 398), and the gate verifies it, so 'admit breaks the pre-submit gate' is no longer true.",
+   "quote": "harness_checks.record_refreeze(merged, [check[\"id\"] for check in result[\"checks\"]],"
+  },
+  {
+   "id": "procedure-oracle-cli-pins",
+   "ruling": "Upheld: awbp/commit_miner.py line 32 suppresses bytecode itself, so the bare command writes no __pycache__ and -B is unnecessary.",
+   "quote": "sys.dont_write_bytecode = True   # read-only tools write no __pycache__ into the checkout, with or without -B"
+  }
+ ],
+ "summary": {
+  "n": 18,
+  "all_ok": 16,
+  "resolved": 18,
+  "regressions": 0,
+  "not_ok": ["procedure-benchmark-environment (runnable: agenticbench-status.json write unstated, happens even with -NoWrite)", "definition-earned-green (current: probe verdict set stated as EARNED/NOT EARNED only)"],
+  "nits": ["procedure-clone-to-ready-setup", "procedure-model-decision-order", "procedure-report-from-harness", "procedure-requirement-ledger"],
+  "open_duplicates_deferred": [["procedure-preregister-comparisons", "lesson-preregister-predictions"], ["definition-vacuity-gate", "tool-awbp-author-admit"], ["procedure-measure-silent-defect-rate", "finding-silent-defect-rate-medi-ny"]],
+  "claims_checked": 66,
+  "claims_failed": 0
+ }
+}
+

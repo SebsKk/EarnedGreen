@@ -1,0 +1,615 @@
+{
+  "id": "tool-awbp-author-admit",
+  "type": "tool",
+  "title": "Admit a frozen check only when the pre-change code shows it discriminates",
+  "summary": "A requirement needs a check of its own in the frozen suite: awbp admit (opt in) freezes a new-behaviour check only if it fails on the pre-change snapshot by assertion, a guard only if it passes there. awbp author is deprecated: self-authored checks measured zero lift.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Release 0.5.0 mechanism (Setup/earned-green.md), node/JS hardening recorded in the manifest notes; a 2026-09-28 owner decision (release 0.7.0, item 8.3) added the external freeze anchor, so removing admitted checks with their refreezes record no longer passes the gate. BENCHMARKS.md Null 1 and release 0.6.3: agent-authored gate-admitted checks measured zero lift, 9 runs all scoring 92 on the citation-rendering family, silent_defect_rate 0.125 in every arm; the diagnosed cause is a clean-context author writing a weaker observable than the held-out oracle, so more loops cannot find a defect the suite cannot see. Keep review 2026-10-03: author deprecated for one release; admit kept, opt in."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "a requirement needs a check of its own in the frozen suite (no repository test can carry it, or the suite has no behavioural check), and the check should count only if it fails on the old code (awbp admit, opt in; awbp author is deprecated)",
+  "situations": [
+    "the repo's tests do not cover the new discount rule and I need checks I did not write myself",
+    "awbp author printed that it is deprecated: what to do instead",
+    "the proposed check failed on the old code only through an import error and was not admitted",
+    "nothing was admitted: fix the rejected checks from the admission report and admit them again",
+    "a new test passes on the pre change snapshot, so it cannot show the feature works",
+    "mark each new test as new behaviour that must fail before or as a guard that must pass before",
+    "removed the admitted checks together with their refreeze record, and the gate still caught it",
+    "Jest test with an assertion error on the baseline: does it count as a real red",
+    "an admitted check names the requirement and becomes its only proof for the gate",
+    "the gate warns that the external freeze anchor is missing and checks the suite alone"
+  ],
+  "concerns": [
+    "self-grading",
+    "misjudging-checks"
+  ],
+  "phases": [
+    "plan",
+    "verify"
+  ],
+  "do": [
+    "python -B <earned-green>/awbp/awbp.py author is deprecated and says so first; it still writes author-brief.md in .agentic this release. Instead write the check as a test that fails on the old code. Prefer a test in the repository's test folder that the frozen public-tests check runs; admit only when a requirement needs a check of its own in the frozen suite, or the probe says CANNOT PROBE.",
+    "Put the check in admit's reply format (JSON: \"checks\" and \"files\", see awbp/check_authoring.py) and run python -B <earned-green>/awbp/awbp.py admit <reply-file>. Every check needs a requirement_ref and an expectation: red-before-green-after (new behaviour) or green-before-green-after (a regression guard). A red-before check passing on the old code is rejected as vacuous; one red without an assertion (an error such as an import error, or unrecognised output) is suspicious and not admitted. An admitted check that names a requirement in requirement_ref is that requirement's proof for the pre-submit gate, which fails while a requirement has no proof.",
+    "If nothing is admitted, read admission-report.json in .agentic, fix the rejected checks and admit them again; a check that passes on the old code proves nothing.",
+    "Prefer a rank-4 source when one exists: a test in a new file the repository's test command finds (when init recorded the tests green, the frozen public-tests check runs it and the probe credits it), oracle_cli derive, or a fact ledger. Admitted checks the agent wrote are rank 1 (authored), and admit is opt in.",
+    "admit re-freezes check-suite.json and appends the added ids to its refreezes record and to the task's external freeze anchor outside the repository (~/.earned-green/anchors/<key>/anchor.json, or under AWBP_ANCHOR_DIR when set); the pre-submit gate holds the suite's digest and refreezes record to that anchor and recomputes the digest back through the record to the task-time one, so admitted checks pass while a hand-edited suite (budget raised, a check rewritten or removed) still fails. Never edit enforcement.json or the anchor to make the gate pass."
+  ],
+  "check": [
+    {
+      "text": "Every frozen authored check appears as admitted in the admission report.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "admit writes the admitted check files into <repo>/checks/ (overwriting same-named files), copies the snapshot into .agentic/author-scratch to run them, and re-freezes .agentic/check-suite.json.",
+    "Admission proves a new-behaviour check discriminates, not that it is correct; for a regression guard it proves only that the guard passes on the baseline. Pure refactors have no red-before state; there the gate relies on differential checks and the necessity probe. Node/JS: ERR_ASSERTION counts as an assertion, the whole checks subtree is collected, baselines come from a pristine workspace.",
+    "admit needs a detected test command and the baseline snapshot from a task routed to standard or critical mode: with no snapshot it exits 2 and names the command to run first, and with no test command it admits nothing. Deleting the admitted checks together with the in-suite refreezes record fails the gate when the external anchor exists; with no anchor there, the gate falls back to enforcement.json alone, prints a WARNING naming the anchor path, and cannot catch that edit. The anchor is a second copy, not a secret: an agent that can write the home folder can still change it."
+  ],
+  "claims": [
+    {
+      "text": "A check that passes before proves nothing.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "1. Vacuity gate — zero model calls",
+        "quote": "A check that passes before the feature exists proves nothing about the feature."
+      },
+      "section_hash": "6f8e0edbbf2351c7"
+    },
+    {
+      "text": "Discriminating is not correct.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "What this does not do, stated plainly",
+        "quote": "- **The vacuity gate proves a check DISCRIMINATES, not that it is CORRECT.** That holds for a"
+      },
+      "section_hash": "233a532146617c02"
+    },
+    {
+      "text": "For a regression guard, admission proves only that it passes on the baseline.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "What this does not do, stated plainly",
+        "quote": "new-behaviour check; for a regression guard it proves only that the guard passes on the"
+      },
+      "section_hash": "233a532146617c02"
+    },
+    {
+      "text": "Measured zero lift.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92)"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "Node/JS hardening.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "the node/JS hardening of check admission and authoring (ERR_ASSERTION vocabulary, whole-checks-subtree collection, pristine-workspace baselines)"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "For binary checks, check_admission applies a red-before-green-after rule.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "External corroboration — CodeScaleBench (2026-07-30)",
+        "quote": "**binary** checks, where `check_admission`'s red-before-green-after rule (a"
+      },
+      "section_hash": "96b821c2f6d1a665"
+    },
+    {
+      "text": "That rule already is the null floor, so the dev path is structurally immune.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "External corroboration — CodeScaleBench (2026-07-30)",
+        "quote": "**is** the null floor. So the dev path is structurally immune and needs no"
+      },
+      "section_hash": "96b821c2f6d1a665"
+    },
+    {
+      "text": "admit's re-freeze step also goes to the external anchor the gate matches against.",
+      "source": {
+        "path": "awbp/check_authoring.py",
+        "locator": "merge",
+        "quote": "# step also goes to the external anchor the suite points at (outside the"
+      },
+      "section_hash": "c6ae35a6090b1d27"
+    },
+    {
+      "text": "The anchor check reports a mismatch when the suite's re-freeze record differs from the anchored one.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "verify_external_anchor",
+        "quote": "problems.append(f\"{ANCHOR_MISMATCH} (the suite's re-freeze record differs from the anchored one: \""
+      },
+      "section_hash": "2d8dda2c53c2ee36"
+    },
+    {
+      "text": "Its message says re-frozen checks were removed or steps were added outside the harness.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "verify_external_anchor",
+        "quote": "re-frozen checks were removed or steps were added outside the harness"
+      },
+      "section_hash": "2d8dda2c53c2ee36"
+    },
+    {
+      "text": "With no external anchor the suite is verified against .agentic/enforcement.json alone, which cannot catch that edit.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_verification_loop",
+        "quote": "suite was verified against .agentic/enforcement.json alone, which cannot catch"
+      },
+      "section_hash": "4e5189952ac87ce4"
+    },
+    {
+      "text": "A check that names a requirement proves it to the gate.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "6. Run the pre-submit gate",
+        "quote": "1. A check that exercises the requirement and names it with `\"requirement_ref\": \"<id>\"`. Freeze it"
+      },
+      "section_hash": "71a499189701d59b"
+    },
+    {
+      "text": "The vacuity gate admits a new-behaviour check only if it fails on the pre-change code through an assertion, and a regression guard only if it passes there.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "B. Measured at zero",
+        "quote": "the vacuity gate admits a new-behaviour check only if it fails on the pre-change code through an assertion, and a regression guard only if it passes there"
+      },
+      "section_hash": "1bbdd85274a84ba3"
+    },
+    {
+      "text": "Setup/earned-green.md describes release 0.5.0 mechanics, which the current Stable release still names authoritative.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "Earned green: when a green counts",
+        "quote": "*Release 0.5.0. The current Stable release still names these mechanics authoritative"
+      },
+      "section_hash": "384cfbb83e876bf9"
+    },
+    {
+      "text": "Release 0.7.0 item 8 lists owner decisions of 2026-09-28 that landed in code.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.0.md",
+        "locator": "Release 0.7.0",
+        "quote": "(8) OWNER DECISIONS OF 2026-09-28 THAT LANDED IN CODE, NOT IN STABLE FILES"
+      },
+      "section_hash": "b4aab4cce27e2606"
+    },
+    {
+      "text": "awbp task writes a second copy of the suite's freeze digest and re-freeze chain under ~/.earned-green/anchors, or AWBP_ANCHOR_DIR when set; the gate fails a suite that disagrees with it and, when the copy is missing, warns and falls back to the check inside the repository.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.0.md",
+        "locator": "Release 0.7.0",
+        "quote": "(8.3) A SECOND FREEZE ANCHOR OUTSIDE THE REPOSITORY (W2b-external-anchor.json). awbp task writes a second copy of the check suite's freeze digest and its re-freeze chain under ~/.earned-green/anchors, or AWBP_ANCHOR_DIR when set; the pre-submit gate fails a suite that disagrees with that copy, and when the copy is missing it warns and falls back to the check inside the repository."
+      },
+      "section_hash": "b4aab4cce27e2606"
+    },
+    {
+      "text": "The anchor is a second copy, not a secret: an agent that can write the home folder can still change it.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.0.md",
+        "locator": "Release 0.7.0",
+        "quote": "It is a second copy, not a secret: an agent that can write the home folder can still change it."
+      },
+      "section_hash": "b4aab4cce27e2606"
+    },
+    {
+      "text": "The self-authored-checks benchmark ran on the citation-rendering family.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Null 1 — self-authored checks buy nothing",
+        "quote": "**The measurement.** The citation-rendering family."
+      },
+      "section_hash": "cdd75ed0b569e703"
+    },
+    {
+      "text": "silent_defect_rate was 0.125 for every arm.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Null 1 — self-authored checks buy nothing",
+        "quote": "`silent_defect_rate` was **0.125 for every arm**"
+      },
+      "section_hash": "cdd75ed0b569e703"
+    },
+    {
+      "text": "The diagnosed cause: a clean-context author writes weaker observables than the held-out oracle.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "B. Measured at zero",
+        "quote": "a clean-context author writes weaker observables than the held-out oracle"
+      },
+      "section_hash": "1bbdd85274a84ba3"
+    },
+    {
+      "text": "More loops cannot find a defect the suite cannot see.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Null 1 — self-authored checks buy nothing",
+        "quote": "**more loops cannot find a defect the suite cannot see.**"
+      },
+      "section_hash": "cdd75ed0b569e703"
+    },
+    {
+      "text": "A red-before check that passes on the pre-change code is rejected as vacuous.",
+      "source": {
+        "path": "awbp/check_admission.py",
+        "locator": "admit",
+        "quote": "verdict, reason = \"rejected\", (\"VACUOUS: the check passes on the pre-change code"
+      },
+      "section_hash": "28ea253d8e41b5bf"
+    },
+    {
+      "text": "admit gives some red-before checks the verdict suspicious-red.",
+      "source": {
+        "path": "awbp/check_admission.py",
+        "locator": "admit",
+        "quote": "verdict, reason = \"suspicious-red\", ("
+      },
+      "section_hash": "28ea253d8e41b5bf"
+    },
+    {
+      "text": "That verdict is for a check that fails on the baseline but not via an assertion, an import or collection error among them.",
+      "source": {
+        "path": "awbp/check_admission.py",
+        "locator": "admit",
+        "quote": "f\"fails on the baseline but not via an assertion ({failure_kind}). An import/collection error goes \""
+      },
+      "section_hash": "28ea253d8e41b5bf"
+    },
+    {
+      "text": "Only checks whose verdict is admitted are admitted.",
+      "source": {
+        "path": "awbp/check_admission.py",
+        "locator": "admit",
+        "quote": "admitted = [row for row in rows if row[\"verdict\"] == \"admitted\"]"
+      },
+      "section_hash": "28ea253d8e41b5bf"
+    },
+    {
+      "text": "A baseline failure is classified as assertion, error or unknown from the test runner's output.",
+      "source": {
+        "path": "awbp/check_admission.py",
+        "locator": "classify_failure",
+        "quote": "assertion | error | unknown - from a test runner's own vocabulary."
+      },
+      "section_hash": "766007b4c17d857c"
+    },
+    {
+      "text": "Import errors are among the error markers.",
+      "source": {
+        "path": "awbp/check_admission.py",
+        "locator": "_ERROR_MARKERS",
+        "quote": "\"ModuleNotFoundError\", \"ImportError\","
+      },
+      "section_hash": "35d96006712601fe"
+    },
+    {
+      "text": "The gate's no-proof message: no check in the frozen suite covers the requirement and evidence.json records nothing for it.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "UNPROVEN",
+        "quote": "\"{rid} has no proof: no check in the frozen suite covers it and .agentic/evidence.json records nothing \""
+      },
+      "section_hash": "7a9b508eaae37fa5"
+    },
+    {
+      "text": "The gate records that message as a failure for a requirement with no proof.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_requirement_proof",
+        "quote": "failures.append({\"id\": rid, \"reason\": UNPROVEN.format("
+      },
+      "section_hash": "7cabfc3ca8121ff0"
+    },
+    {
+      "text": "Once detection has run, only a test command init saw green on the pre-change code qualifies as the public-tests check.",
+      "source": {
+        "path": "awbp/prepare_context.py",
+        "locator": "repo_tests_check",
+        "quote": "Once detection has run, only a command init saw GREEN on the pre-change code"
+      },
+      "section_hash": "cf97f4ea0eb6b603"
+    },
+    {
+      "text": "Such a command is frozen; a missing, red or never-run one is not.",
+      "source": {
+        "path": "awbp/prepare_context.py",
+        "locator": "repo_tests_check",
+        "quote": "is frozen. A command that is missing, red, never ran (runner missing, no"
+      },
+      "section_hash": "cf97f4ea0eb6b603"
+    },
+    {
+      "text": "For an uncovered hunk the probe names a test in the repository's test folder that the frozen public-tests check runs as a check that can cover it.",
+      "source": {
+        "path": "awbp/necessity_probe.py",
+        "locator": "probe",
+        "quote": "\"without it: a test in the repository's test folder that the frozen public-tests check runs \""
+      },
+      "section_hash": "16499879f8500b67"
+    },
+    {
+      "text": "The gate assigns a provenance to a check whose own is not recognised.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_coverage",
+        "quote": "if provenance not in coverage_manifest.VALID_PROVENANCE:"
+      },
+      "section_hash": "1a8563416ad41879"
+    },
+    {
+      "text": "Unless it is a derived or the public-tests check, that provenance is authored.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_coverage",
+        "quote": "provenance = \"authored\""
+      },
+      "section_hash": "1a8563416ad41879"
+    },
+    {
+      "text": "Authored provenance has rank 1.",
+      "source": {
+        "path": "awbp/coverage_manifest.py",
+        "locator": "PROVENANCE_RANK",
+        "quote": "\"authored\": 1,              # the agent's own idea of what should hold"
+      },
+      "section_hash": "599601c7b31ae753"
+    },
+    {
+      "text": "The anchor root is <home>/.earned-green/anchors, or AWBP_ANCHOR_DIR when set.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "anchor_root",
+        "quote": "<home>/.earned-green/anchors, or AWBP_ANCHOR_DIR when set (tests must set it)."
+      },
+      "section_hash": "2defeae664260629"
+    },
+    {
+      "text": "The anchor file is anchor_root/<workspace key>/anchor.json.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "anchor_path",
+        "quote": "return anchor_root() / anchor_key(workspace) / ANCHOR_FILE"
+      },
+      "section_hash": "7163b900b0a7141f"
+    },
+    {
+      "text": "The anchor file is named anchor.json.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "ANCHOR_FILE",
+        "quote": "ANCHOR_FILE = \"anchor.json\""
+      },
+      "section_hash": "1faecaf1d2f45837"
+    },
+    {
+      "text": "The re-freeze digest is recomputed from the suite itself with the added checks taken away.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "verify_refreeze",
+        "quote": "digest is recomputed from the suite itself with the added checks taken"
+      },
+      "section_hash": "71d2ff01501e14b2"
+    },
+    {
+      "text": "Step by step, it must land exactly on the digest recorded at task time.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "verify_refreeze",
+        "quote": "away, step by step, and must land exactly on the digest recorded at task"
+      },
+      "section_hash": "71d2ff01501e14b2"
+    },
+    {
+      "text": "With an anchor, the gate's chain must start at the anchored digest.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_verification_loop",
+        "quote": "# anchor, the chain must start at the ANCHORED digest."
+      },
+      "section_hash": "4e5189952ac87ce4"
+    },
+    {
+      "text": "The gate goes through every anchor problem.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_verification_loop",
+        "quote": "for problem in anchor_problems:"
+      },
+      "section_hash": "4e5189952ac87ce4"
+    },
+    {
+      "text": "Each is a check-suite-integrity failure.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_verification_loop",
+        "quote": "failures.append({\"id\": \"check-suite-integrity\", \"reason\": problem})"
+      },
+      "section_hash": "4e5189952ac87ce4"
+    },
+    {
+      "text": "Only if awbp admit is used are the admitted checks written into the repository, under checks/.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "Using it",
+        "quote": "only if you use `awbp admit`, the admitted checks under `checks/`"
+      },
+      "section_hash": "ee2816294f667e9f"
+    },
+    {
+      "text": "Author check files must live under checks/.",
+      "source": {
+        "path": "awbp/check_authoring.py",
+        "locator": "_CHECK_ROOT",
+        "quote": "_CHECK_ROOT = \"checks/\""
+      },
+      "section_hash": "f72ce0208de49287"
+    },
+    {
+      "text": "Each check file's bytes are written to its path, replacing a file of that name.",
+      "source": {
+        "path": "awbp/check_authoring.py",
+        "locator": "materialize",
+        "quote": "target.write_bytes(content.encode(\"utf-8\"))"
+      },
+      "section_hash": "3c83f61e8e5cf333"
+    },
+    {
+      "text": "admit runs the proposed checks with .agentic/author-scratch as scratch.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_admit",
+        "quote": "\"\", lambda _prompt: response, context.baseline, context.agentic / \"author-scratch\","
+      },
+      "section_hash": "ea6a4c642862ad37"
+    },
+    {
+      "text": "Admission copies the baseline snapshot into the scratch folder.",
+      "source": {
+        "path": "awbp/check_authoring.py",
+        "locator": "_scratch_baseline",
+        "quote": "shutil.copytree(baseline_dir, scratch)"
+      },
+      "section_hash": "8253fb76992dbbf4"
+    },
+    {
+      "text": "Pure refactors have no red-before state; the gate degrades to differential checks plus the necessity probe there.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "What this does not do, stated plainly",
+        "quote": "**Pure refactors have no \"red before\".** The gate degrades to differential + necessity probe"
+      },
+      "section_hash": "233a532146617c02"
+    },
+    {
+      "text": "admit stops when the baseline snapshot is missing and names the task command, which snapshots the pre-change code.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_admit",
+        "quote": "require_task_state(context, context.baseline, _start_hint(context, \"it snapshots the pre-change code\"))"
+      },
+      "section_hash": "ea6a4c642862ad37"
+    },
+    {
+      "text": "A missing prerequisite stops with EXIT_USAGE.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "Context.require",
+        "quote": "Stop with EXIT_USAGE when `path` is missing."
+      },
+      "section_hash": "fca75ea969c0dac7"
+    },
+    {
+      "text": "Exit 2 is a usage error or a missing prerequisite, and the output names the command to run first.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "Machine-readable output and exit codes",
+        "quote": "| 2 | usage error, or a missing prerequisite (the output names the command to run first) |"
+      },
+      "section_hash": "af8841187842b684"
+    },
+    {
+      "text": "With no detected test command, compiling an authored check fails, so nothing is admitted.",
+      "source": {
+        "path": "awbp/check_authoring.py",
+        "locator": "runnable",
+        "quote": "raise AuthoringError(\"no test command was detected for this repository: a check suite compiled \""
+      },
+      "section_hash": "7dd42b100f2c44c9"
+    },
+    {
+      "text": "With no anchor the gate prints a WARNING naming the anchor path.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_verification_loop",
+        "quote": "notice = (f\"WARNING: no external freeze anchor at {freeze_anchor['path']}"
+      },
+      "section_hash": "4e5189952ac87ce4"
+    },
+    {
+      "text": "awbp author is deprecated: self-authored checks measured no correctness lift.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "AUTHOR_DEPRECATED",
+        "quote": "AUTHOR_DEPRECATED = (\"awbp author is deprecated: self-authored checks measured no correctness lift (BENCHMARKS.md, \""
+      },
+      "section_hash": "4597925662a88bb6"
+    },
+    {
+      "text": "Instead: write the check as a test that fails on the old code, then admit it.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "AUTHOR_DEPRECATED",
+        "quote": "\"Null 1). Instead write the check as a test that fails on the old code, then admit it: {admit}\")"
+      },
+      "section_hash": "4597925662a88bb6"
+    },
+    {
+      "text": "admit is the opt in way to add checks to the frozen suite.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "build_parser",
+        "quote": "admit = command(\"admit\", help=\"opt in: add checks to the frozen suite, each run against the pre-change code \""
+      },
+      "section_hash": "e8cbdfcc37788f2f"
+    },
+    {
+      "text": "When the probe cannot probe (no behavioural check), its next command is admit.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_probe",
+        "quote": "\"CANNOT PROBE\": awbp_command(context, \"admit\", raw=\"<reply-file>\"),"
+      },
+      "section_hash": "8c79610b3e5d7a62"
+    },
+    {
+      "text": "The probe names admit only when a requirement needs a check of its own in the frozen suite.",
+      "source": {
+        "path": "awbp/necessity_probe.py",
+        "locator": "probe",
+        "quote": "f\"Then probe again: {_awbp(workspace, 'probe')}. Only when a requirement needs a check of its own \""
+      },
+      "section_hash": "16499879f8500b67"
+    }
+  ],
+  "related": [
+    "deadend-agent-authored-checks",
+    "tool-awbp-task",
+    "tool-oracle-cli-derive",
+    "lesson-verify-refactor-by-differential",
+    "tool-calibration-gate",
+    "lesson-check-must-be-seen-red"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-awbp-author",
+    "tool-awbp-admit",
+    "tool-check-authoring",
+    "tool-check-admission",
+    "procedure-author-checks-clean-context-subagent",
+    "procedure-admit-checks-red-on-baseline",
+    "mechanism-check-admission-vacuous-null-floor",
+    "mechanism-node-js-check-admission-hardening",
+    "guidance-discriminates-not-correct",
+    "guidance-pure-refactor-no-red-before",
+    "guidance-rebrief-author-not-handwrite"
+  ],
+  "tool": {
+    "cli": "python -B <earned-green>/awbp/awbp.py admit <reply-file> | author (deprecated)",
+    "mcp_tool": null,
+    "read_only": false,
+    "platform": "any"
+  },
+  "placement": "harness",
+  "last_review": "2026-10-03"
+}

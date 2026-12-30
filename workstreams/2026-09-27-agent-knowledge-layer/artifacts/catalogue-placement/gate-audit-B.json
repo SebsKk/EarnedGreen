@@ -1,0 +1,177 @@
+{
+  "auditor": "B",
+  "cards": {
+    "deadend-agent-authored-checks": {
+      "verdict": "partial",
+      "finding_ids": [
+        "requirement-proof-weak",
+        "new-test-green-on-old-code"
+      ],
+      "unchecked": "The gate never refuses an authored-only suite: provenance and the independence score are computed by coverage_manifest and only reported in coverage_manifest; requirement-proof-weak is a warning (only in lean mode); new-test-green-on-old-code fails only when a requirement's proof cites the test. Choosing independent sources while planning, matching each check's observable to its requirement, confirming red on user-visible breakage beyond the old-code run, and labelling the verdict low-independence in the report are not checked.",
+      "evidence": "awbp/pre_submit_gate.py: _coverage L1048-1092 (provenance fallback to 'authored', only failure is coverage-manifest bookkeeping), _requirement_proof L1129-1181 (weak list), validate L1847-1849 (requirement-proof-weak appended to warnings), _new_tests_red L1687-1781; awbp/coverage_manifest.py independence L106, build L135"
+    },
+    "deadend-agent-transcribed-evidence": {
+      "verdict": "partial",
+      "finding_ids": [
+        "verification-runs"
+      ],
+      "unchecked": "The gate re-executes every recorded command and the frozen suite itself, and lean (harness-evidence) mode drops the per-requirement rows and completion claim; but in agent-recorded mode it still demands hand-written evidence rows, verification_runs and completion_claim, and whether a workflow the agent designs makes agents transcribe evidence is a design choice the code cannot see.",
+      "evidence": "awbp/pre_submit_gate.py: _requirement_evidence L400-416 (no rows when lean), _verification_runs L434-446, _verify_command_entry L192-218 (re-execution), _completion_claim L728-734, _verification_loop L737-819 (harness_evidence from run_suite)"
+    },
+    "deadend-single-reference-oracle-wide-rework": {
+      "verdict": "partial",
+      "finding_ids": [],
+      "unchecked": "The gate runs derived checks but treats an exact and a relational predicate alike: any red predicate is a check failure, so nothing keeps a verdict from resting on an exact single-reference predicate. Whether --relational and --valid-ref were used, splitting a wide change into per-behaviour derives, and naming unverified dimensions in the report are unchecked. Only partly covered: the coverage manifest lists uncovered requirements (reported, not failed), and in lean mode each requirement needs a covering check or an evidence row (failure id is the requirement id).",
+      "evidence": "awbp/harness_checks.py: _check_derived L1794-1853 (every red_predicate_id fails alike); awbp/pre_submit_gate.py: _coverage L1048-1092, _requirement_proof L1129-1181 (UNPROVEN)"
+    },
+    "finding-forcing-loop-hard-families": {
+      "verdict": "partial",
+      "finding_ids": [
+        "check-suite-integrity",
+        "check-suite"
+      ],
+      "unchecked": "Freeze integrity is enforced (digest, re-freeze chain, external anchor, sha256-pinned derive pins and capture files) and derived checks are re-run. Unchecked: whether a predicate suite was derived from history at all and before implementation (derive never runs automatically), the bare canary before spending on the loop, and the report's difficulty evidence and trials per arm.",
+      "evidence": "awbp/pre_submit_gate.py: _verification_loop L753-817; awbp/harness_checks.py: verify_suite_integrity L1980-2001, verify_refreeze L168, verify_external_anchor L816, _verify_check_files L1879-1897, _check_derived L1794-1853"
+    },
+    "finding-silent-defect-rate-medi-ny": {
+      "verdict": "partial",
+      "finding_ids": [
+        "verification-runs",
+        "completion-claim",
+        "check-suite-integrity",
+        "ledger-requirements"
+      ],
+      "unchecked": "The gate re-runs recorded commands and the frozen suite after the last edit and blocks on any unproven ledger requirement (failure id is the requirement id). Unchecked: whether the required-behaviour list is complete and written before work began, whether checks actually observe each behaviour, and measuring silent_defect_rate; --no-reexecute skips every re-run.",
+      "evidence": "awbp/pre_submit_gate.py: validate L1784-1890, _ledger_structure L277-289, _requirement_row L348-397, _verification_runs L434-446, _completion_claim L728-734, _verification_loop L737-819, _requirement_proof L1129-1181"
+    },
+    "lesson-admit-fixture-before-paid-runs": {
+      "verdict": "partial",
+      "finding_ids": [],
+      "unchecked": "run-benchmark-stage.ps1 dot-sources fixture-admission.ps1 but never calls Assert-FixtureAdmission (only approve-benchmark-stage.ps1 and the campaign creation scripts do, outside the audited files). The validity record it would read is only an outcome-harness report with passed=true and run_at newer than the fixture's newest write: it does not itself show a known-bad control failing inside its band, a valid alternative passing, or a hostile battery scored on every dimension; what passed=true means depends on the harness that wrote the report. Checking every expected control was graded is left to the agent.",
+      "evidence": "Evals/tools/run-benchmark-stage.ps1: L36 dot-source, L41-58 canary gate only; Evals/tools/fixture-admission.ps1: Get-FreshFixtureValidityRecord L33-64, Assert-FixtureAdmission L66-83"
+    },
+    "lesson-attack-the-suite-with-a-witness": {
+      "verdict": "none",
+      "finding_ids": [],
+      "unchecked": "The gate neither runs awbp adversary nor reads or requires an attack verdict; it only skips .agentic/adversary-scratch in its secret scan. Preferring varied inputs over fixed pairs is unchecked.",
+      "evidence": "awbp/pre_submit_gate.py: validate L1784-1890 (no adversary step), SECRET_SCAN_AGENTIC_SKIP L1385"
+    },
+    "rule-analyze-change-impact": {
+      "verdict": "partial",
+      "finding_ids": [
+        "symbol-sweep"
+      ],
+      "unchecked": "Enforced only when the frozen suite carries a symbol-sweep check (verification-loop mode); its failure id is 'check:<check id>'. It only extracts symbols from changed .py files (def/class names), so schemas, API fields, config keys, events, table columns, file formats and non-Python symbols are unseen; generated artifacts, tests, compatibility, migration, rollback and docs obligations are unchecked; an inspection note is accepted if non-empty, without proof the file was read.",
+      "evidence": "awbp/harness_checks.py: _check_symbol_sweep L1522-1567 (only path.endswith('.py'), inspected = non-empty note), _touched_symbols L1494-1519, run_suite L1941-1943; awbp/pre_submit_gate.py: _verification_loop L814-817 (check:<id>)"
+    },
+    "rule-canary-call-before-paid-comparison": {
+      "verdict": "partial",
+      "finding_ids": [
+        "later-stage-requires-validated-canary-record",
+        "canary-cap-one-stage1-run-per-fixture"
+      ],
+      "unchecked": "The runner caps a canary fixture at one first-stage run and refuses later stages until a run-record with outcome_valid=true and at least 2 grader dimensions exists, but only for run entries flagged canary in campaign.json. Keeping the canary out of trial counts and arm means, choosing the cheapest arm, and a main-stage approval that cites the canary record are not checked (approval is only the stage status 'approved' or 'running').",
+      "evidence": "Evals/tools/run-benchmark-stage.ps1: L28 stage status check, L36-62 canary gate; Evals/tools/fixture-admission.ps1: Get-RunRecordDistinctDimensionCount L108-122, Test-CanaryRunRecordValid L124-129, Test-CanaryRecordSatisfied L131-163"
+    },
+    "rule-completion-checklist": {
+      "verdict": "partial",
+      "finding_ids": [
+        "session-handoff",
+        "durable-checkpoint",
+        "verification-runs",
+        "completion-claim",
+        "necessity"
+      ],
+      "unchecked": "Requirement evidence and routed gates are enforced, and the handoff is checked only when the mode carries durable-checkpoints or session-handoff-state. Reading the final diff for stray edits and debug leftovers is not checked: the necessity finding (uncovered hunks) is only a warning and needs the probe to have run.",
+      "evidence": "awbp/pre_submit_gate.py: _continuity L822-837, _requirement_row L348-397, _verification_runs L434-446, _completion_claim L728-734, _necessity L1270-1343 (validate L1852-1853 adds it to warnings)"
+    },
+    "rule-empty-check-suite-is-not-evidence": {
+      "verdict": "partial",
+      "finding_ids": [
+        "verification-runs",
+        "check-suite-integrity",
+        "check-suite"
+      ],
+      "unchecked": "Inside the gate it holds: agent-recorded mode needs a recorded verification command that it re-executes; lean mode needs an acceptance/differential/property/finding check or a recorded run; an empty suite fails integrity. Not checked: that the command exercises the changed code (a trivial command that exits 0 satisfies it; the necessity probe is a warning), --no-reexecute skips every run, and work accepted outside the gate (another repository, a PR) is unseen.",
+      "evidence": "awbp/pre_submit_gate.py: _verification_runs L434-446, _verify_command_entry L192-218, _lean_runs_missing L691-701, _verification_loop L753-806; awbp/harness_checks.py: verify_suite_integrity L1983-1985"
+    },
+    "rule-findings-close-by-proof-not-prose": {
+      "verdict": "partial",
+      "finding_ids": [
+        "verifier-findings"
+      ],
+      "unchecked": "For ingested verifier findings, a finding check fails until finding-resolutions.json gives a command that re-executes green or a waiver (failure id 'check:<finding id>'). But only in independent-verifier mode with a verifier-findings.json; a waiver is any non-empty waived_by plus reason in a workspace file the agent can write, so the code cannot tell an owner waiver from a self-written one; reviewer or QA findings never ingested are unseen.",
+      "evidence": "awbp/harness_checks.py: _check_finding L1856-1876, run_suite L1921-1923; awbp/pre_submit_gate.py: _independent_verifier L872-914"
+    },
+    "rule-keep-state-resumable": {
+      "verdict": "partial",
+      "finding_ids": [
+        "durable-checkpoint",
+        "session-handoff"
+      ],
+      "unchecked": "Checked only in modes carrying durable-checkpoints or session-handoff-state, and only for status ready, non-empty evidence_refs/verified_state and a non-empty next_action. Exactly one next action, the objective and requirement IDs, decisions, rejected approaches, blockers and risks, and whether a fresh agent could resume are unchecked; checkpoints mid-task are outside the gate.",
+      "evidence": "awbp/pre_submit_gate.py: _continuity L822-837"
+    },
+    "rule-reexecution-not-reported-green": {
+      "verdict": "partial",
+      "finding_ids": [
+        "verification-runs",
+        "check-suite-integrity"
+      ],
+      "unchecked": "The gate re-executes every recorded command (checking exit code and, when recorded, the output hash) and re-runs the frozen suite, so its verdict comes from an acceptance-time run. Not covered: --no-reexecute (diagnostics) skips re-runs, and accepting a PR or subagent result in a repository or flow where the gate does not run.",
+      "evidence": "awbp/pre_submit_gate.py: _reexecute L169-189, _verify_command_entry L192-218, _verification_loop L807-817, _spec_first_checks L261-264"
+    },
+    "rule-requirement-ledger": {
+      "verdict": "partial",
+      "finding_ids": [
+        "ledger-schema",
+        "ledger-requirements",
+        "spec-freeze"
+      ],
+      "unchecked": "The gate requires a non-empty, schema-valid ledger and per-requirement status and evidence (failures named by requirement id), and with a spec it forbids frozen requirements being removed or downgraded. Whether every material requirement from the user or spec is in the ledger, and whether IDs are carried into the report, are unchecked.",
+      "evidence": "awbp/pre_submit_gate.py: _ledger_structure L277-289, _requirement_row L348-397, _requirement_proof L1129-1181, _spec_first_checks L238-259"
+    },
+    "rule-verdicts-need-evidence": {
+      "verdict": "partial",
+      "finding_ids": [
+        "ledger-schema"
+      ],
+      "unchecked": "In the harness ledger and evidence rows, not_applicable needs a reason and verified needs evidence (failure id is the requirement id); the schema restricts status values. The four verdict words, what blocks a BLOCKED item, and any report outside these files are unchecked.",
+      "evidence": "awbp/pre_submit_gate.py: _requirement_row L357-371, _ledger_structure L277-289; Core ledger schema status enum"
+    },
+    "rule-never-expose-secrets": {
+      "verdict": "partial",
+      "finding_ids": [
+        "secret-in-change",
+        "secret-allowlist",
+        "secret-scan-unmeasured"
+      ],
+      "unchecked": "The scan covers only files changed against the baseline snapshot and the run records in .agentic, for nine key and token shapes plus three credential file names. Not covered: prompts, logs and workstream notes or reports outside the workspace; passwords, DB credentials and other secrets with no listed shape; .env files by name; .agentic baseline-workspace, author-scratch and adversary-scratch (skipped); referencing secrets by name; account identifiers and raw authentication output; copies made for syncing or sharing.",
+      "evidence": "awbp/pre_submit_gate.py: SECRET_PATTERNS L1359-1374, SECRET_FILE_NAMES L1376, SECRET_SCAN_AGENTIC_SKIP L1385, _agentic_artifacts L1416-1439, _secret_allowlist L1442-1473, _secret_scan L1476-1546"
+    },
+    "lesson-run-artifacts-can-leak-credentials": {
+      "verdict": "partial",
+      "finding_ids": [
+        "secret-in-change"
+      ],
+      "unchecked": "The scan reads .agentic run records but deliberately skips baseline-workspace, author-scratch and adversary-scratch, the retained run workspaces this lesson is about, and .env files are not a credential file name to it. Whether workspaces sit in synced or shared folders, probe temp copies, benchmark run folders, and keeping hashes instead of copies are all outside it.",
+      "evidence": "awbp/pre_submit_gate.py: SECRET_SCAN_AGENTIC_SKIP L1385, SECRET_FILE_NAMES L1376, _agentic_artifacts L1416-1439, _secret_scan L1476-1546"
+    },
+    "lesson-check-must-be-seen-red": {
+      "verdict": "partial",
+      "finding_ids": [
+        "new-test-green-on-old-code",
+        "instrument-hygiene",
+        "new-test-could-not-run"
+      ],
+      "unchecked": "New or changed test files are run on the old code, but green-on-old-code fails only when a requirement's proof cites the test (otherwise a warning); could-not-run and over-cap (10 files) are warnings; only files matching the test file pattern in test folders are run. instrument-hygiene fails only checks carrying both a pattern and must_fire_on; others are skipped silently. Non-test checks (lint rules, alerts, graders, regex checks elsewhere) and threshold reachability under default settings are unchecked.",
+      "evidence": "awbp/pre_submit_gate.py: _new_tests_red L1687-1781, _old_code_outcome L1617-1639, _cited_tests L1653-1684, _instrument_hygiene L958-1014; awbp/instrument_hygiene.py selftest L55"
+    },
+    "lesson-independent-audit-finds-defects": {
+      "verdict": "none",
+      "finding_ids": [],
+      "unchecked": "Nothing in the gate briefs an independent reviewer to break a mechanism, pins audit findings with tests, or checks that a mechanism has a production caller. The independent-verifier capability only requires a recorded PASS, which is a different point.",
+      "evidence": "awbp/pre_submit_gate.py: validate L1784-1890, _independent_verifier L872-914"
+    }
+  }
+}

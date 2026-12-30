@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "id": "B3c",
+  "date": "2026-09-28",
+  "decision": "Refresh the 0.7.0 Stable candidate on the final org-readiness code: delta item (9) recording the organisation-readiness changes to code and documents, EV-DELTA-FACTS extended to item (9), the whole battery re-run on two fresh scratch copies, the dry run repeated",
+  "status": "candidate refreshed and evaluated; awaiting owner -Approve",
+  "candidate_id": "2026-09-28-stable-0-7-0",
+  "candidate_path": "Research/candidate-packages/2026-09-28-stable-0-7-0",
+  "release": "0.7.0",
+  "git_used": false,
+  "promote_candidate_approve_run": false,
+  "live_files_edited": false,
+  "files_edited_outside_package": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/owner-decisions/B3c-candidate-refresh.json (this file)"],
+  "live_state_check": "every file of the live repository (without .git) recorded as path, size and mtime before the work (19:20) and after the dry run (20:12): the only changes outside the candidate package were other agents' (.claude/skills/claude-sync/*, workstreams/.../card-pass/final-reaudit-part*-result.json); Knowledge/ unchanged since 19:19; no Microsoft/ or .agentic/ write",
+  "delta_item_9": {
+    "heading": "(9) ORGANISATION READINESS, CODE AND DOCUMENTS, NOT STABLE FILES",
+    "place": "after (8.7), before the clarifications; the headline now says (8) and (9) are in the repository and not carried by the payload; VERIFIED says every test named in (8) and (9) passes on the payload copy",
+    "sub_items": {
+      "9.1 runnable printed commands, eg_status cli and cli_powershell": ["test_org_cli_runnable.py", "test_org_cli2_shells.py", "test_org_mcp_harness_access.py", "test_org_status_cli_forms.py"],
+      "9.2 one exit-code table (0 ok, 1 red, 2 usage, 3 refused, 4 integrity, 5 stopped) and --json": ["test_org_cli_json.py"],
+      "9.3 owner decision: the gate fails an unproven ledger requirement (12 of 42 corpus states PASS -> FAIL, kept); weak proofs named": ["test_org_harness_gate_change.py", "test_org_gate_weak_proof.py"],
+      "9.4 the probe credits added tests (test-file hunks are check additions)": ["test_org_harness_probe_test_hunks.py"],
+      "9.5 derived checks pin their pins, corpus and capture files": ["test_org_pack_derived.py"],
+      "9.6 hooks fail closed and run in sh, bash, dash and Windows PowerShell": ["test_org_platform_hooks.py", "test_org_platform_hook_failclosed.py"],
+      "9.7 setup: WSL, Codex, login and isolation optional; exit code agrees with core_ready": ["test_org_platform_tools.py", "test_org_platform_wslpath.py"],
+      "9.8 one test runner (run_all.py; conftest; the release gate calls it)": ["test_org_tests_runner.py"],
+      "9.9 portability: spaced non-ASCII path and without pytest": ["test_org_tests_portability.py"],
+      "9.10 security: eg_host_rules discovery skips hard-linked files": ["test_mcp_capabilities.py"]
+    },
+    "logs_named": ["O1-cli.json", "O2-mcp.json", "O3-harness.json", "O4-routing.json", "O5-platform.json", "O6-tests.json", "O7-docs.json", "P1-platform.json", "P2-cli.json", "P3-tests.json", "Q-pack-derived.json", "Q2-capture-pin.json", "README entries of 2026-09-28"],
+    "documents": "README.md, START-HERE.md and Setup/ give the runnable commands, the exit-code table and one onboarding path; CAPABILITIES.md and BENCHMARKS.md corrected where they overstated; CONTRIBUTING.md new (O7-docs.json)",
+    "not_claimed": "any correctness lift; untested: pwsh on macOS and Linux",
+    "length": "4,364 characters of a 24,180-character delta, ASCII"
+  },
+  "release_evals_changes": {
+    "EV-DELTA-FACTS": "new item9_facts: each of the ten sub-items names its tests; every test named exists and PASSES on the payload copy (a SKIP is not a pass); the 12 logs named exist; README entries; the owner decision's corpus numbers from the README; the exit-code table from awbp.py; the documents against O7-docs.json; one code fact per sub-item. Item (8) now ends at item (9). VERIFIED suites sentence may state the SKIP rows ('one suite skipping a part with a stated reason'), checked against the battery",
+    "EV-AWBP-SUITES": "compares status as well as exit and counts per suite; pass criterion unchanged (identical on both copies)",
+    "EV-CHECK-KINDS": "the e2e clause accepts harness_checks' runner as run (public since O3) or _run; it failed on the final code only because of that rename",
+    "EV-DELTA-FACTS (b) ladder": "oracle_plan.RANK is now 'from coverage_manifest import PROVENANCE_RANK as RANK' (O3); the check reads a literal RANK if present, else requires that import; it crashed on the final code before",
+    "sandbox": "env_for adds LOCALAPPDATA and APPDATA (inside the sandboxed home), keeps PYTHONUSERBASE on the real user site (read only, so pytest imports), and uses short folders of equal length for base and payload",
+    "seen_failing_first": "promotion/new_case_mutations.py 50 of 50 as expected with the real battery (evidence/new-case-mutations.json): B3b's 25 plus 25 new: item (9) 2 controls and 18 failures (12 wrong deltas, 3 wrong batteries: a named test red, only SKIP, missing; 3 broken code copies: discovery fence removed, exit table changed, weak-proof warning gone), the ladder 1 control and 2 failures (a second ladder that disagrees, none), the e2e clause 1 control and 1 failure (_check_e2e never runs the command). The VERIFIED and AFTER PROMOTION numbers check also failed on the discovery round (B3b's numbers)"
+  },
+  "run_verify_changes": "sandbox as above; the awbp suites run as the copy's own awbp/tests/run_all.py runs them (its sandbox_env, kill and judge rules, the same command from the copy root, a fresh sandbox per suite, largest first, 8 at a time) with each sandbox at <scratch>/b3c/<b|p><NN>; file-by-file kept as --runner files",
+  "why_short_sandboxes": [
+    "the scratchpad prefix is 124 characters; B3b's layout put TEMP at 146 and one new security-hook case (block-dangerous-command, launcher missing, PowerShell hook shell) failed on base only with 'The directory name is invalid' (MAX_PATH working directory); exit code 2 was still returned (fail closed), only its message check failed",
+    "run_all.py's own nested sandbox names (eg-run-all-*/eg-<suite>-*) added about 65 characters: 12 suites red on base for the path (git exit 128, WinError 267, git invalid object)",
+    "with run_all.run_command's mkdtemp boxes (per-suite TEMP 151 characters) test_org_tests_portability.py hung: a grandchild python's CreateProcess of 'python -B -m pytest --version' spun at 100% CPU (529 s) with the child suspended; alone with per-suite TEMP 131, 133 and 139 characters it passed 21/0 in about 2 s",
+    "final layout: per-suite TEMP 136 characters, evals TEMP 133"
+  ],
+  "payload": {
+    "files": 13,
+    "changed_since_B3b": ["Runtime/stable/manifest.json (release_0_7_0_delta only)"],
+    "Runtime/stable/manifest.json after_sha256": "897EC6042C9D3CEDB76270E0179742D4CC28B963F9BF469DC3E97C9CA2A64754",
+    "stable_manifest_before_sha256": "2B87EE68BEA4F63798D5F29308A800815848837AE10575BC6BB09810FBC91356",
+    "other_12_files": "byte-identical to B3b's payload (live Stable files unchanged since B3b)"
+  },
+  "verification": {
+    "rounds": {
+      "aborted_1_and_2": "path-depth artifacts above; killed and verified gone by PID",
+      "discovery_3": "copies at 2026-09-28T19:53:15+02:00: 18 passed, 1 failed (EV-DELTA-FACTS, only on the VERIFIED and AFTER PROMOTION numbers)",
+      "final_4": "copies at 2026-09-28T20:02:47+02:00, workstreams included, the second copied from the first; knowledge counted on this snapshot before the battery (53 cards, 34 quotes gone: equal to the delta, no rebuild needed)"
+    },
+    "blocking": {"B3b": "19 passed, 0 failed", "B3c_final": "19 passed, 0 failed"},
+    "awbp_suites": {"base_copy": "87/87 green (86 PASS, 1 SKIP: test_org_platform_eol, Git Bash ignores CR, its run check runs in WSL/Linux), 3,640 checks, 0 failed", "payload_copy": "identical", "identical_per_suite": true},
+    "item_9_tests_on_payload": "16/16 PASS: test_mcp_capabilities 277/0, test_org_cli2_shells 47/0, test_org_cli_json 94/0, test_org_cli_runnable 64/0, test_org_gate_weak_proof 8/0, test_org_harness_gate_change 20/0, test_org_harness_probe_test_hunks 13/0, test_org_mcp_harness_access 38/0, test_org_pack_derived 70/0, test_org_platform_hook_failclosed 80/0, test_org_platform_hooks 55/0, test_org_platform_tools 54/0, test_org_platform_wslpath 18/0, test_org_status_cli_forms 4/0, test_org_tests_portability 21/0, test_org_tests_runner 64/0",
+    "evals_both_copies": "run-evals 12/12, run-model-routing 10/10, test-runtime-controls 5/5, test-security-hooks 120/120, check-platform-portability 42/42",
+    "doctor": "same status on both except knowledge-layer; stable-manifest PASS release=0.7.0 on payload; no FAIL on either copy",
+    "routing": "344/344 adaptive decisions identical (86 tasks x 4)",
+    "mcp": "34 eg_ tools; 5 v1 names -> -32602",
+    "knowledge_check": {"base_problems_from_concurrent_work": 114, "new_on_payload": 115, "cards_to_resync": 53, "claims_to_reack": 80, "claims_quote_gone": 34, "quote_gone_in_AGENTS_or_bootstraps": 26, "uncovered": ["FAIL uncovered: Runtime/stable/manifest.json > release_0_7_0_delta"], "list": "Research/candidate-packages/2026-09-28-stable-0-7-0/evidence/knowledge-stale-cards.json"},
+    "provider_calls": 0
+  },
+  "dry_run": {
+    "command": "tools\\promote-candidate.ps1 -Candidate 2026-09-28-stable-0-7-0 (no -Approve), sandboxed, working directory outside the repository",
+    "run_at": "2026-09-28T20:11:19+02:00",
+    "exit_code": 3,
+    "result": "preview clean: 13 files validated, before hashes equal live, payload hashes match promotion/manifest.json, eval gate 19/0; the release gate runs only at -Approve",
+    "output": "Research/candidate-packages/2026-09-28-stable-0-7-0/evidence/promote-dry-run.txt"
+  },
+  "package_files_updated": ["promotion/release_0_7_0_delta.txt", "promotion/release_evals.py", "promotion/run_verify.py", "promotion/new_case_mutations.py", "promotion/payload/Runtime/stable/manifest.json", "promotion/manifest.json", "evidence/ (promotion-evals.json, new-case-mutations.json, knowledge-stale-cards.json, routing-identity.json, mcp-names.json, battery/ replaced by the final round's, promote-dry-run.txt)", "report.md", "report.pdf (regenerated with .automation/md_to_pdf.py; 7 pages rasterised with PyMuPDF and checked)", "run-manifest.json", "claims.json (stable-070-14)", "eval-plan.json", "proposed-changes.md"],
+  "not_done": [
+    "no -Approve (owner step)",
+    "red-before runs of the item (8) and (9) tests were not re-run; the delta cites the logs",
+    "run_all.py --portability-copy was not re-run here: under this scratch folder's 124-character prefix its copy and nested sandboxes go past the path depth where process creation hung; (9.9) rests on test_org_tests_portability.py passing on the payload copy and P3's logged runs",
+    "pwsh on macOS and Linux untested (stated in the delta)",
+    "the workstream README entry is the lead's"
+  ],
+  "follow_ups_for_lead": [
+    "independent review of item (9) before the owner decides",
+    "after promotion: re-read/ack the 53 cards, rewrite the 34 claims whose quote is gone, cover release_0_7_0_delta, python -B awbp/knowledge.py build",
+    "after promotion: Setup/quickstart.md NOT APPLICABLE -> NOT_APPLICABLE",
+    "run_all.py under a deep TEMP on Windows (O7's open note): its eg-run-all-*/eg-<suite>-* sandbox names push nested git and working directories past MAX_PATH, and at a per-suite TEMP of about 151 characters test_org_tests_portability hangs rather than fails (its timeout is 900 s); shorter sandbox names or a clear refusal would help",
+    "if the live Core targets or the stable manifest change before -Approve, rebuild (build_payload.py, build_manifest.py) and re-verify"
+  ]
+}

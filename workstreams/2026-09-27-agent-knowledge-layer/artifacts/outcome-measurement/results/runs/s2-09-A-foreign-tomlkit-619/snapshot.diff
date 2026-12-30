@@ -1,0 +1,152 @@
+ M tomlkit/items.py
+?? .agentic/BENCHMARK_PROMPT.txt
+
+ tomlkit/items.py | 28 ++++++++++++++++++++++------
+ 1 file changed, 22 insertions(+), 6 deletions(-)
+
+diff --git a/tomlkit/items.py b/tomlkit/items.py
+index c950e5d..2a0dfa4 100644
+--- a/tomlkit/items.py
++++ b/tomlkit/items.py
+@@ -194,6 +194,7 @@ def item(value: Any, _parent: Item | None = None, _sort_keys: bool = False) -> I
+             value.tzinfo,
+             Trivia(),
+             value.isoformat().replace("+00:00", "Z"),
++            value.fold,
+         )
+     elif isinstance(value, date):
+         return Date(value.year, value.month, value.day, Trivia(), value.isoformat())
+@@ -206,6 +207,7 @@ def item(value: Any, _parent: Item | None = None, _sort_keys: bool = False) -> I
+             value.tzinfo,
+             Trivia(),
+             value.isoformat(),
++            value.fold,
+         )
+     else:
+         for encoder in CUSTOM_ENCODERS:
+@@ -1040,6 +1042,7 @@ class DateTime(Item, datetime):
+         tzinfo: tzinfo | None,
+         trivia: Trivia | None = None,
+         raw: str | None = None,
++        fold: int = 0,
+         **kwargs: object,
+     ) -> DateTime:
+         return datetime.__new__(
+@@ -1052,6 +1055,7 @@ class DateTime(Item, datetime):
+             second,
+             microsecond,
+             tzinfo=tzinfo,
++            fold=fold,
+         )
+ 
+     def __init__(
+@@ -1066,6 +1070,7 @@ class DateTime(Item, datetime):
+         tzinfo: tzinfo | None,
+         trivia: Trivia | None = None,
+         raw: str | None = None,
++        fold: int = 0,
+         **kwargs: object,
+     ) -> None:
+         super().__init__(trivia or Trivia())
+@@ -1084,8 +1089,11 @@ class DateTime(Item, datetime):
+             tzinfo,
+             _,
+             _,
++            fold,
+         ) = self._getstate()
+-        return datetime(year, month, day, hour, minute, second, microsecond, tzinfo)
++        return datetime(
++            year, month, day, hour, minute, second, microsecond, tzinfo, fold=fold
++        )
+ 
+     @property
+     def discriminant(self) -> int:
+@@ -1109,6 +1117,7 @@ class DateTime(Item, datetime):
+                 self.second,
+                 self.microsecond,
+                 self.tzinfo,
++                fold=self.fold,
+             ).__add__(other)
+         else:
+             result = super().__add__(other)
+@@ -1132,6 +1141,7 @@ class DateTime(Item, datetime):
+                 self.second,
+                 self.microsecond,
+                 self.tzinfo,
++                fold=self.fold,
+             ).__sub__(other)
+         else:
+             result = super().__sub__(other)  # type: ignore[operator]
+@@ -1164,11 +1174,12 @@ class DateTime(Item, datetime):
+             result.tzinfo,
+             self._trivia,
+             raw,
++            result.fold,
+         )
+ 
+     def _getstate(
+         self, protocol: int = 3
+-    ) -> tuple[int, int, int, int, int, int, int, tzinfo | None, Trivia, str]:
++    ) -> tuple[int, int, int, int, int, int, int, tzinfo | None, Trivia, str, int]:
+         return (
+             self.year,
+             self.month,
+@@ -1180,6 +1191,7 @@ class DateTime(Item, datetime):
+             self.tzinfo,
+             self._trivia,
+             self._raw,
++            self.fold,
+         )
+ 
+ 
+@@ -1276,8 +1288,9 @@ class Time(Item, time):
+         tzinfo: tzinfo | None,
+         trivia: Trivia | None = None,
+         raw: str = "",
++        fold: int = 0,
+     ) -> Time:
+-        return time.__new__(cls, hour, minute, second, microsecond, tzinfo)
++        return time.__new__(cls, hour, minute, second, microsecond, tzinfo, fold=fold)
+ 
+     def __init__(
+         self,
+@@ -1288,14 +1301,15 @@ class Time(Item, time):
+         tzinfo: tzinfo | None,
+         trivia: Trivia | None = None,
+         raw: str = "",
++        fold: int = 0,
+     ) -> None:
+         super().__init__(trivia or Trivia())
+ 
+         self._raw = raw
+ 
+     def unwrap(self) -> time:
+-        (hour, minute, second, microsecond, tzinfo, _, _) = self._getstate()
+-        return time(hour, minute, second, microsecond, tzinfo)
++        (hour, minute, second, microsecond, tzinfo, _, _, fold) = self._getstate()
++        return time(hour, minute, second, microsecond, tzinfo, fold=fold)
+ 
+     @property
+     def discriminant(self) -> int:
+@@ -1322,11 +1336,12 @@ class Time(Item, time):
+             result.tzinfo,
+             self._trivia,
+             raw,
++            result.fold,
+         )
+ 
+     def _getstate(
+         self, protocol: int = 3
+-    ) -> tuple[int, int, int, int, tzinfo | None, Trivia, str]:
++    ) -> tuple[int, int, int, int, tzinfo | None, Trivia, str, int]:
+         return (
+             self.hour,
+             self.minute,
+@@ -1335,6 +1350,7 @@ class Time(Item, time):
+             self.tzinfo,
+             self._trivia,
+             self._raw,
++            self.fold,
+         )
+ 
+ 

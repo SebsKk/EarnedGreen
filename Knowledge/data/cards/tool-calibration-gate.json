@@ -1,0 +1,396 @@
+{
+  "id": "tool-calibration-gate",
+  "type": "tool",
+  "title": "Refuse to grade until the grader separates good from hollow",
+  "summary": "About to trust or compare scores from a grader, benchmark or judge never shown to tell good work from hollow: score a known-good and a known-hollow fixture through the exact grading path and run calibration_gate, which refuses to grade (exit 2) when either leaves its band or the two sit too close.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Promoted in release 0.6.3, earned by five instrument defects in one day, three of which produced plausible numbers. Release 0.6.4 made it blocking in pre_submit_gate for tasks that register a known-good/known-hollow pair; a task with no pair is named as uncalibrated, not blocked. Default bands on a 0 to 1 scale: good 0.70 to 1.00, hollow 0.00 to 0.40; minimum separation 0.25, which cannot refuse on its own under the default bands. BENCHMARKS.md calls it the highest-value mechanism in the repository (measured by construction; earned by 5 instrument defects in one day); CAPABILITIES.md lists no A/B test for it. External corroboration (BENCHMARKS.md, 2026-07-30, secondhand, not re-measured here): Sourcegraph's CodeScaleBench reached the same principle independently; its implemented release gate for each task verifier is two checks, an empty answer scoring exactly 0 and the gold answer above 0, not the null, golden and adversarial triad a secondary source reported (the adversarial keyword-dump gate is not implemented). That gate sits at the layer of Earned Green's internal fixture_admission (validating a benchmark oracle), not the dev-facing check_admission, whose rule that a new-behaviour check passing on the pre-change baseline is rejected as VACUOUS already acts as the null floor for binary checks; a regression guard is admitted because it passes on the baseline. Setup/evidence-and-external-corroboration.md also says two checks."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "a score, test harness, benchmark, eval, task verifier or LLM judge is about to accept or compare work, and nobody has shown it scores a known good answer high and an empty or hollow answer low (calibration_gate)",
+  "situations": [
+    "the LLM judge gave a stub that returns empty strings a score of 0.6",
+    "before grading the agent runs, score a known good fixture and a hollow stub with the same grader",
+    "benchmark harness bug: every submission got the same score, including the empty one",
+    "the eval pipeline reported plausible numbers for a week before we noticed the scorer was broken",
+    "new rubric for grading migration scripts; check that it separates a real solution from a fake",
+    "the test harness passes a placeholder implementation that just returns hard coded values",
+    "convert the 0 to 100 grader scores to fractions and check them against the calibration bands",
+    "the grader scored the reference answer only 0.5, so its scores cannot be trusted",
+    "comparing two prompt versions with an LLM grader nobody has calibrated",
+    "a hollow mock service scored almost the same as the real service in the grading harness",
+    "built an LLM judge for summaries and never checked what score an empty answer gets",
+    "the benchmark task verifier passes an empty patch, so every model looks like it solved it",
+    "our metric gave 40 percent to a model that returned nothing at all",
+    "retrieval eval scorer gave full marks to a run that returned no documents",
+    "before using a new eval scorer, confirm blank output scores zero and the gold answer scores high",
+    "set up a scoring rubric for the support bot evaluation; how do we know the rubric works"
+  ],
+  "concerns": [
+    "broken-instrument",
+    "evaluation-validity"
+  ],
+  "phases": [
+    "verify"
+  ],
+  "do": [
+    "Keep a known-good fixture and a deliberately hollow one (a stub, a fake or an empty answer, which must fail) for the instrument, and score both through the same path the real grading uses.",
+    "Run python -B <earned-green>/awbp/calibration_gate.py --good <score> --hollow <score> with scores as fractions 0 to 1 (convert 0 to 100 scores), or --config cal.json holding {good, hollow, bands?: {good: [lo, hi], hollow: [lo, hi]}, min_separation?} for custom bands. Exit 0 means grade; 2 means refuse; --output F also writes the verdict as JSON.",
+    "Over MCP: eg_check_calibration with {good_score, hollow_score}; it uses the default bands and separation only.",
+    "For a review lens brief (G15): python -B <earned-green>/awbp/review.py calibration-score --lens <lens> --dir <folder> scores the lens's planted and clean cases, which review.py calibration-setup built and a fresh reviewer recorded, and passes the two scores here with the default bands. It is a standalone command, never part of the task gate.",
+    "When it refuses, fix the instrument before grading anything and report no score."
+  ],
+  "check": [
+    {
+      "text": "A calibration_gate run for this instrument exited 0 before any graded score was reported.",
+      "kind": "mechanical"
+    },
+    {
+      "text": "Both fixtures were scored through the same grading path as the real work.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "Under the default bands the separation check cannot refuse on its own; it matters only with looser custom bands. BENCHMARKS.md calls it the highest-value mechanism in the repository, measured by construction and earned by five instrument defects in one day; CAPABILITIES.md lists no A/B test for it.",
+    "A refusal cannot lift a score, only stop a false one; passing shows the instrument separates two fixtures, not that it covers every requirement.",
+    "In the awbp gate a pair is registered as calibration.json {good, hollow, bands?, min_separation?} beside the gate in .agentic and evaluated by the calibration_gate copy every task pack carries; with no file the gate reports not-registered, and an unusable file fails the gate."
+  ],
+  "claims": [
+    {
+      "text": "Calibration as a precondition of grading.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "(3) CALIBRATION AS A PRECONDITION OF GRADING (calibration_gate.py, new): before grading anything, re-grade the known-good and known-hollow fixtures through the SAME path; if the instrument cannot separate them, REFUSE TO GRADE."
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "When a task registers a pair the instrument cannot separate, completion is refused, not weakened.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.4.md",
+        "locator": "Release 0.6.4",
+        "quote": "When a task registers a known-good/known-hollow fixture pair and the instrument cannot separate them, completion is REFUSED, not weakened"
+      },
+      "section_hash": "c964eaa86ba18f78"
+    },
+    {
+      "text": "A task with no pair is named, not assumed fine.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.4.md",
+        "locator": "Release 0.6.4",
+        "quote": "A task that registered no pair is NAMED as such rather than assumed fine."
+      },
+      "section_hash": "c964eaa86ba18f78"
+    },
+    {
+      "text": "Documented limit of the default bands.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "Documented limit: under the default bands (good>=0.70, hollow<=0.40) the min-separation check cannot fire, and says so"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "BENCHMARKS.md: the highest-value mechanism in the repository is not the loop.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The meta-result",
+        "quote": "This is why the highest-value mechanism in this repository is not the loop and"
+      },
+      "section_hash": "35442090ef817467"
+    },
+    {
+      "text": "Nor is it the router: it is calibration_gate, refusing to grade.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The meta-result",
+        "quote": "not the router. It is `calibration_gate`: **refusing to grade until the"
+      },
+      "section_hash": "35442090ef817467"
+    },
+    {
+      "text": "Measured by construction, earned by five instrument defects.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "What is measured, what is wired, what is neither",
+        "quote": "| refusal to grade without calibration | measured by construction; earned by 5 instrument defects in one day |"
+      },
+      "section_hash": "039c16f0f8e4e228"
+    },
+    {
+      "text": "The CLI exits 0 when grading may proceed and 2 when it refuses.",
+      "source": {
+        "path": "awbp/calibration_gate.py",
+        "locator": "main",
+        "quote": "raise SystemExit(0 if verdict.may_grade else 2)"
+      },
+      "section_hash": "e70a504d9da6884c"
+    },
+    {
+      "text": "With --output it also writes the verdict as JSON.",
+      "source": {
+        "path": "awbp/calibration_gate.py",
+        "locator": "main",
+        "quote": "args.output.write_text(json.dumps(verdict.to_dict(), indent=2)"
+      },
+      "section_hash": "e70a504d9da6884c"
+    },
+    {
+      "text": "--config takes JSON holding good, hollow and optional bands and min_separation.",
+      "source": {
+        "path": "awbp/calibration_gate.py",
+        "locator": "main",
+        "quote": "help=\"JSON: {good, hollow, bands?:{good:[lo,hi],hollow:[lo,hi]}, min_separation?}\")"
+      },
+      "section_hash": "e70a504d9da6884c"
+    },
+    {
+      "text": "The default minimum separation is 0.25.",
+      "source": {
+        "path": "awbp/calibration_gate.py",
+        "locator": "DEFAULT_MIN_SEPARATION",
+        "quote": "DEFAULT_MIN_SEPARATION = 0.25"
+      },
+      "section_hash": "9fab9912a2de5001"
+    },
+    {
+      "text": "Three of the five defects produced plausible numbers.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "Earned by five instrument defects in one day, three of which produced plausible numbers"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "CAPABILITIES.md lists no A/B test for calibration_gate.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "C. Wired, unmeasured",
+        "quote": "| **`calibration_gate`** — refuse to grade until good and hollow separate | no A/B |"
+      },
+      "section_hash": "8dbf44b10731c7ec"
+    },
+    {
+      "text": "eg_check_calibration builds the gate with no arguments, so with the default bands and separation, from good_score and hollow_score.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "h_check_calibration",
+        "quote": "verdict = calibration_gate.CalibrationGate().check(float(arguments[\"good_score\"]),"
+      },
+      "section_hash": "df5706324157f5f7"
+    },
+    {
+      "text": "The gate reads calibration.json from HERE.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_calibration",
+        "quote": "calibration_file = HERE / \"calibration.json\""
+      },
+      "section_hash": "874083b3f9b79593"
+    },
+    {
+      "text": "The gate runs as .agentic/pre_submit_gate.py.",
+      "source": {
+        "path": "awbp/prepare_context.py",
+        "locator": "GATE_ARGS",
+        "quote": "-B .agentic/pre_submit_gate.py"
+      },
+      "section_hash": "53b25cd1a83da131"
+    },
+    {
+      "text": "calibration_gate.py is one of the modules copied into every task pack.",
+      "source": {
+        "path": "awbp/prepare_context.py",
+        "locator": "PACK_MODULES",
+        "quote": "\"calibration_gate.py\","
+      },
+      "section_hash": "ae8d9147fc7357e7"
+    },
+    {
+      "text": "With no calibration.json the gate reports not-registered.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_calibration",
+        "quote": "calibration = {\"status\": \"not-registered\","
+      },
+      "section_hash": "874083b3f9b79593"
+    },
+    {
+      "text": "A calibration.json the gate cannot use is a calibration failure.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_calibration",
+        "quote": "\"reason\": f\"calibration.json present but unusable: {error}\"})"
+      },
+      "section_hash": "874083b3f9b79593"
+    },
+    {
+      "text": "HERE is the folder of the gate's own file.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "HERE",
+        "quote": "HERE = Path(__file__).resolve().parent"
+      },
+      "section_hash": "31701891196b39cb"
+    },
+    {
+      "text": "Calibration gates before release.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "External corroboration — CodeScaleBench (2026-07-30)",
+        "quote": "deterministic calibration gates before release — an empty answer must score at"
+      },
+      "section_hash": "96b821c2f6d1a665"
+    },
+    {
+      "text": "Two implemented checks, not a triad.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "External corroboration — CodeScaleBench (2026-07-30)",
+        "quote": "gold `> 0`), not the three-gate \"Null/Golden/Adversarial triad\" a secondary"
+      },
+      "section_hash": "96b821c2f6d1a665"
+    },
+    {
+      "text": "Binary checks already have a null floor.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "External corroboration — CodeScaleBench (2026-07-30)",
+        "quote": "check that passes on the pre-change baseline is rejected as `VACUOUS`) already"
+      },
+      "section_hash": "96b821c2f6d1a665"
+    },
+    {
+      "text": "The receipts page now also says two checks.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "7. Our admission machinery has an independently published sibling",
+        "quote": "deterministic — not LLM-judged — calibration gate of **two** checks: an empty"
+      },
+      "section_hash": "6786ef33cd4a2399"
+    },
+    {
+      "text": "Earned Green's vacuity gate rejects a new-behaviour check that passes on the pre-change code as VACUOUS.",
+      "source": {
+        "path": "awbp/check_admission.py",
+        "locator": "admit",
+        "quote": "VACUOUS: the check passes on the pre-change code, so it cannot be"
+      },
+      "section_hash": "28ea253d8e41b5bf"
+    },
+    {
+      "text": "A regression guard is admitted because it passes on the baseline.",
+      "source": {
+        "path": "awbp/check_admission.py",
+        "locator": "admit",
+        "quote": "passes on the baseline: a valid regression guard"
+      },
+      "section_hash": "28ea253d8e41b5bf"
+    },
+    {
+      "text": "BENCHMARKS.md names the benchmark as Sourcegraph's CodeScaleBench.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "External corroboration — CodeScaleBench (2026-07-30)",
+        "quote": "Sourcegraph's [CodeScaleBench](https://github.com/sourcegraph/CodeScaleBench)"
+      },
+      "section_hash": "96b821c2f6d1a665"
+    },
+    {
+      "text": "CodeScaleBench reached the same principle independently.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "External corroboration — CodeScaleBench (2026-07-30)",
+        "quote": "reached the same principle independently: every task verifier must clear"
+      },
+      "section_hash": "96b821c2f6d1a665"
+    },
+    {
+      "text": "Its implemented release gate is two checks, the first an empty answer scoring 0.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "External corroboration — CodeScaleBench (2026-07-30)",
+        "quote": "Their *implemented* release gate is **two** checks (empty `== 0`,"
+      },
+      "section_hash": "96b821c2f6d1a665"
+    },
+    {
+      "text": "BENCHMARKS.md equates it with Earned Green's calibration_gate.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "External corroboration — CodeScaleBench (2026-07-30)",
+        "quote": "`calibration_gate` arrived at by another team, which is worth recording."
+      },
+      "section_hash": "96b821c2f6d1a665"
+    },
+    {
+      "text": "BENCHMARKS.md: the adversarial keyword-dump gate is not implemented.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "External corroboration — CodeScaleBench (2026-07-30)",
+        "quote": "the adversarial keyword-dump gate is not implemented in the"
+      },
+      "section_hash": "96b821c2f6d1a665"
+    },
+    {
+      "text": "BENCHMARKS.md: their gate is the same layer as Earned Green's internal fixture_admission.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "External corroboration — CodeScaleBench (2026-07-30)",
+        "quote": "And their gate is the same layer as our **internal** `fixture_admission`"
+      },
+      "section_hash": "96b821c2f6d1a665"
+    },
+    {
+      "text": "BENCHMARKS.md: it is not the dev-facing check_admission.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "External corroboration — CodeScaleBench (2026-07-30)",
+        "quote": "(validating a benchmark oracle), not the dev-facing `check_admission`."
+      },
+      "section_hash": "96b821c2f6d1a665"
+    },
+    {
+      "text": "review.py scores a lens's calibration pair through CalibrationGate's default bands.",
+      "source": {
+        "path": "awbp/review.py",
+        "locator": "calibration_score",
+        "quote": "verdict = calibration_gate.CalibrationGate().check(good_score=scores[\"good\"], hollow_score=scores[\"hollow\"])"
+      },
+      "section_hash": "cd6e080777bb04a9"
+    }
+  ],
+  "related": [
+    "lesson-instrument-wrong-more-than-work",
+    "lesson-check-must-be-seen-red",
+    "tool-instrument-hygiene",
+    "tool-mcp-server"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-mcp-check-calibration",
+    "tool-calibration-gate-cli",
+    "mechanism-calibration-gate-refuse-to-grade",
+    "mechanism-calibration-blocking-completion",
+    "lesson-calibration-default-bands-cannot-fire",
+    "mechanism-calibration-gate-highest-value",
+    "definition-refuse-to-grade",
+    "guidance-calibration-refusal-only-stops-false",
+    "finding-codescalebench-external-corroboration",
+    "extev-codescalebench-calibration-triad",
+    "mechanism-check-admission-vacuous-null-floor"
+  ],
+  "tool": {
+    "cli": "python -B <earned-green>/awbp/calibration_gate.py --good X --hollow Y | --config F",
+    "mcp_tool": "eg_check_calibration",
+    "read_only": true,
+    "platform": "any"
+  },
+  "last_review": "2026-10-05"
+}

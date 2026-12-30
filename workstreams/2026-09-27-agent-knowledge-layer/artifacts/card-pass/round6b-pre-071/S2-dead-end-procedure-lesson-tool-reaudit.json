@@ -1,0 +1,180 @@
+{
+  "slice": "S2-dead-end-procedure-lesson-tool",
+  "method": "Read Knowledge/AUTHORING.md, the brief and the fixer log. python -B <earned-green>/awbp/awbp.py knowledge check: the only lines are 'generated file out of date' (build pending, a lead line); no broken, drift or WARN line names a card of this slice. Scanned every card JSON for control characters. Read each card's claims against their located sections and the code behind the stated behaviour (START-HERE.md steps 0 and 6, Setup/install.md, eg_paths.cli_command/_installed_here, awbp.ps1 and tools/_python.ps1, diff_oracle._key/evaluate, oracle_cli.cmd_guards/cmd_evaluate, awbp.cmd_demo and sys.dont_write_bytecode, pre_submit_gate._verification_loop, harness_checks._purge_bytecode/anchor_root, project_detect init output, objective_compiler, CONTRIBUTING.md Changing Stable, tools/promote-candidate.ps1 Invoke-ReleaseGate). Ran from a private sandbox under <temp> (HOME, USERPROFILE, TEMP, TMP, LOCALAPPDATA, APPDATA, AWBP_ANCHOR_DIR inside it; removed after), Windows PowerShell 5.1 and Git Bash, Python 3.11, throwaway folders outside the checkout without git (calc.py, tests/test_calc.py): --help (0); --workspace <repo> init and task from the folder above (0); awbp.ps1 status and --help via powershell -ExecutionPolicy Bypass -File (0); demo (0), demo --json (0, stdout one JSON object with detail), demo.py --json (0, stdout not JSON); task, task --strategy (0), second task (3, git worktree add printed), author (0), check GREEN (0), probe EARNED (0), .ps1 gate FAIL (1) printing the evidence requirement commands, evidence requirement --command (0), evidence list (0), gate PASS (0), task --finish (0), then evidence inspected / task --strategy / task --state-lives-in each 2; symbol sweep RED (1) naming evidence inspected, empty note 2, noted 0, check 0; config.max_iterations raised by hand 4, restored 0; verification_loop.py ingest-findings (0), later checks 5, .sh gate 1 naming check:finding:F1; lite task: check/probe/adversary 2 naming --force-mode standard, evidence done refused (2), requirement --command and --kind documentation --path (0, both items kept), evidence run (0), evidence done (0), gate PASS; material ambiguity via --force-mode lite: evidence done refused naming evidence ambiguity, ambiguity (0), done (0), gate (0); oracle_cli guards with a capture mixing numbers, null, objects, booleans and strings (3 pins, 0) from Git Bash and PowerShell with \"{python}\", evaluate 0, after scale() changed 1 naming d-0 and d-1; admit: import-error-red 1 (suspicious), assertion-red plus vacuous 0 (1 of 2); gate with the admitted check as only proof PASS; gate with AWBP_ANCHOR_DIR empty: WARNING naming the anchor and enforcement.json alone; state-lives-in: no task 2, uninitialised repo with task text 0 (init ran), blank 2, live 0 (state.json rewritten, task.lock refreshed), finished 2; task with --strategy on an uninitialised repo 0, redeclare 0; adversary brief 0 and adversary <reply-file> SUITE DEFEATED (1); init GREEN line (0), init --no-verify (0, says not verified); objective_compiler --task, --task-file, --output (0); instrument_hygiene --selftest-demo reports DEAD. procedure-maintain-earned-green on a copy of the checkout without .git: python -B awbp/tests/run_all.py (exit 1: knowledge check row red on unbuilt generated files, machine-agnostic row red on the copy, tracked-files row SKIP), and powershell -NoProfile -ExecutionPolicy Bypass -File <copy>/tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate (gate failed in the git-less copy: error naming the 3 failing checks, report under <temp>/earned-green-reports, nothing new in the copy's Evals/reports). No -Approve, no git.",
+  "cards": [
+    {
+      "id": "procedure-awbp-harness-workflow",
+      "ok": false,
+      "problems": [
+        "do[3] (C4, C12): the card JSON holds `.agentic\\run-pre-submit.ps1` written as the JSON escape \\r, so the served text (MCP reads the card file live) is '.agentic' + a carriage return + 'un-pre-submit.ps1'. Evidence: parsing Knowledge/data/cards/procedure-awbp-harness-workflow.json with json.load, do[3] contains U+000D at 'Bypass -File .agentic<CR>un-pre-submit.ps1 on Windows'; a byte dump shows '.agentic\\run-pre-submit.ps1' in the file; the last built Knowledge/cards/procedure-awbp-harness-workflow.md still shows a literal backslash, so the next build would carry the control character. The command as served does not run as written. START-HERE.md > 6. Run the pre-submit gate writes it 'powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1'. No other card in Knowledge/data/cards holds a control character (scanned all)."
+      ],
+      "advisory": [
+        "Lead proposal: knowledge check could refuse control characters (CR, TAB, other C0) in card strings; nothing caught this one.",
+        "Every other statement was run and held (see method), including the second-task exit 3 in a folder outside git, where the tool prints the git worktree line plus a note to use a separate copy."
+      ],
+      "fix": "do[3]: replace \"powershell -ExecutionPolicy Bypass -File .agentic<CR>un-pre-submit.ps1 on Windows\" with \"powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1 on Windows\" (in the JSON source write .agentic/run-pre-submit.ps1 with a forward slash, never a backslash escape)."
+    },
+    {
+      "id": "procedure-locate-awbp",
+      "ok": true,
+      "problems": [],
+      "advisory": [
+        "do[4]: the Windows shim form is 'powershell -ExecutionPolicy Bypass -File ...' without -NoProfile, while the C4 form is 'powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/<script>'. It ran as written (status and --help, exit 0); adding -NoProfile would match the checklist form.",
+        "The pwsh form could not be run: no pwsh on this host (Windows or its WSL). evidence.detail already says it was not run."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "lesson-verify-refactor-by-differential",
+      "ok": true,
+      "problems": [],
+      "advisory": [
+        "do[0]: a comma is missing after 'a boolean or an object' ('... or an object and pin the old outputs'); _key also orders arrays, which the list omits (not an overclaim)."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-awbp-demo",
+      "ok": true,
+      "problems": [],
+      "advisory": [
+        "eg_demo over MCP not run by me; cmd_demo and the demo output (7 of 7, 2 derived predicates red, silent_defect_rate 0.22 against 0.00) were."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-awbp-author-admit",
+      "ok": true,
+      "problems": [],
+      "advisory": [
+        "With AWBP_ANCHOR_DIR empty the .sh gate still exited 0 PASS with the WARNING (the fixer logged 1 for the .ps1 variant); the card states only the warning, which holds."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-awbp-check",
+      "ok": true,
+      "problems": [],
+      "advisory": [
+        "The budget was already spent in my run, so the first check after ingest-findings exited 5, not 1; consistent with do[3] 'every later run that is not green exits 5'."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "deadend-strategy-proposal-picked-losing-arm",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": ""
+    },
+    {
+      "id": "procedure-maintain-earned-green",
+      "ok": true,
+      "problems": [],
+      "advisory": [
+        "-CheckReleaseGate was run only where the gate fails (a checkout copy without .git): it stopped with the error naming each failing check and wrote its report to the temp folder, as the card says. The passing path (exit 3) was read in code (promote-candidate.ps1 line 'if (-not $Approve) { ... exit 3 }'), not run."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "procedure-oracle-cli-pins",
+      "ok": true,
+      "problems": [],
+      "advisory": [
+        "commit_miner.py --repo <repo> was not run against git history (the hard rules forbid git); on a folder without git it exits 1 with a RuntimeError traceback ('git log failed') rather than a usage message. The card presents it as a tool for a repository with history, so this is not a card defect."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "procedure-report-from-harness",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": ""
+    },
+    {
+      "id": "procedure-requirement-ledger",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": ""
+    },
+    {
+      "id": "lesson-ask-where-state-lives",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": ""
+    },
+    {
+      "id": "lesson-attack-the-suite-with-a-witness",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": ""
+    },
+    {
+      "id": "lesson-check-author-without-your-reasoning",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": ""
+    },
+    {
+      "id": "lesson-check-must-be-seen-red",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": ""
+    },
+    {
+      "id": "lesson-unmeasured-mechanism-ships-disabled",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": ""
+    },
+    {
+      "id": "tool-awbp-adversary",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": ""
+    },
+    {
+      "id": "tool-awbp-init",
+      "ok": true,
+      "problems": [],
+      "advisory": [
+        "do[1] names a 'Per test line'; init prints it as 'per test' (lowercase) and on every run that ran, not only after RED."
+      ],
+      "fix": ""
+    }
+  ],
+  "summary": {
+    "n": 18,
+    "ok": [
+      "procedure-locate-awbp",
+      "lesson-verify-refactor-by-differential",
+      "tool-awbp-demo",
+      "tool-awbp-author-admit",
+      "tool-awbp-check",
+      "deadend-strategy-proposal-picked-losing-arm",
+      "procedure-maintain-earned-green",
+      "procedure-oracle-cli-pins",
+      "procedure-report-from-harness",
+      "procedure-requirement-ledger",
+      "lesson-ask-where-state-lives",
+      "lesson-attack-the-suite-with-a-witness",
+      "lesson-check-author-without-your-reasoning",
+      "lesson-check-must-be-seen-red",
+      "lesson-unmeasured-mechanism-ships-disabled",
+      "tool-awbp-adversary",
+      "tool-awbp-init"
+    ],
+    "not_ok": [
+      "procedure-awbp-harness-workflow"
+    ],
+    "not_audited": []
+  }
+}

@@ -1,0 +1,168 @@
+{
+  "id": "tool-bootstrap-init",
+  "type": "tool",
+  "title": "Install the Earned Green bootstrap block into agent instruction files",
+  "summary": "tools/init.ps1 installs or refreshes the managed Earned Green bootstrap block in a repository's AGENTS.md and CLAUDE.md, or the global pointers instead; it is idempotent and leaves existing repository rules in place.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Setup/quickstart.md, Guidance pointers for fresh sessions (optional); tools/init.ps1 writes each file through ShouldProcess, and its test runs -WhatIf on a target and checks that it names both files and writes neither. Not measured."
+  },
+  "tier": "reference",
+  "scope": "earned-green-internal",
+  "applies_when": "connecting a repository or machine to Earned Green's startup guidance",
+  "concerns": [
+    "environment-setup",
+    "instruction-conflict"
+  ],
+  "phases": [
+    "configure"
+  ],
+  "do": [
+    "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/init.ps1 -TargetRepo <repo> -WhatIf names each file it would write (not the block text); run it without -WhatIf to write, then diff each file. On macOS, Linux and WSL the run is pwsh -NoProfile -File <earned-green>/tools/init.ps1 -TargetRepo <repo> -WhatIf (no run recorded)."
+  ],
+  "check": [
+    {
+      "text": "The repository's existing rules are unchanged apart from the managed block.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "Writes agent instruction files, including the global pointers with -Global, and creates a missing folder for a pointer file. Written for Windows PowerShell; on macOS, Linux and WSL it needs PowerShell 7 (the pwsh command above); no run there is recorded yet.",
+    "CLAUDE.md is left alone when one of its lines is @AGENTS.md alone (spaces around it allowed), as in Earned Green's own; a CLAUDE.md that mentions @AGENTS.md inside a sentence gets its own block. A missing AGENTS.md or CLAUDE.md is created, and an empty (0-byte) one is treated as empty text and gets the block alone.",
+    "The rewrite trims whitespace around the block and writes UTF-8 without BOM in the file's own line ending (LF for an LF file, CRLF for a new or CRLF file), so a diff can show whitespace changes beside the block."
+  ],
+  "claims": [
+    {
+      "text": "Idempotent managed block; existing repository rules remain.",
+      "source": {
+        "path": "Setup/quickstart.md",
+        "locator": "Guidance pointers for fresh sessions (PowerShell, optional)",
+        "quote": "(idempotent; the repository's existing rules remain)."
+      },
+      "section_hash": "567acf9dc66d393c"
+    },
+    {
+      "text": "macOS and Linux need PowerShell 7, with no recorded run there.",
+      "source": {
+        "path": "Setup/quickstart.md",
+        "locator": "Guidance pointers for fresh sessions (PowerShell, optional)",
+        "quote": "need PowerShell 7 (`pwsh` in place of `powershell`); no run there is recorded yet."
+      },
+      "section_hash": "567acf9dc66d393c"
+    },
+    {
+      "text": "The rewrite keeps the file's own line ending.",
+      "source": {
+        "path": "tools/init.ps1",
+        "locator": "Set-ManagedBlock",
+        "quote": "# Keep the file's own line ending (CRLF for a new or CRLF file, as before; LF for an LF file, so an LF"
+      },
+      "section_hash": "d04b698b40f26080"
+    },
+    {
+      "text": "A missing folder for the pointer file is created.",
+      "source": {
+        "path": "tools/init.ps1",
+        "locator": "Set-ManagedBlock",
+        "quote": "if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Force -Path $parent | Out-Null }"
+      },
+      "section_hash": "d04b698b40f26080"
+    },
+    {
+      "text": "A missing or empty (0-byte) file is read as empty text.",
+      "source": {
+        "path": "tools/init.ps1",
+        "locator": "Read-TextOrEmpty",
+        "quote": "# A missing file and an empty (0-byte) one are both empty text."
+      },
+      "section_hash": "3437c2eea1d7ab1e"
+    },
+    {
+      "text": "Setup runs tools/init.ps1 for the global pointers only when given -GlobalPointers.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "`repo-pointers`: `tools/init.ps1` exited 0 (the repository's pointers, or with `-GlobalPointers` the global ones only)."
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "Each file is written only when ShouldProcess allows it, with the file path as the target and an action text, not the block.",
+      "source": {
+        "path": "tools/init.ps1",
+        "locator": "Set-ManagedBlock",
+        "quote": "if ($PSCmdlet.ShouldProcess($Path, \"install or refresh managed pointer block\")) {"
+      },
+      "section_hash": "d04b698b40f26080"
+    },
+    {
+      "text": "A test runs init.ps1 -WhatIf on a target and checks that it names both files and writes neither.",
+      "source": {
+        "path": "awbp/tests/test_org_platform_r_small_fixes.py",
+        "locator": "test_init",
+        "quote": "check(\"... names both files and writes neither\","
+      },
+      "section_hash": "5962a408486f3e70"
+    },
+    {
+      "text": "A test expects CLAUDE.md left alone when @AGENTS.md is alone on its line with spaces around it.",
+      "source": {
+        "path": "awbp/tests/test_org_platform_r_small_fixes.py",
+        "locator": "test_init",
+        "quote": "(\"alone with spaces around it\", b\"# claude\\n  @AGENTS.md  \\n\", True),"
+      },
+      "section_hash": "5962a408486f3e70"
+    },
+    {
+      "text": "A test expects a CLAUDE.md with @AGENTS.md inside a sentence not to be left alone.",
+      "source": {
+        "path": "awbp/tests/test_org_platform_r_small_fixes.py",
+        "locator": "test_init",
+        "quote": "(\"inside a sentence\", b\"Read @AGENTS.md first.\\n\", False),"
+      },
+      "section_hash": "5962a408486f3e70"
+    },
+    {
+      "text": "Text before a replaced block has its trailing whitespace trimmed.",
+      "source": {
+        "path": "tools/init.ps1",
+        "locator": "Set-ManagedBlock",
+        "quote": "$prefix = $existing.Substring(0, $match.Index).TrimEnd()"
+      },
+      "section_hash": "d04b698b40f26080"
+    },
+    {
+      "text": "Text after a replaced block has its leading whitespace trimmed.",
+      "source": {
+        "path": "tools/init.ps1",
+        "locator": "Set-ManagedBlock",
+        "quote": "$suffix = $existing.Substring($match.Index + $match.Length).TrimStart()"
+      },
+      "section_hash": "d04b698b40f26080"
+    },
+    {
+      "text": "The file is written as UTF-8 without a BOM.",
+      "source": {
+        "path": "tools/init.ps1",
+        "locator": "Set-ManagedBlock",
+        "quote": "[System.IO.File]::WriteAllText($Path, $updated, (New-Object System.Text.UTF8Encoding($false)))"
+      },
+      "section_hash": "d04b698b40f26080"
+    }
+  ],
+  "related": [
+    "tool-agentic-dispatcher",
+    "rule-instruction-precedence"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-ps1-init"
+  ],
+  "tool": {
+    "cli": "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/init.ps1 [-TargetRepo DIR] [-Global] [-WhatIf]",
+    "mcp_tool": null,
+    "read_only": false,
+    "platform": "windows"
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "id": "rule-migration-production-scale",
+  "type": "rule",
+  "title": "Check migrations against production scale and data shape, not local fixtures",
+  "summary": "A migration, backfill, index or constraint ran fine on local fixtures and is about to meet a large live database: check constraints, indexes, locks and execution cost at production scale, and never infer the production data shape only from local fixtures; profile the real data.",
+  "status": "superseded",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Database-migration module of the stable Core. Superseded 2026-10-03 by rule-migration-compatibility-plan: merged in the keep review (review-2026-10-03)."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "worried a migration, backfill, new index or constraint that ran fine on local fixtures could lock for long, run for hours or fail on the real row counts, nulls or duplicates of a large live database",
+  "situations": [
+    "add a NOT NULL constraint to the orders.customer_id column in Postgres",
+    "create an index on the events table, which has about 400 million rows in production",
+    "write a backfill that fills the new status column for every existing account",
+    "the migration ran in two seconds against the seed database, so I plan to ship it tonight",
+    "the ALTER TABLE might hold an exclusive lock on the payments table for minutes",
+    "production may have duplicate emails that the new unique index will reject",
+    "the deploy hung because the migration locked the users table and requests piled up",
+    "the constraint failed in production on legacy rows with nulls the fixtures never had",
+    "add a foreign key from invoices to customers; old rows may point at deleted customers",
+    "change a varchar column to an enum, though real values may include spellings we never saw",
+    "the backfill was estimated at minutes but ran for nine hours on the live replica",
+    "new query filters on tenant_id and created_at but no index covers that access path",
+    "run a schema migration on the mobile app's SQLite store for users with years of local data"
+  ],
+  "concerns": [
+    "performance",
+    "data-semantics"
+  ],
+  "phases": [
+    "plan",
+    "verify"
+  ],
+  "do": [
+    "Estimate or measure run time and lock duration on production-sized data before scheduling.",
+    "Check that new constraints hold on real data and that indexes exist for the new access paths.",
+    "Profile the real data (nulls, duplicates, value ranges) instead of assuming it looks like the fixtures."
+  ],
+  "check": [
+    {
+      "text": "Lock duration and run time were estimated from production-scale data.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [],
+  "claims": [
+    {
+      "text": "Production-scale cost.",
+      "source": {
+        "path": "Core/knowledge-modules/database-migration.md",
+        "locator": "Database Migration Safety",
+        "quote": "Check constraints, indexes, locks and production-scale execution cost."
+      },
+      "section_hash": "c9213ec92a558292"
+    },
+    {
+      "text": "Not from fixtures.",
+      "source": {
+        "path": "Core/knowledge-modules/database-migration.md",
+        "locator": "Database Migration Safety",
+        "quote": "Never infer production data shape only from local fixtures."
+      },
+      "section_hash": "c9213ec92a558292"
+    }
+  ],
+  "related": [
+    "rule-migration-compatibility-plan"
+  ],
+  "superseded_by": "rule-migration-compatibility-plan",
+  "covers": [
+    "rule-check-constraints-locks-cost",
+    "rule-no-prod-data-shape-from-fixtures"
+  ],
+  "tool": null,
+  "last_review": "2026-10-03"
+}

@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "id": "B4",
+  "date": "2026-09-29",
+  "decision": "Stable candidate 0.7.1, widened by the owner decisions of 2026-09-29: (1) release notes out of the manifest into Runtime/stable/release-notes/<version>.md with a release_notes map; (2) one definition of durable checkpoints in Runtime/adaptive-modes.json (standard or critical only, as the code does); (3) clarification (j) of release_0_7_0_delta (9.12). Built, evaluated (12 of 12 blocking) and previewed; awaiting the owner's approval",
+  "status": "awaiting-approval (package complete; promote-candidate -CheckReleaseGate refuses on repository-wide checks outside this payload, see check_release_gate)",
+  "candidate_id": "2026-09-29-stable-0-7-1",
+  "candidate_path": "Research/candidate-packages/2026-09-29-stable-0-7-1",
+  "release": "0.7.1",
+  "git_used": false,
+  "promote_candidate_approve_run": false,
+  "check_release_gate_run": true,
+  "live_files_edited": false,
+  "provider_calls": 0,
+  "files_edited_outside_package": [
+    "awbp/knowledge.py: coverage_units only (reads the release_notes map when present, the old release_X_Y_Z_delta keys otherwise)",
+    "awbp/tests/test_knowledge.py: new test_coverage_reads_release_notes (both layouts) and its call in main()",
+    "workstreams/2026-09-27-agent-knowledge-layer/artifacts/owner-decisions/B4-candidate-0-7-1.json (this file; line 41's machine path of round 1 replaced by portable forms)"
+  ],
+  "live_state_check": "every live file (without .git and without workstreams/*/artifacts/sealed|graded) recorded as path, size and mtime before the work and again at the stop: the only differences are the 8 package files below and workstreams/2026-09-27-agent-knowledge-layer/artifacts/org-readiness/PLAN.md, which this agent never opened or wrote (another agent's edit in the same window).",
+  "not_done": [
+    "promotion (owner, -Approve)",
+    "the commit (owner)",
+    "re-pointing cards and extending the measured-card rule (lead, after promotion)"
+  ],
+  "scratch": "<temp>/claude/<home-slug>/<session>/scratchpad/b4: c/base and c/pay (first round), sb/ sandboxes, live-before.json / live-after.json snapshots. Stale once the live repository moves.",
+  "round_1_stopped": {
+    "decision": "Stable candidate 0.7.1 (one clarification (j) correcting release_0_7_0_delta (9.12)); stopped at a clean point on the coordinator's instruction because the owner widened release 0.7.1 (release notes moved out of the manifest, a Stable definition unified); the package will be rebriefed",
+    "status": "stopped, partial; not awaiting approval",
+    "facts_verified_for_j": {
+      "code": "awbp/awbp.py record_state_current: refuses with EXIT_USAGE (=2) when _answer_for_live_task is False, before any write; then _write_state (writes only .agentic/state.json) and touch_task -> verification_loop.touch_task_lock (rewrites task.lock with a new last_activity, never for a lock with finished_at). _answer_for_live_task: True only when previous_task is None or its state is live. previous_task: finished_at -> finished; _gate_passed (verdict PASS, completion_allowed not false, a known non-empty change, written at or after the last activity) -> finished; idle past AWBP_TASK_IDLE_HOURS (default when unset or <= 0) -> abandoned.",
+      "named_test": "awbp/tests/test_org_state_lives_in_live.py on a sandboxed scratch copy of the live repository (2026-09-29T18:05:47+02:00): exit 0, 15 passed, 0 failed. It covers the live answer, task --finish and the gate PASS; it does NOT cover the abandoned case (it strips AWBP_TASK_IDLE_HOURS).",
+      "probe": "promotion/probe_state_answer.py on the same scratch copy, sandboxed, every file of the workspace and the anchor folder hashed before and after: live answer exit 0, only state.json added and task.lock changed (only its last_activity key), anchor folder unchanged; gate PASS, task --finish and abandoned (AWBP_TASK_IDLE_HOURS=0.0002 after 2 s): exit 2, no file changed, the refusal names the state (finished / abandoned). judge() problems: none."
+    },
+    "package_files": {
+      "promotion/release_0_7_1_delta.txt": "the delta text: headline, (j), NOT CLAIMED, VERIFIED (claims 6 of 6 blocking checks and 15 passed, to be re-checked by the evals), AFTER PROMOTION. ASCII. Will need rewriting for the widened release.",
+      "promotion/build_payload.py": "builds promotion/payload/Runtime/stable/manifest.json from the live manifest: release 0.7.1, promoted_at/by pointing at Runtime/releases/0.7.1/promotion-record.json (as 0.7.0 did), new release_0_7_1_delta inserted before release_0_7_0_delta; refuses unless json.dumps(indent=2, ensure_ascii=False) with CRLF re-serialises the live manifest to its exact bytes, the live release is 0.7.0 and the delta is ASCII. TARGETS = [Runtime/stable/manifest.json]. Must be extended if the widened release touches more files.",
+      "promotion/build_manifest.py": "copied from 0.7.0 unchanged except the docstring: computes before/after sha256, status awaiting-approval only when evidence/promotion-evals.json exists with 0 failed.",
+      "promotion/apply_payload.py": "copied from 0.7.0 unchanged: applies the payload to a scratch copy, refuses the live repository and a before-hash mismatch.",
+      "promotion/sandbox.py": "env_for(key): sandboxed USERPROFILE/HOME, TEMP/TMP/TMPDIR, LOCALAPPDATA, APPDATA, AWBP_ANCHOR_DIR under B4_SCRATCH (refuses the repository, inside it, or a drive root); PYTHONUSERBASE real (read only); copies the real .gitconfig into the sandbox home.",
+      "promotion/probe_state_answer.py": "the behavioural probe above; probe(code_root, key) and judge(result) are importable for EV-DELTA-FACTS and its mutations. Refuses the live repository.",
+      "promotion/payload/Runtime/stable/manifest.json": "built payload, sha256 0D97F436890BBFF2019C9A1C31FC359D0ED8857C037DF411BF59F3713F357329; line diff against live: exactly the release, promoted_at and promoted_by lines changed and one inserted line (the new delta).",
+      "promotion/manifest.json": "status awaiting-eval (no eval report yet); stable_manifest_before_sha256 and before_sha256 = live C4FB5ED7F3E39884C67E2D3439473EA7BE44FF41A5948B6273D67838E86C56DD."
+    },
+    "not_done": [
+      "promotion/release_evals.py (planned blocking: EV-PAYLOAD-FILE, EV-MANIFEST-DELTA, EV-OLDER-BYTES, EV-DELTA-FACTS, EV-DELTA-TEXT, EV-CHAIN; informational EV-KNOWLEDGE) and evidence/promotion-evals.json",
+      "promotion/mutations.py (wrong payloads, wrong deltas, broken code copies) and its evidence",
+      "run-manifest.json, claims.json, rejected-claims.json, source-registry.patch.json, proposed-changes.md, eval-plan.json, report.md, report.pdf",
+      "tools/promote-candidate.ps1 -CheckReleaseGate (not run, on instruction)"
+    ],
+    "findings": [
+      "The named test does not exercise the abandoned case; the delta says so and cites the probe for it.",
+      "doctor.ps1 -Json on the base copy: passed, 0 failures, 2 warnings, stable-manifest release=0.7.0 (doctor on the payload copy not yet run).",
+      "After promotion the knowledge index is stale (awbp/knowledge.py compares the index's knowledge_release with the manifest release), and the knowledge-check row of the release gate is blocking, so the index rebuild and a card or exclusion for the new delta follow promotion, as in 0.7.0."
+    ]
+  },
+  "code_support_test_first": "test_knowledge.py with the new test before the knowledge.py change: 96 passed, 3 failed (the three new-layout checks); after: 99 passed, 0 failed; test_org_knowledge_round.py 220 passed, 0 failed. Both run with a sandboxed home and TEMP.",
+  "package_files_round_2": {
+    "promotion/build_payload.py": "rewritten: TARGETS = manifest, adaptive-modes.json and 11 notes files; refuses unless the live manifest re-serialises to its own bytes, the live release is 0.7.0 and its delta keys are exactly 0.7.0 to 0.6.1; notes = '# Release <v>', blank line, the delta string, CRLF; five anchored adaptive-modes edits, each found once, result must parse",
+    "promotion/release_notes_0_7_1.txt": "the 0.7.1 notes (replaces release_0_7_1_delta.txt, removed): owner headline, items (1) to (3) with what changed and why, NOT CLAIMED, VERIFIED, AFTER PROMOTION; ASCII, one paragraph",
+    "promotion/build_manifest.py, promotion/apply_payload.py": "before_sha256 null for a new target (as promote-candidate expects); apply creates parent folders",
+    "promotion/run_verify.py": "0.7.0's, scratch variables renamed B4_*",
+    "promotion/release_evals.py": "12 blocking cases: EV-PAYLOAD-FILES, EV-NOTES-VERBATIM, EV-MANIFEST-SHAPE, EV-MODES-WORDING, EV-ROUTER-CONTINUITY, EV-J-FACTS, EV-NOTES-TEXT, EV-COVERAGE-CODE, EV-KNOWLEDGE, EV-AWBP-SUITES, EV-EVALS, EV-DOCTOR",
+    "promotion/new_case_mutations.py": "13 controls, 40 mutations",
+    "promotion/manifest.json": "status awaiting-approval, 13 files, stable_manifest_before_sha256 C4FB5ED7F3E39884C67E2D3439473EA7BE44FF41A5948B6273D67838E86C56DD",
+    "run-manifest.json, claims.json, rejected-claims.json, source-registry.patch.json, proposed-changes.md, eval-plan.json, report.md, report.pdf": "written; report.pdf rendered with .automation/md_to_pdf.py in scratch (4 pages, page 2 rasterised and checked), then copied",
+    "evidence/": "promotion-evals.json (12 passed, 0 failed), new-case-mutations.json (53 of 53 as expected), knowledge-repoint.json"
+  },
+  "eval_run": "two scratch copies (4,291 files each, no .git, sealed or graded) under the session scratchpad b4/r2/{b,p}; payload applied to p; run_verify.py on both (sandboxed): awbp suites 95/102 green on both, 4,200 checks passed and 9 failed on both, identical per suite (red on both: test_fix_no_bytecode, test_mcp_parity, test_org_evidence_command, test_org_gate_proof_advice, test_org_harness_gate_change, test_org_harness_messages, test_org_installable_cli, all other agents' work in progress); Evals 12/12, 10/10, 5/5, 120/120, 42/42 on both; doctor same except knowledge-layer, payload release=0.7.1; named test 15 passed 0 failed; probe all facts hold",
+  "manifest_size": "64,146 bytes -> 4,506 bytes",
+  "knowledge_after_promotion": "228 claims in 94 cards cite a removed release_X_Y_Z_delta key (knowledge check on the payload copy: 228 broken, 11 coverage for the notes files, 8 drift already on base). 9 of those cards have a measured evidence strength and no other manifest claim: awbp/knowledge.py's rule that a measured card cites Runtime/stable/manifest.json (validate_card, MANIFEST_BACKED) would fail them after re-pointing unless it also accepts Runtime/stable/release-notes/. Not changed here (outside the coverage code).",
+  "check_release_gate": "tools/promote-candidate.ps1 -Candidate 2026-09-29-stable-0-7-1 -CheckReleaseGate, sandboxed with a short TEMP under the system temp folder: the package validates (all artifacts, manifest, hashes, eval gate 12/0) and the release gate runs; exit 1, refused on 2 blocking checks, none about this payload. awbp-tests 99/103 rows ok: test_org_machine_agnostic (Runtime/session/context-pack.json:5 and this log's line 41, now fixed), test_org_platform_r2_hygiene (3 failed), test_org_tests_portability (11 failed), tracked files (3 of 145 not tracked: awbp/portable.py, awbp/tests/test_org_evidence_command.py, awbp/tests/test_org_installable_cli.py); knowledge-check 208 cards, 42 problems (other agents' drift). A first run with a long sandbox TEMP crashed git in 12 suites (path length); not counted."
+}

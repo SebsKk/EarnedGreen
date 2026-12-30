@@ -1,0 +1,231 @@
+{
+  "id": "tool-instrument-hygiene",
+  "type": "tool",
+  "title": "Make every predicate prove it can fire before it grades",
+  "summary": "A regex, keyword list or rule-based checker will grade: give each rule an example it must match and run instrument_hygiene's selftest. A rule that cannot fire on its own example is reported DEAD and evaluate refuses to grade, as a predicate that never goes red makes everything look checked.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Release 0.6.4, after a checker rule whose word boundaries had been written as literal backspace bytes matched nothing and reported PASS for its whole life. Not measured (CAPABILITIES.md). pre_submit_gate.py runs selftest on frozen checks that carry a pattern and a must_fire_on or red_on example (a check without an example or without a pattern is skipped, and a no-examples note appears only when no frozen check carries both a pattern and an example) and fails on a dead one. instrument_hygiene.py is on the module list every task pack with a gate (all but an advisory one) copies into .agentic beside the gate, so the task-pack gate runs this check too."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "a regex, keyword list or rule based checker is about to grade documents, logs, code or model outputs, and a rule that can never match would make everything look clean (instrument_hygiene)",
+  "situations": [
+    "the regex checker for banned phrases has reported PASS on every document for months",
+    "word boundary in the lint pattern was written as a literal backspace and matched nothing",
+    "give each rule in the log scanner an example line it must match before trusting results",
+    "the secret scanner found zero hits across the repo, which seems too clean",
+    "keyword list for flagging unsafe model outputs never fires on the test set",
+    "build a rule based checker for the style guide and confirm every rule can go red",
+    "a frozen check carries a pattern but no example, so the gate skips its self test",
+    "the custom lint rule we added never reports anything, even on code that breaks it",
+    "the alerting regex on the error logs has not matched since the log format changed",
+    "the PII redaction check reports no matches in the model transcripts; can its patterns even fire"
+  ],
+  "concerns": [
+    "broken-instrument",
+    "misjudging-checks"
+  ],
+  "phases": [
+    "verify"
+  ],
+  "do": [
+    "Import from <earned-green>/awbp: from instrument_hygiene import rule_from_pattern, selftest, evaluate; build each rule as rule_from_pattern(name, pattern, must_fire_on=<text it must match>, budget=<allowed hits>).",
+    "Run selftest(rules): fix any DEAD or NO-EXAMPLE rule before grading; evaluate(rules, text) returns graded false while any rule is dead.",
+    "python -B <earned-green>/awbp/instrument_hygiene.py --selftest-demo shows the behaviour (it contains a deliberately dead rule, so exit 1 is expected); over MCP eg_predicate_selftest runs selftest, and grading once every rule can fire, on rules you pass."
+  ],
+  "check": [
+    {
+      "text": "selftest reports every rule OK on its own example before any grading result is used.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Proves a rule fires on one example; it does not prove the rule fires on every case it should.",
+    "Library only apart from the demo and the MCP tool.",
+    "The pre-submit gate checks only frozen checks that carry a pattern and a must_fire_on or red_on example; a check without an example (or without a pattern) is skipped silently, and a note appears only when no frozen check carries both a pattern and an example."
+  ],
+  "claims": [
+    {
+      "text": "selftest requires every predicate to carry an example it must match, and evaluate refuses to grade while any rule is dead.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.4.md",
+        "locator": "Release 0.6.4",
+        "quote": "`selftest` requires every predicate to carry an example it MUST match, and `evaluate` refuses to grade at all while any rule is dead"
+      },
+      "section_hash": "c622c3475fc7c29b"
+    },
+    {
+      "text": "A predicate with its word boundaries written as literal backspace bytes could never fire and reported PASS for its whole life.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.4.md",
+        "locator": "Release 0.6.4",
+        "quote": "One predicate had its word boundaries written into the source as literal backspace bytes and could therefore never fire, reporting PASS for its whole life."
+      },
+      "section_hash": "c622c3475fc7c29b"
+    },
+    {
+      "text": "PACK_MODULES lists instrument_hygiene.py.",
+      "source": {
+        "path": "awbp/prepare_context.py",
+        "locator": "PACK_MODULES",
+        "quote": "\"instrument_hygiene.py\","
+      },
+      "section_hash": "067ef8c558a4254c"
+    },
+    {
+      "text": "An advisory task stops after the routing, before the module copies, so its pack has no gate.",
+      "source": {
+        "path": "awbp/prepare_context.py",
+        "locator": "prepare",
+        "quote": "function, in the order it runs; an advisory task stops after the routing."
+      },
+      "section_hash": "1ba2dae2c74ad536"
+    },
+    {
+      "text": "The gate selftests only a check that carries both a pattern and an example.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_instrument_hygiene",
+        "quote": "What is selftested: only a frozen check that carries BOTH a regex `pattern`"
+      },
+      "section_hash": "9fe57758750ffa27"
+    },
+    {
+      "text": "_copy_pack_modules goes through every module in PACK_MODULES.",
+      "source": {
+        "path": "awbp/prepare_context.py",
+        "locator": "_copy_pack_modules",
+        "quote": "for module in PACK_MODULES:"
+      },
+      "section_hash": "c62ca061664e8275"
+    },
+    {
+      "text": "It copies each into the pack.",
+      "source": {
+        "path": "awbp/prepare_context.py",
+        "locator": "_copy_pack_modules",
+        "quote": "shutil.copyfile(HERE / module, output / module)"
+      },
+      "section_hash": "c62ca061664e8275"
+    },
+    {
+      "text": "CAPABILITIES.md records instrument_hygiene as not measured.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "C. Wired, unmeasured",
+        "quote": "| **`instrument_hygiene`** — predicates must prove they can fire | no |"
+      },
+      "section_hash": "00bd490352a09c3b"
+    },
+    {
+      "text": "If any rule does not fire on its own example, the gate fails (instrument-hygiene).",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_instrument_hygiene",
+        "quote": "example the gate FAILS (instrument-hygiene)"
+      },
+      "section_hash": "9fe57758750ffa27"
+    },
+    {
+      "text": "A check with no example, or no pattern, is skipped silently.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_instrument_hygiene",
+        "quote": "pattern, is skipped silently and is not named"
+      },
+      "section_hash": "9fe57758750ffa27"
+    },
+    {
+      "text": "Only when no check qualifies does the gate report no-examples.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_instrument_hygiene",
+        "quote": "qualifies is that reported, as instrument_hygiene {\"status\": \"no-examples\"},"
+      },
+      "section_hash": "9fe57758750ffa27"
+    },
+    {
+      "text": "That report never fails the gate.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_instrument_hygiene",
+        "quote": "which never fails the gate."
+      },
+      "section_hash": "9fe57758750ffa27"
+    },
+    {
+      "text": "rule_from_pattern takes name, pattern, must_fire_on and an optional budget.",
+      "source": {
+        "path": "awbp/instrument_hygiene.py",
+        "locator": "rule_from_pattern",
+        "quote": "def rule_from_pattern(name: str, pattern: str, must_fire_on: str, budget: int = 0,"
+      },
+      "section_hash": "14b70ada0ac37fd5"
+    },
+    {
+      "text": "selftest marks a rule without an example NO-EXAMPLE.",
+      "source": {
+        "path": "awbp/instrument_hygiene.py",
+        "locator": "selftest",
+        "quote": "\"status\": \"NO-EXAMPLE\","
+      },
+      "section_hash": "7e63463213775f4e"
+    },
+    {
+      "text": "selftest marks a rule that does not fire on its example DEAD.",
+      "source": {
+        "path": "awbp/instrument_hygiene.py",
+        "locator": "selftest",
+        "quote": "\"status\": \"OK\" if hits else \"DEAD\","
+      },
+      "section_hash": "7e63463213775f4e"
+    },
+    {
+      "text": "The demo includes a rule that is dead on purpose.",
+      "source": {
+        "path": "awbp/instrument_hygiene.py",
+        "locator": "main",
+        "quote": "\"this rule is dead and must be reported as such\""
+      },
+      "section_hash": "82ce4d626b5009a1"
+    },
+    {
+      "text": "The demo exits 1 when a rule is dead.",
+      "source": {
+        "path": "awbp/instrument_hygiene.py",
+        "locator": "main",
+        "quote": "raise SystemExit(0 if health[\"usable\"] else 1)"
+      },
+      "section_hash": "82ce4d626b5009a1"
+    },
+    {
+      "text": "eg_predicate_selftest proves each rule can fire, and grades a given text against the rules' budgets once they pass.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "SPECS",
+        "quote": "dead. Give `text` to grade it against the rules' budgets once they pass."
+      },
+      "section_hash": "a920776a6a5892c3"
+    }
+  ],
+  "related": [
+    "lesson-check-must-be-seen-red",
+    "tool-calibration-gate",
+    "tool-pre-submit-gate",
+    "tool-read-only-fingerprint",
+    "lesson-parser-silently-matches-nothing"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-instrument-hygiene",
+    "mechanism-instrument-hygiene-selftest"
+  ],
+  "tool": {
+    "cli": "python -B <earned-green>/awbp/instrument_hygiene.py --selftest-demo (library: rule_from_pattern, selftest, evaluate)",
+    "mcp_tool": "eg_predicate_selftest",
+    "read_only": true,
+    "platform": "any"
+  }
+}

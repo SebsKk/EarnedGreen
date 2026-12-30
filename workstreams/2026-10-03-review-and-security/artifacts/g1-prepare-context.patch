@@ -1,0 +1,30 @@
+diff --git a/awbp/prepare_context.py b/awbp/prepare_context.py
+index 3d37a28..cff806d 100644
+--- a/awbp/prepare_context.py
++++ b/awbp/prepare_context.py
+@@ -135,8 +135,12 @@ PACK_MODULES = (
+     "portable.py",               # a path in a gate message with no machine in it
+     "check_admission.py",        # the gate's new-tests check classifies an old-code failure as admit does
+     "project_detect.py",         # and finds the repository's test command the same way
++    "secret_scan.py",            # the gate's secret and personal data scan, reading secret-patterns.json
+ )
+ PACK_MODULES += tuple(name for name in derived_check_modules()[0] if name not in PACK_MODULES)
++# Data files a pack module reads from its own folder, copied with the modules (the stamp names modules only):
++# secret_scan's one secret and personal data pattern list (synthesis item G1).
++PACK_DATA = ("secret-patterns.json",)
+ # Read from Core/, the promoted copy; awbp/modules/ held an unread duplicate.
+ RISK_DISCOVERY = Path("Core", "knowledge-modules", "risk-discovery.md")
+ 
+@@ -589,9 +593,10 @@ def _copy_pack_modules(output: Path) -> dict[str, str]:
+     """The awbp modules this pack carries, all of the one list (PACK_MODULES), each
+     copy's sha256 recorded for enforcement.json's `pack` stamp; and the ledger schema."""
+     packed: dict[str, str] = {}
+-    for module in PACK_MODULES:
++    for module in (*PACK_MODULES, *PACK_DATA):
+         shutil.copyfile(HERE / module, output / module)
+-        packed[module] = digest(output / module).lower()
++        if module in PACK_MODULES:
++            packed[module] = digest(output / module).lower()
+     # The objective-ledger schema, beside the pack's gate: the gate validates the
+     # ledger only against a schema shipped with it (pre_submit_gate.find_ledger_schema).
+     ledger_schema = HERE / "schemas" / "objective-ledger.schema.json"

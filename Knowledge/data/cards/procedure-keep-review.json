@@ -1,0 +1,333 @@
+{
+  "id": "procedure-keep-review",
+  "type": "procedure",
+  "title": "Keep review: retire what the current model no longer needs",
+  "summary": "On a new flagship model, once a quarter, or a failure seen twice, plan a keep review with knowledge review, draft verdicts in one session, check them in a fresh one, and apply only agreed verdicts through a card round or one Stable candidate, never re-running a measurement.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Core/knowledge-modules/keep-review.md, the Stable page added by release 0.7.3 (item 5 of its notes, owner ruling D1), read against awbp/keep_review.py (review_plan carries unchanged judged items, _previous lets the checker's verdict win, VERDICT_KINDS) and awbp/knowledge.py (_run_review refuses an --out inside Knowledge/; a retired card needs last_review and a Retired sentence). Release 0.7.3 records the first keep review, applied to Stable in one batch, and claims no measured effect. Not measured."
+  },
+  "tier": "supporting",
+  "scope": "earned-green-internal",
+  "applies_when": "you are judging whether Earned Green's own cards, skill, Core pages, MCP tools, harness commands, hooks or commands are still needed: a new flagship model arrived, a quarter passed, or the same failure showed twice in real work",
+  "situations": [
+    "A new flagship model is out and the owner asks which Earned Green cards and Core rules it still needs.",
+    "The quarterly review of Earned Green's cards, skill and practices is due.",
+    "The same agent failure showed up twice in real work and the guidance meant to prevent it is in question.",
+    "A drafter proposed retiring a card and a second session has to check the verdict against the files.",
+    "Applying keep review verdicts: which go through a card round and which need a Stable candidate.",
+    "Someone suggests re-running an old benchmark to decide whether a rule is still needed."
+  ],
+  "concerns": [
+    "process-overhead",
+    "research-governance",
+    "evidence-provenance"
+  ],
+  "phases": [
+    "plan",
+    "verify",
+    "research"
+  ],
+  "do": [
+    "Run a keep review when a new flagship model arrives, once a quarter otherwise, or when the same failure shows twice in real work. Plan it from the Earned Green checkout root: python -B awbp/awbp.py knowledge review --model <model id> --since <last review folder or none> --out <workstream folder>/keep-review-<YYYY-MM-DD>. It writes inventory.json, REVIEW.md, DRAFTER-BRIEF.md and CHECKER-BRIEF.md into --out and changes nothing else; items the previous review judged and that did not change are carried, unless their last verdict was check, the model differs or --full is given.",
+    "One session follows DRAFTER-BRIEF.md and writes verdicts.json, one verdict per item: keep, change, retire or check. A fresh session that did not draft follows CHECKER-BRIEF.md, checks every verdict against the files and writes check.json.",
+    "Take evidence cheapest first: what the repository already measured on the item's own scope, never run again; then common sense and outside sources (does the current model do it unaided?); only for a check verdict, one real task with the item and once without, in a subscription session with no paid API calls, the decision rule written first, at most 3 runs in the whole review. A tie retires prose but keeps enforcement.",
+    "Keep safety, security, cost, spend and verification controls unless something else enforces the same thing. Before a retire, name every dependent (code, tests, evals, cards, other repositories); a change to anything another repository or the hosted service uses ships only with a regression run of that path before and after.",
+    "Apply only verdicts the checker agrees with; where the two differ, the safer verdict holds and the owner rules. A card changes or becomes retired through the normal card round and its re-audit; code, Core pages and the skill change through one Stable candidate per review, every removal in that one batch, promoted with the owner's approval. Keep the review folder with its workstream; the next review takes --since it."
+  ],
+  "check": [
+    {
+      "text": "The review folder holds inventory.json, REVIEW.md, DRAFTER-BRIEF.md, CHECKER-BRIEF.md, verdicts.json and check.json, and every applied verdict has a check.json entry with agrees true.",
+      "kind": "mechanical"
+    },
+    {
+      "text": "python -B awbp/awbp.py knowledge check, run from the checkout root, prints no FAIL line naming a card the review changed or retired (a retired card fails it without last_review and a Retired sentence in evidence.detail).",
+      "kind": "mechanical"
+    },
+    {
+      "text": "No measurement was re-run, the small checks total at most 3 runs, and no protected item was retired without naming what else enforces it.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "knowledge review judges nothing: the verdicts are only as good as the drafting and checking sessions, and release 0.7.3, which applied the first review, claims no correctness or quality change from it.",
+    "The command form, Claude/commands/keep-review.md, works as /keep-review only after the owner copies it into .claude/commands/, since tools/promote-candidate.ps1 does not write there."
+  ],
+  "claims": [
+    {
+      "text": "The keep review asks of every card, skill, Core page, MCP tool, harness command, hook and command Earned Green puts in front of agents whether the current model still needs it.",
+      "source": {
+        "path": "Core/knowledge-modules/keep-review.md",
+        "locator": "Keep Review",
+        "quote": "The keep review asks of every card, skill, Core page, MCP tool, harness command, hook and command that Earned Green puts in front of agents whether the current model still needs it."
+      },
+      "section_hash": "949df96339df7065"
+    },
+    {
+      "text": "Only what is still useful stays.",
+      "source": {
+        "path": "Core/knowledge-modules/keep-review.md",
+        "locator": "Keep Review",
+        "quote": "Only what is still useful stays."
+      },
+      "section_hash": "949df96339df7065"
+    },
+    {
+      "text": "A keep review runs when a new flagship model arrives.",
+      "source": {
+        "path": "Core/knowledge-modules/keep-review.md",
+        "locator": "When",
+        "quote": "- A new flagship model arrives."
+      },
+      "section_hash": "31caf5b0fec325d8"
+    },
+    {
+      "text": "Otherwise a keep review runs once a quarter.",
+      "source": {
+        "path": "Core/knowledge-modules/keep-review.md",
+        "locator": "When",
+        "quote": "- Once a quarter otherwise."
+      },
+      "section_hash": "31caf5b0fec325d8"
+    },
+    {
+      "text": "A keep review also runs when the same failure shows twice in real work.",
+      "source": {
+        "path": "Core/knowledge-modules/keep-review.md",
+        "locator": "When",
+        "quote": "- The same failure shows twice in real work."
+      },
+      "section_hash": "31caf5b0fec325d8"
+    },
+    {
+      "text": "The plan command is knowledge review with --model, --since and --out.",
+      "source": {
+        "path": "Core/knowledge-modules/keep-review.md",
+        "locator": "Plan",
+        "quote": "python -B awbp/awbp.py knowledge review --model <model id> --since <last review folder or none> --out <workstream folder>/keep-review-<YYYY-MM-DD>"
+      },
+      "section_hash": "6c03bf837e297194"
+    },
+    {
+      "text": "The plan writes inventory.json, REVIEW.md, DRAFTER-BRIEF.md and CHECKER-BRIEF.md and changes nothing else.",
+      "source": {
+        "path": "Core/knowledge-modules/keep-review.md",
+        "locator": "Plan",
+        "quote": "It lists every item with its evidence and signals, writes `inventory.json`, `REVIEW.md`, `DRAFTER-BRIEF.md` and `CHECKER-BRIEF.md`, and changes nothing else."
+      },
+      "section_hash": "6c03bf837e297194"
+    },
+    {
+      "text": "One session follows DRAFTER-BRIEF.md and gives each item a verdict: keep, change, retire or check.",
+      "source": {
+        "path": "Core/knowledge-modules/keep-review.md",
+        "locator": "Verdicts",
+        "quote": "One session follows `DRAFTER-BRIEF.md` and gives each item a verdict: keep, change, retire or check."
+      },
+      "section_hash": "54f5cae503729c20"
+    },
+    {
+      "text": "A fresh session that did not draft follows CHECKER-BRIEF.md and checks every verdict against the files.",
+      "source": {
+        "path": "Core/knowledge-modules/keep-review.md",
+        "locator": "Verdicts",
+        "quote": "A fresh session that did not draft follows `CHECKER-BRIEF.md` and checks every verdict against the files."
+      },
+      "section_hash": "54f5cae503729c20"
+    },
+    {
+      "text": "Only verdicts the checker agrees with are applied; where the two differ, the safer verdict holds and the owner rules.",
+      "source": {
+        "path": "Core/knowledge-modules/keep-review.md",
+        "locator": "Verdicts",
+        "quote": "Only verdicts the checker agrees with are applied. Where the two differ, the safer verdict holds and the owner rules."
+      },
+      "section_hash": "54f5cae503729c20"
+    },
+    {
+      "text": "The first evidence is what the repository already measured on the item's own scope, and it is never run again.",
+      "source": {
+        "path": "Core/knowledge-modules/keep-review.md",
+        "locator": "Evidence, cheapest first",
+        "quote": "What the repository already measured on the item's own scope. It is never run again."
+      },
+      "section_hash": "6a4db7f8cf84ce3c"
+    },
+    {
+      "text": "The second evidence is common sense and outside sources: does the current model do this unaided?",
+      "source": {
+        "path": "Core/knowledge-modules/keep-review.md",
+        "locator": "Evidence, cheapest first",
+        "quote": "Common sense and outside sources: does the current model do this unaided?"
+      },
+      "section_hash": "6a4db7f8cf84ce3c"
+    },
+    {
+      "text": "Only for a check verdict, a small check: one real task with and once without the item, the decision rule written first, at most 3 runs in the whole review; a tie retires prose but keeps enforcement.",
+      "source": {
+        "path": "Core/knowledge-modules/keep-review.md",
+        "locator": "Evidence, cheapest first",
+        "quote": "Only for a check verdict, a small check: one real task with the item and once without, the decision rule written first, at most 3 runs in the whole review. A tie retires prose but keeps enforcement."
+      },
+      "section_hash": "6a4db7f8cf84ce3c"
+    },
+    {
+      "text": "Safety, security, cost, spend and verification controls stay unless something else enforces the same thing.",
+      "source": {
+        "path": "Core/knowledge-modules/keep-review.md",
+        "locator": "Fixed rules",
+        "quote": "Safety, security, cost, spend and verification controls stay unless something else enforces the same thing."
+      },
+      "section_hash": "04144031c9ff0a53"
+    },
+    {
+      "text": "Before a retire, every dependent is named: code, tests, evals, cards and other repositories.",
+      "source": {
+        "path": "Core/knowledge-modules/keep-review.md",
+        "locator": "Fixed rules",
+        "quote": "Before a retire, name every dependent: code, tests, evals, cards and other repositories."
+      },
+      "section_hash": "04144031c9ff0a53"
+    },
+    {
+      "text": "A change to anything another repository or the hosted service uses ships only with a regression run of that path before and after.",
+      "source": {
+        "path": "Core/knowledge-modules/keep-review.md",
+        "locator": "Fixed rules",
+        "quote": "A change to anything another repository or the hosted service uses ships only with a regression run of that path before and after, showing no loss."
+      },
+      "section_hash": "04144031c9ff0a53"
+    },
+    {
+      "text": "A card changes or becomes retired through the normal card round and its independent re-audit.",
+      "source": {
+        "path": "Core/knowledge-modules/keep-review.md",
+        "locator": "Applying verdicts",
+        "quote": "A card changes or becomes `retired` through the normal card round and its independent re-audit."
+      },
+      "section_hash": "cbf489366244a3b8"
+    },
+    {
+      "text": "Code, Core pages and the skill change through one Stable candidate per review, every removal in that one batch, and the owner approves its promotion.",
+      "source": {
+        "path": "Core/knowledge-modules/keep-review.md",
+        "locator": "Applying verdicts",
+        "quote": "Code, Core pages and the skill change through one Stable candidate per review, with every removal in that one batch, and the owner approves its promotion."
+      },
+      "section_hash": "cbf489366244a3b8"
+    },
+    {
+      "text": "The review folder stays with its workstream, and the next review takes --since it.",
+      "source": {
+        "path": "Core/knowledge-modules/keep-review.md",
+        "locator": "Applying verdicts",
+        "quote": "The review folder stays with its workstream; the next review takes `--since` it."
+      },
+      "section_hash": "cbf489366244a3b8"
+    },
+    {
+      "text": "Release 0.7.3 did not run again what the repository already measured, and starts no measurement.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.3.md",
+        "locator": "Release 0.7.3",
+        "quote": "Owner ruling D2: what the repository already measured was not run again, and this release starts no measurement."
+      },
+      "section_hash": "e3306944f5bd7b8f"
+    },
+    {
+      "text": "Release 0.7.3 added Core/knowledge-modules/keep-review.md as the Stable page for the keep review.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.3.md",
+        "locator": "Release 0.7.3",
+        "quote": "(5) NEW MODULE: KEEP REVIEW. What changed: Core/knowledge-modules/keep-review.md states the keep review as a Stable page"
+      },
+      "section_hash": "e3306944f5bd7b8f"
+    },
+    {
+      "text": "promote-candidate.ps1 does not write into .claude/commands/, so the owner copies the command there to use it as /keep-review.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.3.md",
+        "locator": "Release 0.7.3",
+        "quote": "tools/promote-candidate.ps1 does not write into .claude/commands/, so the owner copies it there to use it as /keep-review."
+      },
+      "section_hash": "e3306944f5bd7b8f"
+    },
+    {
+      "text": "Release 0.7.3 claims no correctness lift or quality change from removing text.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.3.md",
+        "locator": "Release 0.7.3",
+        "quote": "NOT CLAIMED: any correctness lift, any quality change from removing text"
+      },
+      "section_hash": "e3306944f5bd7b8f"
+    },
+    {
+      "text": "The verdict kinds are keep, change, retire and check.",
+      "source": {
+        "path": "awbp/keep_review.py",
+        "locator": "VERDICT_KINDS",
+        "quote": "VERDICT_KINDS = (\"keep\", \"change\", \"retire\", \"check\")"
+      },
+      "section_hash": "7ee6537405593111"
+    },
+    {
+      "text": "When a previous review's verdicts are read, the checker's verdict wins over the drafter's.",
+      "source": {
+        "path": "awbp/keep_review.py",
+        "locator": "_previous",
+        "quote": "# the checker's verdict wins over the drafter's"
+      },
+      "section_hash": "ed0d9b9863c3c943"
+    },
+    {
+      "text": "An item is carried only when neither --full nor a new model applies, its content is unchanged, and its previous verdict was not check.",
+      "source": {
+        "path": "awbp/keep_review.py",
+        "locator": "review_plan",
+        "quote": "if not full and not model_changed and same and v is not None and v[\"verdict\"] != \"check\":"
+      },
+      "section_hash": "5aa5369c0cf6d080"
+    },
+    {
+      "text": "knowledge review refuses an --out inside Knowledge/.",
+      "source": {
+        "path": "awbp/knowledge.py",
+        "locator": "_run_review",
+        "quote": "is inside Knowledge/; a review writes nothing there"
+      },
+      "section_hash": "7e6c5d975729cd5e"
+    },
+    {
+      "text": "retired is a card status.",
+      "source": {
+        "path": "awbp/knowledge.py",
+        "locator": "STATUSES",
+        "quote": "STATUSES = [\"current\", \"superseded\", \"withdrawn\", \"candidate\", \"retired\"]"
+      },
+      "section_hash": "71d2f97bb6a4808b"
+    },
+    {
+      "text": "A retired card needs last_review and a Retired sentence in evidence.detail.",
+      "source": {
+        "path": "awbp/knowledge.py",
+        "locator": "validate_card_parts",
+        "quote": "status retired requires last_review and"
+      },
+      "section_hash": "8d5aaa25ee70e041"
+    }
+  ],
+  "related": [
+    "procedure-maintain-earned-green",
+    "rule-research-promotion",
+    "tool-promote-and-rollback"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "procedure-keep-review",
+    "guidance-keep-review-measured-never-rerun",
+    "guidance-keep-review-checker-agreed-verdicts-only"
+  ],
+  "tool": null,
+  "last_review": "2026-12-26"
+}

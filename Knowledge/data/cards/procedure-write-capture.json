@@ -1,0 +1,315 @@
+{
+  "id": "procedure-write-capture",
+  "type": "procedure",
+  "title": "Write the capture script that oracle_cli needs",
+  "summary": "Writing the capture for oracle_cli, the only code it needs: run the code over 10 to 30 documented example inputs and print one JSON object mapping each input id to the ordered list of what the code decided (content, records, calls), never layout, coordinates, timing or what a test double invents.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Setup/oracle-guide.md, the guide the release 0.6.0 user story names for pointing oracle_cli at your own repository; the guide says its capture guidance was measured the hard way, twice (the evidence files are not in Stable). Release 0.6.2 records the same failure one layer down: on globex-dataflow-era-v1 a recording stub pinned the reference's column aliases and schema, and every arm scored flat."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "writing the capture script for oracle_cli derive or guards, where pins could record layout, timing or what a test double invents instead of what the code decided, or the capture fails to start in PowerShell",
+  "situations": [
+    "write a small script that runs the parser over the documented examples and prints JSON results",
+    "the capture recorded timestamps and the pins broke on every run",
+    "my snapshot includes pixel coordinates from the PDF layout, so any valid change fails it",
+    "the recording stub invents column aliases and the pins locked onto those instead of the code",
+    "pick 10 to 30 sample inputs from the repo's examples instead of inventing edge cases",
+    "in PowerShell the capture never started because {python} was not quoted",
+    "derive could not find capture.py because the path was relative to the temporary checkout",
+    "capture for a CLI tool: run it on fixed inputs and collect the stdout lines as JSON",
+    "ran the capture twice on the unchanged tree and the outputs differ",
+    "capture for a service that writes rows: record the rows written, not the log formatting"
+  ],
+  "concerns": [
+    "no-ground-truth",
+    "misjudging-checks",
+    "nondeterministic-output"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Take 10 to 30 inputs from the repository's own documented examples and sample data; invented inputs outside the documented domain produce predicates that reject correct implementations.",
+    "For each input record what the code decided: output content, emitted records, calls your test double saw, rows written. Leave out coordinates, layout, timestamps and anything the test double itself invents.",
+    "Print exactly one JSON object {\"input-id\": [\"piece\", ...]} to stdout and exit 0; a non-zero exit, non-JSON output or an empty object stops oracle_cli. For a CLI tool the capture is often about five lines: run it on fixed inputs and json.dumps the collected stdout lines.",
+    "Name the interpreter in --capture as \"{python}\", with the double quotes, which reach oracle_cli as the placeholder text in Windows PowerShell, cmd.exe and bash. Unquoted, Windows PowerShell reads it as a script block: it passes -encodedCommand arguments in its place, so the capture cannot start, and it refuses the whole line when the line also holds a -c. Put --output before --capture (it takes the rest of the line), and give the capture's absolute path unless it is committed at every ref: oracle_cli runs it with the checked-out tree (a temporary worktree for derive) as the working directory.",
+    "Run it twice on the unchanged tree; differing output is nondeterminism to fix or to expect as a finding."
+  ],
+  "check": [
+    {
+      "text": "Every observable is something the code decided, taken from documented inputs.",
+      "kind": "judgement"
+    },
+    {
+      "text": "Two runs on the unchanged tree print identical JSON.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "A capture that pins what a test double invents (column aliases, schemas, formatting) measures the double, not the code."
+  ],
+  "claims": [
+    {
+      "text": "A capture is any program that runs your code over your inputs and prints one result object.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "A capture is any program that runs YOUR code over YOUR inputs and prints one"
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "Capture what the code decided (content, records, calls), never layout.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "* Capture what the code **decided** (content, records, calls) — never layout,"
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "Coordinates and timing are also left out: they belong to the test double, and predicates pinned to them measure the double.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "coordinates or timing: those belong to your test double, and predicates"
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "10 to 30 inputs covering the behaviour's surface, not 3 clever ones.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "* 10–30 inputs covering the behaviour's surface beats 3 clever ones."
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "Take inputs from the repository's documented examples and sample data.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "* Take inputs from your repo's own documented examples and sample data."
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "A recording stub pinned the reference's schema.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "because the recording stub served rows in the reference's column aliases and pinned the fix-invented watermark schema"
+      },
+      "section_hash": "06a531eafc7ccf8e"
+    },
+    {
+      "text": "oracle_cli derive checks each ref out in a throwaway git worktree.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "Worktree",
+        "quote": "A throwaway checkout of one ref of the USER'S repo. History is read-only;"
+      },
+      "section_hash": "629833cc4476be53"
+    },
+    {
+      "text": "Write {python} in double quotes.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "a portable interpreter reference, written `\"{python}\"` with double quotes:"
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "Unquoted in PowerShell, oracle_cli tries to start a program named -encodedCommand and the capture cannot start.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "a program named `-encodedCommand` and the capture cannot start. When the line"
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "With a -c on the line, PowerShell refuses to run it.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "`-c \"...\"` capture), it refuses to run the line (ParameterBindingException)."
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "The double-quoted \"{python}\" reaches oracle_cli as the text {python}.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "double-quoted `\"{python}\"` reaches oracle_cli as the text `{python}`."
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "This was reproduced in Windows PowerShell 5.1, and the quoted form holds there and in cmd.exe and bash.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "Reproduced in Windows PowerShell 5.1; there, and in cmd.exe and bash, the"
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "Give the capture's absolute path unless it is committed at every ref.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "capture's absolute path unless the capture file is committed at every ref."
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "Invented variants outside the documented domain produce predicates that reject correct implementations.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "Invented variants outside the documented domain produce predicates that"
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "Those predicates reject correct implementations.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "reject correct implementations."
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "A capture for a CLI tool is often 5 lines.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "A capture for a CLI tool is often 5 lines"
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "The guide says its capture guidance was measured the hard way, twice.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "Guidance measured the hard way, twice"
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "oracle_cli tests the capture command's exit code.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "capture",
+        "quote": "if completed.returncode != 0:"
+      },
+      "section_hash": "2acc7f15cced246d"
+    },
+    {
+      "text": "A non-zero capture exit stops oracle_cli with an error.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "capture",
+        "quote": "raise SystemExit(f\"capture command exited"
+      },
+      "section_hash": "2acc7f15cced246d"
+    },
+    {
+      "text": "oracle_cli stops when the capture output is not JSON.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "capture",
+        "quote": "raise SystemExit(f\"capture output is not a JSON object of streams"
+      },
+      "section_hash": "2acc7f15cced246d"
+    },
+    {
+      "text": "oracle_cli tests that the capture printed a non-empty object.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "capture",
+        "quote": "if not isinstance(streams, dict) or not streams:"
+      },
+      "section_hash": "2acc7f15cced246d"
+    },
+    {
+      "text": "Otherwise it stops: the capture printed no streams.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "capture",
+        "quote": "raise SystemExit(\"capture printed no streams"
+      },
+      "section_hash": "2acc7f15cced246d"
+    },
+    {
+      "text": "The capture command runs with the tree it is given as its working directory.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "_run",
+        "quote": "return subprocess.run(command, cwd=cwd,"
+      },
+      "section_hash": "70739c0b02aa68cd"
+    },
+    {
+      "text": "derive runs the capture in the before ref's worktree.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "cmd_derive",
+        "quote": "before = capture(args.capture, before_ws)"
+      },
+      "section_hash": "3e37879d1d4b1478"
+    },
+    {
+      "text": "--capture takes everything after it as the command.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "main",
+        "quote": "everything after --capture is the command; use {python} for the interpreter"
+      },
+      "section_hash": "f4636663397c2f66"
+    },
+    {
+      "text": "The release 0.6.0 user story: a person points oracle_cli at their own repository and writes only a few-line capture, per Setup/oracle-guide.md.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "USER STORY: a person who clones this repo points oracle_cli at THEIR repo and writes only a few-line capture (Setup/oracle-guide.md)"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "Release 0.6.2: the globex-dataflow-era-v1 replication came back unmeasured, every arm flat at 43.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "(globex-dataflow-era-v1, 13 owner-approved calls) came back UNMEASURED - every arm flat at 43"
+      },
+      "section_hash": "06a531eafc7ccf8e"
+    }
+  ],
+  "related": [
+    "procedure-oracle-cli-pins",
+    "tool-oracle-cli-derive",
+    "tool-oracle-cli-guards"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "procedure-write-capture",
+    "procedure-cli-capture-python-placeholder",
+    "definition-capture-shape",
+    "guidance-capture-decisions-not-layout",
+    "guidance-capture-inputs-from-documented-examples",
+    "guidance-capture-10-to-30-inputs"
+  ],
+  "tool": null
+}

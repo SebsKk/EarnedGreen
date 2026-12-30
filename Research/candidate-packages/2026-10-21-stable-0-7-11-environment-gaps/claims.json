@@ -1,0 +1,74 @@
+[
+  {
+    "id": "declared-gap-not-run-0711",
+    "bucket": "ci-false-red",
+    "statement": "With the known failures plugin loaded, a test file pytest cannot import only because a dependency the project declares is not installed where the tests run is reported as not run (a skipped collection with the file, the dependency and the declaring file) and the rest of the tests decide the run; junit records it as skipped.",
+    "applicability": "Repositories whose test command loads -p eg_known_failures from .earned-green/ci with eg_environment_gaps.py next to it (written by Earned Green setup), on pluggy 1.1 or later, with EG_ENVIRONMENT_GAPS not off.",
+    "version_sensitive": true,
+    "candidate_guidance": "On FabrikamAirflow at 45a44de (eg red since that commit) the Scrapy spider test is reported 'not run: needs Scrapy (declared in requirements/common.txt)' and no coverage is lost (replay A and B).",
+    "sources": [
+      {"title": "test_environment_gaps P1 to P3, P8 (release evals, 58 of 58)", "url": "evidence/release-evals.json", "tier": "first-hand", "accessed_at": "2026-10-21"},
+      {"title": "FabrikamAirflow real history replay A and B", "url": "evidence/afl-history.txt", "tier": "first-hand", "accessed_at": "2026-10-21"}
+    ]
+  },
+  {
+    "id": "strict-gap-rule-0711",
+    "bucket": "ci-false-red",
+    "statement": "Only a gap counts: the exception must be exactly a ModuleNotFoundError with nothing chained, its top level module must not be findable, must not be the project's own code (root, src/, next to the test) and must equal (PEP 503) a distribution the project declares at the repository or pytest root (PEP 508 parsed, false markers and extras not counted, constraints not declarations, malformed strings not counted) that is not installed. Every other collection error still fails the run.",
+    "applicability": "As above.",
+    "version_sensitive": false,
+    "candidate_guidance": "Each condition has a bug back that turns named tests red.",
+    "sources": [
+      {"title": "test_environment_gaps R1 to R27 and P4, P5", "url": "evidence/release-evals.json", "tier": "first-hand", "accessed_at": "2026-10-21"},
+      {"title": "Bug backs: 30 of 30 caught", "url": "evidence/bug-backs.txt", "tier": "first-hand", "accessed_at": "2026-10-21"}
+    ]
+  },
+  {
+    "id": "lost-coverage-fails-0711",
+    "bucket": "ci-integrity",
+    "statement": "With a base commit (EG_BASE or the GitHub Actions event), a not run file that existed at the base (renames followed) and collected tests on the base fails the run as coverage lost, by its path. A file the change adds, or one not run on the base either, loses nothing; without a base the not run files are reported and the run says coverage was not compared.",
+    "applicability": "As above, with a base available (the shared workflow checks out with fetch-depth 0).",
+    "version_sensitive": true,
+    "candidate_guidance": "On FabrikamAirflow, an existing running test file made to import scrapy fails: 'coverage lost. It collected 9 test item(s) on the base 45a44de58c6d' (replay C).",
+    "sources": [
+      {"title": "test_environment_gaps L1 to L9", "url": "evidence/release-evals.json", "tier": "first-hand", "accessed_at": "2026-10-21"},
+      {"title": "FabrikamAirflow real history replay C", "url": "evidence/afl-history.txt", "tier": "first-hand", "accessed_at": "2026-10-21"},
+      {"title": "Outside review RESULT-008 P1 counterexample replayed: exit 1", "url": "evidence/review-replay.json", "tier": "first-hand", "accessed_at": "2026-10-21"}
+    ]
+  },
+  {
+    "id": "unchecked-base-is-lost-0711",
+    "bucket": "ci-integrity",
+    "statement": "A base that cannot be checked never passes as no base: a given base not in the clone, an unreadable event, a file the base collection did not reach (a partial report) and a base collection that imported modules from the head checkout (an editable install) all count as lost and fail the run.",
+    "applicability": "As above.",
+    "version_sensitive": false,
+    "candidate_guidance": "The two P1 counterexamples of the outside review RESULT-009 (unavailable known base, partial base report) returned exit 0 on the reviewed snapshot and exit 1 on the candidate.",
+    "sources": [
+      {"title": "test_environment_gaps L6, L10, L10b, L11, L13", "url": "evidence/release-evals.json", "tier": "first-hand", "accessed_at": "2026-10-21"},
+      {"title": "RESULT-009 counterexamples replayed on the candidate", "url": "evidence/review-replay.json", "tier": "first-hand", "accessed_at": "2026-10-21"}
+    ]
+  },
+  {
+    "id": "base-check-leaves-repo-untouched-0711",
+    "bucket": "ci-integrity",
+    "statement": "The base check exports the base from raw git objects (ls-tree, cat-file) into a temporary folder: the repository's index, worktrees and status are unchanged and no checkout or smudge filter of the repository runs.",
+    "applicability": "As above.",
+    "version_sensitive": false,
+    "candidate_guidance": "RESULT-009 P2 (a smudge filter ran in the original repository) replayed: the filter did not run, index and status unchanged.",
+    "sources": [
+      {"title": "test_environment_gaps L8, L12", "url": "evidence/release-evals.json", "tier": "first-hand", "accessed_at": "2026-10-21"},
+      {"title": "RESULT-009 smudge case replayed", "url": "evidence/review-replay.json", "tier": "first-hand", "accessed_at": "2026-10-21"}
+    ]
+  },
+  {
+    "id": "opt-out-and-setup-0711",
+    "bucket": "ci-false-red",
+    "statement": "EG_ENVIRONMENT_GAPS=off (or 0, false, no), a missing eg_environment_gaps.py or a pluggy older than 1.1 leaves collection errors as they were. Earned Green setup ships eg_environment_gaps.py as a CI file it owns next to the plugin, refreshed only while nobody edited it.",
+    "applicability": "Repositories set up with Earned Green.",
+    "version_sensitive": false,
+    "candidate_guidance": "test_ratchet and test_repo_setup pass with the new owned file (64 and 296 checks).",
+    "sources": [
+      {"title": "test_environment_gaps P6, P7; test_ratchet; test_repo_setup", "url": "evidence/release-evals.json", "tier": "first-hand", "accessed_at": "2026-10-21"}
+    ]
+  }
+]

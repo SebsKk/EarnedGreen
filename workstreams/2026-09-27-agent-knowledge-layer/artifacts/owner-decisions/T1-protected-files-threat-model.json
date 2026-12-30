@@ -1,0 +1,14 @@
+{
+  "id": "T1-protected-files-threat-model",
+  "date": "2026-09-30",
+  "question": "How far should the protected-files check go against an agent that deliberately tampers with its own workspace?",
+  "context": "Two adversarial code reviews (card-pass/round6c-pre-071/code-review-anchor-done.json, code-review-anchor-2.json). The first found 7 defects; the hardening closed them. The second found 11 new ones: the gate code and the external anchor are both writable by the agent, so each layer can be stubbed, downgraded or bypassed through git history, and the critical-mode FAIL on carried changes failed honest users (a test deleted in a commit, no git, submodules).",
+  "options": [
+    "Stated limit + warn (recommended)",
+    "Keep hardening",
+    "Revert carry-forward"
+  ],
+  "decision": "Stated limit + warn",
+  "ruling": "State one limit in the documents and cards: the gate catches edits to protected tests and to the in-workspace records, and it cannot stop an agent that rewrites the gate's own code, the external anchor or git history. Changes carried from an earlier task are a WARNING in every mode, never a FAIL. Fix the real gaps: protect the test folder awbp init detects (not only tests/), batch the git calls, report each problem once, and cover the untested guards with tests.",
+  "decided_by": "owner (in chat)"
+}

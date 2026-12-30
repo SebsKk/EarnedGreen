@@ -1,0 +1,54 @@
+{
+  "audited": "2026-09-29",
+  "method": "Independent adversarial re-audit of both cards as they stand after the split. Read Knowledge/AUTHORING.md (C1 to C13). Checked every claim's quote verbatim inside its located section with an own AST/heading script (67 claims, all found, no duplicate path+locator+quote); knowledge check from a scratch folder names the two cards only in the lead's 'generated file out of date' lines. Read the code behind each behaviour: awbp.py cmd_evidence, _answer_for_live_task, previous_task, _read_evidence, _write_evidence, _record_inspection, _record_requirement, _workspace_path, _run_now, _requirement_items, _record_ambiguity, _record_run, _record_done, _ATTESTED, _record_approval, _record_verification, _recorded, _evidence_list, build_parser (evidence); pre_submit_gate.py _RUN_KINDS, _verify_command_entry, _requirement_row, _requirement_evidence, _ambiguities, _verification_runs, _lean_runs_missing, recorded_evidence_findings, _completion_claim, _verification_loop, _scope_approval, _independent_verifier, _coverage, UNPROVEN, unproven_commands, _requirement_proof; harness_checks.py portable_command, run; coverage_manifest.py build, NON_CERTIFYING_PROVENANCE; START-HERE.md steps 4 and 6. Ran the CLI as python -B <earned-green>/awbp/awbp.py from throwaway git repos in a scratch folder with HOME, USERPROFILE, APPDATA, LOCALAPPDATA, TEMP, TMP and AWBP_ANCHOR_DIR inside it: no task (write 2, list 2); lite (empty/missing/outside/folder inspected 2, good 0 touching only evidence.json and task.lock; unknown requirement id 2 listing ids; --command exit 3 -> 1 with evidence.json byte-identical; --kind test/migration/behavior --path 2; --path without --kind 2; --kind documentation --command 2; blank --not-applicable 2; passing --command 0; documentation --path kept the test item; outside and missing --path 2; folder --path 0; unknown ambiguity 2; blank resolution or authority 2; blank --summary 2; done 2 naming the pending row, the ambiguity and the run; run exit 3 -> 1; done 0; list and list --json; recorded path deleted -> done 2 naming only 'evidence path missing'; malformed and wrong-shape evidence.json 2 and left as is; gate PASS without touching evidence.json; task --finish then writes 2 and list 0); abandoned via AWBP_TASK_IDLE_HOURS=0.0001 -> write 2; critical (empty --by, empty --scope, missing report, outside report 2; FAIL recorded 0 with warning; PASS 0; profile from the pack; list shows neither record; done 2 naming the unproven requirement); critical with an appended check naming the requirement plus a recorded requirement command made to fail (exit 7): gate PASS twice (see defects); standard with a material ambiguity: done 2 naming it until resolved. Scratch folder removed after.",
+  "cards": {
+    "tool-awbp-evidence": {
+      "verdict": "FAIL",
+      "defects": [
+        {
+          "where": "limits[0]: 'The gate re-runs recorded commands and checks recorded paths exist'",
+          "problem": "C7 overbroad. In a harness-evidence task (standard, critical) the gate checks a requirement's evidence row only when no certifying check covers that requirement: _requirement_evidence skips rows when lean, and _requirement_proof 'continue's past the row once the requirement is in the coverage manifest's verified list. A recorded requirement command or path for a covered requirement is never re-run or checked.",
+          "evidence": "pre_submit_gate.py _requirement_proof: 'if str(rid) in verified: ... continue' before 'problems = _requirement_row(...)'. Sandbox, critical task: check appended to .agentic/check-suite.json with requirement_ref <id>; evidence requirement <id> --command \"python3 probe.py\" exit 0; probe made to exit 7; the gate (powershell -NoProfile -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1) exited 0, PASS, requirement_proof.by_check [<id>], the failing recorded command unmentioned.",
+          "fix": "'The gate re-runs every recorded verification run, and a requirement's recorded commands and paths when it reads that row (always in a lite task; in a harness-evidence task only for a requirement no certifying check covers)', backed by a claim quoting _requirement_proof ('if str(rid) in verified:' ... 'continue')."
+        },
+        {
+          "where": "summary: 'each refusing input the gate could not accept (an empty note, a failing command, a missing file)'",
+          "problem": "C7 overbroad: evidence verification --verdict FAIL is input the gate cannot accept, and it is recorded with exit 0. The summary is the text menus show; an agent can read exit 0 as gate-acceptable. limits[1] states the FAIL case, the summary contradicts it.",
+          "evidence": "awbp.py _record_verification records any --verdict and only warns: 'The verdict is not PASS: the gate fails until the verifier passes the work.' Sandbox critical: --verdict FAIL --report notes.md exit 0, independent_verification.status FAIL.",
+          "fix": "'... each refusing input the gate could not accept (an empty note, a failing command, a missing file), except that verification records a FAIL verdict too, with a warning; ...'"
+        },
+        {
+          "where": "applies_when ('a lite task's ambiguities and runs') and do[3] (ambiguity only under 'A lite task keeps all its evidence ...')",
+          "problem": "C6 mode scope: material ambiguities are required in every mode, not only lite. The gate and done run _ambiguities unconditionally; nothing in the card tells a standard or critical task to record them, and applies_when frames them as lite-only.",
+          "evidence": "pre_submit_gate.py recorded_evidence_findings and validate: 'failures += _ambiguities(ledger, evidence)' with no mode test. Sandbox standard task (capabilities include harness-evidence) with a material ambiguity in the ledger: evidence done exit 2 naming 'AMB-1: material ambiguity lacks an authoritative resolution'; after evidence ambiguity ... exit 0, done 0.",
+          "fix": "applies_when: 'recording evidence (an inspection, a requirement's proof, a material ambiguity's resolution in any mode, a lite task's verification runs, ...)'; do[3]: move the ambiguity command out of the lite sentence ('In every mode, each material ambiguity in the ledger: ...'), backed by a claim quoting _ambiguities' docstring 'Every material ambiguity carries a resolution and the authority for it.'"
+        }
+      ],
+      "advisories": [
+        "check[0] 'evidence.json in .agentic was changed only by evidence commands that exited 0': awbp task writes evidence.json (seen: created with capabilities, pending rows, scope_approval not-required). Suggest 'after awbp task wrote it, was changed only by evidence commands'. The gate did not change it (digest unchanged across a gate run).",
+        "do[2] 'the file must exist in the repository': _workspace_path uses exists(), so a folder is accepted (seen: --kind documentation --path docs exit 0). limits[1] already says 'a folder included'; do[2] could say 'a file or folder'.",
+        "C11, lead's step when the card becomes current: tool-pre-submit-gate, tool-awbp-check, rule-prove-every-ledger-requirement and deadend-agent-transcribed-evidence (all current) do not list tool-awbp-evidence in related. The link with tool-awbp-evidence-done is mutual.",
+        "Size 18,748 characters (under 24,000). No machine paths, no em dashes. All 35 quotes verbatim at their locators; knowledge check shows only the lead's 'generated file out of date' line."
+      ]
+    },
+    "tool-awbp-evidence-done": {
+      "verdict": "FAIL",
+      "defects": [
+        {
+          "where": "do[2]: 'It re-runs each recorded verification run and requirement command and fails on one that fails now.'",
+          "problem": "C7 overbroad, same code path as tool-awbp-evidence limits[0]: in a harness-evidence task the gate never re-runs a recorded requirement command whose requirement a certifying check covers, so the gate can PASS with a recorded requirement command that fails now. An agent following do[2] would trust the gate to catch it.",
+          "evidence": "pre_submit_gate.py _requirement_evidence: 'for req in [] if lean else ledger.get(\"requirements\", []):'; _requirement_proof skips the row ('if str(rid) in verified: ... continue'). Sandbox critical task: appended check with requirement_ref <id>, recorded --command \"python3 probe.py\", probe then exiting 7: gate exit 0 PASS (run twice), requirement_proof.by_check [<id>].",
+          "fix": "'It re-runs each recorded verification run and fails on one that fails now; it re-runs a requirement's recorded command only when it reads that row: always in a lite task, and in a harness-evidence task only for a requirement no certifying check covers.' The card already holds the _requirement_evidence and _requirement_proof claims; add one quoting the 'continue' branch."
+        }
+      ],
+      "advisories": [
+        "do[0] lists the refusals as if complete; recorded_evidence_findings also returns _independent_verifier's 'verifier-findings' failure (critical: .agentic/verifier-findings.json with findings not ingested into the check suite). Add 'or verifier findings not ingested into the suite (critical)', or say 'among them'.",
+        "evidence.detail 'critical, done 2 naming scope-approval and independent-verification, 0 after both were recorded' reads as if those two suffice. In this audit's critical sandbox (repository tests, no check naming the requirement) done was still 2 after both, naming the unproven requirement. State that the requirement was proven too in that run.",
+        "do[1] and the list claims: in text mode evidence list prints a requirement row's commands only, not its --path items (a documentation file shows only under --json detail.requirements). 'shows the ... requirement rows' is true of the rows, not of every item in them.",
+        "check[0] 'naming it in covers or requirement_ref': the gate reads requirement_ref only when covers is empty (_coverage: 'row.get(\"covers\") or ([row[\"requirement_ref\"]] ...)'), so a check with a non-empty covers that omits the id does not prove it through requirement_ref.",
+        "C11, lead's step when current: tool-pre-submit-gate and rule-prove-every-ledger-requirement (current) do not list tool-awbp-evidence-done in related. The link with tool-awbp-evidence is mutual.",
+        "Size 15,933 characters (under 24,000). No machine paths (the only regex hit was 'n:\\\\' inside a quoted escape), no em dashes. All 32 quotes verbatim at their locators. The two cards do not contradict each other: they agree on refusal for finished or abandoned tasks, on list reading a finished task, and on FAIL being recorded; they share the gate re-run overstatement above."
+      ]
+    }
+  }
+}

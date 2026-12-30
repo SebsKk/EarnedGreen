@@ -1,0 +1,35 @@
+# Earned Green's `awbp` command as an EDITABLE tool install from a clone (owner decision I1, 2026-09-29):
+#
+#     uv tool install -e <clone>        or        pipx install -e <clone>
+#
+# awbp reads Knowledge/, Core/, Runtime/ and the rest of its checkout, so it is installed editable only:
+# the package is one shim (awbp/entry/earned_green_cli.py) that runs awbp/awbp.py of the clone, and only
+# that folder goes on the tool environment's sys.path. Do not build or publish a regular wheel of it.
+# Without an install, `python -B <clone>/awbp/awbp.py` does the same. Setup/install.md has the commands.
+
+[build-system]
+requires = ["hatchling>=1.21"]
+build-backend = "hatchling.build"
+
+[project]
+name = "earned-green"
+dynamic = ["version"]
+description = "Earned Green's awbp command: stops an agent reporting done when it is not. Install editable from a clone."
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+awbp = "earned_green_cli:main"
+
+[project.urls]
+Repository = "https://github.com/SebsKk/EarnedGreen"
+
+# One source for the version: the promoted release in the Stable manifest.
+[tool.hatch.version]
+path = "Runtime/stable/manifest.json"
+pattern = '"release":\s*"(?P<version>[^"]+)"'
+
+[tool.hatch.build.targets.wheel]
+only-include = ["awbp/entry"]
+sources = ["awbp/entry"]
+dev-mode-dirs = ["awbp/entry"]

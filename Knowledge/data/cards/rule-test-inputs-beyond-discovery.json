@@ -1,0 +1,120 @@
+{
+  "id": "rule-test-inputs-beyond-discovery",
+  "type": "rule",
+  "title": "Test inputs the discovery sample never contained",
+  "summary": "Testing code whose inputs can grow beyond the samples it was built from: give unknown values an explicit path, test values absent from discovery and fixtures plus empty, malformed, reordered, duplicated, mixed-case and Unicode ones, and use property or generative assertions beyond examples.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Core runtime rule 4 and the Required challenges of the generalization-assurance policy. Release 0.7.4 sources page (Setup/review-and-security-sources.md, section 2): each property based test found about 50 times as many mutants as an average unit test (Ravi and Coblenz, OOPSLA 2025); under a property testing guided prompt, model written properties found 42.1 to 83.4 percent of seeded bugs (PBT-Bench, 365 bugs)."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "code must handle inputs beyond the examples it was built from, such as user input, file formats, API values or category lists that can grow, plus empty, malformed, duplicate, mixed case or Unicode values",
+  "situations": [
+    "the parser handles the five file types we saw, but users may upload others",
+    "a new category value from the API crashed the mapping code",
+    "test the search with empty, Unicode and mixed case queries",
+    "the code treated the list of statuses seen in the sample as complete",
+    "duplicate rows in the input broke the import",
+    "the CLI fails on file names with spaces or accents",
+    "add property based tests for the date parser",
+    "the classifier was tested only on the labels in the dev set",
+    "reordered JSON keys broke the comparison",
+    "a malformed line in the log file stopped the whole pipeline",
+    "the mobile form rejects names with apostrophes and emoji"
+  ],
+  "concerns": [
+    "open-world-inputs",
+    "misjudging-checks"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Give values the code has never seen an explicit unknown path instead of treating the observed values as the complete set.",
+    "Add test cases with values that appear in no discovery output or development fixture.",
+    "Add empty, malformed, reordered, duplicated, mixed-case and Unicode cases where they apply.",
+    "Where examples cannot cover the input class, assert properties (round trips, invariants, metamorphic relations) over generated inputs, for example with Hypothesis or fast-check; parsers, serializers, money, dates and data transforms are the usual cases."
+  ],
+  "check": [
+    {
+      "text": "At least one test feeds a value absent from the development fixtures.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Model written properties still miss seeded bugs (PBT-Bench recall 42.1 to 83.4 percent under a guided prompt), and no Earned Green check requires a property test."
+  ],
+  "claims": [
+    {
+      "text": "Core rule 4: when the domain can grow, handle unknowns and test unseen inputs.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Stable Runtime Core",
+        "quote": "and when it can grow, handle unknowns and test unseen inputs instead of turning discovery samples into production allowlists."
+      },
+      "section_hash": "a5dd9c64da442cdc"
+    },
+    {
+      "text": "Unseen values.",
+      "source": {
+        "path": "Core/policies/generalization-assurance.md",
+        "locator": "Required challenges",
+        "quote": "Test values absent from initial discovery and development fixtures."
+      },
+      "section_hash": "a5df78efd9b8442b"
+    },
+    {
+      "text": "Edge-case inputs.",
+      "source": {
+        "path": "Core/policies/generalization-assurance.md",
+        "locator": "Required challenges",
+        "quote": "Test empty, malformed, reordered, duplicated, mixed-case and Unicode inputs where applicable."
+      },
+      "section_hash": "a5df78efd9b8442b"
+    },
+    {
+      "text": "Property-style assertions.",
+      "source": {
+        "path": "Core/policies/generalization-assurance.md",
+        "locator": "Required challenges",
+        "quote": "Prefer property, generative or metamorphic assertions when examples cannot span the input class."
+      },
+      "section_hash": "a5df78efd9b8442b"
+    },
+    {
+      "text": "Each property based test found about 50 times as many mutants as an average unit test.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "2. Tests, test editing and special casing",
+        "quote": "Each property based test found about 50 times as many mutants as an average unit test."
+      },
+      "section_hash": "7144bf5af41123f5"
+    },
+    {
+      "text": "PBT-Bench: bug recall under the property testing guided prompt ranges from 42.1 to 83.4 percent.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "2. Tests, test editing and special casing",
+        "quote": "bug recall 42.1 to 83.4 percent under the guided prompt"
+      },
+      "section_hash": "7144bf5af41123f5"
+    }
+  ],
+  "related": [
+    "rule-classify-open-or-closed-world",
+    "rule-independent-evaluation-fixtures",
+    "finding-mutation-beats-coverage"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-handle-unknowns-test-unseen",
+    "rule-test-values-absent-from-discovery",
+    "rule-test-edge-case-inputs",
+    "rule-prefer-property-generative-metamorphic"
+  ],
+  "tool": null,
+  "last_review": "2026-10-04"
+}

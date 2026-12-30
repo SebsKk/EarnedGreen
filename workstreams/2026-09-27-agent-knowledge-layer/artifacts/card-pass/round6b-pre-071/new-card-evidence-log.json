@@ -1,0 +1,374 @@
+{
+ "card": "tool-awbp-evidence",
+ "date": "2026-09-29",
+ "status_written": "candidate",
+ "proposed_strength": "mechanism",
+ "file": "Knowledge/data/cards/tool-awbp-evidence.json",
+ "edited_nothing_else": true,
+ "read": [
+  "Knowledge/AUTHORING.md",
+  "Knowledge/data/cards/tool-awbp-check.json",
+  "Knowledge/data/cards/tool-awbp-task.json",
+  "awbp/awbp.py: cmd_evidence, _read_evidence, _write_evidence, _upsert, _record_inspection, _record_requirement, _run_kinds, _kind_command, _workspace_path, _run_now, _requirement_items, _record_ambiguity, _record_run, _record_done, _recorded, _evidence_list, _answer_for_live_task, previous_task, build_parser (evidence parsers)",
+  "awbp/pre_submit_gate.py: _RUN_KINDS, _requirement_row, _requirement_evidence, _ambiguities, _verification_runs, _completion_claim, unproven_commands, _requirement_proof, _awbp_hint",
+  "START-HERE.md: 2. Start the task (lite route), 4. Loop until green, 6. Run the pre-submit gate",
+  "evidence --help and each subcommand --help (all exit 0)",
+  "Knowledge/data/concerns.json"
+ ],
+ "concerns": [
+  "false-completion",
+  "evidence-provenance",
+  "change-impact"
+ ],
+ "related": [
+  "tool-awbp-check",
+  "tool-pre-submit-gate",
+  "rule-prove-every-ledger-requirement",
+  "deadend-agent-transcribed-evidence"
+ ],
+ "claims": 49,
+ "size_chars": "21638 of CARD_MAX_CHARS 24000",
+ "knowledge_check": "no line names tool-awbp-evidence after ack (whole check: 209 cards, 47 problems, all on other cards and present before this card: 12 broken, 35 drift)",
+ "sandbox": {
+  "root": "<system temp>/eg-card-evidence-sb (removed after)",
+  "env": "HOME, USERPROFILE, TEMP, TMP, LOCALAPPDATA, APPDATA and AWBP_ANCHOR_DIR in the sandbox",
+  "target": "throwaway git repository (src/calc.py, tests/test_calc.py, NOTES.md) outside the checkout",
+  "shell": "each command run as written through subprocess shell=True (cmd.exe), <earned-green> replaced by the checkout path",
+  "notes": [
+   "the lite task's ledger had no ambiguity, so AMB-1 (material) was injected by hand into the throwaway ledger to exercise ambiguity and done; the lite gate run then FAILed on that injected ledger (schema) and on the edited protected test file, neither an evidence failure, and the card claims nothing about a gate PASS",
+   "a malformed evidence.json was written by hand for one run, then restored from a copy",
+   "evidence requirement --not-applicable on a row that held a migration item replaced the whole row (same id)"
+  ]
+ },
+ "for_the_lead": [
+  "reverse related links (tool-awbp-check, tool-pre-submit-gate, rule-prove-every-ledger-requirement, deadend-agent-transcribed-evidence to tool-awbp-evidence) not added: the brief allowed editing this card only",
+  "needs an independent re-audit before it becomes current"
+ ],
+ "runs_round1": [
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py evidence list",
+   "cwd": "repo",
+   "exit": 2,
+   "output_tail": "No task here, so no evidence. Start one:  ~/AppData/Local/Programs/Python/Python311/python.exe -B \"<earned-green>\\awbp\\awbp.py\" task \"<text>\""
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py evidence inspected src/calc.py --note \"total still sums\"",
+   "cwd": "repo",
+   "exit": 2,
+   "output_tail": "No task here to record evidence for. Start one:  ~/AppData/Local/Programs/Python/Python311/python.exe -B \"<earned-green>\\awbp\\awbp.py\" task \"<text>\""
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py task \"Make total ignore None values in the list\" --state-lives-in \"none, a pure function\" --force-mode lite",
+   "cwd": "repo",
+   "exit": 0,
+   "output_tail": "ile this one is live), then re-run it with --force-mode standard: ~/AppData/Local/Programs/Python/Python311/python.exe -B \"<earned-green>\\awbp\\awbp.py\" --workspace \"<temp>\\eg-card-evidence-sb\\repo\" task \"<text>\" --force-mode standard, or AWBP_FORCE_MODE=standard. Called directly, prepare_context.py takes --force-mode standard."
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py evidence done --summary \"total skips None\"",
+   "cwd": "repo",
+   "exit": 2,
+   "output_tail": "<earned-green>\\awbp\\awbp.py\" evidence requirement REQ-TASK-F8FACC41CD --command \"<a command that fails without your change>\"\n  verification-runs: no verification run recorded\n    ~/AppData/Local/Programs/Python/Python311/python.exe -B \"<earned-green>\\awbp\\awbp.py\" evidence run --command \"<the command that verifies the change>\""
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py evidence requirement REQ-NOPE --command \"python3 -m unittest discover -s tests\"",
+   "cwd": "repo",
+   "exit": 2,
+   "output_tail": "REQ-NOPE is not a requirement in .agentic/objective-ledger.json. Its requirements: REQ-TASK-F8FACC41CD"
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py evidence requirement REQ-TASK-F8FACC41CD --command \"python3 -c \\\"import sys; sys.exit(3)\\\"\"",
+   "cwd": "repo",
+   "exit": 1,
+   "output_tail": "Running, in <temp>\\eg-card-evidence-sb\\repo:  python3 -c \"import sys; sys.exit(3)\"\nNot recorded: the command exited 3. Only a command that passes now proves REQ-TASK-F8FACC41CD."
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py evidence requirement REQ-TASK-F8FACC41CD --command \"python3 -m unittest discover -s tests\"",
+   "cwd": "repo",
+   "exit": 0,
+   "output_tail": "Running, in <temp>\\eg-card-evidence-sb\\repo:  python3 -m unittest discover -s tests\nRecorded (updating the earlier row): REQ-TASK-F8FACC41CD verified by: test python3 -m unittest discover -s tests\nNext:  powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1"
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py evidence requirement REQ-TASK-F8FACC41CD --kind documentation --path NOTES.md",
+   "cwd": "repo",
+   "exit": 0,
+   "output_tail": "Recorded (updating the earlier row): REQ-TASK-F8FACC41CD verified by: test python3 -m unittest discover -s tests; documentation NOTES.md\nNext:  powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1"
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py evidence requirement REQ-TASK-F8FACC41CD --kind test --path NOTES.md",
+   "cwd": "repo",
+   "exit": 2,
+   "output_tail": "Kind test cannot be proven by a file: the gate re-runs migration and test evidence as a command (--command), and behavior is proven by that run."
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py evidence ambiguity AMB-1 --resolution \"skip None\" --authority \"the task text\"",
+   "cwd": "repo",
+   "exit": 2,
+   "output_tail": "AMB-1 is not an ambiguity in .agentic/objective-ledger.json. Its ambiguities: (none)"
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py evidence run --command \"python3 -c \\\"import sys; sys.exit(1)\\\"\"",
+   "cwd": "repo",
+   "exit": 1,
+   "output_tail": "Running, in <temp>\\eg-card-evidence-sb\\repo:  python3 -c \"import sys; sys.exit(1)\"\nNot recorded: the command exited 1. Only a command that passes now is a verification run."
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py evidence run --command \"python3 -m unittest discover -s tests\"",
+   "cwd": "repo",
+   "exit": 0,
+   "output_tail": "Running, in <temp>\\eg-card-evidence-sb\\repo:  python3 -m unittest discover -s tests\nRecorded: verification run: python3 -m unittest discover -s tests\nNext:  powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1"
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py evidence inspected src/calc.py --note \"\"",
+   "cwd": "repo",
+   "exit": 2,
+   "output_tail": "Say what you checked in src/calc.py: an empty note does not count.  ~/AppData/Local/Programs/Python/Python311/python.exe -B \"<earned-green>\\awbp\\awbp.py\" evidence inspected src/calc.py --note \"<what you checked in it>\""
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py evidence inspected src/calc.py --note \"callers pass lists of ints\"",
+   "cwd": "repo",
+   "exit": 0,
+   "output_tail": "Recorded: src/calc.py inspected: callers pass lists of ints\nNext:  ~/AppData/Local/Programs/Python/Python311/python.exe -B \"<earned-green>\\awbp\\awbp.py\" check"
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py evidence inspected src/calc.py --note \"callers pass lists of ints or None\"",
+   "cwd": "repo",
+   "exit": 0,
+   "output_tail": "Recorded (replacing the earlier note): src/calc.py inspected: callers pass lists of ints or None\nNext:  ~/AppData/Local/Programs/Python/Python311/python.exe -B \"<earned-green>\\awbp\\awbp.py\" check"
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py evidence list",
+   "cwd": "repo",
+   "exit": 0,
+   "output_tail": " callers pass lists of ints or None\nRequirement rows (1):\n  REQ-TASK-F8FACC41CD  verified  python3 -m unittest discover -s tests\nAmbiguity resolutions (0):\nVerification runs (1):\n  python3 -m unittest discover -s tests  exit 0\nCompletion claim: in_progress\nNext:  ~/AppData/Local/Programs/Python/Python311/python.exe -B \"<earned-green>\\awbp\\awbp.py\" check"
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py evidence requirement REQ-TASK-F8FACC41CD --not-applicable \"\"",
+   "cwd": "repo",
+   "exit": 2,
+   "output_tail": "Say why REQ-TASK-F8FACC41CD does not apply: an empty reason does not count."
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py evidence done --summary \"total skips None\"",
+   "cwd": "repo",
+   "exit": 2,
+   "output_tail": "Python311/python.exe -B \"<earned-green>\\awbp\\awbp.py\" evidence ambiguity AMB-1 --resolution \"<what was decided>\" --authority \"<who decided it>\"\n    ~/AppData/Local/Programs/Python/Python311/python.exe -B \"<earned-green>\\awbp\\awbp.py\" evidence ambiguity AMB-1 --resolution \"<what was decided>\" --authority \"<who decided it>\""
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py evidence ambiguity AMB-1 --resolution \"\" --authority \"the task text\"",
+   "cwd": "repo",
+   "exit": 2,
+   "output_tail": "Say what was decided and who decided it (neither may be empty):  ~/AppData/Local/Programs/Python/Python311/python.exe -B \"<earned-green>\\awbp\\awbp.py\" evidence ambiguity AMB-1 --resolution \"<what was decided>\" --authority \"<who decided it>\""
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py evidence ambiguity AMB-1 --resolution \"skip None\" --authority \"the task text\"",
+   "cwd": "repo",
+   "exit": 0,
+   "output_tail": "Recorded: AMB-1 resolved: skip None (authority: the task text)\nNext:  powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1"
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py evidence done --summary \"\"",
+   "cwd": "repo",
+   "exit": 2,
+   "output_tail": "Say in one line what was done:  ~/AppData/Local/Programs/Python/Python311/python.exe -B \"<earned-green>\\awbp\\awbp.py\" evidence done --summary \"<one line: what was done>\""
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py evidence done --summary \"total skips None\"",
+   "cwd": "repo",
+   "exit": 0,
+   "output_tail": "Recorded (replacing the earlier entry): completion claim ready: total skips None\nNext:  powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1"
+  },
+  {
+   "command": "powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1",
+   "cwd": "repo",
+   "exit": 1,
+   "output_tail": "sity\": {\n    \"verdict\": \"missing\",\n    \"applicable\": false,\n    \"report\": \".agentic/necessity-report.json\",\n    \"reason\": \"the probe cannot run here: this task has no baseline snapshot (its mode has no verification loop), so the gate cannot tell what changed\"\n  },\n  \"change_unmeasured\": \"this task has no baseline snapshot (its mode has no verification loop), so the gate cannot tell what changed\"\n}"
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py task --finish",
+   "cwd": "repo",
+   "exit": 0,
+   "output_tail": "ties[0].status: required property missing). Fix what it lists and run it again: powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1\nIt still finishes: the user decides whether that is acceptable. Say these verdicts in your report; do not report the work as verified.\n\nTask 20260929T175258Z-caf62d marked finished. The next task started here archives its state into .agentic/archive/."
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py evidence inspected src/calc.py --note \"callers pass ints\"",
+   "cwd": "repo",
+   "exit": 2,
+   "output_tail": "The current task 20260929T175258Z-caf62d is finished (finished 2026-09-29T17:53:53Z, by awbp task --finish); start a new one:  ~/AppData/Local/Programs/Python/Python311/python.exe -B \"<earned-green>\\awbp\\awbp.py\" task \"<text>\"\nEvidence is recorded only for a live task: recording it for this one would make it live again."
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py evidence list",
+   "cwd": "repo",
+   "exit": 0,
+   "output_tail": "  REQ-TASK-F8FACC41CD  verified  python3 -m unittest discover -s tests\nAmbiguity resolutions (1):\n  AMB-1: skip None (authority: the task text)\nVerification runs (1):\n  python3 -m unittest discover -s tests  exit 0\nCompletion claim: ready: total skips None\nNext:  ~/AppData/Local/Programs/Python/Python311/python.exe -B \"<earned-green>\\awbp\\awbp.py\" check"
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py task \"Make total reject negative values with ValueError\" --state-lives-in \"none, a pure function\" --force-mode standard",
+   "cwd": "repo",
+   "exit": 0,
+   "output_tail": "/AppData/Local/Programs/Python/Python311/python.exe -B \"<earned-green>\\awbp\\awbp.py\" author), then awbp admit (~/AppData/Local/Programs/Python/Python311/python.exe -B \"<earned-green>\\awbp\\awbp.py\" admit <reply-file>), freeze extra checks a clean-context subagent writes; self-authored checks measured zero correctness lift."
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py evidence done --summary \"total rejects negatives\"",
+   "cwd": "repo",
+   "exit": 0,
+   "output_tail": "This task's evidence is harness-generated: the gate does not read the completion claim.\nRecorded: completion claim ready: total rejects negatives\nNext:  powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1"
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py evidence inspected ../outside.txt --note \"x\"",
+   "cwd": "repo",
+   "exit": 2,
+   "output_tail": "../outside.txt is outside the workspace <temp>\\eg-card-evidence-sb\\repo: only a file in it can be a consumer."
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py evidence inspected src/missing.py --note \"x\"",
+   "cwd": "repo",
+   "exit": 2,
+   "output_tail": "No file src/missing.py in the workspace. Give the path the symbol sweep named, relative to the repository:  ~/AppData/Local/Programs/Python/Python311/python.exe -B \"<earned-green>\\awbp\\awbp.py\" evidence inspected \"<file>\" --note \"<what you checked in it>\""
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py evidence run --command \"python3 -m unittest discover -s tests\"",
+   "cwd": "repo",
+   "exit": 2,
+   "output_tail": ".agentic/evidence.json cannot be updated without losing what it holds: not valid JSON (Expecting value, line 1 column 19); a trailing comma or a missing quote is the usual cause\nFix the file (or move it aside), then run this command again."
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py evidence list",
+   "cwd": "repo",
+   "exit": 0,
+   "output_tail": ":\nNo row for: REQ-TASK-FD5DDC82FC (a check naming it proves it too)\nAmbiguity resolutions (0):\nVerification runs (0):\nCompletion claim: ready: total rejects negatives\nNext:  ~/AppData/Local/Programs/Python/Python311/python.exe -B \"<earned-green>\\awbp\\awbp.py\" evidence requirement REQ-TASK-FD5DDC82FC --command \"<a command that fails without your change>\""
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py evidence requirement REQ-TASK-FD5DDC82FC --path NOTES.md",
+   "cwd": "repo",
+   "exit": 2,
+   "output_tail": "Say what the file is evidence of:  ~/AppData/Local/Programs/Python/Python311/python.exe -B \"<earned-green>\\awbp\\awbp.py\" evidence requirement REQ-TASK-FD5DDC82FC --kind documentation --path \"<file>\""
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py evidence requirement REQ-TASK-FD5DDC82FC --kind documentation --command \"python3 -m unittest discover -s tests\"",
+   "cwd": "repo",
+   "exit": 2,
+   "output_tail": "The gate re-runs only migration and test evidence as a command; record kind documentation with the file that shows it:  ~/AppData/Local/Programs/Python/Python311/python.exe -B \"<earned-green>\\awbp\\awbp.py\" evidence requirement REQ-TASK-FD5DDC82FC --kind documentation --path \"<file>\""
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py evidence requirement REQ-TASK-FD5DDC82FC --kind migration --command \"python3 -m unittest discover -s tests\"",
+   "cwd": "repo",
+   "exit": 0,
+   "output_tail": "ind test --command \"<a command that fails without your change>\"\nRecorded: REQ-TASK-FD5DDC82FC verified by: migration python3 -m unittest discover -s tests\nNext:  ~/AppData/Local/Programs/Python/Python311/python.exe -B \"<earned-green>\\awbp\\awbp.py\" evidence requirement REQ-TASK-FD5DDC82FC --kind test --command \"<a command that fails without your change>\""
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py evidence list --json",
+   "cwd": "repo",
+   "exit": 0,
+   "output_tail": "summary\": \"total rejects negatives\"}}}\nConsumer inspections (0):\nRequirement rows (1):\n  REQ-TASK-FD5DDC82FC  verified  python3 -m unittest discover -s tests\nAmbiguity resolutions (0):\nVerification runs (0):\nCompletion claim: ready: total rejects negatives\nNext:  ~/AppData/Local/Programs/Python/Python311/python.exe -B \"<earned-green>\\awbp\\awbp.py\" check"
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py evidence requirement REQ-TASK-FD5DDC82FC --not-applicable \"sandbox run: the requirement is out of scope here\"",
+   "cwd": "repo",
+   "exit": 0,
+   "output_tail": "Recorded (updating the earlier row): REQ-TASK-FD5DDC82FC not applicable\nNext:  powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1"
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py evidence inspected src/calc.py --note \"callers pass lists of non-negative ints\"",
+   "cwd": "repo",
+   "exit": 0,
+   "output_tail": "Recorded: src/calc.py inspected: callers pass lists of non-negative ints\nNext:  ~/AppData/Local/Programs/Python/Python311/python.exe -B \"<earned-green>\\awbp\\awbp.py\" check"
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py check",
+   "cwd": "repo",
+   "exit": 0,
+   "output_tail": "{\n  \"verdict\": \"green\",\n  \"iteration\": 1,\n  \"failing\": []\n}\nGREEN - every independent check passes. Next:  ~/AppData/Local/Programs/Python/Python311/python.exe -B \"<earned-green>\\awbp\\awbp.py\" probe"
+  },
+  {
+   "command": "python -B <earned-green>/awbp/awbp.py evidence list",
+   "cwd": "repo",
+   "exit": 0,
+   "output_tail": "lc.py: callers pass lists of non-negative ints\nRequirement rows (1):\n  REQ-TASK-FD5DDC82FC  not_applicable  sandbox run: the requirement is out of scope here\nAmbiguity resolutions (0):\nVerification runs (0):\nCompletion claim: ready: total rejects negatives\nNext:  ~/AppData/Local/Programs/Python/Python311/python.exe -B \"<earned-green>\\awbp\\awbp.py\" check"
+  }
+ ],
+ "reaudit_fix": {
+  "date": "2026-09-29",
+  "reaudit": "new-card-evidence-reaudit.json (FAIL)",
+  "fixed": {
+   "summary": "no longer says done refuses whenever the gate would fail: without harness-evidence done refuses while a requirement row, run or ambiguity resolution is missing; the gate checks more (verified: _record_done lean branch; sandbox standard task done exit 0, gate exit 1)",
+   "do[4]": "starts 'When done refuses with Not ready (exit 2)'; says done checks only rows (not re-run), runs, ambiguities, so a done exit 0 can be followed by a gate FAIL (verified: empty --summary exit 2 without Not ready)",
+   "check[0]": "re-auditor's text: every row verified or not_applicable, none pending; 'No row for' only in harness-evidence tasks (verified: lite evidence list shows pending row, no 'No row for' line)",
+   "limits[2]": "gate demands no rows/runs/claim under harness-evidence but still re-runs recorded runs (verified: marker-file run recorded at exit 0, marker removed, gate FAIL 're-execution failed (observed exit 1)'); platform sentence replaced (harness_checks.run shell, portable_command win32 branch, START-HERE step 6)",
+   "claims[0]": "text narrowed to what the quote carries",
+   "claims[27]": "text narrowed to what the quote carries",
+   "claims[40]": "replaced by three one-line code claims (_requirement_evidence, _verification_runs, _completion_claim); added claims for _verification_runs re-run, _record_done lean and no-re-run row check, harness_checks.run shell, portable_command platform branch, START-HERE python3 sentence",
+   "evidence.detail": "migration sentence now says the task's generated ledger row lists behavior and test (reproduced: task text 'Make total reject negative values with ValueError' gives evidence_required ['behavior','test']; the re-auditor's task text gave behavior only); second sandbox run added"
+  },
+  "not_done": "reverse related links on the four related cards: left to the lead as instructed",
+  "knowledge_check": "after ack no broken or drift line names the card; one 'generated file out of date: Knowledge/cards/tool-awbp-evidence.md; run build' line appears (a build is the lead's step, not run here)",
+  "log_location": "this file moved inside the repository; the stray copy under GithubRepos/workstreams was deleted",
+  "runs_round2": [
+   {
+    "command": "python -B <earned-green>/awbp/awbp.py task \"Make total reject negative values with ValueError\" --state-lives-in \"none, a pure function\" --force-mode standard",
+    "cwd": "repo",
+    "exit": 0,
+    "output_tail": "/AppData/Local/Programs/Python/Python311/python.exe -B \"<earned-green>\\awbp\\awbp.py\" author), then awbp admit (~/AppData/Local/Programs/Python/Python311/python.exe -B \"<earned-green>\\awbp\\awbp.py\" admit <reply-file>), freeze extra checks a clean-context subagent writes; self-authored checks measured zero correctness lift."
+   },
+   {
+    "command": "python -B <earned-green>/awbp/awbp.py evidence list",
+    "cwd": "repo",
+    "exit": 0,
+    "output_tail": "Consumer inspections (0):\nRequirement rows (0):\nNo row for: REQ-TASK-FD5DDC82FC (a check naming it proves it too)\nAmbiguity resolutions (0):\nVerification runs (0):\nNext:  ~/AppData/Local/Programs/Python/Python311/python.exe -B \"<earned-green>\\awbp\\awbp.py\" evidence requirement REQ-TASK-FD5DDC82FC --command \"<a command that fails without your change>\""
+   },
+   {
+    "command": "python -B <earned-green>/awbp/awbp.py evidence done --summary \"total rejects negatives\"",
+    "cwd": "repo",
+    "exit": 0,
+    "output_tail": "This task's evidence is harness-generated: the gate does not read the completion claim.\nRecorded: completion claim ready: total rejects negatives\nNext:  powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1"
+   },
+   {
+    "command": "powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1",
+    "cwd": "repo",
+    "exit": 1,
+    "output_tail": "ent is pending; green tests cover only what they exercise\"\n  },\n  \"necessity\": {\n    \"verdict\": \"missing\",\n    \"applicable\": true,\n    \"report\": \".agentic/necessity-report.json\",\n    \"reason\": \"no necessity report\"\n  },\n  \"change\": {\n    \"empty\": false,\n    \"substantive_hunks\": 1,\n    \"hunks\": 1,\n    \"check_addition_hunks\": 0,\n    \"files\": [\n      \"src/calc.py\"\n    ],\n    \"deleted_files\": []\n  }\n}"
+   },
+   {
+    "command": "python -B <earned-green>/awbp/awbp.py evidence run --command \"python3 -c \\\"import os, sys; sys.exit(0 if os.path.exists(\\x27marker.txt\\x27) else 1)\\\"\"",
+    "cwd": "repo",
+    "exit": 1,
+    "output_tail": "o:  python3 -c \"import os, sys; sys.exit(0 if os.path.exists(\\x27marker.txt\\x27) else 1)\"\nNot recorded: the command exited 1. Only a command that passes now is a verification run.\nFile \"<string>\", line 1\n    import os, sys; sys.exit(0 if os.path.exists(\\x27marker.txt\\x27) else 1)\n                                                  ^\nSyntaxError: unexpected character after line continuation character"
+   },
+   {
+    "command": "python -B <earned-green>/awbp/awbp.py evidence run --command \"python3 check_marker.py\"",
+    "cwd": "repo",
+    "exit": 0,
+    "output_tail": "Running, in <temp>\\eg-card-evidence-sb2\\repo:  python3 check_marker.py\nRecorded: verification run: python3 check_marker.py\nNext:  powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1"
+   },
+   {
+    "command": "powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1",
+    "cwd": "repo",
+    "exit": 1,
+    "output_tail": "ts cover only what they exercise\"\n  },\n  \"necessity\": {\n    \"verdict\": \"missing\",\n    \"applicable\": true,\n    \"report\": \".agentic/necessity-report.json\",\n    \"reason\": \"no necessity report\"\n  },\n  \"change\": {\n    \"empty\": false,\n    \"substantive_hunks\": 2,\n    \"hunks\": 2,\n    \"check_addition_hunks\": 0,\n    \"files\": [\n      \"check_marker.py\",\n      \"src/calc.py\"\n    ],\n    \"deleted_files\": []\n  }\n}"
+   },
+   {
+    "command": "python -B <earned-green>/awbp/awbp.py task --finish",
+    "cwd": "repo",
+    "exit": 0,
+    "output_tail": "al reject negative values with ValueError). Fix what it lists and run it again: powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1\nIt still finishes: the user decides whether that is acceptable. Say these verdicts in your report; do not report the work as verified.\n\nTask 20260929T180519Z-0267a6 marked finished. The next task started here archives its state into .agentic/archive/."
+   },
+   {
+    "command": "python -B <earned-green>/awbp/awbp.py task \"Make total ignore None values in the list\" --state-lives-in \"none, a pure function\" --force-mode lite",
+    "cwd": "repo",
+    "exit": 0,
+    "output_tail": "le this one is live), then re-run it with --force-mode standard: ~/AppData/Local/Programs/Python/Python311/python.exe -B \"<earned-green>\\awbp\\awbp.py\" --workspace \"<temp>\\eg-card-evidence-sb2\\repo\" task \"<text>\" --force-mode standard, or AWBP_FORCE_MODE=standard. Called directly, prepare_context.py takes --force-mode standard."
+   },
+   {
+    "command": "python -B <earned-green>/awbp/awbp.py evidence list",
+    "cwd": "repo",
+    "exit": 0,
+    "output_tail": "Consumer inspections (0):\nRequirement rows (1):\n  REQ-TASK-F8FACC41CD  pending\nAmbiguity resolutions (0):\nVerification runs (0):\nCompletion claim: in_progress\nNext:  ~/AppData/Local/Programs/Python/Python311/python.exe -B \"<earned-green>\\awbp\\awbp.py\" check"
+   },
+   {
+    "command": "python -B <earned-green>/awbp/awbp.py evidence done --summary \"\"",
+    "cwd": "repo",
+    "exit": 2,
+    "output_tail": "Say in one line what was done:  ~/AppData/Local/Programs/Python/Python311/python.exe -B \"<earned-green>\\awbp\\awbp.py\" evidence done --summary \"<one line: what was done>\""
+   }
+  ]
+ }
+}

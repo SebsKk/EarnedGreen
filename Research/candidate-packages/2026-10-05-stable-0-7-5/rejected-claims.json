@@ -1,0 +1,59 @@
+[
+  {
+    "id": "stable-075-rej-01",
+    "bucket": "pre-push-enforcement",
+    "statement": "Let a client registry set to enforcement block stop a push in the pre-push hook.",
+    "applicability": "Claude/templates/pre-push.",
+    "version_sensitive": false,
+    "candidate_guidance": "Rejected: the task and D6 make both new checks warn only in the hook, so the hook passes --mode warn. CI and the pre-submit gate still honour block. The awbp/client_identifiers.py docstring and the card rule-no-client-identifiers-in-code say a registry's block applies in pre-push; both need a wording change after promotion (non-Stable).",
+    "sources": [
+      {
+        "title": "owner rule D6",
+        "url": "Runtime/stable/release-notes/0.7.4.md",
+        "tier": "first-hand",
+        "accessed_at": "2026-10-05"
+      }
+    ],
+    "verdict": "rejected",
+    "confidence": "high",
+    "reason": "D6: a person can always push; only the secret scan fails closed."
+  },
+  {
+    "id": "stable-075-rej-02",
+    "bucket": "secret-allowlist",
+    "statement": "Extend Evals/tools/secret-allowlist.json so the secret hygiene eval is clean on this tree.",
+    "applicability": "Evals/tools/secret-allowlist.json.",
+    "version_sensitive": false,
+    "candidate_guidance": "Rejected: the remaining findings are one pattern's (secret-name-assignment: fix_authored_at timestamps in Evals fixtures, digests in a knowledge layer snapshot) and every scanner reading awbp/secret-patterns.json reports them; the fix belongs to the pattern list (non-Stable, GPT RQ-002 pending), not to hundreds of allowlist rows.",
+    "sources": [
+      {
+        "title": "findings ledger",
+        "url": "workstreams/2026-10-03-review-and-security/findings-ledger.md",
+        "tier": "first-hand",
+        "accessed_at": "2026-10-05"
+      }
+    ],
+    "verdict": "rejected",
+    "confidence": "high",
+    "reason": "Out of scope for item 5, which is parity with secret_scan.py (measured)."
+  },
+  {
+    "id": "stable-075-rej-03",
+    "bucket": "secret-hygiene-header",
+    "statement": "Drop the '# DRAFT for Evals/tools/check-secret-hygiene.ps1' comment from the promoted script.",
+    "applicability": "Evals/tools/check-secret-hygiene.ps1.",
+    "version_sensitive": false,
+    "candidate_guidance": "Not done: the task asks to promote the draft as it is, and the promoted 0.7.4 script already carries the same comment. A one line follow up for a later release.",
+    "sources": [
+      {
+        "title": "the draft",
+        "url": "workstreams/2026-10-03-review-and-security/stable-drafts/Evals/tools/check-secret-hygiene.ps1",
+        "tier": "first-hand",
+        "accessed_at": "2026-10-05"
+      }
+    ],
+    "verdict": "deferred",
+    "confidence": "high",
+    "reason": "Byte for byte promotion of the workstream draft."
+  }
+]

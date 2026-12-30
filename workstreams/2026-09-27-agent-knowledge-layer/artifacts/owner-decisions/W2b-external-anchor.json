@@ -1,0 +1,74 @@
+{
+  "group": "W2b-external-anchor",
+  "issue_id": "issue-refreeze-anchor-in-agentic",
+  "decision": "owner: the gate's freeze anchor gets a second copy OUTSIDE the repository",
+  "date": "2026-09-28",
+  "files_changed": {
+    "awbp/harness_checks.py": [
+      "new: ANCHOR_ENV (AWBP_ANCHOR_DIR), anchor_root(), anchor_key(), anchor_path(), anchor_display(), start_anchor(), verify_external_anchor(), _append_anchor_step(), _chain_steps(), _write_json_atomic()",
+      "record_refreeze(): the step it appends to suite['refreezes'] is also appended to the external record the suite points at; problems print one WARNING line to stderr"
+    ],
+    "awbp/prepare_context.py": [
+      "prepare(): after freezing the suite calls _start_anchor(); the suite carries suite['anchor'] = {key, id}; enforcement.json gains check_suite_anchor; the result gains freeze_anchor {status, path, id}",
+      "a task with no suite still retires the previous anchor.json (kept alongside) and writes no new record",
+      "anchor write failure is loud (WARNING on stderr from main), not fatal: the gate then falls back with its own WARNING"
+    ],
+    "awbp/pre_submit_gate.py": [
+      "verification-loop block: calls harness_checks.verify_external_anchor(); anchor problems are check-suite-integrity failures; verify_refreeze now starts the chain at the ANCHORED digest when an anchor exists",
+      "anchor missing: one plain WARNING line on stderr naming the anchor path (and the record id the suite names, if any), a warnings row id check-suite-anchor, and result.freeze_anchor.status = missing",
+      "result gains freeze_anchor {status verified|mismatch|unreadable|missing, path, key, id, created, freeze_sha256}"
+    ],
+    "awbp/check_authoring.py": ["comment only: merge() re-freezes through record_refreeze, which now also appends to the external anchor"],
+    "awbp/verification_loop.py": ["comment only: ingest_findings() likewise"],
+    "awbp/tests/test_owner_external_anchor.py": ["new regression test, 32 checks, sets AWBP_ANCHOR_DIR to a temp folder and asserts nothing landed under the real home for its workspaces"]
+  },
+  "design": {
+    "location": "<AWBP_ANCHOR_DIR or ~/.earned-green/anchors>/<key>/anchor.json; key = first 16 hex of sha256(normcase(resolved workspace path)); AWBP_ANCHOR_DIR replaces the whole anchors root",
+    "record": "{schema_version, purpose, id, key, workspace, created, freeze_sha256, refreezes:[{from,to,by,added}]}",
+    "new_task": "an existing anchor.json is renamed to anchor-<UTC yyyymmddThhmmssZ>[-n].json in the same folder, never deleted; a fresh anchor.json with a new id and empty refreezes is written",
+    "append": "record_refreeze appends only when the suite's pointer key matches ^[0-9a-f]{16}$ (so it can never name a path outside the anchor root) AND its id equals the current record's id (a suite from an earlier task never writes into the current record)",
+    "gate_rules_when_anchored": [
+      "enforcement.json's check_suite_freeze_sha256 must equal the anchored freeze digest",
+      "the anchored chain must link (each step's from = previous to)",
+      "the suite's refreezes must equal the anchored refreezes (from, to, sorted added)",
+      "the suite's current digest must equal the anchored chain's end",
+      "verify_refreeze(suite, anchored digest) as before, so the suite's content must reproduce the chain"
+    ],
+    "gate_rule_when_missing": "fall back to today's check (verify_refreeze against enforcement.json) and print one WARNING line; the result never reports the suite as anchored",
+    "only_writes_outside_workspace": "the anchor folder (anchor.json, archived anchor-*.json, and a transient anchor.json.<pid>.tmp replaced atomically)"
+  },
+  "red_before": {
+    "command": "python -B tests/test_owner_external_anchor.py (current code, before the change)",
+    "result": "12 passed, 20 failed",
+    "key_failures": [
+      "admitted checks removed with the in-suite refreezes record: gate FAILS - []",
+      "ingested finding removed with the in-suite refreezes record: gate FAILS - []",
+      "budget raised and enforcement.json rewritten to match: gate FAILS - []",
+      "budget raised and the enforcement digest blanked: gate FAILS - []"
+    ]
+  },
+  "green_after": "32 passed, 0 failed",
+  "bites": [
+    {"reintroduced": "gate ignores anchor problems and verifies the chain against enforcement.json only", "result": "28 passed, 4 failed (the four attack cases)"},
+    {"reintroduced": "record_refreeze stops appending to the external record", "result": "23 passed, 9 failed (legit admit/ingest refused, re-freeze steps missing)"},
+    {"restored": "both files byte-compared against the saved copies after each run"}
+  ],
+  "suites": {
+    "env": "every suite run with AWBP_ANCHOR_DIR and TMP/TEMP pointed at a private scratch folder",
+    "awbp_tests": "all green except test_api_catalog 6 passed 2 failed (baseline, pins a live repo); test_owner_external_anchor 32/0, test_fix_refreeze_gate 10/0, test_fix_pack_imports 5/0, test_fix_lite_task_no_suite 8/0, test_fix_awbp_lite_messages 8/0, test_facts_store 19/0, test_mcp_v2 715/0, test_mcp_capabilities 275/0, test_independence_and_calibration unittest OK (15 tests)",
+    "evals": "Evals/run-evals.ps1: passed 12, failed 0"
+  },
+  "not_done": [
+    {
+      "item": "existing tests that run awbp task / prepare_context without AWBP_ANCHOR_DIR now write anchors to the REAL home (~/.earned-green/anchors)",
+      "tests": ["awbp/tests/test_fix_refreeze_gate.py", "awbp/tests/test_fix_pack_imports.py", "awbp/tests/test_fix_lite_task_no_suite.py", "awbp/tests/test_fix_awbp_lite_messages.py", "awbp/tests/test_facts_store.py"],
+      "why": "not files this agent owns; each should set AWBP_ANCHOR_DIR to its temp folder",
+      "observed": "13 orphan anchor folders appeared under ~/.earned-green/anchors at 08:13Z from a concurrent run by another agent (their workspaces sit in the system Temp, not this agent's scratch TMP). Left in place: created by another agent, deleting is the owner's call."
+    },
+    {
+      "item": "a merge (awbp admit) whose suite dump then fails leaves a step in the external record the suite lacks; the gate then fails closed for that task until a new awbp task",
+      "why": "awbp.py (not owned) dumps after merge; accepted as fail-closed"
+    }
+  ],
+  "residual_risk": "the anchor is a second copy, not a secret: an agent with write access to the home folder can still edit or delete it. Deletion is visible (WARNING line, freeze_anchor.status missing, and the WARNING names the record id the suite still points at)."
+}

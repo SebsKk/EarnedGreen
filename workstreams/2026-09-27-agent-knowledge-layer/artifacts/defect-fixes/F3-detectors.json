@@ -1,0 +1,97 @@
+{
+  "group": "F3-detectors",
+  "defects": [
+    {
+      "issue_id": "issue-awbp-oracle-plan-data-marker",
+      "test_file": "awbp/tests/test_fix_oracle_plan_data_marker.py",
+      "red_output": [
+        "FAIL  .env alone: data is not available — store reachable: .env",
+        "FAIL  .env alone: verdict is not STRONG — STRONG",
+        "FAIL  .env alone: evidence does not claim the store is reachable — store reachable: .env",
+        "FAIL  all five hints: data is not available — store reachable: .env, alembic.ini, app\\migrations\\0001_initial.py, docker-compose.yml",
+        "FAIL  all five hints: verdict is not STRONG — STRONG",
+        "FAIL  a SQLite database in the repo: data is available — None",
+        "FAIL  the evidence names the real database, not the impostor — None",
+        "4 passed, 7 failed"
+      ],
+      "bites_when_reintroduced": true,
+      "fix": "oracle_plan.detect: .env / alembic.ini / docker-compose.yml / migrations / *schema*.sql are now HINTS. With hints only, the data row is still reported but available=false, evidence 'store hinted, NOT shown reachable: ...', so it can never make the plan STRONG. New _data_reached() supplies the only evidence that makes data available (rank 4): a fact_ledger summary JSON (name contains 'ledger' or 'fact', provenance 'data', at least one fact with ok=true, <=5MB) or a SQLite database file (.db/.sqlite/.sqlite3) verified by its header, among the repo's own files, bounded to 64 candidates and the deadline. Reintroduced as available=bool(reached or data_markers): 7 passed, 4 failed.",
+      "files_changed": ["awbp/oracle_plan.py"],
+      "green_output": "11 passed, 0 failed"
+    },
+    {
+      "issue_id": "card-audit: oracle_plan fix-commit substring match (no issue id; found by the card audit, named in the F3 brief)",
+      "test_file": "awbp/tests/test_fix_fix_commit_words.py",
+      "red_output": [
+        "FAIL  substring-only subjects: diff-derived is not available — 7 recent commits, 7 look like fixes",
+        "FAIL  substring-only subjects: zero commits look like fixes — 7 recent commits, 7 look like fixes",
+        "FAIL  not a fix: 'add prefix handling to the router' — 1 recent commits, 1 look like fixes",
+        "FAIL  not a fix: 'debug logging for the worker' — 1 recent commits, 1 look like fixes",
+        "FAIL  not a fix: 'trim suffix from export names' — 1 recent commits, 1 look like fixes",
+        "FAIL  not a fix: 'refresh fixtures for the parser' — 1 recent commits, 1 look like fixes",
+        "FAIL  not a fix: 'rename incorrectly named helper' — 1 recent commits, 1 look like fixes",
+        "FAIL  not a fix: 'autocorrect toggle in settings' — 1 recent commits, 1 look like fixes",
+        "FAIL  not a fix: 'debugger config' — 1 recent commits, 1 look like fixes",
+        "FAIL  mixed log: only the two real fixes are counted — 9 recent commits, 9 look like fixes",
+        "2 passed, 10 failed"
+      ],
+      "bites_when_reintroduced": true,
+      "fix": "oracle_plan: the substring test any(w in c.lower() ...) is replaced by a module-level FIX_SUBJECT regex matching whole words with their inflections: fix/fixes/fixed/fixing, bugfix, hotfix, bug/bugs, correct/corrects/corrected/correcting/correction(s), repair(s/ed/ing), regress(es/ed/ing/ion/ions), case-insensitive, word-bounded. Conventional 'fix:' and 'fix(api):' still count; prefix, suffix, debug, debugger, fixture, incorrectly, autocorrect no longer do. The test stubs safe_git.capture for 'log' so it isolates the matcher. Reintroduced the old substring test: 2 passed, 10 failed.",
+      "files_changed": ["awbp/oracle_plan.py"],
+      "green_output": "12 passed, 0 failed"
+    },
+    {
+      "issue_id": "issue-awbp-host-rules-offers-test-files",
+      "test_file": "awbp/tests/test_fix_host_rules_test_files.py",
+      "red_output": [
+        "FAIL  discover skips test file e2e/theme-toggle.spec.js — ['design/tokens.json', 'e2e/theme-toggle.spec.js', 'src/theme.js', 'src/theme.test.js', 'src/theme_test.js']",
+        "FAIL  discover skips test file src/theme.test.js — [...same list...]",
+        "FAIL  discover skips test file src/theme_test.js — [...same list...]",
+        "FAIL  --discover CLI does not list the spec file — HOST FILES (5) ... e2e\\theme-toggle.spec.js ...",
+        "4 passed, 4 failed"
+      ],
+      "bites_when_reintroduced": true,
+      "fix": "host_rules.discover now skips any hit whose name matches oracle_plan.TEST_FILE, imported from oracle_plan (from oracle_plan import TEST_FILE) so both detectors share one definition of a test file. This covers --discover and the eg_host_rules MCP tool, which calls host_rules.discover via mcp_worker. Only the TEST_FILE name matcher is applied, exactly as oracle_plan's host detector does; files merely sitting in a tests/ directory are not excluded by either. Removing the two-line skip: 4 passed, 4 failed.",
+      "files_changed": ["awbp/host_rules.py"],
+      "green_output": "8 passed, 0 failed"
+    }
+  ],
+  "all_suites": {
+    "test_api_catalog": "6 passed, 2 failed (baseline: pins the live GlobexBackend endpoint count, left alone)",
+    "test_demo": "27 passed, 0 failed",
+    "test_fact_ledger_and_host_rules": "32 passed, 0 failed",
+    "test_facts_store": "19 passed, 0 failed",
+    "test_fix_check_exit_codes": "9 passed, 0 failed",
+    "test_fix_commit_miner_scanned": "6 passed, 0 failed",
+    "test_fix_diff_oracle_cli": "9 passed, 0 failed",
+    "test_fix_fix_commit_words": "12 passed, 0 failed",
+    "test_fix_host_rules_test_files": "8 passed, 0 failed",
+    "test_fix_init_ready_unrun": "16 passed, 0 failed",
+    "test_fix_oracle_plan_data_marker": "11 passed, 0 failed",
+    "test_fix_probe_truncation": "6 passed, 0 failed",
+    "test_fix_probe_verdicts": "11 passed, 0 failed",
+    "test_fix_report_only_tools": "16 passed, 0 failed",
+    "test_fix_route_forcemode": "7 passed, 0 failed",
+    "test_fix_setup_globalpointers": "9 passed, 0 failed",
+    "test_independence_and_calibration": "Ran 15 tests, OK (unittest)",
+    "test_knowledge": "88 passed, 0 failed",
+    "test_mcp_capabilities": "275 passed, 0 failed",
+    "test_mcp_parity": "116 passed, 0 failed",
+    "test_mcp_security": "44 passed, 0 failed",
+    "test_mcp_server": "128 passed, 0 failed",
+    "test_mcp_v2": "715 passed, 0 failed",
+    "test_oracle_plan_ownership": "14 passed, 0 failed",
+    "test_strategy_proposal": "22 passed, 0 failed",
+    "test_test_discovery": "40 passed, 0 failed"
+  },
+  "not_fixed": [
+    {
+      "issue_id": "issue-awbp-oracle-plan-data-marker (repo-tests part)",
+      "reason": "The issue also notes repo-tests is marked available whenever test files exist, even if the suite is red, and suggests the verdict consult awbp init's baseline result. That needs awbp.py (not owned) and an owner decision, and it was not in the F3 brief; left as is."
+    }
+  ],
+  "notes": [
+    "Card text (Knowledge/data/cards/tool-oracle-plan.json limits, tool-host-rules) still describes the old heuristics and the known defect; Knowledge/ is read-only for this group, so the cards need updating by whoever owns them.",
+    "During the first all-suites run, test_fix_init_ready_unrun (14/1) and test_fix_report_only_tools (12/4) were red while other fixers were mid-work; both were green on the re-run and neither touches oracle_plan or host_rules."
+  ]
+}

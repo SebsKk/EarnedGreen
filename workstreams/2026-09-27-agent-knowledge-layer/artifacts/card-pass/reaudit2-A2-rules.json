@@ -1,0 +1,92 @@
+{
+  "slice": "A2-rules",
+  "round": 2,
+  "auditor": "independent re-auditor (round 2), read-only",
+  "method": "All claims on the 5 cards were located again with knowledge.located_section, and section_hash was recomputed by a scratch script that imports awbp/knowledge.py read-only (bytecode off). Result: every quote is verbatim at its locator, every hash matches, and validate_card reports [] for all 5. 'python -B awbp/knowledge.py check' (with coverage) reports 205 cards and 2 problems, both outside this slice (procedure-oracle-cli-pins, procedure-write-capture: section changed). Tool statements were checked against awbp/harness_checks.py (_SECRET_NAME, _SECRET_TEMPLATES, _git_ignored, _workspace_selection), prepare_context.py line 270 and awbp/coverage_manifest.py (NON_CERTIFYING_PROVENANCE, PROVENANCE_RANK, INDEPENDENCE_FLOOR). Setup/benchmarking/verification-loop-results.md was read for the contaminated-campaign facts. The whole repository (sealed/graded/outcome excluded) was searched for references to the superseded ids.",
+  "cards": [
+    {
+      "id": "rule-never-expose-secrets",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null,
+      "problems": [],
+      "fix": "",
+      "notes": "The earlier finding is resolved. The limit now names all three no-filter cases and matches harness_checks._git_ignored word for word. Its docstring reads 'None (not a work tree, no git, or the workspace itself sits inside an ignored directory of an outer repository)': rev-parse fails means None, and check-ignore -q . returning anything but 1 means None. _is_secret_file always drops .env and .env.* and keeps .env.example/.sample/.template/.dist, and prepare_context calls snapshot_baseline(workspace, output / 'baseline-workspace'). One non-blocking nuance: inside a governed work tree, a secret file that is not git-ignored (for example an unignored key.pem) is also copied. The limit only implies this. It is acceptable because such a file is already exposed to the repository, and the do step to scan artifacts before sharing still covers it."
+    },
+    {
+      "id": "rule-model-agreement-is-not-evidence",
+      "resolved": true,
+      "regression": [],
+      "faithful": null, "current": null, "attribution_ok": null, "labels_ok": null, "self_contained": null, "one_idea": null, "tags_ok": null, "covers_honest": true, "practical": null, "runnable": null,
+      "problems": [],
+      "fix": "",
+      "notes": "Resolved by supersession. It has status 'superseded' and superseded_by 'lesson-model-agreement-is-not-evidence', which exists and is current. find_guidance's eligible() drops non-current cards and render_index/render_menu use _current, so the card is never served. Its detail still carries the council-as-model-review misreading. That is acceptable only because the card is history, but a live related link still points at it (see superseded_checks)."
+    },
+    {
+      "id": "rule-keep-checks-hidden-from-compared-arms",
+      "resolved": true,
+      "regression": [],
+      "faithful": null, "current": null, "attribution_ok": null, "labels_ok": null, "self_contained": null, "one_idea": null, "tags_ok": null, "covers_honest": true, "practical": null, "runnable": null,
+      "problems": [],
+      "fix": "",
+      "notes": "Superseded correctly: the status is superseded, with superseded_by lesson-keep-checks-hidden-from-compared-arms. It was a stable-rule resting only on a Setup guide, so retyping it as a lesson is what the schema requires. Nothing else links to it."
+    },
+    {
+      "id": "lesson-model-agreement-is-not-evidence",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null,
+      "problems": [],
+      "fix": "",
+      "notes": "Fixes both round-1 findings. (1) The misreading is gone. Limit 2 says council-provenance checks still count as covering and only reviewed-unverified is non-certifying. This matches coverage_manifest.py: NON_CERTIFYING_PROVENANCE = {\"reviewed-unverified\"}, 'council': 1, INDEPENDENCE_FLOOR = 3 and INDEPENDENT_PROVENANCE = rank >= floor. (2) The label is calibrated: a lesson with operational-lesson, and the detail states that model agreement was not measured. Claims 3-5 quote the release_0_6_3_delta ladder ('authored/council=1, model-review=0'), the floor ('with the independence floor set ABOVE spec') and the reviewed-unverified sentence verbatim. Claim 5's text says 'Only', which rests on the code rather than the quote. That is minor, and limit 2 states the code fact. The check is not true by construction: it can fail on any agreed invariant that has neither a provisional mark nor a named accepted implementation, and do[1] ('naming that implementation') now matches it. The added related card rule-take-fixture-shape-from-producer fits, because the guide's section 2 is 'take the shape from the producer'. The summary quotes the guide faithfully: 'They enter the suite as `provisional` and are confirmed only when an accepted implementation satisfies them.'"
+    },
+    {
+      "id": "lesson-keep-checks-hidden-from-compared-arms",
+      "resolved": true,
+      "regression": [
+        "New, unsourced sentence in evidence.detail: 'how much reading the checks inflates a score was never measured.' No source says this, and the release 0.4.0 write-up of the same campaign contradicts it in part. Setup/benchmarking/verification-loop-results.md Phase 3 says the contaminated campaign produced 'a perfect flatline: nine runs, all scoring 88', bare control included, and that 'Every arm suddenly fixed `paren-wrap`'. Phase 4, with 'Checks moved harness-side. Bare arms genuinely bare.', has vanilla at 77 and 62. That is an uncontrolled before/after, not a measured effect size. Calling it 'never measured' still undersells the evidence and is not attributable."
+      ],
+      "faithful": false, "current": true, "attribution_ok": false, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null,
+      "problems": [
+        "evidence.detail claims the inflation effect 'was never measured'. No source backs this, and Setup/benchmarking/verification-loop-results.md partly contradicts it: the contaminated arms, bare control included, flatlined at 88, against 62-77 for the bare arm once the checks moved harness-side."
+      ],
+      "fix": "evidence.detail: 'Benchmark-protocol guidance in Setup/adaptive-modes.md, a Setup guide written for release 0.4.0, not a Core or manifest rule. Basis: one contaminated campaign whose 11 calls were discarded; Setup/benchmarking/verification-loop-results.md records every arm, the bare control included, flatlining at 88 while the checks were readable, against 62-77 for the bare arm once they moved harness-side (an uncontrolled before/after, not a measured effect size).' Alternatively, drop the clause. Optionally add a claim quoting that file's Phase 3 heading 'Phase 3 — the loop (11 calls, self-invalidated)' section, e.g. 'We were measuring the checks as *context*, not measuring the loop.'",
+      "notes": "Apart from the detail sentence, the card carries the old rule exactly: same title, summary, applies_when, concerns, phases, do, check, both claims (same quotes and hashes) and covers. The only other change is limits[0] 'the rule protects' -> 'the lesson protects'. Both covers remain stated: guidance-checks-harness-side in the summary and do, and guidance-protected-files-unknown-to-bare-arms in limit 2."
+    }
+  ],
+  "superseded_checks": [
+    {
+      "old": "rule-model-agreement-is-not-evidence",
+      "new": "lesson-model-agreement-is-not-evidence",
+      "ok": true,
+      "note": "The old card has status superseded and superseded_by the new id, which resolves. No coverage is lost. The summary and applies_when are identical, and do/check are carried over (do[1] now also names the implementation). The covers entry guidance-council-agreement-not-evidence is carried. Old claims 0, 1 and 3 are identical on the new card, and old claim 2's quote is contained in new claim 4's longer quote, same locator and hash. The only statement dropped is the wrong one (council agreement falling under the non-certifying model-review rule), and that is a correction. Follow-up outside the slice: deadend-model-review-not-certifying (current) still has 'rule-model-agreement-is-not-evidence' in related (data/cards line 117). An agent following that link via eg_get_cards opens the superseded card, whose detail keeps the corrected misreading. Retarget it to lesson-model-agreement-is-not-evidence."
+    },
+    {
+      "old": "rule-keep-checks-hidden-from-compared-arms",
+      "new": "lesson-keep-checks-hidden-from-compared-arms",
+      "ok": true,
+      "note": "The old card has status superseded and superseded_by the new id, which resolves. Everything is carried: the text is word-for-word apart from 'rule' -> 'lesson' in limits[0], both claims are identical and both covers are carried. No current card relates to the old id. Across both supersessions the generated files are not yet rebuilt. Knowledge/MENU.md (lines 34, 41), INDEX.md (81, 97, 137, 167, including the older title 'Control what compared arms see: hide the checks, share the rules') and index.json still list the old rule ids as current. Knowledge/cards/lesson-*.md do not exist yet. 'knowledge.py check' does not report this drift now, because the drift test only runs when there are no validation problems and 2 unrelated problems block it. A build is needed before this lands."
+    }
+  ],
+  "disagreement_rulings": [
+    {
+      "id": "rule-keep-checks-hidden-from-compared-arms",
+      "recorded_in_round2": false,
+      "ruling": "No disagreement is recorded in round2-A2-rules.json ('disagreements': []). Round 1 of this re-audit upheld keeping the card as type rule with stable-rule plus a Setup-guide detail. That ruling is withdrawn. The consistency table allows a rule only stable-rule or mechanism, and a guide-only statement is neither. So retyping it as lesson / operational-lesson, as the fixer did, is correct, and the superseded rule with its lesson replacement is the right outcome.",
+      "quote": "rule/procedure -> stable-rule or mechanism; ... lesson -> operational-lesson"
+    }
+  ],
+  "summary": {
+    "n": 5,
+    "all_ok": 4,
+    "resolved": 5,
+    "regressions": 1,
+    "regression_cards": ["lesson-keep-checks-hidden-from-compared-arms"],
+    "quotes_verified": "all 16 claims on the 5 cards: quote verbatim at locator, section_hash matches; validate_card clean for all 5",
+    "follow_ups": [
+      "deadend-model-review-not-certifying.related still names superseded rule-model-agreement-is-not-evidence; retarget to lesson-model-agreement-is-not-evidence",
+      "Knowledge build not yet run: MENU.md/INDEX.md/index.json still serve both superseded rule ids and no lesson-*.md exists"
+    ],
+    "most_consequential": "lesson-keep-checks-hidden-from-compared-arms adds an unsourced 'inflation never measured' clause that verification-loop-results.md partly contradicts (contaminated arms, bare control included, flatlined at 88 against 62-77 for the clean bare arm)."
+  }
+}

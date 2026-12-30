@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "run_id": "2026-09-29-stable-0-7-1",
+  "status": "executed",
+  "results": "evidence/promotion-evals.json",
+  "provider_spend_required": false,
+  "rationale": "Text relocation, wording of one policy file and one clarification; no router logic, catalog or budget change. Zero-provider checks suffice: every claim is a byte property of the payload, a fact in the code, or a before/after comparison of deterministic tools on two scratch copies of the whole repository taken at the same moment.",
+  "method": "promotion/build_payload.py builds the payload; promotion/apply_payload.py applies it to a scratch copy; promotion/run_verify.py runs the battery on both copies sandboxed; promotion/release_evals.py writes evidence/promotion-evals.json; promotion/new_case_mutations.py shows each blocking case failing on wrong inputs (evidence/new-case-mutations.json).",
+  "cases": [
+    {
+      "id": "EV-PAYLOAD-FILES",
+      "blocking": true,
+      "method": "The payload files are exactly build_payload.TARGETS (13), none under a forbidden prefix; the promotion manifest lists exactly them with before hashes equal to the base copy (null for the 11 new notes files); UTF-8 without BOM, CRLF; JSON parses; applied byte for byte to the payload copy."
+    },
+    {
+      "id": "EV-NOTES-VERBATIM",
+      "blocking": true,
+      "method": "Each relocated notes file is '# Release <version>', a blank line, then a paragraph whose UTF-8 bytes equal the live manifest's delta string, then CRLF; the 0.7.1 file holds promotion/release_notes_0_7_1.txt."
+    },
+    {
+      "id": "EV-MANIFEST-SHAPE",
+      "blocking": true,
+      "method": "No release_*_delta key; release_notes names 0.7.1 and every older release, newest first, each an existing payload notes file with its heading, none under Runtime/releases/; key order kept with the map at the first delta's place; every other value byte-identical except release, promoted_at, promoted_by; the live serialisation kept."
+    },
+    {
+      "id": "EV-MODES-WORDING",
+      "blocking": true,
+      "method": "adaptive-modes.json parses; exactly five fields changed; both continuity conditions read 'AND mode rank >= standard' as spec-synthesis's; the continuity, clarity and session-boundary texts state the lite exclusion (and Core rule 8)."
+    },
+    {
+      "id": "EV-ROUTER-CONTINUITY",
+      "blocking": true,
+      "method": "awbp/adaptive_router.py on the payload copy: multi-session lite gets neither capability; standard and critical get both; forced lite gets no spec-synthesis; the served session-boundary text is the payload's."
+    },
+    {
+      "id": "EV-J-FACTS",
+      "blocking": true,
+      "method": "Each fact of (j) in the payload copy's code (record_state_current, _write_state, touch_task, touch_task_lock, _answer_for_live_task, previous_task, EXIT_USAGE = 2) and in the notes; awbp/tests/test_org_state_lives_in_live.py passes; the probe of the live, gate PASS, task --finish and abandoned cases holds."
+    },
+    {
+      "id": "EV-NOTES-TEXT",
+      "blocking": true,
+      "method": "The 0.7.1 notes: ASCII, one paragraph, no dash as punctuation, the owner's headline, items (1) to (3) each with what changed and why, NOT CLAIMED, no machine path; their numbers (blocking checks, manifest size, claims and cards to re-point, measured cards) equal the run."
+    },
+    {
+      "id": "EV-COVERAGE-CODE",
+      "blocking": true,
+      "method": "awbp/knowledge.py coverage_units: old layout (base) gives the manifest delta keys; new layout (payload) gives the 11 notes files and no manifest release key."
+    },
+    {
+      "id": "EV-KNOWLEDGE",
+      "blocking": true,
+      "method": "awbp knowledge check runs to a verdict on both copies; counts the claims to re-point; the 11 notes files are reported uncovered on the payload copy."
+    },
+    {
+      "id": "EV-AWBP-SUITES",
+      "blocking": true,
+      "method": "Every awbp/tests suite through the copy's own run_all.py on both copies; per-suite status and counts identical."
+    },
+    {
+      "id": "EV-EVALS",
+      "blocking": true,
+      "method": "Evals/run-evals.ps1, run-model-routing.ps1, test-runtime-controls.ps1, test-security-hooks.ps1, tools/check-platform-portability.ps1: 0 failed on both copies, same passed counts."
+    },
+    {
+      "id": "EV-DOCTOR",
+      "blocking": true,
+      "method": "tools/doctor.ps1 on both copies: same status for every check except knowledge-layer; payload stable-manifest PASS release=0.7.1."
+    }
+  ]
+}

@@ -1,0 +1,253 @@
+{
+  "slice": "S3-tool-definition",
+  "method": "Read Knowledge/AUTHORING.md, the fixer brief, the round6-pre-071 verdicts S1-rule-reaudit.json, S4-lesson-tool-reaudit.json, S5-tool-reaudit.json and S6-tool-definition-reaudit.json, and the coordinator's follow-up (definition-awbp-no-model-calls limits[0], tool-spec-synthesis do[2], tool-oracle-plan-test-discovery do[0], added to this slice). Code read at its final state for the round (every source file dated before the round6b snapshot, 2026-09-29T19:50:50+0200): awbp/awbp.py (cmd_evidence, _record_requirement, _requirement_items, _run_now, _record_ambiguity, _record_run, _record_done, _evidence_list, build_parser, record_state_current, _answer_for_live_task, _run_prepare), awbp/pre_submit_gate.py (_requirement_row, _requirement_evidence, _ambiguities, _verification_runs, _completion_claim, _verification_loop, _scope_approval, _independent_verifier, _requirement_proof, UNPROVEN, validate), awbp/check_admission.py (_run_on, admit), awbp/check_adversary.py (_run_witness, _review), awbp/spec_synthesis.py (validate, main), awbp/oracle_plan.py (find_tests, CODE_SUFFIXES), awbp/objective_compiler.py (evidence_types, extract_requirements), awbp/necessity_probe.py (_awbp), START-HERE.md steps 0, 2, 4, 5 and 6. Sandbox: a private folder under the system temp dir with HOME, USERPROFILE, TEMP, TMP, LOCALAPPDATA, APPDATA and AWBP_ANCHOR_DIR inside it, removed after; throwaway repositories without git (calc.py, tests/test_calc.py, README.md; unittest), all commands run from folders outside the checkout; Windows PowerShell 5.1 and Git Bash, Python 3.11; no git of any kind. In the commands below <repo> is a throwaway repository and <id> the requirement id the ledger printed.",
+  "cards": {
+    "tool-pre-submit-gate": {
+      "outcome": "changed",
+      "changes": [
+        "claims[20]: quote gone from awbp/awbp.py > _record_requirement; re-pointed to awbp/awbp.py > _run_now, quote 'Only a command that passes now {what}.' (the verdict's fix), text unchanged, hash stored.",
+        "claims[5], [8], [9] (pre_submit_gate.py > _verification_loop) and [21] (awbp.py > cmd_evidence): re-read both whole sections; the quotes are verbatim and still carry their claims (the section gained the evidence run hint and the evidence dispatch gained ambiguity, run and done); knowledge ack run.",
+        "do[3]: under harness-generated evidence (standard and critical) a requirement proven by a verified row whose ledger row names another kind (documentation, observability, security) also needs that kind recorded with evidence requirement <id> --kind documentation --path <file>, else the gate fails 'missing evidence kinds' (pre_submit_gate.py > _requirement_row; START-HERE.md step 6); each material ambiguity needs evidence ambiguity (pre_submit_gate.py > _ambiguities runs under both evidence models: seen failing in the sandbox standard task until recorded).",
+        "do[4] (new): the lite (agent-recorded) path, all by command: evidence requirement, evidence ambiguity, evidence run, evidence done (exits 2 naming what is missing), and a lite PASS never finishes the task (START-HERE.md step 6).",
+        "do[1]: a requirement failure prints the command that records its proof (START-HERE.md step 6; seen in the gate output).",
+        "limits[1]: appended that a critical task also needs scope_approval and independent_verification, which no evidence subcommand records (pre_submit_gate.py > _scope_approval, _independent_verifier; awbp.py > cmd_evidence handlers are inspected, requirement, ambiguity, run, done). C7: 'no hand edit' holds for lite and standard only.",
+        "claims: added 14 (pre_submit_gate.py _requirement_row x2, _ambiguities, _scope_approval, _independent_verifier; START-HERE.md step 6 x8; awbp.py cmd_evidence docstring), each hashed with knowledge hash.",
+        "evidence.detail: added the 2026-09-29 evidence-command change and the sandbox runs.",
+        "related: added tool-awbp-task (both ways; tool-awbp-task now points here for the evidence forms)."
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py init (in <repo>) -> 0, Ready.",
+        "python -B <earned-green>/awbp/awbp.py task \"The calc module must have a subtract function and the README must document it.\" --state-lives-in \"none\" -> 0, standard, ledger row evidence_required [behavior, documentation], one material ambiguity",
+        "python -B <earned-green>/awbp/awbp.py check -> 0 GREEN; python -B <earned-green>/awbp/awbp.py probe -> 1 NOT EARNED (README hunk)",
+        "powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1 -> 1 FAIL: material ambiguity (with the evidence ambiguity command) and REQ unproven (with both evidence requirement commands, 'Never edit .agentic/evidence.json by hand')",
+        "python -B <earned-green>/awbp/awbp.py evidence requirement <id> --command \"python3 -m unittest tests.test_subtract\" -> 0, recorded, printed the --kind documentation --path command as next",
+        "powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1 -> 1 FAIL 'missing evidence kinds: documentation; record each: ...' plus the ambiguity",
+        "python -B <earned-green>/awbp/awbp.py evidence requirement <id> --kind documentation --path README.md -> 0, row now test + documentation",
+        "python -B <earned-green>/awbp/awbp.py evidence ambiguity <amb-id> --resolution \"equivalent wording accepted\" --authority \"task text\" -> 0",
+        "powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1 -> 0 PASS, by_evidence_row [<id>], weak [], warning necessity; no hand edit of evidence.json",
+        "python -B <earned-green>/awbp/awbp.py evidence list -> 0, lists the row and the resolution",
+        "python -B <earned-green>/awbp/awbp.py evidence requirement <id> --not-applicable \"x\" after the PASS -> 2, 'Evidence is recorded only for a live task'",
+        "python -B <earned-green>/awbp/awbp.py task --finish -> 0 (warns NOT EARNED, still finishes); python -B <earned-green>/awbp/awbp.py status -> 0, task finished, last gate PASS",
+        "lite: python -B <earned-green>/awbp/awbp.py task \"Fix a typo in a comment\" -> 0, lite, 'Prepared WITHOUT a check suite'; evidence done --summary before anything -> 2 naming the requirement and the missing verification run; evidence requirement <id> --command \"python3 -m unittest discover -s tests\" -> 0; evidence run --command \"python3 -m unittest discover -s tests\" -> 0; evidence done --summary \"fixed typo in a comment\" -> 0; gate (powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1) -> 0 PASS; status: 'its pre-submit gate PASS does not finish it'",
+        "lite, same task: evidence requirement <id> --not-applicable \"comment only change\" -> 0; evidence requirement <id> --kind migration --command \"python3 -m unittest discover -s tests\" -> 0; bash .agentic/run-pre-submit.sh (Git Bash) -> 0",
+        "advisory: python -B <earned-green>/awbp/awbp.py task \"Explain the architecture of this repository (read-only, no changes)\" --archive-anyway -> 0, pack holds no run-pre-submit script and no enforcement.json; task --finish and status print 'not applicable: an advisory (read-only) task has no pre-submit gate'",
+        "python -B <earned-green>/awbp/awbp.py author -> 0 (writes author-brief.md); python -B <earned-green>/awbp/awbp.py admit <reply-file> -> 1 for an import-failing check (suspicious), then 0 for an assertion-failing one (3 checks frozen); after the change, check 0 and gate 0 PASS with by_check [<id>]",
+        "python -B <earned-green>/awbp/awbp.py knowledge ack tool-pre-submit-gate -> 0 (printed _verification_loop and cmd_evidence, read whole)",
+        "python -B <earned-green>/awbp/awbp.py knowledge check -> no FAIL or WARN naming the card except the lead's 'generated file out of date' line"
+      ],
+      "hints": []
+    },
+    "tool-coverage-manifest": {
+      "outcome": "changed",
+      "changes": [
+        "claims[6]: re-read START-HERE.md > 6. Run the pre-submit gate; quote verbatim and still carries the claim; knowledge ack run.",
+        "limits[2]: the evidence-row proof now reads 'verified by a command the gate re-runs, plus a file for each other kind the ledger row names, such as documentation, or not applicable with a reason' (the S5 verdict's fix; pre_submit_gate.py > _requirement_row; seen in the sandbox run above).",
+        "claims: added pre_submit_gate.py > _requirement_row (required kinds) and START-HERE.md step 6 (documentation recorded with the file), hashed."
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/coverage_manifest.py --dimensions dims.json --checks checks.json -> 0, first line 'NOT MECHANICALLY COVERED: none', independence 50%",
+        "same with a check covering an undeclared requirement -> 1",
+        "same with a duplicate dimension id -> 1, 'ManifestError: duplicate dimension ids'",
+        "same with --output out.json -> 0, file written",
+        "python -B <earned-green>/awbp/awbp.py knowledge ack tool-coverage-manifest -> 0"
+      ],
+      "hints": []
+    },
+    "tool-facts-store": {
+      "outcome": "acked_only",
+      "changes": [
+        "claims[4]: re-read awbp/awbp.py > build_parser; 'parser.add_argument(\"--workspace\", type=Path, default=Path.cwd(),' is verbatim and --workspace is still a top-level option only; knowledge ack run. Behaviour review ('awbp.py', '--workspace'): the card's text matches the runs below; no text change."
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py facts (from <repo>) -> 0, prints the store",
+        "python -B <earned-green>/awbp/awbp.py --workspace <repo> facts (from another folder) -> 0",
+        "python -B <earned-green>/awbp/awbp.py facts --workspace <repo> -> 2, 'unrecognized arguments'",
+        "python -B <earned-green>/awbp/awbp.py facts --close nokey -> 1 NOT FOUND; python -B <earned-green>/awbp/awbp.py --workspace <repo> facts --close nokey -> 1 NOT FOUND",
+        "python -B <earned-green>/awbp/facts_store.py --store <repo>/.agentic/facts.jsonl --report -> 0 (no file: empty report)",
+        "python -B <earned-green>/awbp/awbp.py knowledge ack tool-facts-store -> 0"
+      ],
+      "hints": []
+    },
+    "definition-eg-check-kinds": {
+      "outcome": "acked_only",
+      "changes": [
+        "claims[6] (awbp.py > cmd_evidence) and claims[15] (pre_submit_gate.py > _verification_loop): re-read both sections; quotes verbatim and still carry the claims (the lean-mode failure now also prints the evidence run command, which the card's limits[2] 'requires a recorded verification command' still states truly); knowledge ack run."
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py task \"The add function must accept three arguments.\" --state-lives-in none -> 0; after changing add's signature, check listed the symbol-sweep failure naming tests/test_calc.py with the evidence inspected command",
+        "python -B <earned-green>/awbp/awbp.py evidence inspected tests/test_calc.py --note \"\" -> 2 (empty note refused)",
+        "python -B <earned-green>/awbp/awbp.py evidence inspected tests/test_calc.py --note \"calls add with two arguments, still valid\" -> 0, written under consumer_inspections; check -> 0",
+        "python -B <earned-green>/awbp/awbp.py knowledge ack definition-eg-check-kinds -> 0"
+      ],
+      "hints": []
+    },
+    "definition-awbp-no-model-calls": {
+      "outcome": "changed",
+      "changes": [
+        "claims[2]: quote gone from awbp.py > _record_requirement; re-pointed to awbp.py > _run_now (same line 'code, stdout, stderr = harness_checks.run(command, context.workspace)'), text now 'The evidence command runs the command it is given in the workspace.', hashed.",
+        "limits[0]: now names every awbp step that runs repository code: init, task, check, probe (the suite); admit (each proposed check on the pre-change snapshot); adversary <reply-file> (the witness and the frozen suite in a scratch copy); evidence requirement --command and evidence run (the given command); the pre-submit gate (the suite and the recorded commands). S6 verdict fix, extended with evidence run and the gate, which also run code (C7).",
+        "claims: added awbp.py _requirement_items and _record_run (_run_now callers), check_admission.py _run_on and admit, check_adversary.py _review and _run_witness, pre_submit_gate.py _verification_loop, _requirement_row and _verification_runs, each hashed."
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py author -> 0 (brief only)",
+        "python -B <earned-green>/awbp/awbp.py support on an undeclared task -> 2; after python -B <earned-green>/awbp/awbp.py task --strategy reviewed --reason \"the signature change touches every caller so a reviewer should look\" -> 0, support -> 0 writing reviewer-brief.md",
+        "python -B <earned-green>/awbp/awbp.py adversary -> 0 writing adversary-brief.md; python -B <earned-green>/awbp/awbp.py adversary <reply-file> -> 1 SUITE DEFEATED (ran the witness and the frozen suite on the attack)",
+        "python -B <earned-green>/awbp/awbp.py admit <reply-file> -> ran the proposed check on the pre-change snapshot (see tool-pre-submit-gate)",
+        "no API key or provider setup was present in the sandbox for any of these"
+      ],
+      "hints": []
+    },
+    "tool-spec-synthesis": {
+      "outcome": "changed",
+      "changes": [
+        "do[2]: validate now takes --spec <spec-path>, stated as the spec.json compile wrote (by default in the .agentic folder of <repo>), with the note that --spec is read relative to the current folder and a bare spec.json fails with FileNotFoundError elsewhere; --freeze <freeze-path> is spec-freeze.json in that folder. The verdict's literal '<repo>/.agentic/spec.json' fails knowledge check (PATH_TOKEN reads '.agentic/spec.json' as a checkout path), so the path is given as a named placeholder.",
+        "claims: added spec_synthesis.py > main 'output_dir = args.output_dir or (args.workspace / \".agentic\")' and 'spec = json.loads(args.spec.read_text(encoding=\"utf-8-sig\"))', hashed. Behaviour review ('--task-file', '--workspace'): spec_synthesis.py unchanged since 2026-09-27; both flags work as the card says."
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/spec_synthesis.py compile --task \"Add a CSV export of totals\" --workspace <repo> -> 0, wrote spec.json and spec.md in <repo>/.agentic",
+        "python -B <earned-green>/awbp/spec_synthesis.py validate --spec <repo>/.agentic/spec.json --workspace <repo> --task \"Add a CSV export of totals\" -> 1 FAIL on the scaffold (expected)",
+        "same with --task-file task.txt -> 1 FAIL on the scaffold",
+        "python -B <earned-green>/awbp/spec_synthesis.py validate --spec spec.json --workspace <repo> --task \"x\" from outside .agentic -> 1 FileNotFoundError (the defect the verdict named)",
+        "compile ... --output-dir <dir> -> 0, spec.json and spec.md there",
+        "after filling the spec: validate --spec <repo>/.agentic/spec.json --workspace <repo> --task \"Add a CSV export of totals\" --freeze <repo>/.agentic/spec-freeze.json -> 0 PASS, record written; after emptying the frozen ledger, the same -> 1 FAIL"
+      ],
+      "hints": []
+    },
+    "tool-oracle-plan-test-discovery": {
+      "outcome": "changed",
+      "changes": [
+        "do[0]: 'any file under a test folder' replaced: only source-code files (the CODE_SUFFIXES list: .py, .js, .ts, .go, .java and others) count by folder; another file there counts only when its name has a test shape or a declared pattern matches it (S5 verdict; oracle_plan.py > find_tests).",
+        "claims: added oracle_plan.py > find_tests (the CODE_SUFFIXES branch, the TEST_FILE name branch, the declared-pattern branch) and CODE_SUFFIXES (two lines, for .py/.js/.ts/.go and .java), hashed."
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/oracle_plan.py --repo <repo> with tests/test_calc.py, tests/helpers.py and tests/helper_data.txt -> 0, '2 test files, e.g. tests\\helpers.py' (helper_data.txt not counted), repo-tests [ ? ] with no baseline",
+        "python -B <earned-green>/awbp/oracle_plan.py --repo <repo> --out plan.json -> 0, plan written"
+      ],
+      "hints": []
+    },
+    "tool-awbp-task": {
+      "outcome": "changed",
+      "changes": [
+        "do[1]: a lite task going on with the gate alone records its own evidence with the evidence subcommands requirement, ambiguity, run and done (START-HERE.md step 2 now says so; claim added).",
+        "claims[25]: took the S4 advisory: quote now the first docstring line of record_state_current ('with no task text: answer the state'); the second line kept as a new claim for 'the task already prepared here'.",
+        "related: added tool-pre-submit-gate (both ways). The no-text --state-lives-in and --strategy forms answering only a live task were already stated and re-run (below)."
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py task --state-lives-in \"none, a library\" on a live task -> 0, state recorded",
+        "python -B <earned-green>/awbp/awbp.py task --state-lives-in \"  \" -> 2",
+        "python -B <earned-green>/awbp/awbp.py task \"Another task\" while one is live -> 3, prints the --archive-anyway form",
+        "python -B <earned-green>/awbp/awbp.py task --state-lives-in \"none\" on a finished task -> 2 naming 'finished ... by awbp task --finish'; task --strategy solo --reason \"a single function change with a strong repository test oracle\" there -> 2",
+        "python -B <earned-green>/awbp/awbp.py task --state-lives-in \"none\" with no task -> 2",
+        "python -B <earned-green>/awbp/awbp.py task --strategy reviewed --reason \"too short here\" -> 2",
+        "python -B <earned-green>/awbp/awbp.py task \"Fix a typo in a comment\" --force-mode standard --max-baseline-bytes 100000000 --strategy solo --reason \"a one line comment fix with the repository tests as oracle\" --state-lives-in \"none\" on a finished lite task -> 0, mode standard, baseline-record snapshot complete, earlier task archived under .agentic/archive",
+        "python -B <earned-green>/awbp/awbp.py task \"Fix a typo\" --force-mode bogus -> 2 invalid choice",
+        "lite and advisory runs as under tool-pre-submit-gate"
+      ],
+      "hints": []
+    },
+    "tool-route-context-pack": {
+      "outcome": "changed",
+      "changes": [
+        "do[0]: the pwsh form was a word to swap in ('pwsh -File in place of powershell ...'), which C4 forbids; it is now written out whole, pwsh -NoProfile -File <earned-green>/tools/route.ps1 -Task \"<task>\" [-Repo <repo>] -NoWrite, marked untested there. Behaviour review ('--task-file'): adaptive_router.py and prepare_or_route.py take --task-file as the card says."
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/adaptive_router.py --task \"Fix the typo in the docs\" --force-mode standard -> 0, standard",
+        "python -B <earned-green>/awbp/adaptive_router.py --task-file tt.txt -> 0, lite",
+        "python -B <earned-green>/awbp/prepare_or_route.py --task \"Fix the typo in the docs\" --route-only -> 0, lite; same with --task-file tt.txt -> 0",
+        "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/route.ps1 -Task \"Fix the typo in the docs\" -Adaptive -NoWrite -ForceMode Lite -> 0",
+        "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/route.ps1 -TaskFile tt.txt -Adaptive -NoWrite -> 0",
+        "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/route.ps1 -Task \"Fix the typo in the docs\" -Repo <repo> -NoWrite -> 0; without -NoWrite -> 0, context-pack.json written in <repo>/.agentic, Runtime/session untouched",
+        "pwsh form: unverified (pwsh is not installed on this machine)"
+      ],
+      "hints": []
+    },
+    "tool-awbp-probe": {
+      "outcome": "reviewed_no_change",
+      "changes": ["Behaviour review ('awbp.py'): cmd_probe and the remedies (necessity_probe._awbp now adds --workspace only when the workspace is not the current folder) match the card; nothing the card says changed."],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py probe -> 1 NOT EARNED naming README.md#1 (lines 2-3), test hunks counted as check additions",
+        "python -B <earned-green>/awbp/awbp.py probe --max-hunks 1 -> 1 NOT EARNED",
+        "python -B <earned-green>/awbp/awbp.py probe on a lite task -> 2, missing baseline-workspace"
+      ],
+      "hints": []
+    },
+    "tool-awbp-status": {
+      "outcome": "reviewed_no_change",
+      "changes": ["Behaviour review ('START-HERE.md', 'awbp.py'): START-HERE 'If something breaks' unchanged in what the card quotes; cmd_status behaviour matches."],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py status in a folder never initialised -> 2 'not initialised' with the init command",
+        "python -B <earned-green>/awbp/awbp.py status -> 0 (finished task, last check/probe/gate); status --json on a live task -> verdict live, next_command the probe"
+      ],
+      "hints": []
+    },
+    "tool-calibration-gate": {
+      "outcome": "reviewed_no_change",
+      "changes": ["Behaviour review ('awbp.py'): the card names no changed awbp.py behaviour; calibration_gate.py unchanged."],
+      "commands_run": [
+        "python -B <earned-green>/awbp/calibration_gate.py --good 0.9 --hollow 0.1 -> 0",
+        "python -B <earned-green>/awbp/calibration_gate.py --good 0.9 --hollow 0.6 -> 2",
+        "python -B <earned-green>/awbp/calibration_gate.py --config cal.json --output calout.json -> 2 (custom bands, separation 0.1), file written"
+      ],
+      "hints": []
+    },
+    "tool-execution-strategy": {
+      "outcome": "reviewed_no_change",
+      "changes": ["Behaviour review ('awbp.py'): the no-text --strategy form still answers only a live task (_answer_for_live_task unchanged); card holds."],
+      "commands_run": [
+        "python -B <earned-green>/awbp/execution_strategy.py --list -> 0",
+        "python -B <earned-green>/awbp/execution_strategy.py --declare reviewed --reason \"the change touches a public parser that many callers rely on\" --out esout -> 0, execution-strategy.json written",
+        "same with --reason \"too short\" -> 2; --list --out esout2 -> 0, nothing written",
+        "awbp.py task --strategy and support runs as under tool-awbp-task and definition-awbp-no-model-calls"
+      ],
+      "hints": []
+    },
+    "tool-mcp-server": {
+      "outcome": "reviewed_no_change",
+      "changes": ["Behaviour review ('awbp.py'): mcp_exclusions.json changed its excluded list, but the tool count and listing the card states still hold."],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py mcp --tools from a folder outside the checkout -> 0, 34 tools, 9 marked 'not listed here' (25 listed)"
+      ],
+      "hints": []
+    },
+    "tool-oracle-plan": {
+      "outcome": "reviewed_no_change",
+      "changes": ["Behaviour review ('awbp.py', '--task-file', '--workspace'): oracle_plan.py unchanged; awbp.py --workspace <repo> init still works from another folder."],
+      "commands_run": [
+        "python -B <earned-green>/awbp/oracle_plan.py --repo <repo> -> 0, repo-tests [ ? ] before init",
+        "python -B <earned-green>/awbp/awbp.py --workspace <repo> init -> 0; oracle_plan again -> STRONG on repo-tests [yes]",
+        "python -B <earned-green>/awbp/oracle_plan.py --repo <repo> --task-file t.txt -> 0; --out plan.json -> 0"
+      ],
+      "hints": []
+    },
+    "definition-earned-green": {
+      "outcome": "reviewed_no_change",
+      "changes": ["Behaviour review ('START-HERE.md', 'awbp.py'): START-HERE step 5 and the probe, admit and adversary behaviour match the card."],
+      "commands_run": ["probe, admit <reply-file>, adversary and adversary <reply-file> as logged under tool-awbp-probe, tool-pre-submit-gate and definition-awbp-no-model-calls"],
+      "hints": []
+    },
+    "definition-eg-modes": {
+      "outcome": "reviewed_no_change",
+      "changes": ["Behaviour review ('awbp.py'): _run_prepare still passes only --task-file and --workspace (claims[8]); routing runs match."],
+      "commands_run": ["python -B <earned-green>/awbp/adaptive_router.py --task \"Fix the typo in the docs\" --force-mode standard -> 0 (and without --force-mode via --task-file -> lite)"],
+      "hints": []
+    },
+    "definition-necessity-probe": {
+      "outcome": "reviewed_no_change",
+      "changes": ["Behaviour review ('awbp.py'): the probe still names each hunk as file and line range; the --workspace change in remedies does not touch what the card says."],
+      "commands_run": ["python -B <earned-green>/awbp/awbp.py probe -> 1, 'Uncovered: calc.py#0 (lines 1-2)'"],
+      "hints": []
+    },
+    "definition-vacuity-gate": {
+      "outcome": "reviewed_no_change",
+      "changes": ["Behaviour review ('awbp.py'): admit behaviour matches: an import-error red is suspicious and not admitted; an assertion red is admitted; the report is admission-report.json in .agentic."],
+      "commands_run": ["python -B <earned-green>/awbp/awbp.py admit <reply-file> -> 1 'Nothing was admitted' (suspicious: subtract-works), then 0 after importing inside and asserting"],
+      "hints": []
+    }
+  },
+  "proposals": [
+    "Code gap for the lead (C7 across cards): a critical task's gate needs scope_approval (approved, approved_by) and independent_verification (PASS, verifier_profile) in evidence.json, and no evidence subcommand records either, so a critical task cannot reach PASS without a hand edit that START-HERE and the gate's own message forbid. tool-pre-submit-gate limits[1] now says so. Evidence: pre_submit_gate.py > _scope_approval, _independent_verifier; awbp.py > cmd_evidence handlers (inspected, requirement, ambiguity, run, done).",
+    "knowledge check prints 'generated file out of date' for every card changed here and for tool-awbp-probe, tool-awbp-status and tool-calibration-gate (not edited by this fixer); these are the lead's build lines.",
+    "The verdict's literal fix for tool-spec-synthesis do[2] ('<repo>/.agentic/spec.json') cannot pass knowledge check: PATH_TOKEN matches '.agentic/spec.json' after the '<repo>' placeholder and checks it against the checkout. The card uses <spec-path> and <freeze-path> instead; the lead may want PATH_TOKEN to skip a path that follows a placeholder."
+  ],
+  "disagreements": []
+}

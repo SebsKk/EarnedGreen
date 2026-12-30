@@ -1,0 +1,70 @@
+{
+  "id": "rule-cache-and-shared-state-cases",
+  "type": "rule",
+  "title": "Test caches and shared state at their boundaries",
+  "summary": "Adding or changing a cache, memoized function, session store or other shared state, where one user could see another's or stale data: test identity and tenant separation, copy isolation, equality at time boundaries, stale ceilings, and falsy but valid values such as zero or an empty string.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Reliability-contract module of the stable Core."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "adding or changing anything that keeps values between calls: a cache, memoized function, session store, shared object or global, where one user or tenant could see another's data, stale data, or a valid zero lost",
+  "situations": [
+    "add an in-memory cache for user profile lookups",
+    "memoize the pricing function that is called per tenant",
+    "one customer saw another customer's dashboard data after we added caching",
+    "the cache treated a stored zero balance as a miss and refetched every time",
+    "an empty string cached as a valid value was returned as not found",
+    "mutating the list returned from the cache changed what later callers got",
+    "entries expired one second late because the expiry check used greater than",
+    "add a Redis cache in front of the feature flag service",
+    "stale exchange rates were served for hours after the source updated",
+    "a module level global in the worker leaked state between requests",
+    "cache the compiled prompt templates across evaluation runs",
+    "session store keyed only by user id, but users can belong to several tenants",
+    "the mobile app's offline cache showed the previous account after logout"
+  ],
+  "concerns": [
+    "security-boundary",
+    "nondeterministic-output",
+    "data-semantics"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Test that one key, user or tenant never receives another's entry.",
+    "Test that mutating a returned value does not change the cached copy.",
+    "Test behaviour exactly at an expiry time, past the stale ceiling, and for cached values that are falsy but valid."
+  ],
+  "check": [
+    {
+      "text": "Tests cover identity or tenant separation and a falsy-but-valid cached value.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [],
+  "claims": [
+    {
+      "text": "Cache and shared-state cases.",
+      "source": {
+        "path": "Core/knowledge-modules/reliability-contract.md",
+        "locator": "Reliability Contract",
+        "quote": "For caches and shared state, include identity boundaries, copy isolation, time-boundary equality, stale ceilings, tenant separation and falsy-but-valid data."
+      },
+      "section_hash": "599d68d458249d75"
+    }
+  ],
+  "related": [
+    "rule-retrieval-filtered-by-tenant",
+    "rule-authorization-on-every-endpoint"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-cache-shared-state-checks"
+  ],
+  "tool": null
+}

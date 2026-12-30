@@ -1,0 +1,101 @@
+{
+  "slice": "new-cards",
+  "method": "Every claim of the 5 cards re-located with awbp/knowledge.py (located_section, section_hash, validate_card_parts, imported read-only): all quotes verbatim at their locators, all hashes current, no broken data, no drift, no whole-file WARN, fmt_card stable. Card text read against CAPABILITIES.md, START-HERE.md, Setup/earned-green.md, Setup/README.md, the benchmarking handbook, both BOOTSTRAP.md files, the manifest (0.6.2, 0.6.3, 0.6.8, 0.6.9 deltas) and the code: awbp/awbp.py (next_steps, _oracle_step, cmd_task, cmd_probe, probe_verdict, EXIT_CODES), awbp/necessity_probe.py, awbp/oracle_cli.py, awbp/oracle_plan.py diff_derived_how, awbp/mcp_capabilities.py SPECS, awbp/fixture_admission.py, awbp/prepare_context.py _write_protected_inputs, awbp/pre_submit_gate.py, tools/preflight.ps1, tools/_python.ps1, .claude/settings.json, .gitignore.",
+  "cards": [
+    {
+      "id": "lesson-capability-must-run-unprompted",
+      "ok": false,
+      "problems": [
+        "evidence.detail states as fact that the forcing half 'runs by itself (awbp check and the pre-submit gate on every standard or critical task)'. That is CAPABILITIES.md's framing, and by this card's own test (do[0]: a trigger that fires without anyone typing its name) the code does not bear it out: no hook, scheduler or call site runs awbp check or the gate (.claude/settings.json hooks run only protect-files and block-dangerous-command); both are numbered steps of the Next list awbp task prints (awbp.py next_steps), and task --finish finishes even without a gate PASS, with a WARNING. The sibling rule-capability-must-self-activate words the same point correctly as 'The audit says the forcing half ... runs by itself'.",
+        "Not current with the 2026-09-28 one ordered Next list: when the ORACLE PLAN's strongest available source is diff-derived (verdict STRONG or WORKABLE), awbp task's Next list now puts the full oracle_cli derive command as step 2, 'before you implement, build the oracle from diff-derived' (awbp.py _oracle_step; test_org_cli_runnable item 2). The card says only that oracle_plan prints both commands as advice. 'Nothing runs them' is still true, and commit_miner is still only in the oracle plan's how text.",
+        "Minor: the card and rule-capability-must-self-activate cover the same guidance id (guidance-capability-must-self-activate) with near-identical content, and neither lists the other in related."
+      ],
+      "fix": "evidence.detail: replace 'The forcing half runs by itself (awbp check and the pre-submit gate on every standard or critical task); oracle_cli derive runs only when someone names it' with 'The audit counts the forcing half (awbp check and the pre-submit gate) as running by itself because they are steps of every standard or critical task; no hook or scheduler runs either, the agent runs them from the Next list awbp task prints. oracle_cli derive runs only when someone names it: when the ORACLE PLAN's strongest source is diff-derived, that Next list names its command as the step before implementing, but nothing runs it and the gate does not require it'. Optionally re-point claims[5] text to 'The audit says the forcing half runs by itself.' Add rule-capability-must-self-activate to related (or merge the two cards)."
+    },
+    {
+      "id": "rule-preflight-environment-before-paid-runs",
+      "ok": false,
+      "problems": [
+        "do[4] names Evals/local/preflight-status.json and Evals/local/agenticbench-status.json as path tokens. .gitignore ignores Evals/local/*, so the files exist only on a machine where preflight has already run. The validator's path check (validate_card_parts, PATH_TOKEN, repo/rel exists) passes here only because this machine has them; with those two files absent (a fresh clone, CI) validate_card_parts returns BROKEN: \"do[4]: names 'Evals/local/preflight-status.json', which does not exist in the repository\" and the same for agenticbench-status.json (reproduced by patching Path.exists for Evals/local).",
+        "do[4]'s command 'powershell -File <earned-green>/tools/preflight.ps1 -Mode benchmark' drops -ExecutionPolicy Bypass. The cited benchmarking handbook runs it as 'powershell -ExecutionPolicy Bypass -File tools/preflight.ps1 -Mode benchmark', rule-run-preflight-yourself uses -NoProfile -ExecutionPolicy Bypass, and under Windows' default client policy (Restricted) 'powershell -File' on a .ps1 is refused, so the command as written may not run.",
+        "Everything else checked true against tools/preflight.ps1: exit 2 on any FAIL; benchmark mode adds the provider record (unexpired, naming codex and claude) and doctor-agenticbench; core checks are manifest targets, doctor -TargetRepo (default the current directory), objective check, local setup record, and the handoff only when the target is the checkout itself, with -StaleIsWarning; -NoWrite skips only preflight-status.json. limits[1] correctly narrowed to the benchmark preflight."
+      ],
+      "fix": "do[4]: write the command as 'powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/preflight.ps1 -Mode benchmark', and the outputs without a slash path, as rule-run-preflight-yourself does: 'It writes preflight-status.json under Evals/local in the Earned Green clone (skip with -NoWrite), and benchmark mode also writes agenticbench-status.json there.' Re-run the validator after the edit."
+    },
+    {
+      "id": "lesson-verify-refactor-by-differential",
+      "ok": false,
+      "problems": [
+        "do[3] 'Probe reports NOT EARNED for any hunk no check notices' is no longer exact after the 2026-09-28 probe change: hunks in test files are check additions, never probed or counted as uncovered (necessity_probe.CHECK_ADDITION_NOTE, probe()), and a change of only test files, comments, blank lines or imports gives NOTHING TO PROBE, exit 1. It should say any substantive hunk outside test files and files the suite owns.",
+        "Missing, and directly on this card's applies_when (rename, extraction): the files under the repository's tests/ folder when the task started are protected, and the pre-submit gate fails if one changes (prepare_context._write_protected_inputs writes them to baseline.json; pre_submit_gate._protected_files; START-HERE step 3 and 'What you must not do'). A rename whose old name the existing tests import cannot pass the gate by editing those tests. The card sends agents through task and probe for refactors without saying so.",
+        "Minor wording: 'probe then refuses' for a lite task. In the one exit table 'refused' is exit 3 (another live task); probe here exits 2 (missing prerequisite) and names task --finish, then task again with --force-mode standard (awbp.py require_task_state, lite_next).",
+        "The acked claims hold: Setup/earned-green.md still states pure refactors have no red before and degrade to differential plus necessity probe; CAPABILITIES.md C still lists necessity_probe as wired and unmeasured. oracle_cli guards/evaluate, the 40-hunk default, EARNED FOR THE PROBED HUNKS ONLY, INCONCLUSIVE exit 1, CANNOT PROBE and the init-on-uninitialised-repo stop (exit 1) all match the code."
+      ],
+      "fix": "do[3]: change to 'Probe reports NOT EARNED for any substantive hunk no check notices (hunks in test files count as check additions and are never probed), including behaviour-neutral ones, NOTHING TO PROBE (exit 1) when no hunk outside test files is substantive, ...' and 'probe then exits 2 and names the two commands'. Add a limit (replace or merge one of the three): 'In Earned Green the files under tests/ when the task started are protected, and the pre-submit gate fails if one changes; a rename that existing tests import needs the old name kept (for example an alias) or the user's decision, and new tests go in a new file.'"
+    },
+    {
+      "id": "lesson-admit-fixture-before-paid-runs",
+      "ok": true,
+      "problems": [],
+      "fix": "Optional, not a defect: do[4] lists only the discrimination checks, but fixture_admission.py also fails a fixture on platform-lint (python3, jq, npx, bash -c or /usr/bin/ in the contract, grader, public tests or scripts), on interpretation coverage (open-world task text that never states the miss case, or unpinned decision_points) and, when serialized_output_dimensions are declared, on a missing or verbatim-copy hidden/reference-format-alt. The first two are the other half of the incident the card cites (ambiguous task text, a broken python3 alias); one clause naming them would spare an agent a surprise FAIL. Everything the card states matched the code (record path, exit 0 only on PASS, control rules, skipped absent control folders, hostile battery) and the sources."
+    },
+    {
+      "id": "rule-claude-code-permission-rules-use-edit-read",
+      "ok": true,
+      "problems": [],
+      "fix": ""
+    }
+  ],
+  "gaps": [
+    {
+      "guidance": "One task per working copy (task.lock, exit 3 with a git worktree add command, when a task stops being live, archive keeping project.json and facts.jsonl, --archive-anyway only after the user confirms).",
+      "real_gap": false,
+      "deserves_card": false,
+      "note": "Source true (START-HERE step 2, Setup/earned-green.md Using it, CAPABILITIES.md E, awbp.py cmd_task and AWBP_TASK_IDLE_HOURS default 4), but no longer absent: tool-awbp-task do[4] now states all of it, and tool-awbp-status do[1] now says a finished or abandoned task is archived by the next task, so nothing needs deleting between tasks (the fixer's claim that both still say to reset .agentic by hand is out of date). Only 'a lite PASS never finishes the task' (START-HERE step 6) is in no card; put it in the requirement-proof card below."
+    },
+    {
+      "guidance": "Prove every requirement before the gate: the gate fails while a requirement in objective-ledger.json has no proof and prints the JSON to add; proofs are a check naming it with requirement_ref, a verified evidence.json requirements row whose command the gate re-runs (one that fails without the change), or not_applicable with a reason; a lite task also needs verification_runs and a completion_claim.",
+      "real_gap": true,
+      "deserves_card": true,
+      "note": "Source true: START-HERE step 6 and pre_submit_gate._requirement_proof with its UNPROVEN message (owner decision). No card states that the gate fails on an unproven requirement or names the three proofs: requirement_ref appears only as a field admit requires (tool-awbp-author-admit), not_applicable only in rule-verdicts-need-evidence and tool-objective-check (the Core objective check), and tool-pre-submit-gate is silent. A new card (rule or procedure, scope earned-green-internal or portable with an Earned Green do) is warranted: it is a hard gate failure every harness task can hit. Include the lite evidence and 'a lite PASS never finishes the task'."
+    },
+    {
+      "guidance": "Copy the runnable command instead of building it: every Next: line and eg_status cli (and cli_powershell) is the full python -B <earned-green>/awbp/awbp.py command; nothing puts a bare awbp on PATH.",
+      "real_gap": true,
+      "deserves_card": false,
+      "note": "Source true: START-HERE step 0, CAPABILITIES.md E mcp_server row, CONTRIBUTING.md single-sources table, mcp_server.py returns cli and cli_powershell (test_org_status_cli_forms). No card says to copy these; procedure-locate-awbp still has the agent build 'python <earned-green>/awbp/awbp.py' (without -B), and tool-mcp-server names eg_status without its cli fields; tool-awbp-status mentions only next_command under --json. Better as a do bullet in procedure-locate-awbp and a clause in tool-mcp-server than a new card."
+    },
+    {
+      "guidance": "The repository's Claude Code and Codex safety hooks fail closed: on macOS, Linux and WSL without PowerShell 7 (pwsh) every edit and shell command they guard is blocked with an install message.",
+      "real_gap": true,
+      "deserves_card": false,
+      "note": "Source true: README.md Requirements, confirmed by the .claude/settings.json _note (no PowerShell installed exits 2). No card states it (rule-enforce-hard-boundaries-mechanically gives only the portable principle; procedure-earned-green-startup limits say the bootstrap commands need Windows PowerShell, not that the hooks block edits). The hook prints its own reason, so a limit on procedure-earned-green-startup (it applies inside the checkout) is enough; no new card."
+    },
+    {
+      "guidance": "One exit-code table for every awbp subcommand (0 ok, 1 red, 2 usage or missing prerequisite, 3 refused, 4 integrity, 5 stopped; the gate script separate, 0 PASS, 1 FAIL) and --json on task, check, probe and status.",
+      "real_gap": false,
+      "deserves_card": false,
+      "note": "Source true (START-HERE Machine-readable output and exit codes; awbp.py EXIT_CODES). Mostly covered now: exit 3 refused in tool-awbp-task and tool-awbp-status; 0, 1, 4 and 5 in tool-awbp-check; rule-eg-loop-exit-codes was fixed this round (STOPPED exit 5, integrity exit 4, loop-script codes named separately), so the fixer's statement about it is out of date; exit 2 for a missing suite in tool-awbp-check limits[1] and rule-eg-loop-exit-codes do[4]. What remains missing is --json on task, check and probe with its one-object shape (only tool-awbp-status mentions --json): a clause on tool-awbp-task, tool-awbp-check and tool-awbp-probe, not a new card."
+    },
+    {
+      "guidance": "Cover new behaviour with a repository test in a new file (test-file hunks are check additions, so the product hunk the test needs becomes necessary); test files present when the task started are protected and the gate fails if one changes.",
+      "real_gap": true,
+      "deserves_card": true,
+      "note": "Source true (START-HERE steps 3 and 5 and 'What you must not do'; necessity_probe.CHECK_ADDITION_NOTE; prepare_context._write_protected_inputs; pre_submit_gate._protected_files). The check-addition and new-file halves are now in tool-awbp-probe (do[1], limits[0]), so that part is closed. The protected-tests rule is in no card (searched: protected, existing test, test file that existed, baseline.json). It fails the gate and bites every refactor or rename that touches tests/, so it deserves a short rule card (never change a test file that was under tests/ when the task started; add a new file), cross-linked from lesson-verify-refactor-by-differential."
+    },
+    {
+      "guidance": "For contributors to Earned Green: python -B awbp/tests/run_all.py runs every suite; knowledge check lists broken data before drift; a claim on a .py or .ps1 file needs a def, class, assignment or function locator.",
+      "real_gap": true,
+      "deserves_card": true,
+      "note": "Source true: CONTRIBUTING.md Run everything and After a doc or code edit (knowledge check order, ack, build, install-skill, locator WARN). No card mentions run_all.py, knowledge check or knowledge ack; CONTRIBUTING.md is cited only by rule-research-promotion and rule-run-preflight-yourself for other points. Worth one earned-green-internal procedure card (run the suites, then knowledge check, fix broken, ack drift after re-reading, locate code claims); lower priority than the two gate-failure cards above."
+    }
+  ],
+  "summary": {
+    "n": 5,
+    "all_ok": false,
+    "ok": ["lesson-admit-fixture-before-paid-runs", "rule-claude-code-permission-rules-use-edit-read"],
+    "not_ok": ["lesson-capability-must-run-unprompted", "rule-preflight-environment-before-paid-runs", "lesson-verify-refactor-by-differential"],
+    "gaps_deserving_cards": ["requirement proof before the gate (with lite evidence)", "protected test files (add tests in a new file)", "contributor procedure (run_all, knowledge check, ack, locators)"],
+    "process_note": "Read only, except this file. One read-only git check-ignore was run by mistake to confirm Evals/local is ignored; .gitignore itself shows the same rule. Nothing under sealed, graded, outcome or retrieval-095 was opened."
+  }
+}

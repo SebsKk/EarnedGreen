@@ -1,0 +1,123 @@
+{
+  "id": "lesson-state-a-numbers-scope",
+  "type": "lesson",
+  "title": "A number from one store or one filter was reported as the whole",
+  "summary": "Reporting a total from data across stores, layers or time ranges: name the store, layer and filter behind it. On the 2026-07-21 client campaign one store's small count was reported as the estate's size, and an unwritten date filter discarded 947 rows, understating an archive by twenty-seven years.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Release 0.6.5: the worst error of that campaign was reading one store and reporting its small number as the estate's size; the fact ledger now requires every fact to name its layer when more than one layer is registered. BENCHMARKS.md lists the date-filter figure among the defects that produced plausible numbers, and says its only source is the awbp/fact_ledger.py docstring (the 2026-07-21 client deliverable), which does not say whether the query belonged to the instrument or to the work; the manifest does not itemise it."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "reporting totals or counts from data spread over several databases, stores, layers, tables or time ranges, where one source or an unwritten filter could be taken for the whole",
+  "situations": [
+    "report the total number of documents in the archive",
+    "one store's small count was reported as the size of the whole estate",
+    "an unwritten date filter dropped 947 rows from the total",
+    "the count came from the staging table, not the warehouse",
+    "label each number with its source database and filters",
+    "check that the query covers every shard before reporting the total",
+    "the archive looks 27 years shorter because of a default date filter",
+    "a user count from one region was presented as global",
+    "the data is spread over two databases and the report used only one",
+    "the dashboard total excludes soft deleted rows and does not say so",
+    "the metric covers the last 30 days only, but the slide calls it all time"
+  ],
+  "concerns": [
+    "data-semantics",
+    "evidence-provenance"
+  ],
+  "phases": [
+    "implement",
+    "report"
+  ],
+  "do": [
+    "Label each number with the store or layer it came from and any filter applied.",
+    "Before reporting a total, check that the query covered every store and time range the claim refers to."
+  ],
+  "check": [
+    {
+      "text": "Each reported total names its source layer and filters.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Two incidents from one campaign."
+  ],
+  "claims": [
+    {
+      "text": "One store reported as the estate.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.5.md",
+        "locator": "Release 0.6.5",
+        "quote": "when more than one layer is registered every fact must name its layer (the worst error of that day was reading one store, finding a small number, and reporting it as the size of the estate)"
+      },
+      "section_hash": "c11d2670b540b05b"
+    },
+    {
+      "text": "A figure understated a real archive by twenty-seven years because of a date filter.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The meta-result",
+        "quote": "A figure that understated a real archive by twenty-seven years, because a date"
+      },
+      "section_hash": "35442090ef817467"
+    },
+    {
+      "text": "That date filter, which nobody wrote down, discarded 947 rows; the figure has a single source.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The meta-result",
+        "quote": "filter nobody wrote down discarded 947 rows. Its only source is the"
+      },
+      "section_hash": "35442090ef817467"
+    },
+    {
+      "text": "BENCHMARKS.md says the figure's only source does not say whether that query belonged to the instrument or to the work.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The meta-result",
+        "quote": "not say whether the query belonged to the instrument or to the work; the"
+      },
+      "section_hash": "35442090ef817467"
+    },
+    {
+      "text": "Release 0.6.5, whose worst error of the day it names, makes the last two patterns from the 2026-07-21 client instrument repo-agnostic.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.5.md",
+        "locator": "Release 0.6.5",
+        "quote": "THE LAST TWO PATTERNS FROM THE 2026-07-21 CLIENT INSTRUMENT ARE NOW REPO-AGNOSTIC"
+      },
+      "section_hash": "c11d2670b540b05b"
+    },
+    {
+      "text": "That source is the awbp/fact_ledger.py docstring, from the 2026-07-21 client deliverable.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The meta-result",
+        "quote": "`awbp/fact_ledger.py` docstring (the 2026-07-21 client deliverable), which does"
+      },
+      "section_hash": "35442090ef817467"
+    },
+    {
+      "text": "The manifest does not itemise the date-filter figure.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The meta-result",
+        "quote": "manifest does not itemise it."
+      },
+      "section_hash": "35442090ef817467"
+    }
+  ],
+  "related": [
+    "tool-fact-ledger",
+    "lesson-instrument-wrong-more-than-work"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "lesson-one-store-reported-as-estate",
+    "lesson-unwritten-date-filter-947-rows"
+  ],
+  "tool": null
+}

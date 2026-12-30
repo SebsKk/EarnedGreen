@@ -1,0 +1,77 @@
+{
+  "group": "W2a-repo-tests-baseline",
+  "issue_id": "issue-awbp-oracle-plan-data-marker (open part: repo-tests counted even when the suite is red)",
+  "decision": "owner: repo tests are counted as an oracle only against a BASELINE, and only for the tests green in it",
+  "date": "2026-09-28",
+  "files_changed": {
+    "awbp/project_detect.py": [
+      "new: PER_TEST_UNAVAILABLE, runner_of(command), baseline_command(command), parse_per_test(command, output, returncode), per_test_line(per), parsers _parse_pytest/_parse_unittest/_parse_tap/_parse_node_spec/_parse_node/_parse_js/_parse_go/_parse_cargo",
+      "verify_test_command(): signature unchanged; every result now carries per_test, parsed from the FULL stdout+stderr (not the 1500-char tail); runs that never ran carry per_test = unavailable",
+      "init(): runs baseline_command(test.command) (pytest +-rA, unittest +-v, go test +-v; node/npm/cargo unchanged), records baseline_run.command_run and baseline_run.recorded_at; test.command itself is stored exactly as detected",
+      "main(): one new output line 'per test       2 green, 1 red at baseline (red: <ids>)' or the unavailable reason"
+    ],
+    "awbp/oracle_plan.py": [
+      "new: read_baseline(repo), baseline_summary(baseline), _repo_tests_row(), RED_AT_BASELINE, PROJECT_MAX_BYTES, BASELINE_IDS_SHOWN",
+      "detect(): the repo-tests row reads .agentic/project.json (containment-checked, size-capped, ids sanitised); new row fields counts_as_oracle, baseline {state, why, green, red, per_test, format, recorded_at, exit_code}, green_at_baseline, red_at_baseline (first 200 each); evidence keeps its leading '<n> test files' and appends one baseline clause",
+      "plan(): every source gets counts_as_oracle (defaults to available); verdict, strongest_available and independence_ceiling use counted sources; advice notes when repo tests are not counted; new top-level repo_tests_baseline",
+      "render(): [yes] counted, [ ? ] exists but not counted (no baseline), [no ] unavailable; red tests printed under 'red at baseline: not an oracle for this task unless fixing them IS the task (N):'; uncounted repo-tests row points to awbp init"
+    ],
+    "awbp/awbp.py": [
+      "new: per_test_note(per)",
+      "cmd_init(): red-suite branch prints one plain line: how many tests green at baseline still count, or that none does, or per-test results unavailable",
+      "cmd_task(): available_sources handed to execution_strategy.propose are the sources that COUNT, so uncounted repo tests no longer argue for solo as a rank-4 oracle"
+    ],
+    "awbp/tests/test_owner_repo_tests_baseline.py": [
+      "new regression test, 74 checks: all green; some red (named, excluded, STRONG on the green ones, awbp init and awbp task output); all red (not available, not STRONG, strategy not told rank 4); runner missing (and no test command); per-test parsing unavailable (unknown runner red and green, pytest with no tests); no baseline recorded (no init, --no-verify); parser units for pytest, unittest (3.11 and older ids, docstrings, subtests), node TAP and spec, npm/jest, go test -v, cargo; a real node --test run where node exists"
+    ]
+  },
+  "states": {
+    "green": "counted; STRONG allowed",
+    "partly-red": "counted for the green tests only; the red are named",
+    "all-red": "available=false; never STRONG on repo-tests",
+    "red-unknown": "red and per-test results unavailable: available=false",
+    "not-run": "runner missing, timed out, or init found no test command: available=false",
+    "not-recorded": "init never ran here or ran with --no-verify: available=true (kept for compatibility, test_oracle_plan_ownership pins it) but counts_as_oracle=false, so never STRONG on repo-tests"
+  },
+  "red_before": {
+    "command": "python -B awbp/tests/test_owner_repo_tests_baseline.py (current code, before the change)",
+    "result": "11 passed, 48 failed (e.g. 'all red: verdict is not STRONG - STRONG', 'runner missing: repo-tests is not available', AttributeError parse_per_test)"
+  },
+  "green_after": "74 passed, 0 failed",
+  "bites": [
+    {"reintroduced": "repo-tests row always available and counted (the old line)", "result": "60 passed, 14 failed"},
+    {"reintroduced": "original oracle_plan.py", "result": "42 passed, 32 failed"},
+    {"reintroduced": "original project_detect.py", "result": "31 passed, 30 failed"},
+    {"reintroduced": "original awbp.py", "result": "71 passed, 3 failed"},
+    {"reintroduced": "cmd_task strategy sources back to s['available']", "result": "73 passed, 1 failed"},
+    {"reintroduced": "red tests not printed in the report", "result": "69 passed, 5 failed"},
+    {"reintroduced": "a red run naming no failing test trusted as per-test results", "result": "73 passed, 1 failed"},
+    {"method": "bites run in a scratch copy of awbp/ (with Runtime/stable/manifest.json and Models/*.json copied so the root resolves); live files never reverted; copy control 74/0 before and after"}
+  ],
+  "suites": {
+    "awbp_tests": "35/36 exit 0; the one red is test_api_catalog 6 passed 2 failed (baseline, pins a live repo). test_owner_repo_tests_baseline 74/0, test_oracle_plan_ownership 14/0, test_fix_init_ready_unrun 16/0, test_fix_oracle_plan_data_marker 11/0, test_mcp_parity 116/0, test_mcp_server 128/0, test_mcp_v2 715/0, test_mcp_capabilities 275/0",
+    "evals": "Evals/run-evals.ps1: cases 12, passed 12, failed 0"
+  },
+  "not_done": [
+    {
+      "item": "Knowledge cards now stale on whole-file hashes of owned files: tool-oracle-plan claims[4] (awbp/oracle_plan.py), lesson-check-author-without-your-reasoning claims[6] and rule-eg-loop-exit-codes claims[9] (awbp/awbp.py); quotes are unchanged and still present",
+      "why": "Knowledge/ is not editable by this agent; needs a re-read and knowledge.py ack"
+    },
+    {
+      "item": "tool-oracle-plan card text says 'repo-tests whenever test files exist, even if the suite is red. Either makes the verdict STRONG' - now false; issue-awbp-oracle-plan-data-marker can be closed",
+      "why": "Knowledge/ is not editable by this agent"
+    },
+    {
+      "item": "behaviour change to flag: oracle_plan / eg_oracle_plan on a repo where awbp init never ran no longer returns STRONG on repo-tests alone (usually WEAK now, with a line saying to run awbp init)",
+      "why": "direct consequence of the decision; no test pinned the old STRONG"
+    },
+    {
+      "item": "prepare_context still adds the whole-suite public-tests acceptance check only when the baseline is green; it does not yet run just the green-at-baseline tests",
+      "why": "prepare_context.py is not owned; oracle_plan now names which tests those are"
+    },
+    {
+      "item": "dotnet and other runners have no per-test parser: recorded as 'per-test results unavailable' (a green exit still counts, a red one does not)",
+      "why": "out of the decision's listed runners"
+    }
+  ]
+}

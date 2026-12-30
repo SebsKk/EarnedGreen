@@ -1,0 +1,119 @@
+{
+  "id": "lesson-readiness-means-usable-not-found",
+  "type": "lesson",
+  "title": "Report a tool as ready only when it works, not when its parts were found",
+  "summary": "Writing a tool's ready, status or exit signal from whether a test command or dependency was found: make readiness depend on the thing being usable, such as a green baseline. Earned Green's init once printed Ready for a red suite and now reports NOT READY and exits non-zero.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Split from lesson-execute-instructions-on-unseen-repo (one idea per card). Release 0.6.6 made awbp init report NOT READY and exit non-zero for a red suite, where its exit status had followed whether a test command was found. In awbp init today a suite that never ran to a verdict (runner missing or run timed out) also reports NOT READY with the reason, and --no-verify reports Ready only with a warning that the baseline was not verified."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "writing the ready, status, health or exit code signal of a tool, installer or setup step, where it could report Ready because a test command, runner or config was found though it does not work",
+  "situations": [
+    "the tool says Ready on a repo whose own test suite is red",
+    "readiness was reported because a test command was found, not because it worked",
+    "the health endpoint returns OK as soon as the database config file is found",
+    "the installer prints Setup complete once it finds the compiler on the PATH",
+    "our CLI doctor command exits 0 because a test runner was detected, not run",
+    "the readiness probe passes when the model file exists, before the model loads",
+    "status shows Ready because pytest is installed, though the baseline suite fails"
+  ],
+  "concerns": [
+    "false-completion",
+    "environment-setup",
+    "observability"
+  ],
+  "phases": [
+    "implement",
+    "configure"
+  ],
+  "do": [
+    "Make readiness depend on the thing being usable (for example a green baseline), not on it being found."
+  ],
+  "check": [
+    {
+      "text": "A test runs the readiness signal against a dependency that is found but not usable (for example a test command whose suite is red) and asserts it reports not ready and exits non-zero.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Release 0.6.6 fixed init for a red suite only; init is ready only when the baseline run came back green (or verification was skipped with --no-verify), and a missing runner or a timed-out run reports NOT READY with the reason."
+  ],
+  "claims": [
+    {
+      "text": "Ready on a red suite.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.6.md",
+        "locator": "Release 0.6.6",
+        "quote": "Exit status followed whether a test command had been FOUND, not whether the oracle is usable. It now reports NOT READY, names the consequence, and exits non-zero"
+      },
+      "section_hash": "533b13b3d3d6c652"
+    },
+    {
+      "text": "A suite that did not run to a verdict reports NOT READY.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_init",
+        "quote": "NOT READY - the repository's tests did not run to a verdict"
+      },
+      "section_hash": "8702c6d5317ef664"
+    },
+    {
+      "text": "A suite that exists but never produced a verdict covers a missing runner.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_init",
+        "quote": "The suite exists but never produced a verdict: runner missing, or the"
+      },
+      "section_hash": "8702c6d5317ef664"
+    },
+    {
+      "text": "With --no-verify init says the baseline was not verified.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_init",
+        "quote": "Ready, but the baseline was NOT verified (--no-verify)."
+      },
+      "section_hash": "8702c6d5317ef664"
+    },
+    {
+      "text": "awbp init said Ready on a repository whose own suite is red.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.6.md",
+        "locator": "Release 0.6.6",
+        "quote": "SAID 'Ready' ON A REPOSITORY WHOSE OWN SUITE IS RED."
+      },
+      "section_hash": "533b13b3d3d6c652"
+    },
+    {
+      "text": "init is usable only when a test command exists and the baseline ran green, or verification was skipped.",
+      "source": {
+        "path": "awbp/project_detect.py",
+        "locator": "main",
+        "quote": "usable = bool(test.get(\"command\")) and (run.get(\"green\") is True or not verified)"
+      },
+      "section_hash": "ece72229c47f768c"
+    },
+    {
+      "text": "A timed-out run is neither treated as no test command nor as Ready.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_init",
+        "quote": "run timed out. Neither is \"no test command\", and neither is Ready."
+      },
+      "section_hash": "8702c6d5317ef664"
+    }
+  ],
+  "related": [
+    "lesson-execute-instructions-on-unseen-repo",
+    "tool-awbp-init"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "mechanism-init-not-ready-on-red-suite"
+  ],
+  "tool": null,
+  "last_review": "2026-10-03"
+}

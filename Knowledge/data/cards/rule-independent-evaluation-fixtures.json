@@ -1,0 +1,112 @@
+{
+  "id": "rule-independent-evaluation-fixtures",
+  "type": "rule",
+  "title": "Keep evaluation fixtures independent of the implementation's examples",
+  "summary": "Tests are about to prove that code built from examples works on new inputs, yet reuse those examples: they prove no generalization. Keep evaluation fixtures separate from implementation fixtures, and treat tests whose values mirror the production list as no evidence of generalization.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Generalization-assurance policy and verification-evidence module of the stable Core. Release 0.7.4 sources page (Setup/review-and-security-sources.md, section 2): the Claude 4 system card runs solutions through held out tests hidden from the model as one hack detector (SRC-16); SpecBench found the gap between visible and held out tests grows by 28 points for every tenfold increase in code size (SRC-28)."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "tests could pass as proof that code built from examples works on new inputs, when their inputs came from the same examples, samples or fixtures, such as for parsers, mappings, prompts or classifiers",
+  "situations": [
+    "write tests for the address parser using the same sample addresses I built it from",
+    "the classifier scores perfectly on the examples used to write its prompt",
+    "the test expects exactly the same list of categories hardcoded in the mapping",
+    "the extractor passed its tests but failed on the next batch of real documents",
+    "hold out some invoices to test the new extraction rules",
+    "the prompt was tuned on the eval questions themselves",
+    "the regex was written from the fixtures and tested on the same fixtures",
+    "build an evaluation set for the new ticket router",
+    "the benchmark tasks leaked into the few shot examples",
+    "tests copied the production allowlist so they can never fail on a new value",
+    "validate the scraper on pages it was not developed against",
+    "keep acceptance tests the coding agent cannot see and run them in CI",
+    "the agent passes every visible test but the hidden tests fail"
+  ],
+  "concerns": [
+    "misjudging-checks",
+    "self-grading"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Hold back, or source separately, the evaluation inputs from the examples used while building.",
+    "Flag any test whose expected universe is identical to the literal list in the production code.",
+    "Where an agent implements against visible tests, keep an acceptance suite or varied copies of the visible tests where the implementing agent cannot read them, and run it only after the work is handed in."
+  ],
+  "check": [
+    {
+      "text": "Evaluation inputs were not taken from the fixtures used to develop the implementation.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "Where a held out suite lives so the implementing agent cannot read it (a separate repository or a path outside the agent's sandbox) is open, and no host repository template ships."
+  ],
+  "claims": [
+    {
+      "text": "Independent fixtures.",
+      "source": {
+        "path": "Core/policies/generalization-assurance.md",
+        "locator": "Required challenges",
+        "quote": "Keep evaluation fixtures independent of implementation fixtures."
+      },
+      "section_hash": "a5df78efd9b8442b"
+    },
+    {
+      "text": "Mirrored universes are suspicious.",
+      "source": {
+        "path": "Core/policies/generalization-assurance.md",
+        "locator": "Suspicious patterns",
+        "quote": "Tests containing exactly the same universe as production code."
+      },
+      "section_hash": "f8465e762c6259d1"
+    },
+    {
+      "text": "Same-example tests.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-evidence.md",
+        "locator": "Verification and Evidence",
+        "quote": "Tests written from the same examples as the implementation do not prove generalization."
+      },
+      "section_hash": "8bbfcaa2024ce603"
+    },
+    {
+      "text": "The Claude 4 system card uses held out tests hidden from the model as one detector of hacking.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "2. Tests, test editing and special casing",
+        "quote": "one detector runs solutions through held out tests hidden from the model"
+      },
+      "section_hash": "7144bf5af41123f5"
+    },
+    {
+      "text": "SpecBench: the gap between visible and held out tests grows by 28 points for every tenfold increase in code size.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "2. Tests, test editing and special casing",
+        "quote": "The gap grows by 28 points for every tenfold increase in code size."
+      },
+      "section_hash": "7144bf5af41123f5"
+    }
+  ],
+  "related": [
+    "rule-test-inputs-beyond-discovery",
+    "deadend-agent-authored-checks",
+    "deadend-agents-edit-tests-and-special-case",
+    "lesson-judge-on-real-data"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-independent-evaluation-fixtures",
+    "rule-same-example-tests-not-generalization",
+    "definition-suspicious-tests-mirror-production"
+  ],
+  "tool": null,
+  "last_review": "2026-10-04"
+}

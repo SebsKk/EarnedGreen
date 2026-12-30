@@ -1,0 +1,94 @@
+{
+  "id": "rule-single-writer-for-result-artifacts",
+  "type": "rule",
+  "title": "Give every result file a single writer",
+  "summary": "A run writes result files while a leftover background job, earlier run or parallel worker might write the same path: make sure exactly one process writes each result artifact; in one real build a stray background process double-wrote a results file, leaving 353 lines against 198.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Seed example in the stable Core risk-discovery module, from one product postmortem (22 defects in one build); a prompt for thinking about this task's surfaces, not a checklist item."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "a run, job, script or loop writes result files, logs or reports while a background process, an earlier run or a parallel worker might still be writing to the same path",
+  "situations": [
+    "the results file had 353 lines but the run only produced 198",
+    "start the benchmark loop again while the previous run might still be going",
+    "two parallel workers write to the same output CSV",
+    "a leftover background job from yesterday is still appending to results.jsonl",
+    "rerun the script that writes report.json; check nothing else writes there",
+    "the log file has interleaved lines from two processes",
+    "the scheduled cron job and my manual run both wrote the same export",
+    "the eval summary counts are higher than the number of test cases",
+    "give each run its own output directory so concurrent runs do not collide"
+  ],
+  "concerns": [
+    "nondeterministic-output",
+    "long-running-work"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Before a run, check that no other process (a leftover background job, a second loop) writes the same output path; stop it or give each run its own path.",
+    "Check the written file's row or line count against what the run itself produced."
+  ],
+  "check": [
+    {
+      "text": "The result file's line count matches the count the run itself reported.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "One real case; the source names the requirement, not a locking method.",
+    "One seed example from a single postmortem; derive this task's own risks rather than treating seeds as a checklist."
+  ],
+  "claims": [
+    {
+      "text": "Result artifacts need a single writer, and the module gives a real case.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "**artifact-concurrency** — result artifacts need a single writer. Real case:"
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "The real case: a stray background process double-wrote a results file (353 vs 198 lines).",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "a stray background process double-wrote a results file (353 vs 198 lines)."
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "Seeds are not a rubric.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "must never be treated as a rubric or a coverage checklist."
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "The module's seed examples come from a real product postmortem with 22 defects in one build.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "SEED EXAMPLES from a real product postmortem (22 defects in one"
+      },
+      "section_hash": "acc39b4e4d52d365"
+    }
+  ],
+  "related": [
+    "lesson-evidence-write-once",
+    "rule-write-down-the-step-graph"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "definition-artifact-concurrency"
+  ],
+  "tool": null
+}

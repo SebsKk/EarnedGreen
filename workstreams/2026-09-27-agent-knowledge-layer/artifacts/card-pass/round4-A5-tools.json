@@ -1,0 +1,317 @@
+{
+  "slice": "A5-tools",
+  "changed": [
+    {
+      "id": "tool-handoff-check",
+      "what_changed": "WARN resolved: claims[0] moved off the whole-file hash of tools/handoff-check.ps1 (the script has no function to locate) to the test def that runs it, awbp/tests/test_org_platform_tools.py > test_handoff_and_preflight, plus two new claims there (-StaleIsWarning exit 0; preflight never fails the handoff for age). Behaviour (O5 item 5): do/tool.cli add -StaleIsWarning; evidence now says preflight runs it only on this checkout, with -StaleIsWarning; eg_handoff_check runs without it; limits: needs PowerShell (tested under Windows PowerShell) instead of 'Windows PowerShell only'. every .ps1 run instruction now reads powershell -ExecutionPolicy Bypass -File ..., with pwsh -File on macOS, Linux and WSL (lead's request after the A2 re-audit reproduced the Restricted-policy failure).",
+      "source_checked": "tools/handoff-check.ps1, tools/preflight.ps1, awbp/mcp_capabilities.py h_handoff_check and NEEDS_PS, O5-platform item 5; ran handoff-check on throwaway records run in a scratch sandbox (HOME, USERPROFILE, LOCALAPPDATA, AWBP_ANCHOR_DIR in temp folders; working directory outside the checkout): default exit 2 with stale/duplicate/next_action errors, 'complete handoff contains incomplete requirements' exit 2, -StaleIsWarning moves the stale line to warnings"
+    },
+    {
+      "id": "tool-objective-check",
+      "what_changed": "WARN resolved: claims[1] (whole-file tools/objective-check.ps1, no function in it) re-sourced to awbp/tests/test_org_platform_tools.py > test_paths ('objective-check from another directory reads the manifest's objective'); claims[0] re-hashed. do[0] was wrong since O5: the default objective is the one Runtime/stable/manifest.json names, resolved against the checkout, not a cwd-relative path; evidence says so. limits: needs PowerShell. every .ps1 run instruction now reads powershell -ExecutionPolicy Bypass -File ..., with pwsh -File on macOS, Linux and WSL (lead's request after the A2 re-audit reproduced the Restricted-policy failure).",
+      "source_checked": "tools/objective-check.ps1 (param default, exit codes), tools/preflight.ps1, mcp_capabilities.h_objective_check; ran it run in a scratch sandbox (HOME, USERPROFILE, LOCALAPPDATA, AWBP_ANCHOR_DIR in temp folders; working directory outside the checkout): placeholder evidence exit 2, open requirement exit 1, -AllowIncomplete -Json exit 0, no -ObjectivePath from another directory reads OBJ-20260712"
+    },
+    {
+      "id": "tool-promote-and-rollback",
+      "what_changed": "WARN resolved: claims[0] (whole-file quote of a top-level comment in promote-candidate.ps1) replaced by a claim on function Assert-PromotionManifest ('a candidate cannot self-declare an empty eval set'), plus CONTRIBUTING.md > Changing Stable claims for the exit-3 preview and the full release gate at -Approve. limits: needs PowerShell (tested under Windows PowerShell 5.1). every .ps1 run instruction now reads powershell -ExecutionPolicy Bypass -File ..., with pwsh -File on macOS, Linux and WSL (lead's request after the A2 re-audit reproduced the Restricted-policy failure); Evals/reports kept: promote-candidate -Approve still passes -OutputPath there.",
+      "source_checked": "tools/promote-candidate.ps1, tools/rollback-release.ps1, CONTRIBUTING.md; previewed promote-candidate -Candidate 2026-09-28-stable-0-7-0 and rollback-release -Release 0.6.9 without -Approve (both exit 3, nothing written; 'release gate runs at -Approve')"
+    },
+    {
+      "id": "tool-release-gate",
+      "what_changed": "WARN resolved: claims[0] (whole-file promote-candidate.ps1 comment) replaced by CONTRIBUTING.md > Changing Stable and > The Evals and the release gate (PowerShell) claims and a function claim on tools/_python.ps1 > Get-EGReportPath. Summary, do, limits and evidence were wrong (P1/O5): the report now goes to <temp>/earned-green-reports/ (suite reports to parts_folder) unless -OutputPath; the gate also runs awbp/tests/run_all.py (tracked-files row only in full mode) and knowledge check; needs Python 3.11+ for those two. every .ps1 run instruction now reads powershell -ExecutionPolicy Bypass -File ..., with pwsh -File on macOS, Linux and WSL (lead's request after the A2 re-audit reproduced the Restricted-policy failure).",
+      "source_checked": "tools/release-gate.ps1 (read in full), tools/_python.ps1 Get-EGReportPath, Setup/bootstrap/setup.ps1, tools/promote-candidate.ps1, CONTRIBUTING.md, O5 item 9, P1 M13. Not run end to end: it runs every suite of the checkout itself and has no throwaway-repository form"
+    },
+    {
+      "id": "tool-host-rules",
+      "what_changed": "claims[2] re-quoted to BENCHMARKS.md's row 'promoted; one task, one axis, one trial per arm'; claims[4] moved to the new CAPABILITIES.md heading 'A2. One trial per arm: exploratory, not a verdict' (evidence no longer says CAPABILITIES files it under measured positive); claims[5] located at host_rules.py > discover; two new claims (discover keeps own source only; oracle_plan.py > own_source). O3 behaviour: do[0] now says discovery keeps only the repo's own source (.agentic, vendored/build folders, fixture folders, nested repos skipped) and exits 1 with the runnable oracle_plan command when nothing is found; limits[1] lists the real name patterns (a theme .css is not discovered, --file extracts it).",
+      "source_checked": "awbp/host_rules.py (DISCOVERY, discover, extract, main), awbp/oracle_plan.py own_source and EXCLUDED_PARTS, O3 item 3; ran --discover and --file run in a scratch sandbox (HOME, USERPROFILE, LOCALAPPDATA, AWBP_ANCHOR_DIR in temp folders; working directory outside the checkout): tests/theme-toggle.spec.js skipped, CONVENTIONS.md found, root theme.css not discovered, zero-rule file usable=False exit 1, empty repo exit 1 with the oracle_plan command"
+    },
+    {
+      "id": "tool-instrument-hygiene",
+      "what_changed": "claims[2] quoted the removed per-capability copy loop; re-pointed to awbp/prepare_context.py > PACK_MODULES ('\"instrument_hygiene.py\",'); evidence adds that every pack now carries the same module list. limits[2] (gate selftest scope) re-verified, unchanged.",
+      "source_checked": "awbp/prepare_context.py PACK_MODULES and _copy_pack_modules, awbp/pre_submit_gate.py _instrument_hygiene; ran --selftest-demo (dead-rule DEAD, exit 1); a sandbox awbp task pack carried instrument_hygiene.py"
+    },
+    {
+      "id": "tool-mcp-server",
+      "what_changed": "claims[2] moved to README.md > 'Use it from Claude Code or Codex (MCP)'; claims[3]-[6] off whole-file/module-docstring hashes onto safe_paths.allowed_roots, validate_root, resolve_file_within and mcp_capabilities.frame; five new claims (root does not exist; POSIX_SYSTEM_TREES; mcp_server hidden_tools, show_all_tools, k_status cli/cli_powershell/roots). Behaviour (O2): do[1] says outside the checkout tools/list shows 25 of 34 (nine hidden, callable by name, AWBP_MCP_ALL_TOOLS=1 lists 34); do[2] names eg_status cli/cli_powershell/roots; limits[1] adds POSIX system trees and that the start-up folder is validated too; limits[2] corrected: python -m awbp now writes only awbp/__pycache__/__main__.*.pyc; evidence no longer says docstring and README omit eg_get_cards, adds the 34/25 split and eg_repo_status.",
+      "source_checked": "awbp/mcp_server.py, awbp/mcp_capabilities.py, awbp/safe_paths.py, awbp/__main__.py, README.md, O2 items 1-6; drove the server over stdio run in a scratch sandbox (HOME, USERPROFILE, LOCALAPPDATA, AWBP_ANCHOR_DIR in temp folders; working directory outside the checkout): 25 tools listed, eg_status keys include cli, cli_powershell, roots, tools; eg_oracle_plan on a repo in the start-up folder framed UNTRUSTED CONTENT, outside refused 'not a directory inside the allowed roots', v1 name 'oracle_plan' unknown tool, hidden eg_handoff_check callable by name, eg_repo_status shows task/strategy/check/probe/gate; a start-up folder containing HOME rejected; python -m awbp in a copied tree wrote only __main__.cpython-311.pyc"
+    },
+    {
+      "id": "tool-model-route",
+      "what_changed": "B2/O5: the resolver's answer is advice (recommendation_only true, automation_allowed false with automation_blocked_by; Claude selectors are family aliases); tools/model-route.ps1 is now a thin launcher printing the Python resolver's schema-2 JSON, so the 'two resolvers duplicate each other' sentence was wrong and is gone (its -Risk still defaults to low); limits: model-route.ps1 needs Python 3.11+ too. Three new claims (Models/README.md > Decision order; resolve_capability_profile.py > UNMEASURED_SWITCHING; test_org_platform_tools.py > test_model_route). every .ps1 run instruction now reads powershell -ExecutionPolicy Bypass -File ..., with pwsh -File on macOS, Linux and WSL (lead's request after the A2 re-audit reproduced the Restricted-policy failure).",
+      "source_checked": "awbp/resolve_capability_profile.py, tools/model-route.ps1, tools/model-refresh-plan.ps1, Models/providers.json, Models/README.md, B2-model-advice, O5 consumers; ran the resolver (balanced-daily/medium -> sonnet, automation_allowed false; unknown profile exit 1; missing --risk exit 2), model-route.ps1 (same JSON, risk low) and model-refresh-plan.ps1 run in a scratch sandbox (HOME, USERPROFILE, LOCALAPPDATA, AWBP_ANCHOR_DIR in temp folders; working directory outside the checkout)"
+    },
+    {
+      "id": "tool-notes-bank",
+      "what_changed": "claims[3] re-quoted: CAPABILITIES.md now breaks the sentence across a line, so the quote is 'only caller is the MCP tool `eg_notes_bank`.'; other claims re-hashed. Text unchanged.",
+      "source_checked": "CAPABILITIES.md > What has to change, in order and > B. Measured at zero"
+    },
+    {
+      "id": "tool-process-metrics",
+      "what_changed": "claims[0] quoted a CAPABILITIES.md row that no longer says 'nothing calls it'; re-quoted to '| `process_metrics` | `eg_process_metrics`, on request | campaign instrumentation |' and the evidence updated to match (on-request MCP tool only, as in the code).",
+      "source_checked": "CAPABILITIES.md > E, awbp/process_metrics.py main, mcp_capabilities eg_process_metrics spec"
+    },
+    {
+      "id": "tool-oracle-cli-derive",
+      "what_changed": "Behaviour review (hook, worktree): limits hold (plain git worktree add in the temp folder, removed after). do[0] now runnable in every shell: python -B, <fix>~1 instead of <fix>^, and \"{python}\" quoted (Setup/oracle-guide.md form; unquoted, PowerShell refuses it as a script block, reproduced). Two new claims: oracle-guide Layer 1 (~1 not ^) and oracle_cli.py > capture ({python} replaced by the interpreter).",
+      "source_checked": "awbp/oracle_cli.py (Worktree, capture, cmd_derive), Setup/oracle-guide.md; ran derive on a throwaway repo with a fix commit run in a scratch sandbox (HOME, USERPROFILE, LOCALAPPDATA, AWBP_ANCHOR_DIR in temp folders; working directory outside the checkout): summary admitted/relational_admitted/rejected_format_pinning/driver_errors printed, no worktree left registered"
+    },
+    {
+      "id": "tool-oracle-cli-guards",
+      "what_changed": "claims[5] re-quoted to CAPABILITIES.md's new pre_submit_gate row wording (files it under regression protection, not a measurement of today's oracle_cli guards); claims[7] re-quoted to the new BENCHMARKS.md Release history 0.4.0 row; claims[2], [4], [6] re-read and re-hashed. do[0] and do[2] use python -B and a quoted \"{python}\" (oracle-guide form). Evidence sentence on CAPABILITIES updated.",
+      "source_checked": "Setup/oracle-guide.md Layer 2, CAPABILITIES.md A, BENCHMARKS.md parser rework and Release history, awbp/oracle_cli.py cmd_guards/cmd_evaluate; ran guards and evaluate run in a scratch sandbox (HOME, USERPROFILE, LOCALAPPDATA, AWBP_ANCHOR_DIR in temp folders; working directory outside the checkout): 2 pins, no findings; evaluate exit 0, then exit 1 naming f::guard-seq after changing m.py"
+    },
+    {
+      "id": "tool-oracle-plan",
+      "what_changed": "claims[3] re-quoted to README's new command 'python -B <earned-green>/awbp/oracle_plan.py --repo <your repository>'; claims[4]-[6] off whole-file hashes (module docstring and a free comment block are not locatable) onto oracle_plan.py > detect (x2) and baseline_summary; new claim on _repo_tests_row. Card text re-verified against the baseline behaviour, unchanged.",
+      "source_checked": "awbp/oracle_plan.py (read_baseline, baseline_summary, _repo_tests_row, detect, diff_derived_how), README.md; ran oracle_plan run in a scratch sandbox (HOME, USERPROFILE, LOCALAPPDATA, AWBP_ANCHOR_DIR in temp folders; working directory outside the checkout) on a repo without init (STRONG from the fix commit, repo-tests [ ? ] NO BASELINE, .env shown as store hinted, runnable commit_miner/oracle_cli derive commands with <fix>~1) and after awbp init (repo-tests counted: baseline GREEN)"
+    },
+    {
+      "id": "tool-oracle-plan-test-discovery",
+      "what_changed": "claims[5] off the whole-file hash onto oracle_plan.py > detect ('Counted only against the baseline awbp init recorded (see read_baseline).'); other claims re-hashed. Text re-verified, unchanged.",
+      "source_checked": "awbp/oracle_plan.py (TEST_DIR_NAMES, own_source, find_tests, detect); ran awbp/tests/test_test_discovery.py: 40 passed (the card's 40 cases)"
+    },
+    {
+      "id": "tool-pre-submit-gate",
+      "what_changed": "OWNER DECISION (O3 item 2): summary, do[1], new do[3], limits[0] and evidence now say that under harness-generated evidence a ledger requirement nothing proves FAILS the gate (proof: a covering check via requirement_ref, or an evidence.json requirements row verified with a re-run command or not_applicable with a reason), that an empty change is a change-empty warning and does not finish the task, and that the necessity verdict (missing, stale, NOT EARNED) is a warning; 'the coverage section is reported but does not block' reworded (the manifest reports, Core's rule blocks). do[0] names the powershell -ExecutionPolicy Bypass -File / bash form. claims[4] re-quoted (CAPABILITIES wording); claims[5], [8], [9] on _verification_loop, [7] on harness_checks._purge_bytecode, [10] on anchor_root; three new claims on _requirement_proof, _change, _necessity; claims[0], [3], [6] re-hashed.",
+      "source_checked": "awbp/pre_submit_gate.py (read validate, _verification_loop, _instrument_hygiene, _coverage, _requirement_proof, _change, _necessity, main), harness_checks.py, coverage_manifest.py, O3-harness; full sandbox task run in a scratch sandbox (HOME, USERPROFILE, LOCALAPPDATA, AWBP_ANCHOR_DIR in temp folders; working directory outside the checkout): awbp init, awbp task, gate on no change -> FAIL naming the unproven REQ id plus change-empty warning; after a change, a verified evidence row and a probe -> PASS (by_evidence_row), necessity EARNED/stale warning; with an empty AWBP_ANCHOR_DIR -> PASS with the check-suite-anchor WARNING"
+    },
+    {
+      "id": "tool-read-only-fingerprint",
+      "what_changed": "WARN resolved: claims[1] and [2] located at instrument_hygiene.py > Fingerprint.write and Fingerprint.compare; claims[0] re-hashed. Text re-verified against compare(), unchanged.",
+      "source_checked": "awbp/instrument_hygiene.py Fingerprint (capture, write, read, compare)"
+    },
+    {
+      "id": "tool-route-context-pack",
+      "what_changed": "do[0] was wrong since O5: the classic pack goes to .agentic/context-pack.json in -Repo (default the current directory), never Runtime/session; -Repo added to do and tool.cli. every .ps1 run instruction now reads powershell -ExecutionPolicy Bypass -File ..., with pwsh -File on macOS, Linux and WSL (lead's request after the A2 re-audit reproduced the Restricted-policy failure) (do[0], do[1], tool.cli). claims[2] re-quoted to the new Setup/adaptive-modes.md Entry points sentence (evidence wording follows it); claims[3] (route.ps1 param block, no function) re-sourced to awbp/tests/test_fix_route_forcemode.py > test_each_current_mode_is_forced; claims[6] (removed route.ps1 comment) re-sourced to awbp/risk-signals.json > note; claims[7], [8] located at adaptive_router.py > contains and reserve_security_slot; new claim test_org_platform_tools.py > test_paths (pack lands in the target's .agentic). Evidence: the shared security vocabulary is read from awbp/risk-signals.json.",
+      "source_checked": "tools/route.ps1 (read in full), awbp/risk-signals.json, awbp/adaptive_router.py, Setup/adaptive-modes.md, Setup/quickstart.md, mcp_capabilities h_route_classic; ran route.ps1 classic on a throwaway repo run in a scratch sandbox (HOME, USERPROFILE, LOCALAPPDATA, AWBP_ANCHOR_DIR in temp folders; working directory outside the checkout) (security-boundaries selected for a login/password task, pack written to <repo>/.agentic/context-pack.json) and -Adaptive -NoWrite -ForceMode lite (mode lite, security-boundaries added)"
+    },
+    {
+      "id": "tool-spec-synthesis",
+      "what_changed": "WARN resolved: claims[1] (module docstring, not locatable) re-sourced to spec_synthesis.py > freeze_violations ('Anti-scope-shrink: every frozen row must survive; additions are allowed.'); claims[2] located at pre_submit_gate.py > _spec_first_checks; claims[0] re-read and re-hashed. Text re-verified, unchanged.",
+      "source_checked": "awbp/spec_synthesis.py, pre_submit_gate._spec_first/_spec_first_checks, CAPABILITIES.md B; ran compile (writes spec.json and spec.md into .agentic) and validate (FAIL on the empty scaffold, exit 1, nothing written) run in a scratch sandbox (HOME, USERPROFILE, LOCALAPPDATA, AWBP_ANCHOR_DIR in temp folders; working directory outside the checkout)"
+    },
+    {
+      "id": "tool-vault-hygiene",
+      "what_changed": "WARN resolved: claims[0] (module docstring) re-sourced to vault_hygiene.py > check_contradiction_candidates ('candidate for human review: ...'); claims[1] located at main ('The scan is report-only: a bare run prints the headline summary and writes'). Text unchanged.",
+      "source_checked": "awbp/vault_hygiene.py main/run_scan/check_contradiction_candidates, mcp_capabilities.h_vault_hygiene; ran a bare scan (verdict PASS, report_json null, no report written)"
+    }
+  ],
+  "acked_only": [
+    "tool-fixture-admission"
+  ],
+  "acked_only_note": "tool-fixture-admission: CAPABILITIES.md > E still carries the row '| `fixture_admission` | **nothing calls it** |'; grep of awbp/ confirms only tests import it; default record path and exit codes re-read in fixture_admission.py main. Acked with knowledge ack.",
+  "locators_converted": [
+    {
+      "id": "tool-handoff-check",
+      "claim": "claims[0]",
+      "locator": "awbp/tests/test_org_platform_tools.py > test_handoff_and_preflight (was tools/handoff-check.ps1 whole file; the script has no function)"
+    },
+    {
+      "id": "tool-handoff-check",
+      "claim": "claims[1] (new)",
+      "locator": "awbp/tests/test_org_platform_tools.py > test_handoff_and_preflight"
+    },
+    {
+      "id": "tool-handoff-check",
+      "claim": "claims[2] (new)",
+      "locator": "awbp/tests/test_org_platform_tools.py > test_handoff_and_preflight"
+    },
+    {
+      "id": "tool-objective-check",
+      "claim": "claims[1]",
+      "locator": "awbp/tests/test_org_platform_tools.py > test_paths (was tools/objective-check.ps1 whole file; no function in it)"
+    },
+    {
+      "id": "tool-promote-and-rollback",
+      "claim": "claims[0]",
+      "locator": "tools/promote-candidate.ps1 > Assert-PromotionManifest (was whole file; the quoted comment was top-level)"
+    },
+    {
+      "id": "tool-release-gate",
+      "claim": "claims[0]",
+      "locator": "CONTRIBUTING.md > Changing Stable (was tools/promote-candidate.ps1 whole file, top-level comment)"
+    },
+    {
+      "id": "tool-release-gate",
+      "claim": "claims[3] (new)",
+      "locator": "tools/_python.ps1 > Get-EGReportPath"
+    },
+    {
+      "id": "tool-host-rules",
+      "claim": "claims[5]",
+      "locator": "awbp/host_rules.py > discover"
+    },
+    {
+      "id": "tool-host-rules",
+      "claim": "claims[6] (new)",
+      "locator": "awbp/host_rules.py > discover"
+    },
+    {
+      "id": "tool-host-rules",
+      "claim": "claims[7] (new)",
+      "locator": "awbp/oracle_plan.py > own_source"
+    },
+    {
+      "id": "tool-instrument-hygiene",
+      "claim": "claims[2]",
+      "locator": "awbp/prepare_context.py > PACK_MODULES"
+    },
+    {
+      "id": "tool-mcp-server",
+      "claim": "claims[3]",
+      "locator": "awbp/safe_paths.py > allowed_roots"
+    },
+    {
+      "id": "tool-mcp-server",
+      "claim": "claims[4]",
+      "locator": "awbp/safe_paths.py > validate_root"
+    },
+    {
+      "id": "tool-mcp-server",
+      "claim": "claims[5]",
+      "locator": "awbp/safe_paths.py > resolve_file_within"
+    },
+    {
+      "id": "tool-mcp-server",
+      "claim": "claims[6]",
+      "locator": "awbp/mcp_capabilities.py > frame (was awbp/mcp_server.py whole file; the quote was in the module docstring)"
+    },
+    {
+      "id": "tool-mcp-server",
+      "claim": "claims[7]-[11] (new)",
+      "locator": "safe_paths.py > validate_root, POSIX_SYSTEM_TREES; mcp_server.py > hidden_tools, show_all_tools, k_status"
+    },
+    {
+      "id": "tool-model-route",
+      "claim": "claims[3] (new)",
+      "locator": "awbp/resolve_capability_profile.py > UNMEASURED_SWITCHING"
+    },
+    {
+      "id": "tool-model-route",
+      "claim": "claims[4] (new)",
+      "locator": "awbp/tests/test_org_platform_tools.py > test_model_route"
+    },
+    {
+      "id": "tool-oracle-cli-derive",
+      "claim": "claims[6] (new)",
+      "locator": "awbp/oracle_cli.py > capture"
+    },
+    {
+      "id": "tool-oracle-plan",
+      "claim": "claims[4]",
+      "locator": "awbp/oracle_plan.py > detect"
+    },
+    {
+      "id": "tool-oracle-plan",
+      "claim": "claims[5]",
+      "locator": "awbp/oracle_plan.py > detect (the old quote sat in the module docstring)"
+    },
+    {
+      "id": "tool-oracle-plan",
+      "claim": "claims[6]",
+      "locator": "awbp/oracle_plan.py > baseline_summary (the old quote sat in a free comment block)"
+    },
+    {
+      "id": "tool-oracle-plan",
+      "claim": "claims[7] (new)",
+      "locator": "awbp/oracle_plan.py > _repo_tests_row"
+    },
+    {
+      "id": "tool-oracle-plan-test-discovery",
+      "claim": "claims[5]",
+      "locator": "awbp/oracle_plan.py > detect"
+    },
+    {
+      "id": "tool-pre-submit-gate",
+      "claim": "claims[5]",
+      "locator": "awbp/pre_submit_gate.py > _verification_loop"
+    },
+    {
+      "id": "tool-pre-submit-gate",
+      "claim": "claims[7]",
+      "locator": "awbp/harness_checks.py > _purge_bytecode"
+    },
+    {
+      "id": "tool-pre-submit-gate",
+      "claim": "claims[8]",
+      "locator": "awbp/pre_submit_gate.py > _verification_loop (old quote was in the module docstring)"
+    },
+    {
+      "id": "tool-pre-submit-gate",
+      "claim": "claims[9]",
+      "locator": "awbp/pre_submit_gate.py > _verification_loop"
+    },
+    {
+      "id": "tool-pre-submit-gate",
+      "claim": "claims[10]",
+      "locator": "awbp/harness_checks.py > anchor_root"
+    },
+    {
+      "id": "tool-pre-submit-gate",
+      "claim": "claims[11]-[13] (new)",
+      "locator": "awbp/pre_submit_gate.py > _requirement_proof, _change, _necessity"
+    },
+    {
+      "id": "tool-read-only-fingerprint",
+      "claim": "claims[1]",
+      "locator": "awbp/instrument_hygiene.py > Fingerprint.write"
+    },
+    {
+      "id": "tool-read-only-fingerprint",
+      "claim": "claims[2]",
+      "locator": "awbp/instrument_hygiene.py > Fingerprint.compare"
+    },
+    {
+      "id": "tool-route-context-pack",
+      "claim": "claims[3]",
+      "locator": "awbp/tests/test_fix_route_forcemode.py > test_each_current_mode_is_forced (was tools/route.ps1 whole file; the ValidateSet is in the param block)"
+    },
+    {
+      "id": "tool-route-context-pack",
+      "claim": "claims[6]",
+      "locator": "awbp/risk-signals.json > note (the route.ps1 comment was removed)"
+    },
+    {
+      "id": "tool-route-context-pack",
+      "claim": "claims[7]",
+      "locator": "awbp/adaptive_router.py > contains"
+    },
+    {
+      "id": "tool-route-context-pack",
+      "claim": "claims[8]",
+      "locator": "awbp/adaptive_router.py > reserve_security_slot"
+    },
+    {
+      "id": "tool-route-context-pack",
+      "claim": "claims[9] (new)",
+      "locator": "awbp/tests/test_org_platform_tools.py > test_paths"
+    },
+    {
+      "id": "tool-spec-synthesis",
+      "claim": "claims[1]",
+      "locator": "awbp/spec_synthesis.py > freeze_violations (old quote was in the module docstring)"
+    },
+    {
+      "id": "tool-spec-synthesis",
+      "claim": "claims[2]",
+      "locator": "awbp/pre_submit_gate.py > _spec_first_checks"
+    },
+    {
+      "id": "tool-vault-hygiene",
+      "claim": "claims[0]",
+      "locator": "awbp/vault_hygiene.py > check_contradiction_candidates (old quote was in the module docstring)"
+    },
+    {
+      "id": "tool-vault-hygiene",
+      "claim": "claims[1]",
+      "locator": "awbp/vault_hygiene.py > main"
+    }
+  ],
+  "disagreements": [
+    "Not a disagreement with a source, a limit of the locator rule: tools/handoff-check.ps1, tools/objective-check.ps1 and the parts of tools/route.ps1 and tools/promote-candidate.ps1 the old claims quoted hold no function, so no .ps1 function locator exists for them. Those claims now cite the Python test defs that run the scripts (awbp/tests/test_org_platform_tools.py, awbp/tests/test_fix_route_forcemode.py), CONTRIBUTING.md, awbp/risk-signals.json or a real function (Assert-PromotionManifest, Get-EGReportPath). If the lead prefers code-only sources, the scripts would need their logic wrapped in functions (not a card change).",
+    "For the lead, code docstring now wrong (not mine to edit): awbp/mcp_capabilities.py h_objective_check says 'an ABSOLUTE path, because the script's default is relative to the working directory'; since O5 objective-check.ps1's default resolves the manifest's objective against the checkout.",
+    "For the lead: tools/model-route.ps1's own -Risk default is low while resolve_capability_profile.py requires --risk; the card states the difference, it is not a defect."
+  ],
+  "check_result": "python -B awbp/awbp.py knowledge check, 2026-09-28 after the edits: no FAIL or WARN line names an A5 card except 'generated file out of date: Knowledge/cards/<card>.md; run build' (build not run, per the brief)."
+}

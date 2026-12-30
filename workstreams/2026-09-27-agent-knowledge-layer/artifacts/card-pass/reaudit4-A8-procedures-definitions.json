@@ -1,0 +1,216 @@
+{
+  "slice": "A8-procedures-definitions",
+  "cards": [
+    {
+      "id": "definition-earned-green",
+      "ok": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "definition-vacuity-gate",
+      "ok": true,
+      "problems": [
+        "Note, not an error: do[2] writes python <earned-green>/awbp/awbp.py admit without -B, unlike START-HERE.md step 0 and the other harness cards. It still runs and writes no bytecode, because awbp.py sets sys.dont_write_bytecode before it imports its own modules."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "definition-awbp-no-model-calls",
+      "ok": true,
+      "problems": [
+        "Note, not an error: do[0] writes python <earned-green>/awbp/awbp.py without -B (START-HERE.md step 0 form is python -B). It runs as written."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "definition-adversary-verdicts",
+      "ok": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "definition-necessity-probe",
+      "ok": true,
+      "problems": [
+        "Note, not an error: do[0] writes python <earned-green>/awbp/awbp.py probe without -B (START-HERE.md step 0 form is python -B). It runs as written."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "procedure-awbp-harness-workflow",
+      "ok": false,
+      "problems": [
+        "limits[1] second sentence is false for the current code: 'Do not run the .sh gate from Git Bash on Windows: its python3 is usually the Store placeholder and the script exits 49 without gating anything.' The generated .agentic/run-pre-submit.sh (awbp/prepare_context.py RUN_PRE_SUBMIT_SH, owner fix P2 N7, pinned by awbp/tests/test_org_cli2_gate_scripts.py) tries python3, python, then py -3, each version-checked for 3.11+, so the Store alias is skipped. Run from Git Bash on this Windows machine (python3 resolves to WindowsApps\\python3): the script ran the real gate, re-ran public-tests and symbol-sweep, wrote .agentic/pre-submit-result.json and exited 1 on an unproven requirement. It exits 2 only when no Python 3.11+ is on PATH. START-HERE.md step 6 carries the same stale sentence (document, not editable here).",
+        "Everything else was followed as written on throwaway repositories with HOME, USERPROFILE, LOCALAPPDATA, APPDATA and AWBP_ANCHOR_DIR in a private folder: init Ready exit 0 (red suite NOT READY exit 1, no test command exit 1, then CANNOT PROBE exit 1); task exit 0; --strategy with a 2-word reason exit 2, with 8+ words exit 0; second task while live exit 3 with a git worktree add command; check GREEN 0, RED 1, STOPPED 5 on two identical reds, 4 after editing check-suite.json; probe EARNED 0 with counts, NOT EARNED 1 naming calc.py#1 (lines 2-3), EARNED FOR THE PROBED HUNKS ONLY 0 printing the --max-hunks command; gate FAIL 1 printing the exact JSON, then PASS 0 with each of the three proofs (not_applicable row, verified evidence row, appended requirement_ref check, after which check still exits 0); PASS with a NOT EARNED necessity warning; task --finish 0 with and without WARNING lines; next task archived into .agentic/archive/<UTC>-<id>/ and a new anchor-<UTC>.json kept beside anchor.json; lite route: check and probe exit 2, task --finish then --force-mode standard gets check-suite.json and baseline-workspace. All nine claims hold."
+      ],
+      "fix": "limits[1]: \"A gate PASS does not make a green earned: the gate only warns when the probe never ran, is stale or found uncovered hunks. On Windows run the .ps1 gate. The .sh gate tries python3, python, then py -3, each checked for 3.11 or newer, so under Git Bash it skips the Store python3 alias and gates; it exits 2 when no such Python is on PATH.\""
+    },
+    {
+      "id": "procedure-locate-awbp",
+      "ok": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "procedure-report-from-harness",
+      "ok": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "definition-profile-adversarial-review",
+      "ok": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "definition-profile-balanced-daily",
+      "ok": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "definition-profile-creative-design",
+      "ok": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "definition-profile-deep-implementation",
+      "ok": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "definition-profile-fast-low-risk",
+      "ok": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "definition-profile-research-synthesizer",
+      "ok": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "definition-profile-research-worker",
+      "ok": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "definition-profile-architecture-high-risk",
+      "ok": false,
+      "problems": [
+        "summary says 'it needs coding and frontier reasoning', but Models/profiles.json > profiles/3 minimum_capabilities is [\"tool-use\", \"coding\", \"frontier-reasoning\"]: tool use is missing (every other profile card lists all its minimum capabilities). Rest verified: highest-reliability, effort high, max_risk critical, human_gate true; CLI accepts low to critical for both providers (exit 0, opus or current-frontier-coding, automation_allowed false)."
+      ],
+      "fix": "summary: \"architecture-high-risk is Earned Green's capability profile for security, irreversible migrations, architecture and production-critical decisions: it needs tool use, coding and frontier reasoning, prefers highest reliability, runs at high effort and serves tasks up to critical risk, with a human gate.\""
+    },
+    {
+      "id": "procedure-model-decision-order",
+      "ok": false,
+      "problems": [
+        "do[2] says that on an expired catalogue the task pack 'then names only the tier and says the version must be looked up'. That holds only for slots without a family alias (the openai-codex tiers). awbp/prepare_context.py > _recommend: a provider-current-alias selector (every Claude slot, the pack's primary 'resolved' slots) keeps recommendation = the alias (haiku, sonnet, opus, fable) and only notes that the catalogue expired; it never names a tier or asks for a lookup. Rest verified: Decision order, CLI exit 0 read-only with automation_allowed false, eg_resolve_model hidden outside the checkout unless AWBP_MCP_ALL_TOOLS=1 yet callable by name, enforcement.json model_selection status advice, advisory task writes no enforcement.json."
+      ],
+      "fix": "do[2]: \"If the catalogue is expired or availability unknown, recommend a refresh or the provider's current alias and record why, as the task pack does (a Claude slot keeps its family alias and notes the expiry; a tier with no alias, such as an OpenAI tier, is named only as the tier with a note that the version must be looked up), rather than guessing an id.\""
+    },
+    {
+      "id": "procedure-clone-to-ready-setup",
+      "ok": false,
+      "problems": [
+        "limits[1]: 'without it the repository's AGENTS.md and CLAUDE.md are refreshed' is half false here. tools/init.ps1 (lines 78-84) refreshes CLAUDE.md only when it does not import @AGENTS.md; Earned Green's CLAUDE.md does, so only AGENTS.md is refreshed.",
+        "evidence.detail: 'writes setup, provider and isolation status under Evals/local/' holds only with a usable WSL distribution: Setup/bootstrap/setup.ps1 writes setup-status.json every run, isolation-proof.json and provider-settings.json only when $wslReady (lines 121-157). That provider-settings.json is the benchmark's snapshot: setup writes it with id codex-wsl and no expires_at, which tools/preflight.ps1 -Mode benchmark (line 116) then rejects (provider-record FAIL) until Setup/benchmark.ps1 -RefreshProviderCatalog runs. Read, not run (setup installs into WSL and rewrites pointers)."
+      ],
+      "fix": "limits[1]: \"-GlobalPointers rewrites the managed block in the user's global ~/.claude/CLAUDE.md and ~/.codex/AGENTS.md and leaves the repository's pointers alone; without it the repository's AGENTS.md block is refreshed (CLAUDE.md only when it does not import @AGENTS.md, and Earned Green's does). Every run writes Evals/local/setup-status.json; with a usable WSL it also writes isolation-proof.json and overwrites provider-settings.json, the benchmark snapshot, so run Setup/benchmark.ps1 -RefreshProviderCatalog before the next benchmark. The release gate's own report goes to the temp folder.\" evidence.detail: replace 'and writes setup, provider and isolation status under Evals/local/' with 'and writes Evals/local/setup-status.json (plus isolation-proof.json and provider-settings.json when WSL is usable)'."
+    },
+    {
+      "id": "procedure-earned-green-startup",
+      "ok": false,
+      "problems": [
+        "claims[2] text 'Preflight first in the bootstrap, and current.json.' is only half backed by its quote, which names current.json and not preflight. The same step-3 line in Claude/BOOTSTRAP.md > Claude Stable Bootstrap carries both. Rest verified by running from a throwaway repo: preflight -Mode core -TargetRepo <repo> -NoWrite exit 0 writing nothing, doctor exit 0, route.ps1 -Task writes <repo>/.agentic/context-pack.json (nothing with -NoWrite), objective-check.ps1 exit 1 INCOMPLETE; limits hold."
+      ],
+      "fix": "claims[2].source.quote: \"3. Before substantive work, run `tools/preflight.ps1 -Mode core -TargetRepo <current-repo>`. Run it yourself; do not ask the user to repeat setup when the persistent checks pass. Read `workstreams/current.json` when continuing this source-of-truth repository.\" (same section, hash unchanged)"
+    },
+    {
+      "id": "procedure-benchmark-environment",
+      "ok": false,
+      "problems": [
+        "Followed as written, the procedure fails after a week. do[0] runs benchmark.ps1 'Once:', but Evals/tools/refresh-local-provider-settings.ps1 sets provider-settings.json expires_at to now + 7 days (TtlDays 7, 'must be refreshed at least weekly'), benchmark.ps1 rewrites it only with -Create, -RefreshProviderCatalog or when missing (lines 91-93), and tools/preflight.ps1 -Mode benchmark (lines 113-120) FAILs provider-record once it has expired. The card says 'do not start when it fails' and names no remedy. setup.ps1 with a usable WSL also overwrites the file with a record lacking expires_at (Setup/bootstrap/setup.ps1 154-157), same FAIL.",
+        "summary: benchmark preflight also requires that unexpired provider snapshot, not only live logins and isolation."
+      ],
+      "fix": "summary: \"Provider-backed benchmark runs use a separate, empty WSL distribution created with Setup/benchmark.ps1, with login as a one-time human OAuth step, and tools/preflight.ps1 -Mode benchmark verifies an unexpired provider snapshot, live logins and isolation immediately before each run.\" Add a do line before the preflight line: \"At least weekly, and after any setup.ps1 run that found a usable WSL distribution: powershell -ExecutionPolicy Bypass -File Setup/benchmark.ps1 -RefreshProviderCatalog (the provider snapshot expires after seven days).\""
+    },
+    {
+      "id": "procedure-loop-manifest",
+      "ok": false,
+      "problems": [
+        "summary 'it exits 4 once the loop is stopped' holds for the call that trips the stop and for later status or start calls; progress or failure on a stopped loop throws 'Loop is not running.' and exits 1 (tools/loop-checkpoint.ps1 line 22), as do a missing -Fingerprint and complete without -Evidence. The card never says what exit 1 means.",
+        "complete is accepted in any state (line 29 checks only -Evidence; line 42 skips the stop when status is complete): on a stopped loop it exits 0 and sets status complete. limits[1] does not say a stop can be overwritten.",
+        "applies_when still says 'on Windows' while do[0] and limits[0] give pwsh on macOS, Linux and WSL (the script uses no Windows-only call). Budget semantics in limits[2], state writes, fingerprints, kill file and exit 4 on status all verified by running."
+      ],
+      "fix": "summary: \"Earned Green's tools/loop-checkpoint.ps1 enforces a loop manifest's budgets and kill switch: call it at start, on every progress and failure with a fingerprint of the observable state, and at completion. It exits 4 on the call that stops the loop and on later status or start calls, and 1 when it refuses a call (progress or failure on a loop that is not running, a missing -Fingerprint, complete without -Evidence).\" applies_when: \"an agent loop or unattended automation needs its loop-manifest budgets enforced mechanically\". limits[1]: \"It enforces budgets and the kill switch; it does not judge whether the work is right. complete requires -Evidence but is accepted in any state, even on a stopped loop (exit 0; the stop reason stays in the state file).\""
+    },
+    {
+      "id": "procedure-oracle-cli-pins",
+      "ok": null,
+      "problems": [
+        "NOT RE-AUDITED: only the mechanical check ran (every quote verbatim at its locator, every section_hash matches, no whole-file claim). The substance audit and the procedure run were still in progress when this report was due; audit this card again."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "procedure-write-capture",
+      "ok": null,
+      "problems": [
+        "NOT RE-AUDITED: only the mechanical check ran (every quote verbatim at its locator, every section_hash matches, no whole-file claim). The substance audit and the procedure run were still in progress when this report was due; audit this card again."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "procedure-requirement-ledger",
+      "ok": null,
+      "problems": [
+        "NOT RE-AUDITED: only the mechanical check ran (every quote verbatim at its locator, every section_hash matches, no whole-file claim). The substance audit and the procedure run were still in progress when this report was due; audit this card again."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "procedure-preregister-comparisons",
+      "ok": null,
+      "problems": [
+        "NOT RE-AUDITED: only the mechanical check ran (every quote verbatim at its locator, every section_hash matches, no whole-file claim). The substance audit and the procedure run were still in progress when this report was due; audit this card again."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "procedure-measure-silent-defect-rate",
+      "ok": null,
+      "problems": [
+        "NOT RE-AUDITED: only the mechanical check ran (every quote verbatim at its locator, every section_hash matches, no whole-file claim). The substance audit and the procedure run were still in progress when this report was due; audit this card again."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "definition-eg-check-kinds",
+      "ok": null,
+      "problems": [
+        "NOT RE-AUDITED: only the mechanical check ran (every quote verbatim at its locator, every section_hash matches, no whole-file claim). The substance audit and the procedure run were still in progress when this report was due; audit this card again."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "definition-eg-modes",
+      "ok": null,
+      "problems": [
+        "NOT RE-AUDITED: only the mechanical check ran (every quote verbatim at its locator, every section_hash matches, no whole-file claim). The substance audit and the procedure run were still in progress when this report was due; audit this card again."
+      ],
+      "fix": ""
+    }
+  ],
+  "summary": {
+    "n": 28,
+    "all_ok": false
+  }
+}

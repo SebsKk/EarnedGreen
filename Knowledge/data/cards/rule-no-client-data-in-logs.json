@@ -1,0 +1,124 @@
+{
+  "id": "rule-no-client-data-in-logs",
+  "type": "rule",
+  "title": "Log ids, not client data, prompts or tokens; traces count as logs",
+  "summary": "Adding or changing logging, tracing or error reporting in a service that handles client data: log ids, counts and sizes instead of bodies, personal data, documents, prompts, model output or tokens, treat model traces as logs, and prove it with a canary test.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "The OWASP Logging Cheat Sheet, CWE-532 and CWE-200, OWASP 2025 A09 and OWASP LLM02, as admitted on the promoted sources page (Stable 0.7.4, SRC-29, SRC-31, SRC-32, SRC-34, SRC-40). The Semgrep logging rules are a shipped template (item T3); the canary test is our practice."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "adding or changing a log line, tracing, an LLM trace exporter, error reporting or audit records in code that handles client documents, personal data, prompts, model output or credentials",
+  "situations": [
+    "log the full request body at debug level to trace the failing webhook",
+    "the LLM tracing tool stores every prompt and completion, client documents included",
+    "add the user's email and name to the error message so support can find them",
+    "print the model response in the worker so we can see why the extraction failed",
+    "the Sentry event carried the claim text the client uploaded",
+    "log the whole Pydantic request model when validation fails",
+    "the audit log should say who opened which matter without copying the matter text",
+    "ship the application logs to a third party log service for search"
+  ],
+  "concerns": [
+    "privacy",
+    "security-boundary",
+    "observability"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Log ids, counts, sizes and outcomes; never request or response bodies, personal data, client documents, prompts, model output, session ids or tokens.",
+    "Treat LLM traces, error reports and metrics labels as logs, under the same rule.",
+    "Add a redaction filter on the root logger and on the trace exporter, with a test that logs a canary value in a sensitive field and asserts the canary appears nowhere in the output.",
+    "Record a denied request as an audit event by id, without its content."
+  ],
+  "check": [
+    {
+      "text": "The canary test passes for the logger and the trace exporter, and no new log, print or trace call in the diff writes a body, a whole request model, a prompt or model output.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Credentials have their own card, rule-never-expose-secrets; this card covers client and personal data."
+  ],
+  "claims": [
+    {
+      "text": "The OWASP Logging Cheat Sheet says session ids, access tokens, passwords and payment data are removed, masked, hashed or encrypted, not logged directly.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "Session ids, access tokens, passwords and payment data should not be logged directly but removed, masked, hashed or encrypted."
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "CWE-532 is sensitive information written to a log file.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "CWE-532: sensitive information in log files."
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "CWE-200 ranks 20th in the CWE Top 25 2025.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "CWE-284 19, CWE-200 20"
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "OWASP Top 10 2025 A09 is Security Logging and Alerting Failures.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "A09 is Security Logging and Alerting Failures"
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "OWASP LLM02 is Sensitive Information Disclosure.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "LLM02 Sensitive Information Disclosure"
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "The shipped Semgrep test target marks logging a raw request body as a finding.",
+      "source": {
+        "path": "awbp/templates/sast/eg-semgrep.py",
+        "locator": "hook",
+        "quote": "log.info(\"hook body %s\", await request.body())"
+      },
+      "section_hash": "4b5af01c559f7198"
+    },
+    {
+      "text": "The same target marks logging only the body's size as clean.",
+      "source": {
+        "path": "awbp/templates/sast/eg-semgrep.py",
+        "locator": "hook",
+        "quote": "log.info(\"hook received %d bytes\", len(await request.body()))"
+      },
+      "section_hash": "4b5af01c559f7198"
+    }
+  ],
+  "related": [
+    "rule-never-expose-secrets",
+    "lesson-run-artifacts-can-leak-credentials"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-no-client-data-in-logs"
+  ],
+  "tool": null,
+  "last_review": "2026-10-04",
+  "retire_when": "logging and tracing go through a platform that redacts by schema before storage, tested centrally with a canary, so per service redaction adds nothing"
+}

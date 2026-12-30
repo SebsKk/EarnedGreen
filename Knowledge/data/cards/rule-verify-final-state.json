@@ -1,0 +1,155 @@
+{
+  "id": "rule-verify-final-state",
+  "type": "rule",
+  "title": "Verify the final state and record what each check proved",
+  "summary": "About to call a change done on the strength of a green status or someone's claim, which is not evidence by itself: verify the final state with checks suited to the change and record for each what ran, its verdict, what it proved and what stays unverified.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Core runtime rule 6 and the verification-evidence module of the stable Core; START-HERE.md step 8. A stable rule, not a measured result; the verification-evidence module (release 0.6.8) also says to select checks from the risk and changed surface."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "about to report a change, fix, feature or migration as complete or passing, where a green status, a claim or a check that could not fail could pass as proof; this card records what each check ran, proved and left unverified",
+  "situations": [
+    "about to report the fix as done; what did I actually check?",
+    "the build is green, so the feature works",
+    "the report should list each command run with its exit status",
+    "I ran the tests before my last edit but not after",
+    "the summary does not say what remains unverified",
+    "the deploy succeeded but nobody checked the endpoint returns the new field",
+    "typecheck passed; does the page actually render the new data?",
+    "record which Python version and environment the tests ran in",
+    "the migration is done; check the final row counts and schema in the database",
+    "the mobile release is ready; was it observed running on a device?",
+    "the agent said all good without saying which checks it ran",
+    "the report claims the data is correct but never queried the output table",
+    "the tests passed, but none of them import the module I changed",
+    "verified the CSS fix by running the backend test suite",
+    "verify the data transform by checking that the script exits zero",
+    "run the full test suite to verify a change to the README wording",
+    "the pipeline is green but the changed config path is never loaded by any test"
+  ],
+  "concerns": [
+    "false-completion",
+    "honest-reporting",
+    "context-loss"
+  ],
+  "phases": [
+    "plan",
+    "verify",
+    "report"
+  ],
+  "do": [
+    "Use compile or typecheck for undefined symbols and bad imports, focused tests for local behaviour, wider tests for regressions, and runtime observation at the public surface.",
+    "Pick each check from the risk and the surface this change touches: a check that could not fail if this change were wrong proves nothing.",
+    "For each check record the command or observation, its exit status or verdict, the behaviour it proves, what remains unverified, and the environment and relevant versions.",
+    "Say plainly when something is unproven.",
+    "After the last edit, read the full final diff for stray edits, debug leftovers and unintended files; if work continues, write a handoff before stopping."
+  ],
+  "check": [
+    {
+      "text": "The report names each command run with its exit status or verdict.",
+      "kind": "mechanical"
+    },
+    {
+      "text": "The report states what remains unverified.",
+      "kind": "judgement"
+    },
+    {
+      "text": "Every check listed as evidence could have failed if this change were wrong.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [],
+  "claims": [
+    {
+      "text": "Core rule 6.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Stable Runtime Core",
+        "quote": "Use compile/typecheck, tests and runtime observation appropriate to the change. Record what ran and what it proved. A claim or green status is not evidence by itself."
+      },
+      "section_hash": "a5dd9c64da442cdc"
+    },
+    {
+      "text": "Which check proves what.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-evidence.md",
+        "locator": "Verification and Evidence",
+        "quote": "Use compile/typecheck to catch undefined symbols and invalid imports, focused tests for local behavior, wider tests for regressions and runtime observation at the public surface."
+      },
+      "section_hash": "8bbfcaa2024ce603"
+    },
+    {
+      "text": "Record what remains unverified.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-evidence.md",
+        "locator": "Verification and Evidence",
+        "quote": "what remains unverified,"
+      },
+      "section_hash": "8bbfcaa2024ce603"
+    },
+    {
+      "text": "Record environment and version.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-evidence.md",
+        "locator": "Verification and Evidence",
+        "quote": "environment and relevant version."
+      },
+      "section_hash": "8bbfcaa2024ce603"
+    },
+    {
+      "text": "Say it is unproven.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "8. Report honestly",
+        "quote": "If something is unproven, say it is unproven."
+      },
+      "section_hash": "0cd57b031813dc43"
+    },
+    {
+      "text": "Completion requirements.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Completion",
+        "quote": "Completion requires: applicable objective requirements covered, routed gates satisfied, final diff reviewed, relevant checks recorded and a resumable handoff written when work continues."
+      },
+      "section_hash": "4fcb1a36c4f4614f"
+    },
+    {
+      "text": "No ceremony.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-evidence.md",
+        "locator": "Verification and Evidence",
+        "quote": "Select checks from the risk and changed surface; do not run ceremonial commands that prove nothing."
+      },
+      "section_hash": "8bbfcaa2024ce603"
+    }
+  ],
+  "related": [
+    "rule-validate-integrated-path",
+    "rule-green-covers-only-what-it-exercises",
+    "tool-coverage-manifest",
+    "tool-awbp-probe",
+    "lesson-work-from-a-living-step-plan"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-verify-final-state",
+    "rule-record-what-ran-and-proved",
+    "rule-claim-or-green-not-evidence",
+    "rule-record-command-or-observation",
+    "rule-record-exit-status-verdict",
+    "rule-record-behavior-proved",
+    "rule-record-what-remains-unverified",
+    "rule-record-environment-version",
+    "rule-check-types-and-purpose",
+    "guidance-say-unproven",
+    "rule-completion-requirements",
+    "rule-select-checks-by-risk-no-ceremony"
+  ],
+  "tool": null,
+  "placement": "basics",
+  "last_review": "2026-10-03"
+}

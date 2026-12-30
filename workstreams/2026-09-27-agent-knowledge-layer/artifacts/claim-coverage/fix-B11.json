@@ -1,0 +1,826 @@
+{
+ "batch": "B11",
+ "cards": {
+  "tool-claims-ledger": [
+   {
+    "finding": "unknown claims, missing artifacts, expired rechecks and rules with no supporting claim",
+    "action": "claim",
+    "detail": "summary reworded to 'flags unknown claims, missing artifacts and expired rechecks, and lists the rules marked unsupported'; claims added on validate: unknown claim error, missing artifact error, past-recheck warning, unsupported_rule_ids"
+   },
+   {
+    "finding": "nothing runs it automatically",
+    "action": "trim",
+    "detail": "dropped; claim 0 carries 'on request'"
+   },
+   {
+    "finding": "found from the script's own location",
+    "action": "claim",
+    "detail": "claims on main (--map default repo_root() / DEFAULT_MAP) and repo_root (return find_root(HERE))"
+   },
+   {
+    "finding": "reads only unless --output F is given; exit 1 on a structural problem, 0 otherwise (expired rechecks are warnings)",
+    "action": "claim",
+    "detail": "claims on validate (verdict FAIL if errors else PASS; past-recheck goes to warnings) and main (args.output.write_text)"
+   }
+  ],
+  "tool-eg-doctor": [
+   {
+    "finding": "stable files, the global pointers of the agents installed here, toolchain, OneDrive placement, ... legacy contract size",
+    "action": "trim",
+    "detail": "summary reduced to the rows Get-DoctorScope (claim 2) and Get-KnowledgeLayerCheck name; the other rows are top-level script code no claim can locate"
+   },
+   {
+    "finding": "diagnoses an Earned Green install read-only",
+    "action": "trim",
+    "detail": "'read-only' dropped from summary and evidence.detail (no locatable source)"
+   },
+   {
+    "finding": "preflight runs doctor itself (step 2)",
+    "action": "claim",
+    "detail": "Core/runtime.md > Startup: 'It checks the manifest's targets and runs `tools/doctor.ps1` and `tools/objective-check.ps1`, so do not run those two again.'"
+   },
+   {
+    "finding": "without -TargetRepo the target is the current folder",
+    "action": "trim",
+    "detail": "dropped (param block is not a locatable symbol)"
+   },
+   {
+    "finding": "FAIL rows say what failed, and the global-pointer row names the setup command",
+    "action": "trim",
+    "detail": "dropped (top-level script code)"
+   },
+   {
+    "finding": "eg_doctor, listed only when the server runs inside the Earned Green checkout or with AWBP_MCP_ALL_TOOLS=1, and callable by name elsewhere",
+    "action": "claim",
+    "detail": "awbp/mcp_capabilities.py SPECS (eg_doctor eg_only True) and awbp/mcp_server.py hidden_tools (eg_only tools hidden); claim 1 carries the outside-checkout listing"
+   },
+   {
+    "finding": "(the platform, execution-policy and long-path rows run only on Windows)",
+    "action": "trim",
+    "detail": "dropped (top-level script code)"
+   },
+   {
+    "finding": "no run there is recorded yet. It reads global agent config files and prints absolute toolchain paths",
+    "action": "claim",
+    "detail": "Setup/quickstart.md claim for 'no run there is recorded yet'; the config/path sentence trimmed to 'Its machine rows describe this host, so its output is host information.'"
+   },
+   {
+    "finding": "Exits 2 when any row is FAIL, otherwise 0; WARN rows (knowledge-layer drift or broken cards, for one) do not fail it.",
+    "action": "trim",
+    "detail": "now 'A knowledge check that does not pass makes the knowledge-layer row WARN, not FAIL.' with a claim on Get-KnowledgeLayerCheck; exit code dropped (top-level code)"
+   },
+   {
+    "finding": "A global pointer is required only for Claude Code or Codex when installed ...; otherwise that row is INFO.",
+    "action": "trim",
+    "detail": "dropped (top-level script code)"
+   },
+   {
+    "finding": "-Json adds repository_passed and repository_failures beside the totals",
+    "action": "trim",
+    "detail": "dropped (top-level script code)"
+   }
+  ],
+  "tool-eg-preflight": [
+   {
+    "finding": "local setup, and the checkout's workstream handoff when the target is the checkout",
+    "action": "trim",
+    "detail": "summary reduced to what claims 1 and 2 carry (manifest targets, doctor, objective-check; benchmark adds live authentication and isolation checks); setup and handoff rows are top-level script code"
+   },
+   {
+    "finding": "benchmark mode adds a provider-record check and live login and WSL isolation checks",
+    "action": "trim",
+    "detail": "now 'benchmark mode adds live authentication and isolation checks' (claim 2)"
+   },
+   {
+    "finding": "Core mode's child scripts (doctor, objective-check, handoff-check) only read; the preflight itself writes a status file unless -NoWrite.",
+    "action": "trim",
+    "detail": "dropped (top-level script code, no locatable source)"
+   },
+   {
+    "finding": "on Windows with WSL but no Codex an optional -InstallCodex",
+    "action": "claim",
+    "detail": "tools/preflight.ps1 Get-SetupOptionalAdvice condition line; do text now 'on Windows with wsl but no codex on PATH'"
+   },
+   {
+    "finding": "With -GlobalPointers setup rewrites the user's global Claude and Codex instruction files (CLAUDE.md in ~/.claude, AGENTS.md in ~/.codex)",
+    "action": "claim",
+    "detail": "Setup/README.md Clone-to-ready repo-pointers line; do text now 'With -GlobalPointers setup refreshes the global pointers and leaves the repository's untouched'"
+   },
+   {
+    "finding": "-InstallCodex installs the Codex CLI into the default WSL distribution (-Distro names another)",
+    "action": "claim-text",
+    "detail": "do now '-InstallCodex installs the Codex CLI inside WSL'; claim 4 text rewritten to state that from its quote; -Distro clause dropped"
+   },
+   {
+    "finding": "Writes Evals/local/preflight-status.json unless -NoWrite; ... Exits 2 when any check fails, otherwise 0, even when setup_required is set.",
+    "action": "trim",
+    "detail": "limit dropped (top-level script code, no locatable source)"
+   },
+   {
+    "finding": "no run there is recorded yet",
+    "action": "claim",
+    "detail": "Setup/quickstart.md > Guidance pointers for fresh sessions (PowerShell, optional): 'need PowerShell 7 (`pwsh` in place of `powershell`); no run there is recorded yet.'"
+   },
+   {
+    "finding": "handoff-check runs only when -TargetRepo is the checkout or a folder in it ...",
+    "action": "trim",
+    "detail": "dropped with the child-process sentence (top-level script code)"
+   }
+  ],
+  "tool-bootstrap-init": [
+   {
+    "finding": "or with -Global in the user's global Claude and Codex instruction files",
+    "action": "claim",
+    "detail": "summary now 'or the global pointers instead'; claim Setup/README.md > Clone-to-ready (init.ps1 with -GlobalPointers writes the global ones only)"
+   },
+   {
+    "finding": "Supports -WhatIf.",
+    "action": "claim",
+    "detail": "evidence now says init writes each file through ShouldProcess and its test checks -WhatIf; claims on Set-ManagedBlock (ShouldProcess) and test_init ('... names both files and writes neither')"
+   },
+   {
+    "finding": "Run on throwaway repositories on 2026-09-28: -WhatIf named each file and wrote nothing",
+    "action": "trim",
+    "detail": "run log dropped; the test_init claim carries the -WhatIf behaviour"
+   },
+   {
+    "finding": "Run again on 2026-09-29 with -NoProfile in Windows PowerShell 5.1 on an empty throwaway repository",
+    "action": "trim",
+    "detail": "dropped"
+   },
+   {
+    "finding": "lists the files it would write (not the block text)",
+    "action": "claim",
+    "detail": "Set-ManagedBlock ShouldProcess($Path, \"install or refresh managed pointer block\"); do now 'names each file it would write (not the block text)'"
+   },
+   {
+    "finding": "Without -TargetRepo it acts on the current folder.",
+    "action": "trim",
+    "detail": "dropped (param block not locatable)"
+   },
+   {
+    "finding": "writes both pointers whether or not either agent is installed",
+    "action": "trim",
+    "detail": "limit now 'Writes agent instruction files, including the global pointers with -Global, and creates a missing folder for a pointer file' (claims 3 and Setup/README)"
+   },
+   {
+    "finding": "doctor and preflight then count that agent as installed because its home folder exists",
+    "action": "trim",
+    "detail": "dropped"
+   },
+   {
+    "finding": "CLAUDE.md is left alone only when one of its lines is exactly @AGENTS.md (spaces before or after it allowed, nothing else on the line)",
+    "action": "claim",
+    "detail": "two claims on awbp/tests/test_org_platform_r_small_fixes.py test_init cases (alone with spaces: left alone; inside a sentence: not); limit reworded to what they show"
+   },
+   {
+    "finding": "The rewrite trims whitespace around the block and writes UTF-8 without BOM",
+    "action": "claim",
+    "detail": "Set-ManagedBlock: prefix TrimEnd, suffix TrimStart, WriteAllText with UTF8Encoding($false)"
+   }
+  ],
+  "tool-calibration-gate": [
+   {
+    "finding": "refuses to grade (exit 2)",
+    "action": "claim",
+    "detail": "calibration_gate.py main: raise SystemExit(0 if verdict.may_grade else 2)"
+   },
+   {
+    "finding": "three of which produced plausible numbers",
+    "action": "claim",
+    "detail": "Runtime/stable/release-notes/0.6.3.md: 'Earned by five instrument defects in one day, three of which produced plausible numbers'"
+   },
+   {
+    "finding": "minimum separation 0.25",
+    "action": "claim",
+    "detail": "calibration_gate.py DEFAULT_MIN_SEPARATION = 0.25"
+   },
+   {
+    "finding": "CAPABILITIES.md: no A/B test",
+    "action": "claim",
+    "detail": "CAPABILITIES.md > C. Wired, unmeasured, calibration_gate row 'no A/B'; text now 'CAPABILITIES.md lists no A/B test for it.'"
+   },
+   {
+    "finding": "there is no A/B test",
+    "action": "claim",
+    "detail": "same CAPABILITIES.md claim; limit now 'CAPABILITIES.md lists no A/B test for it.'"
+   },
+   {
+    "finding": "(its message can appear beside a band failure)",
+    "action": "trim",
+    "detail": "dropped"
+   },
+   {
+    "finding": "Exit 0 means grade; 2 means refuse; --output F also writes the verdict.",
+    "action": "claim",
+    "detail": "main: SystemExit(0 if may_grade else 2) and args.output.write_text(json.dumps(verdict.to_dict()...)"
+   },
+   {
+    "finding": "--config cal.json holding {good, hollow, bands: {...}, min_separation}",
+    "action": "claim",
+    "detail": "main --config help text; do now marks bands? and min_separation? optional"
+   },
+   {
+    "finding": "Over MCP: eg_check_calibration with {good_score, hollow_score}; it uses the default bands only.",
+    "action": "claim",
+    "detail": "mcp_capabilities.py h_check_calibration: CalibrationGate().check(float(arguments[\"good_score\"]), ...)"
+   },
+   {
+    "finding": "a pair is registered as .agentic/calibration.json ... unusable file fails the gate",
+    "action": "claim",
+    "detail": "pre_submit_gate.py _calibration (HERE / calibration.json, not-registered, unusable reason), prepare_context.py GATE_ARGS (.agentic/pre_submit_gate.py) and PACK_MODULES (calibration_gate.py); limit reworded to 'beside the gate in .agentic ... the calibration_gate copy every task pack carries'"
+   }
+  ],
+  "tool-commit-miner": [
+   {
+    "finding": "(fix-like message, one or a few focused source files, a single parent)",
+    "action": "claim",
+    "detail": "score claims (parents != 1, source cap, points line); summary now 'few source files'"
+   },
+   {
+    "finding": "gives before and after refs for oracle_cli derive",
+    "action": "claim",
+    "detail": "score: before_ref f\"{commit['sha'][:12]}^\" and after_ref commit[\"sha\"][:12]"
+   },
+   {
+    "finding": "the manifest key release 0.7.1 replaced with that file",
+    "action": "claim",
+    "detail": "Runtime/stable/release-notes/0.7.1.md: notes 'until now a release_X_Y_Z_delta string inside Runtime/stable/manifest.json, are now a file of their own'"
+   },
+   {
+    "finding": "Scoring: fix-like subject 3 points, ... churn under 5 lines are skipped.",
+    "action": "claim",
+    "detail": "score: points line, parents check, source-file cap, churn < 5; churn under 5 trimmed to \"one-line tweaks are skipped\" (the < 5 line is too short to quote), claim on the score comment \"a one-line tweak is not a task\""
+   },
+   {
+    "finding": "[--limit 400] [--max-source-files 4] [--top 15]",
+    "action": "claim",
+    "detail": "main: the three parser.add_argument default lines"
+   },
+   {
+    "finding": "before_ref (sha^) and after_ref (sha)",
+    "action": "claim",
+    "detail": "score before_ref/after_ref claims"
+   },
+   {
+    "finding": "Only commits touching .py, .js, ... or .sql files are ranked",
+    "action": "claim",
+    "detail": "_SOURCE_SUFFIXES"
+   },
+   {
+    "finding": "Runs one hardened git log in the target; writes only with --output, which saves every candidate, not only the --top shown. Its closing line counts the commits git log returned.",
+    "action": "claim",
+    "detail": "'hardened' dropped; claims on mine (one git log, commits_scanned = len(commits)) and main (--output writes result, [:top] printed, closing line)"
+   }
+  ],
+  "tool-coverage-manifest": [
+   {
+    "finding": "In the pre-submit gate since release 0.6.0",
+    "action": "claim",
+    "detail": "Runtime/stable/manifest.json notes: 'coverage manifest in the pre-submit gate (... informational in 0.6.0)'"
+   },
+   {
+    "finding": "after an idea-tracker build where a correctly rejected predicate left its dimension in the unverified column",
+    "action": "claim",
+    "detail": "two claims on Runtime/stable/release-notes/0.6.3.md: family-4 is idea-tracker; the rejected predicate's dimension landed in the unverified column"
+   },
+   {
+    "finding": "Since a 2026-09-28 owner decision",
+    "action": "trim",
+    "detail": "date dropped; claims 5-6 carry the rule"
+   },
+   {
+    "finding": "CAPABILITIES.md: a reporting change with no correctness claim; no A/B test.",
+    "action": "claim",
+    "detail": "CAPABILITIES.md > C. Wired, unmeasured coverage_manifest row"
+   },
+   {
+    "finding": "diff-derived, data, repo-tests (rank 4)",
+    "action": "claim",
+    "detail": "Runtime/stable/release-notes/0.7.0.md clarification (b): the whole ladder in one wording"
+   },
+   {
+    "finding": "reviewed-unverified (0)",
+    "action": "claim",
+    "detail": "same 0.7.0 ladder claim names reviewed-unverified at 0; plus coverage_manifest.py NON_CERTIFYING_PROVENANCE and build's certifying filter"
+   },
+   {
+    "finding": "exit 1 flags a check claiming an undeclared requirement, and a duplicate requirement id, an id-less check or an unknown provenance stops it with an error (duplicate check ids are not detected)",
+    "action": "claim",
+    "detail": "build (dangling.append; docstring naming the ManifestError cases) and main (SystemExit on dangling_claims); 'duplicate check ids are not detected' trimmed"
+   },
+   {
+    "finding": "In the pre-submit gate the manifest is built from the frozen suite",
+    "action": "claim",
+    "detail": "pre_submit_gate.py _coverage 'for row in check_suite.get(\"checks\", []):'; limit now 'built from the check suite's checks'"
+   },
+   {
+    "finding": "(the repo's own public-tests check names none)",
+    "action": "claim",
+    "detail": "prepare_context.py compile_check_suite: the public-tests check dict has id, kind, authored_by, command and no covers"
+   }
+  ],
+  "tool-awbp-status": [
+   {
+    "finding": "shows the test command and evidence, the task's state and strategy, frozen checks and last check, probe and gate verdicts",
+    "action": "claim",
+    "detail": "claims on cmd_status (test command, evidence, frozen suite, last check/probe/gate say lines) and _status_task (task id and state, declared strategy); summary now 'declared strategy'"
+   },
+   {
+    "finding": "cmd_status reads project.json, task.lock, execution-strategy.json, check-suite.json, loop-feedback.json, necessity-report.json and pre-submit-result.json in .agentic",
+    "action": "claim",
+    "detail": "evidence now 'reads project.json and the check suite, and its --json files name the task lock, loop feedback, probe report and gate result'; claims on cmd_status load(context.project), load(context.suite) and the conclude files dict"
+   },
+   {
+    "finding": "when init has not run it prints 'not initialised' with the runnable init command and exits 2",
+    "action": "claim",
+    "detail": "cmd_status say(\"not initialised - run: ...\") and awbp/tests/test_org_cli_json.py test_json_objects one_object(\"status, not initialised\", ..., \"not-initialised\", 2)"
+   },
+   {
+    "finding": "(over MCP eg_repo_status with {repo})",
+    "action": "claim",
+    "detail": "mcp_capabilities.py SPECS 'The read-only form of `awbp status`,'; 'with {repo}' dropped"
+   },
+   {
+    "finding": "a second task in the same working copy is refused (exit 3)",
+    "action": "claim",
+    "detail": "START-HERE.md > 2. Start the task: 'second `awbp task` in the same folder touches nothing, exits 3 ...'; do reworded to 'touches nothing and exits 3'"
+   },
+   {
+    "finding": "a finished or abandoned task is moved into .agentic/archive/ by the next",
+    "action": "claim",
+    "detail": "START-HERE.md > 2. Start the task: 'The next `awbp task` then moves it into `.agentic/archive/...'; do now 'a task that is no longer live'"
+   },
+   {
+    "finding": "With --json, next_command is the step the task is at.",
+    "action": "trim",
+    "detail": "do now 'With --json, next_command is the runnable next command.' (START-HERE.md json example claim)"
+   },
+   {
+    "finding": "project.json (init, which reruns the test suite, is needed again), facts.jsonl (the facts store earlier sessions recorded)",
+    "action": "claim",
+    "detail": "not-initialised claim (no project file means init) and mcp_capabilities.py h_repo_status 'that command runs the test suite'; facts.jsonl parenthetical trimmed"
+   },
+   {
+    "finding": "otherwise it writes nothing, and eg_repo_status over MCP only reads",
+    "action": "claim",
+    "detail": "'otherwise it writes nothing' trimmed; eg_repo_status read-only carried by the SPECS claim"
+   }
+  ],
+  "tool-awbp-ingest-findings": [
+   {
+    "finding": "which the pre-submit gate accepts",
+    "action": "trim",
+    "detail": "do now 'which the pre-submit gate accepts only against the digest enforcement.json captured at task time' (claim 3)"
+   },
+   {
+    "finding": "Split from tool-awbp-check (one idea per card).",
+    "action": "trim",
+    "detail": "card-history sentence dropped"
+   },
+   {
+    "finding": "claims[13]: With no anchor file the re-freeze is recorded in the suite only.",
+    "action": "claim-text",
+    "detail": "quote extended to the next line ('in the suite only'); text now 'With no anchor file the returned problem names the missing anchor and says the re-freeze was recorded in the suite only.'"
+   },
+   {
+    "finding": "claims[15]: An anchor belonging to another awbp task is not updated.",
+    "action": "claim-text",
+    "detail": "quote extended to the next line ('the external record was not updated')"
+   }
+  ],
+  "tool-awbp-init": [
+   {
+    "finding": "reports NOT READY with a non-zero exit unless that run comes back green",
+    "action": "claim",
+    "detail": "START-HERE.md step 1 ('Red, or no verdict: it prints NOT READY and exits 1') and cmd_init no-verdict branch; summary now 'prints NOT READY and exits 1 when that run is red or reaches no verdict'"
+   },
+   {
+    "finding": "lists files that newly appear as changed in git status after the run",
+    "action": "claim",
+    "detail": "project_detect.py verify_test_command (touched = after minus before), _tracked_state (git status --porcelain), main (HEADS UP line)"
+   },
+   {
+    "finding": "on a 4,925-commit repository",
+    "action": "claim",
+    "detail": "Runtime/stable/release-notes/0.6.6.md: 'a 213 MB, 4,925-commit open-source repository'"
+   },
+   {
+    "finding": "a 2026-09-27 fix made a run with no verdict (missing runner, timeout) NOT READY too",
+    "action": "claim",
+    "detail": "date dropped; claims on cmd_init (NOT READY no-verdict line and its runner missing/timed out comment) and START-HERE step 1"
+   },
+   {
+    "finding": "a 2026-09-28 owner decision made the baseline run record per-test results",
+    "action": "claim",
+    "detail": "now 'release 0.7.0 records that the baseline run records per-test results...'; claim Runtime/stable/release-notes/0.7.0.md (8.2)"
+   },
+   {
+    "finding": "the output then says the baseline was not verified",
+    "action": "claim",
+    "detail": "cmd_init 'Ready, but the baseline was NOT verified (--no-verify).'"
+   },
+   {
+    "finding": "printed a line reading baseline run followed by GREEN (exit 0), and no PROBLEM line",
+    "action": "claim",
+    "detail": "project_detect.py main: baseline run GREEN/RED (exit ...) print and PROBLEM print"
+   },
+   {
+    "finding": "NOT READY after baseline run NOT RUN (runner missing, or no verdict within 300 seconds)",
+    "action": "claim",
+    "detail": "main NOT RUN print; verify_test_command timeout: int = 300 and timed-out record"
+   },
+   {
+    "finding": "its Per test line says whether any tests green at baseline still count as an oracle for the oracle plan",
+    "action": "claim",
+    "detail": "awbp.py per_test_note return line; do reworded to 'says how many tests green at baseline still count as an oracle'"
+   },
+   {
+    "finding": "are named in project.json",
+    "action": "claim",
+    "detail": "same per_test_note quote ('(named in .agentic/project.json)')"
+   },
+   {
+    "finding": "the printed Fix line, when one is given",
+    "action": "claim",
+    "detail": "cmd_init Fix line say(...)"
+   },
+   {
+    "finding": "six printed, all in project.json in .agentic",
+    "action": "claim",
+    "detail": "main 'for line in touched[:6]:'; verify_test_command working_tree_touched; init writes .agentic/project.json; do now 'at most six printed, all recorded in .agentic/project.json'"
+   },
+   {
+    "finding": "Files already dirty before the run are not listed.",
+    "action": "claim",
+    "detail": "verify_test_command touched = after minus before; do now 'Files already listed in git status before the run are not listed.'"
+   },
+   {
+    "finding": "returns the test command and evidence",
+    "action": "claim",
+    "detail": "detect '\"test\": test,' and detect_test_command return carrying command and evidence"
+   },
+   {
+    "finding": "(--no-verify also prints one)",
+    "action": "claim",
+    "detail": "cmd_init 'Ready, but the baseline was NOT verified (--no-verify).'"
+   },
+   {
+    "finding": "up to 300 seconds; pytest gets -rA, unittest and go test get -v",
+    "action": "claim",
+    "detail": "verify_test_command timeout default; awbp/tests/test_owner_repo_tests_baseline.py test_parsers checks (pytest gets -rA, unittest gets -v, go test gets -v)"
+   },
+   {
+    "finding": "whose baseline_run.per_test records which tests passed and failed, or that per-test results are unavailable",
+    "action": "claim",
+    "detail": "init (baseline_run stored in test block), parse_per_test (passing/failing), _unavailable"
+   },
+   {
+    "finding": "not exposed over MCP because it executes repository code",
+    "action": "claim",
+    "detail": "awbp/mcp_exclusions.json excluded/0/reason; limit now 'because it runs the repository's test suite'"
+   },
+   {
+    "finding": "awbp.py task on an uninitialised repository runs it first and stops (exit 1) unless the run is green; project.json is written either way, so a rerun of task proceeds.",
+    "action": "claim",
+    "detail": "cmd_task auto-init branch and mcp_exclusions.json excluded/38/reason ('always writes .agentic/project.json'); '(exit 1)' dropped"
+   },
+   {
+    "finding": "'No module named X' counts as a missing runner only when X is the module the test command runs with -m",
+    "action": "claim",
+    "detail": "_names_the_runner return line, _invoked_module docstring, verify_test_command comment on imports failing inside the suite"
+   },
+   {
+    "finding": "--no-verify exits 0 and says the baseline was not verified",
+    "action": "claim",
+    "detail": "cmd_init NOT verified line and awbp/tests/test_fix_batch2_followups.py item1_task_output check '[1] awbp init --no-verify still exits 0 and says NOT verified'"
+   },
+   {
+    "finding": "the oracle plan lists the repo tests but does not count them as an oracle",
+    "action": "claim",
+    "detail": "trimmed to 'does not count the repo tests as an oracle'; claims oracle_plan.py _COUNTED_STATES and read_baseline not-recorded return"
+   }
+  ],
+  "tool-awbp-probe": [
+   {
+    "finding": "in a temporary copy",
+    "action": "claim",
+    "detail": "necessity_probe.py revert_hunk docstring (copy with exactly this hunk reverted) and probe (tempfile.TemporaryDirectory)"
+   },
+   {
+    "finding": "reruns the acceptance, differential and property checks",
+    "action": "claim",
+    "detail": "BEHAVIOURAL_KINDS and probe's behavioural filter and run_suite call"
+   },
+   {
+    "finding": "Release 0.5.0 (Setup/earned-green.md)",
+    "action": "claim",
+    "detail": "Runtime/stable/manifest.json notes ('0.5.0 earned-green mechanics ... still authoritative') and Setup/earned-green.md opening line"
+   },
+   {
+    "finding": "2026-09-27 fixes made EARNED need at least one necessary hunk, named a partial probe, and added CANNOT PROBE for a suite with no behavioural check",
+    "action": "claim",
+    "detail": "date dropped and restated as current behaviour; claims probe (earned rule, partial summary, no-behavioural problem) and probe_verdict (problem gives CANNOT PROBE)"
+   },
+   {
+    "finding": "prints counts and hunk ids with EARNED and NOT EARNED",
+    "action": "claim",
+    "detail": "Runtime/stable/release-notes/0.7.0.md (8.7) EARNED line counts and necessity_probe.py probe NOT EARNED summary naming uncovered hunks; org-readiness date dropped, 0.7.0 (9.4) claim for test-file hunks"
+   },
+   {
+    "finding": "CAPABILITIES.md asks whether it changes what ships or only what gets reported",
+    "action": "claim",
+    "detail": "CAPABILITIES.md > C. Wired, unmeasured necessity_probe row"
+   },
+   {
+    "finding": "(needs the snapshot taken by awbp.py task)",
+    "action": "claim",
+    "detail": "cmd_probe require_task_state(context, context.baseline, 'No baseline snapshot. Run: ...')"
+   },
+   {
+    "finding": "(an empty change, only comment, blank or import lines, or only test files, files the check suite owns or files the probe skips)",
+    "action": "claim",
+    "detail": "START-HERE.md step 5 continuation of the NOTHING TO PROBE sentence"
+   },
+   {
+    "finding": "INCONCLUSIVE means every probed revert left the file unparseable, so no hunk was shown necessary",
+    "action": "claim",
+    "detail": "cmd_probe INCONCLUSIVE line"
+   },
+   {
+    "finding": "CANNOT PROBE means the suite has no acceptance, differential or property check",
+    "action": "claim",
+    "detail": "START-HERE.md step 5 CANNOT PROBE line and BEHAVIOURAL_KINDS; do now 'no behavioural (acceptance, differential or property) check'"
+   },
+   {
+    "finding": "Only the first 40 substantive hunks are probed by default; a partial probe prints EARNED FOR THE PROBED HUNKS ONLY with the counts",
+    "action": "claim",
+    "detail": "awbp.py build_parser --max-hunks default 40, probe substantive[:max_hunks], cmd_probe partial EARNED line"
+   },
+   {
+    "finding": "each hunk in uncovered_hunks of necessity-report.json named by path and span and the number of unprobed hunks (hunks_substantive minus hunks_probed)",
+    "action": "claim",
+    "detail": "probe: uncovered_hunks, hunk row (hunk_id, path, current_span), hunks_substantive and hunks_probed; PROBE_REPORT = necessity-report.json"
+   },
+   {
+    "finding": "Copies the workspace (without .agentic, .git, node_modules and caches) to the system temp folder once per hunk and runs the checks each time; writes necessity-report.json in .agentic.",
+    "action": "claim",
+    "detail": "revert_hunk copytree with EXCLUDED_DIRS, harness_checks EXCLUDED_DIRS, probe tempfile and run_suite, cmd_probe report_path and PROBE_REPORT"
+   },
+   {
+    "finding": "(a test-file name, a tests, test, spec or __tests__ folder, or the test folder init detected)",
+    "action": "claim",
+    "detail": "necessity_probe.py CHECK_ADDITION_NOTE"
+   },
+   {
+    "finding": "Symbol-sweep, derived, e2e and finding checks never count.",
+    "action": "claim",
+    "detail": "BEHAVIOURAL_KINDS and probe's behavioural filter (only acceptance, differential, property run)"
+   },
+   {
+    "finding": "EARNED means at least one probed hunk was shown necessary and none uncovered",
+    "action": "claim",
+    "detail": "probe: earned = bool(necessary) and not uncovered"
+   },
+   {
+    "finding": "a hunk whose revert breaks Python syntax is inconclusive-structural and counts neither way",
+    "action": "claim",
+    "detail": "probe (not _compiles gives inconclusive-structural), _compiles (only .py), earned rule"
+   },
+   {
+    "finding": "Exit 0 only for EARNED (a partial probe included); every other verdict exits 1. A missing or size-skipped snapshot stops before any probe with exit 2.",
+    "action": "claim",
+    "detail": "necessity_probe.py main SystemExit(0 if earned else 1), cmd_probe exit mapping, require_task_state on the baseline, Context.require (EXIT_USAGE), START-HERE exit table row 2; 'or size-skipped' trimmed"
+   }
+  ],
+  "tool-awbp-task": [
+   {
+    "finding": "after a 78.7 MB repository's snapshot was skipped silently",
+    "action": "trim",
+    "detail": "dropped; evidence keeps 'the snapshot cap was raised to 512 MB in release 0.6.6' (claim 4)"
+   },
+   {
+    "finding": "2026-09-27 fixes left git-ignored and .env files out of the snapshot and added --force-mode",
+    "action": "trim",
+    "detail": "history sentence dropped; the behaviour is now carried in limits by claims on harness_checks _workspace_selection and _SECRET_TEMPLATES, and prepare_context main / awbp build_parser for --force-mode"
+   },
+   {
+    "finding": "both were run on a throwaway repository on 2026-09-28",
+    "action": "trim",
+    "detail": "dropped"
+   },
+   {
+    "finding": "run on a throwaway repository on 2026-09-29",
+    "action": "trim",
+    "detail": "dropped (claims 26-31 carry the rule)"
+   },
+   {
+    "finding": "release 0.6.0 retracted its correctness-lift claims for in-context tasks",
+    "action": "trim",
+    "detail": "sentence dropped to keep the card under the size limit"
+   },
+   {
+    "finding": "Release 0.7.1 item (3) corrected the release 0.7.0 wording of the no-text --state-lives-in form",
+    "action": "trim",
+    "detail": "dropped; claims 42-44 carry the 0.7.1 content the do item states"
+   },
+   {
+    "finding": "run on throwaway repositories on 2026-10-01 for a live task (exit 0), ... and a lite task whose gate PASS left it live",
+    "action": "trim",
+    "detail": "run log dropped"
+   },
+   {
+    "finding": "Since 2026-09-29 the anchor also pins the protected files, and since 2026-09-30 the mode and capabilities (code-review fixes)",
+    "action": "trim",
+    "detail": "dropped; claims 33-34 carry what the anchor pins (limits[0])"
+   },
+   {
+    "finding": "owner decision T1 (2026-09-30) made carried changes a warning in every mode",
+    "action": "trim",
+    "detail": "dropped from evidence; claims 38-39 carry 'a warning for a reviewer, never a failure'"
+   },
+   {
+    "finding": "sandbox: a second task after an uncommitted test edit printed the carried-change WARNING, and a lite task wrote no anchor record",
+    "action": "trim",
+    "detail": "dropped"
+   },
+   {
+    "finding": "browser-only (demo) is valid when chosen, not defaulted into",
+    "action": "trim",
+    "detail": "dropped"
+   },
+   {
+    "finding": "a shorter reason exits 2",
+    "action": "trim",
+    "detail": "dropped"
+   },
+   {
+    "finding": "they also exit 2 when no task is here, and --state-lives-in when the answer is blank",
+    "action": "trim",
+    "detail": "dropped"
+   },
+   {
+    "finding": "read agent_prompt_appendix.txt in the .agentic folder",
+    "action": "claim",
+    "detail": "START-HERE.md > 2. Start the task: '...NO REPO-TESTS CHECK with the reason and what to do.\\n\\nNow read `.agentic/agent_prompt_appendix.txt`.'"
+   },
+   {
+    "finding": "prints 'Prepared WITHOUT a check suite'",
+    "action": "claim",
+    "detail": "awbp.py _say_prepared 'Prepared WITHOUT a check suite: '"
+   },
+   {
+    "finding": "recorded as python3 <script>; on Windows, or where no python3 is on PATH, run under the Python that runs awbp",
+    "action": "trim",
+    "detail": "parenthetical dropped"
+   },
+   {
+    "finding": "the next task applies the recorded cap fact automatically",
+    "action": "trim",
+    "detail": "dropped; do now 'finish the task and start it again with --max-baseline-bytes <bytes>'"
+   },
+   {
+    "finding": "probe and admit need the snapshot",
+    "action": "claim",
+    "detail": "cmd_probe require_task_state on the baseline; do now 'probe needs the snapshot'"
+   },
+   {
+    "finding": "AWBP_TASK_IDLE_HOURS (default 4)",
+    "action": "claim",
+    "detail": "awbp.py DEFAULT_IDLE_HOURS = 4.0"
+   },
+   {
+    "finding": "baseline-record.json records snapshot complete",
+    "action": "claim",
+    "detail": "harness_checks.py snapshot_baseline record[\"snapshot\"] = \"complete\""
+   },
+   {
+    "finding": "in a git work tree the files git does not ignore; never .env or .env.* files (templates such as .env.example are kept), .git, node_modules or caches",
+    "action": "claim",
+    "detail": "harness_checks.py _workspace_selection description lines (files git does not ignore; minus .env files and tool/cache folders); limit reworded to 'the files git does not ignore, minus .env files and tool and cache folders' (the template clause dropped)"
+   },
+   {
+    "finding": "renaming an earlier one to anchor-<UTC time>.json",
+    "action": "trim",
+    "detail": "dropped"
+   },
+   {
+    "finding": "On an uninitialised repository it runs init first, test suite included, and stops unless that run is green.",
+    "action": "trim",
+    "detail": "dropped (tool-awbp-init carries it with claims)"
+   },
+   {
+    "finding": "task prints NO REPO-TESTS CHECK with the reason and the fix",
+    "action": "claim",
+    "detail": "START-HERE.md > 2. Start the task (same claim as the appendix); limit now 'with the reason and what to do'"
+   },
+   {
+    "finding": "an edited suite fails the gate",
+    "action": "claim",
+    "detail": "pre_submit_gate.py _verification_loop 'suite freeze digest does not match the enforcement record'; limit reworded to that"
+   },
+   {
+    "finding": "--force-mode lite|standard|critical overrides the routed mode (the AWBP_FORCE_MODE environment variable does the same); an unknown value is refused.",
+    "action": "claim",
+    "detail": "prepare_context.py main (--force-mode help naming AWBP_FORCE_MODE; parser.error on an unknown AWBP_FORCE_MODE) and awbp.py build_parser (choices=modes); mode list dropped from the limit"
+   }
+  ],
+  "tool-awbp-evidence-done": [
+   {
+    "finding": "done marks the completion claim ready",
+    "action": "claim",
+    "detail": "awbp.py _record_done: current[\"completion_claim\"] = {**claim, \"status\": \"ready\", \"summary\": summary}"
+   },
+   {
+    "finding": "Not ready, exit 2, naming each item and why",
+    "action": "claim",
+    "detail": "claim 0 (Not ready line) plus _record_done item/reason print line; awbp/tests/test_org_evidence_command.py lite_end_to_end check 'refused: done while requirement rows are missing (exit 2), and it names them'"
+   },
+   {
+    "finding": "An empty --summary exits 2.",
+    "action": "claim",
+    "detail": "awbp/tests/test_org_evidence_command.py lite_end_to_end check 'refused: done with an empty summary (exit 2)'"
+   },
+   {
+    "finding": "in text a row shows its commands or its reason; its --path items only with --json",
+    "action": "claim-text",
+    "detail": "claim 36 now quotes the detail line (reason when not_applicable, else commands); do now 'shows its commands, or its reason when it is not applicable, and not its --path items'"
+   },
+   {
+    "finding": "it does not show the scope approval or the verifier result",
+    "action": "trim",
+    "detail": "dropped"
+   },
+   {
+    "finding": "(true only in a standard or critical task)",
+    "action": "trim",
+    "detail": "now '(true only in a harness-evidence task)' (claim 37); no current-allowed source maps harness-evidence to modes (Runtime/adaptive-modes.json is candidate-only for knowledge check)"
+   },
+   {
+    "finding": "(standard and critical; lite lacks it)",
+    "action": "trim",
+    "detail": "dropped; limit now opens 'With harness-evidence the gate'"
+   },
+   {
+    "finding": "(which python -B <earned-green>/awbp/awbp.py check also runs)",
+    "action": "trim",
+    "detail": "dropped"
+   },
+   {
+    "finding": "(as when awbp init found no test command)",
+    "action": "trim",
+    "detail": "dropped"
+   },
+   {
+    "finding": "In the sandbox a standard task's gate passed with no completion claim ... until done ran.",
+    "action": "trim",
+    "detail": "dropped; claims 12, 13 and 42 carry the rule"
+   },
+   {
+    "finding": "Run on Windows only.",
+    "action": "trim",
+    "detail": "dropped"
+   },
+   {
+    "finding": "split from tool-awbp-evidence on 2026-09-29",
+    "action": "trim",
+    "detail": "dropped, with the date of owner request E1"
+   },
+   {
+    "finding": "Sandbox runs on 2026-09-29, throwaway repositories outside the checkout",
+    "action": "trim",
+    "detail": "run log dropped; evidence keeps the mechanism (recorded_evidence_findings, claims 22-26)"
+   },
+   {
+    "finding": "done 0, and the gate's requirement_proof listed it by_check without mentioning the failing command",
+    "action": "trim",
+    "detail": "dropped; claim 32 carries the mechanism"
+   },
+   {
+    "finding": "Mode sweep on 2026-09-29: a standard task with an uninspected consumer had done exit 0 and the gate exit 1 on the symbol sweep",
+    "action": "trim",
+    "detail": "dropped; claims 41, 47 and 48 carry it"
+   },
+   {
+    "finding": "a critical task with an un-ingested finding in .agentic/verifier-findings.json had done exit 2 naming verifier-findings (finding:F9) and the gate exit 1",
+    "action": "trim",
+    "detail": "dropped; claims 34 and 43-46 carry it"
+   },
+   {
+    "finding": "On 2026-09-30 a lite task's gate failed with 'protected file changed: tests/test_calc.py' after done exited 0.",
+    "action": "trim",
+    "detail": "dropped; claims 47-50 carry it"
+   },
+   {
+    "finding": "a multi-session lite task carried neither continuity capability; a standard one carried both, and its gate failed on durable-checkpoint and session-handoff after done exited 0",
+    "action": "trim",
+    "detail": "now 'Release 0.7.1: the continuity capabilities go only to a task routed standard or critical, and the gate then requires a ready checkpoint and handoff, which done does not check.' (claims 48, 51-55)"
+   },
+   {
+    "finding": "claims[36]: In text, list prints a verified row's commands only.",
+    "action": "claim-text",
+    "detail": "quote replaced with the detail line; text 'In text, a not_applicable row shows its reason and any other row its commands.'"
+   }
+  ]
+ }
+}

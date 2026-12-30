@@ -1,0 +1,110 @@
+{
+  "id": "rule-hardcoded-constants-traceable",
+  "type": "rule",
+  "title": "Hardcode a real constant only when named, isolated, sourced and tested",
+  "summary": "About to type a threshold, rate, allowed-values list or mapping table into code: a genuine constant may be hardcoded when named, isolated, traceable to an authoritative source and tested for its invariant; a value that varies by client or deploy is configuration, and discovery samples never qualify.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Closing rule of Suspicious patterns in the generalization-assurance policy, and Core runtime rule 4 for discovery samples. Release 0.7.4 sources page (Setup/review-and-security-sources.md): the Twelve-Factor App standard puts everything likely to vary between deploys in config (SRC-44); ruff PLR2004 flags unnamed numeric constants in comparisons, an opinion source with no measurement behind it (SRC-65)."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "adding a fixed value to code or config: a threshold, limit, rate, list of allowed values, magic number or mapping table, which should trace to a real source and not to examples seen",
+  "situations": [
+    "add a threshold of 0.85 for the fraud score",
+    "hardcode the VAT rate in the invoice module",
+    "the allowed country list was copied from last month's sample data",
+    "a magic number 86400 appears in three places with slightly different meanings",
+    "set the max upload size limit in the API",
+    "where did this retry limit of 7 come from, nobody knows",
+    "add a mapping table from internal codes to the regulator's codes",
+    "the timeout constant differs between the config file and the code",
+    "encode the earth radius used in the distance calculation",
+    "the model eval pass mark was hardcoded without a source",
+    "put the IBAN length per country into the validator",
+    "the per client fee threshold was written as a module constant",
+    "turn on a lint that flags magic numbers in comparisons"
+  ],
+  "concerns": [
+    "open-world-inputs",
+    "evidence-provenance"
+  ],
+  "phases": [
+    "implement"
+  ],
+  "do": [
+    "Decide first whether the value is a true constant or varies by client, tenant or deploy; a varying value goes to configuration or data, never into code.",
+    "Give the constant a name and a single definition site.",
+    "Cite its authoritative source (standard, protocol, schema, contract) next to it.",
+    "Add a test for the invariant it is meant to hold."
+  ],
+  "check": [
+    {
+      "text": "Each hardcoded domain constant added in the change has one named definition, cites its authoritative source, and has a test of the invariant it encodes.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "No magic value lint template ships with Earned Green; ruff PLR2004 and ESLint no-magic-numbers can flag unnamed numbers, and ruff's rationale is opinion, not measurement."
+  ],
+  "claims": [
+    {
+      "text": "Real constants are allowed, with conditions.",
+      "source": {
+        "path": "Core/policies/generalization-assurance.md",
+        "locator": "Suspicious patterns",
+        "quote": "Hardcoding a real constant is allowed. It must be named, isolated, traceable to an authoritative source and tested for the intended invariant."
+      },
+      "section_hash": "f8465e762c6259d1"
+    },
+    {
+      "text": "Core rule 4 says not to turn discovery samples into production allowlists.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Stable Runtime Core",
+        "quote": "instead of turning discovery samples into production allowlists."
+      },
+      "section_hash": "a5dd9c64da442cdc"
+    },
+    {
+      "text": "Literal lists built from discovery output are a suspicious pattern.",
+      "source": {
+        "path": "Core/policies/generalization-assurance.md",
+        "locator": "Suspicious patterns",
+        "quote": "Large literal lists created from discovery output."
+      },
+      "section_hash": "f8465e762c6259d1"
+    },
+    {
+      "text": "Twelve-Factor App: config is everything likely to vary between deploys, kept apart from code.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "Config is everything likely to vary between deploys, and it is kept apart from code."
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "Opinion (ruff PLR2004): unnamed numeric constants in comparisons are flagged as hard to read and maintain.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "5. Opinion sources",
+        "quote": "Opinion: unnamed numeric constants in comparisons are flagged as hard to read and maintain."
+      },
+      "section_hash": "b3123b3fa359752c"
+    }
+  ],
+  "related": [
+    "rule-classify-open-or-closed-world",
+    "rule-no-client-identifiers-in-code",
+    "rule-no-machine-paths-in-repository"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "policy-real-constants-allowed",
+    "rule-hardcoded-constant-requirements"
+  ],
+  "tool": null,
+  "last_review": "2026-10-04"
+}

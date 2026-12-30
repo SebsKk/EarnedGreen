@@ -1,0 +1,56 @@
+{
+  "slice": "new-cards",
+  "changed": [
+    {
+      "id": "lesson-capability-must-run-unprompted",
+      "what_changed": "CAPABILITIES.md now states the finding as 'the half of the measured win that builds the oracle is the half nothing calls' and says commit_miner is not credited with the two wins. Summary and evidence.detail corrected: dropped 'its two measured-positive mechanisms' and 'on commits commit_miner chose'; now the forcing half (awbp check and the pre-submit gate) runs by itself and the predicate half (oracle_cli derive, and commit_miner) runs only when named, with oracle_plan printing both commands as advice. claims[2] re-quoted to the new bold line; claims[3] re-hashed (quote unchanged); claims[4] given the locator SPECS. Added three claims: the forcing half runs by itself, nothing runs the printed commands, commit_miner not credited with the wins (section C). limits unchanged (still true).",
+      "source_checked": "CAPABILITIES.md (Capability audit, The finding this audit exists to state, A, C, E); Runtime/stable/manifest.json release_0_6_2_delta (names oracle_cli derive, never commit_miner); awbp/mcp_capabilities.py SPECS (eg_commit_miner spec)"
+    },
+    {
+      "id": "rule-preflight-environment-before-paid-runs",
+      "what_changed": "do[4]: the workstreams/current.json handoff is checked only when -TargetRepo is the Earned Green checkout itself and its age only warns; named the other core checks the script runs (manifest targets, local setup record) and the benchmark-mode provider record (unexpired, naming Codex and Claude); failure exits 2. limits[1]: 'own preflight' narrowed to 'benchmark preflight', since core mode now runs under whichever PowerShell hosts it (Get-EGPowerShell) while benchmark mode stays Windows and WSL. Claims unchanged (no drift).",
+      "source_checked": "tools/preflight.ps1 (whole script: checks, handoff gating, -NoWrite, exit 2); tools/_python.ps1 Get-EGPowerShell; Claude/BOOTSTRAP.md and Codex/BOOTSTRAP.md steps 3 and 5; Setup/README.md Subscription benchmark environment; Setup/benchmarking/benchmarking-handbook.md"
+    }
+  ],
+  "acked_only": [
+    "lesson-verify-refactor-by-differential"
+  ],
+  "locators_converted": [
+    {
+      "id": "lesson-capability-must-run-unprompted",
+      "claim": "claims[4] commit_miner is exposed over MCP by name (quote: \"name\": \"eg_commit_miner\", \"title\": \"Commits worth replaying\")",
+      "locator": "SPECS"
+    }
+  ],
+  "disagreements": [],
+  "gaps": [
+    {
+      "guidance": "One task per working copy: awbp task writes .agentic/task.lock; while a task is LIVE a second awbp task touches nothing, exits 3 and prints a git worktree add command, and a second agent belongs in that worktree. A task stops being live on task --finish, a gate PASS on a non-empty change with no awbp command after it, or AWBP_TASK_IDLE_HOURS (default 4) idle; the next task archives it into .agentic/archive/ keeping project.json and facts.jsonl; --archive-anyway only after the user confirms the live task is theirs. A lite PASS never finishes the task. No card states any of this, and tool-awbp-task do[4] and tool-awbp-status do[1] (other slices) still tell agents to reset .agentic by hand before a new task.",
+      "source": "START-HERE.md > 2. Start the task (One task per working copy) and > 6. Run the pre-submit gate (last paragraph); Setup/earned-green.md > Using it; CAPABILITIES.md > E (task lifecycle row); awbp/awbp.py cmd_task"
+    },
+    {
+      "guidance": "Prove every requirement before the gate: the pre-submit gate fails while any requirement in .agentic/objective-ledger.json has no proof and prints the JSON to add; the three proofs are a check naming it with requirement_ref, a verified requirements row in .agentic/evidence.json whose command the gate re-runs (pick one that fails without the change), or a not_applicable row with a reason. A lite task also needs verification_runs and a completion_claim in evidence.json. requirement_ref appears only in tool-awbp-author-admit, not as a gate requirement.",
+      "source": "START-HERE.md > 6. Run the pre-submit gate (Prove every requirement); awbp/pre_submit_gate.py"
+    },
+    {
+      "guidance": "Copy the runnable command, do not build it: every Next: line awbp prints, and cli (and cli_powershell) in the eg_status answer, is the full python -B <earned-green>/awbp/awbp.py command for this machine; nothing puts a bare awbp on PATH. tool-mcp-server names eg_status but not its cli field.",
+      "source": "START-HERE.md > 0. Find the tool (once); CAPABILITIES.md > E (mcp_server row); CONTRIBUTING.md (eg_paths.cli_command row); awbp/eg_paths.py cli_command"
+    },
+    {
+      "guidance": "The repository's Claude Code and Codex safety hooks fail closed: on macOS, Linux and WSL without PowerShell 7 (pwsh) every edit and shell command they guard is blocked with an install message. rule-enforce-hard-boundaries-mechanically states the portable principle only.",
+      "source": "README.md > Requirements"
+    },
+    {
+      "guidance": "One exit-code table for every awbp subcommand (0 ok, 1 red, 2 usage or missing prerequisite, 3 refused, 4 integrity, 5 stopped; the gate script is separate, 0 PASS and 1 FAIL) and --json on task, check, probe and status giving one JSON object with verdict, exit, next_command, files. No card states 3 refused or 5 stopped; rule-eg-loop-exit-codes (another slice) still says STOPPED is exit 2 and integrity exit 3 unless its owner fixes it this round.",
+      "source": "START-HERE.md > Machine-readable output and exit codes; awbp/awbp.py EXIT_CODES"
+    },
+    {
+      "guidance": "Cover new behaviour with a repository test in a new file: hunks in test files count as check additions, never as uncovered code, so the product hunk the test needs becomes necessary; test files present when the task started are protected and the gate fails if one changes. No card states the check-addition rule or the protected-tests rule.",
+      "source": "START-HERE.md > 3. Implement and > 5. Prove the green was earned; awbp/necessity_probe.py CHECK_ADDITION_NOTE"
+    },
+    {
+      "guidance": "For contributors: python -B awbp/tests/run_all.py runs every suite; knowledge check lists broken data before drift, and a claim on a .py or .ps1 file needs a def, class, assignment or function locator (a whole-file claim gets a WARN). No card covers contributing to Earned Green itself.",
+      "source": "CONTRIBUTING.md"
+    }
+  ]
+}

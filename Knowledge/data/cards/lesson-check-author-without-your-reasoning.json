@@ -1,0 +1,195 @@
+{
+  "id": "lesson-check-author-without-your-reasoning",
+  "type": "lesson",
+  "title": "Have checks written by an author who has not read your reasoning",
+  "summary": "Handing check writing to a subagent or second model: give it the brief and pre-change state, not your reasoning, since an author that read your reasoning inherits your idea of done. An instruction, not a measured result; Earned Green's opt-in clean-context checks measured zero lift.",
+  "status": "superseded",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "The instruction and its reason live in Earned Green's opt-in author command (awbp/awbp.py) and awbp/check_authoring.py; START-HERE.md has no authoring step between the task command and implementing against the suite the task froze; its step 5 no longer names the author command (release 0.7.3): it offers, opt in, writing an extra check as a test that fails on the old code and admitting it with awbp admit. Independence of the author has not been measured on its own. The only measurement, release 0.6.3 (the citation-rendering family, 3 arms x 3 trials per BENCHMARKS.md), found clean-context authored, gate-admitted checks at zero lift (9 runs, all 92 on a 0 to 100 scale): the author checked a weaker observable than the held-out oracle. Keep review 2026-10-03: awbp author is deprecated (it prints so first) and admit is opt in. Superseded 2026-12-26 by deadend-agent-authored-checks: merged in the card refresh."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "deciding who writes the acceptance tests or checks for your own work, such as handing test writing to a subagent, reviewer or second model that might see your plan and reasoning",
+  "situations": [
+    "hand test writing to a subagent and include my plan so it knows what I built",
+    "the reviewer model saw my reasoning and wrote tests that agree with my assumptions",
+    "give the test author only the requirements and the old code, not my design notes",
+    "a second model writes the acceptance tests for my feature after reading the whole chat",
+    "my tests and the subagent's tests share the same blind spot about empty inputs",
+    "who should write the checks for the migration I am about to run",
+    "the QA agent inherited my definition of done and missed the same edge case",
+    "write eval criteria for the prompt change in a fresh context without my analysis",
+    "tests written by a helper agent with my full context all passed on my buggy version",
+    "keep the repo's own tests beside the checks a clean context author wrote"
+  ],
+  "concerns": [
+    "self-grading",
+    "misjudging-checks"
+  ],
+  "phases": [
+    "plan",
+    "verify"
+  ],
+  "do": [
+    "Give the check author the requirements and the pre-change state, not your plan or reasoning: a fresh subagent with a clean context writes the check as a test that fails on the old code; in Earned Green it is then frozen with python -B <earned-green>/awbp/awbp.py admit <reply-file> (opt in).",
+    "Do not count a clean-context author's checks as independent evidence on their own; keep the repository's own tests and any checks derived from history or data alongside them."
+  ],
+  "check": [
+    {
+      "text": "The check author's context held the brief and the pre-change state only, not the implementer's reasoning or plan.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "Independence was not measured on its own; in the release 0.6.3 measurement (one task) the clean-context author checked a weaker observable than the held-out oracle, and its admitted checks bought no lift (9 runs, all 92 on a 0 to 100 scale).",
+    "Earned Green's release 0.6.3 provenance rank puts authored checks at 1, below its independence floor, and repository tests or history- and data-derived checks at 4; a clean context does not lift an authored check over that floor."
+  ],
+  "claims": [
+    {
+      "text": "The check-authoring brief tells its author that it will not implement the task.",
+      "source": {
+        "path": "awbp/check_authoring.py",
+        "locator": "build_brief",
+        "quote": "You are authoring the check suite for a task you will not implement."
+      },
+      "section_hash": "b0171560d6a21800"
+    },
+    {
+      "text": "An author that has read your reasoning inherits your assumptions about what done means.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_author",
+        "quote": "that has read your reasoning inherits your assumptions about what 'done' means."
+      },
+      "section_hash": "9bcec23928a06515"
+    },
+    {
+      "text": "Admitted agent-authored checks measured zero lift.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92)"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "The diagnosed cause: weaker observables.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "B. Measured at zero",
+        "quote": "The cause is diagnosed: a clean-context author writes weaker observables than the held-out oracle."
+      },
+      "section_hash": "1bbdd85274a84ba3"
+    },
+    {
+      "text": "Authoring and admitting checks is opt-in.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "B. Measured at zero",
+        "quote": "`awbp author` / `admit`, opt-in"
+      },
+      "section_hash": "1bbdd85274a84ba3"
+    },
+    {
+      "text": "START-HERE.md step 3 has the agent write the code against checks already frozen, which it cannot tune.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "3. Implement",
+        "quote": "Now write the code. The checks are already frozen, so you cannot tune them to fit what you built."
+      },
+      "section_hash": "564dceb8386df6e9"
+    },
+    {
+      "text": "The provenance rank puts authored checks below repository tests and derived checks.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "diff-derived/data/repo-tests=4, host/relation/acceptance/finding=3, spec=2, authored/council=1, model-review=0"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "The independence floor sits above spec-derived checks.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "with the independence floor set ABOVE spec"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "The author command tells the caller to use a clean-context subagent.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_author",
+        "quote": "Have a subagent with a CLEAN CONTEXT answer it. Clean context is the point: an author"
+      },
+      "section_hash": "9bcec23928a06515"
+    },
+    {
+      "text": "START-HERE.md step 5 makes freezing an extra check opt in, citing what self-authored admitted checks measured.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "5. Prove the green was earned",
+        "quote": "pass there; `Setup/earned-green.md`). Self-authored admitted checks measured zero correctness lift."
+      },
+      "section_hash": "985beec2449303b8"
+    },
+    {
+      "text": "START-HERE.md step 5: the extra check is written as a test that fails on the old code, then admitted.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "5. Prove the green was earned",
+        "quote": "Otherwise, freeze an extra check (opt in): write the check as a test that fails on the old code,"
+      },
+      "section_hash": "985beec2449303b8"
+    },
+    {
+      "text": "BENCHMARKS.md: the self-authored checks measurement ran on the citation-rendering family, in three arms.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Null 1 — self-authored checks buy nothing",
+        "quote": "**The measurement.** The citation-rendering family. Three arms — bare, well-configured, full loop with"
+      },
+      "section_hash": "cdd75ed0b569e703"
+    },
+    {
+      "text": "BENCHMARKS.md: three trials each.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Null 1 — self-authored checks buy nothing",
+        "quote": "authored-and-admitted checks — three trials each."
+      },
+      "section_hash": "cdd75ed0b569e703"
+    },
+    {
+      "text": "awbp author is deprecated: self-authored checks measured no correctness lift.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "AUTHOR_DEPRECATED",
+        "quote": "AUTHOR_DEPRECATED = (\"awbp author is deprecated: self-authored checks measured no correctness lift (BENCHMARKS.md, \""
+      },
+      "section_hash": "4597925662a88bb6"
+    },
+    {
+      "text": "Instead: write the check as a test that fails on the old code, then admit it.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "AUTHOR_DEPRECATED",
+        "quote": "\"Null 1). Instead write the check as a test that fails on the old code, then admit it: {admit}\")"
+      },
+      "section_hash": "4597925662a88bb6"
+    }
+  ],
+  "related": [
+    "tool-awbp-author-admit",
+    "rule-independent-grader-for-judgement"
+  ],
+  "superseded_by": "deadend-agent-authored-checks",
+  "covers": [
+    "guidance-clean-context-avoids-shared-assumptions"
+  ],
+  "tool": null,
+  "last_review": "2026-12-26"
+}

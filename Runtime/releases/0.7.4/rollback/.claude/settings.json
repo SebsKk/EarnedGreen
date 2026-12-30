@@ -1,0 +1,36 @@
+{
+  "_note": "Live enforcement for this repository. Hooks point at the single-source scripts under Claude/hooks/ (not a copy). protect-files guards secrets and the Stable governance surface on Edit/Write; block-dangerous-command flags destructive shell commands on every command-executing tool. Both block only on exit code 2. Each command is read by POSIX sh (macOS, Linux, WSL, Git Bash) and by PowerShell (Windows without Git Bash): it cd's into Claude/hooks and dot-sources <hook>.cmd, which sh runs as a script (run-hook.sh) and PowerShell hands to cmd (run-hook.cmd). It fails closed: allowed only on the launcher's positive signal (in sh the <hook>.cmd line that clears the command's EXIT trap, in PowerShell exit code 99 from <hook>.cmd); a missing Claude/hooks folder, a wrong CLAUDE_PROJECT_DIR, a missing or crashing launcher or hook, or no PowerShell installed all exit 2 with the reason on stderr. Tested by Evals/test-security-hooks.ps1 and awbp/tests/test_org_platform_hook_failclosed.py.",
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./secrets/**)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{ \\trap 'eg_d=\"$CLAUDE_PROJECT_DIR/Claude/hooks\"; if [ -f \"$eg_d/protect-files.cmd\" ]; then eg_m=\"$eg_d/protect-files.cmd did not start its launcher\"; elif [ -d \"$eg_d\" ]; then eg_m=\"$eg_d/protect-files.cmd is missing\"; else eg_m=\"the folder $eg_d is missing (wrong CLAUDE_PROJECT_DIR, or Claude/hooks was not copied)\"; fi; printf \"%s\\n\" \"Earned Green safety hook blocked this tool call: $eg_m.\" >&2; exit 2' EXIT; }; cd \"${CLAUDE_PROJECT_DIR}/Claude/hooks\"; . ./protect-files.cmd; exit $(( 2 - 2 * !($LASTEXITCODE - 99) ))",
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{ \\trap 'eg_d=\"$CLAUDE_PROJECT_DIR/Claude/hooks\"; if [ -f \"$eg_d/block-dangerous-command.cmd\" ]; then eg_m=\"$eg_d/block-dangerous-command.cmd did not start its launcher\"; elif [ -d \"$eg_d\" ]; then eg_m=\"$eg_d/block-dangerous-command.cmd is missing\"; else eg_m=\"the folder $eg_d is missing (wrong CLAUDE_PROJECT_DIR, or Claude/hooks was not copied)\"; fi; printf \"%s\\n\" \"Earned Green safety hook blocked this tool call: $eg_m.\" >&2; exit 2' EXIT; }; cd \"${CLAUDE_PROJECT_DIR}/Claude/hooks\"; . ./block-dangerous-command.cmd; exit $(( 2 - 2 * !($LASTEXITCODE - 99) ))",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

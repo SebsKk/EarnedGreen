@@ -1,0 +1,107 @@
+{
+  "slice": "S1-rule",
+  "method": "Read Knowledge/AUTHORING.md, the re-auditor brief, the fixer log and all 9 cards. Code versions read: first awbp/awbp.py of 18:18 (evidence subcommands inspected, requirement, list), pre_submit_gate.py of 18:18, START-HERE.md of 18:20; then, mid-audit, awbp/awbp.py of 19:35 (evidence gained ambiguity, run, done and requirement --path; metavar {inspected,requirement,ambiguity,run,done,list}), pre_submit_gate.py of 19:36 (failure reasons now carry the recording command) and START-HERE.md of 19:36 (step 6 lite list rewritten around evidence ambiguity/run/done, a --kind documentation --path paragraph added). Verdicts are against that latest version. knowledge check run four times (last run after the 19:36 edits). Sandbox: a private folder under the system temp dir with HOME, USERPROFILE, TEMP, TMP, LOCALAPPDATA, APPDATA and AWBP_ANCHOR_DIR inside it, removed after; throwaway repositories without git (calc.py, tests/test_calc.py, unittest); Windows PowerShell 5.1, Python 3.11; no git. Ran: init; task (standard, lite, a red repository twice, a README-naming task); task --strategy (5-word reason exit 2, 8+ words exit 0); evidence inspected; check (GREEN 0, RED 1, integrity 4 with an appended authored_by harness check, lite 2 with the finish/--force-mode standard hint); probe; the gate via powershell -ExecutionPolicy Bypass -File .agentic\\run-pre-submit.ps1 (unproven FAIL printing both evidence requirement commands; PASS by_evidence_row weak []; PASS by_check with weak and requirement-proof-weak for an appended check; FAIL missing evidence kinds: documentation; PASS on a not_applicable row; protected-files FAIL in lite and standard after appending a line to tests/test_calc.py; check-suite-anchor WARNING with an empty AWBP_ANCHOR_DIR); evidence requirement (failing command exit 1 nothing recorded, unknown id 2, blank reason 2, --kind migration 0, passing 0, after a gate PASS 2); evidence list; lite on the 19:35 code: evidence requirement, evidence done refused (exit 2, no verification run), evidence run 0, evidence done 0, gate PASS with no hand edit, task --finish 0; powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/preflight.ps1 -Mode benchmark from a throwaway repository against a copy of the checkout without Evals/local: exit 2 (provider-record, live-login, isolation FAIL), wrote preflight-status.json and agenticbench-status.json under the copy's Evals/local, handoff INFO for a foreign target. Numbers checked in the manifest: 88.7 vs 33.3 and 71.3 vs 43.0 over 3 valid trials per arm, ~2.5x, 9 runs all 92 (0.6.2, 0.6.3); 52% and three of four, one trial per arm, n=1 (0.6.4). Observation outside the slice: a lite task's .agentic/evidence.json (no_check_suite text) and pre-submit-result.json (freeze_anchor path, check-suite-anchor reason) still hold absolute machine paths after today's no-machine-paths change.",
+  "cards": [
+    {
+      "id": "rule-prove-every-ledger-requirement",
+      "ok": false,
+      "problems": [
+        "C1: knowledge check (after the 19:35/19:36 edits) prints FAIL quote not found for claims[8], [14], [25], [26], [28], [29], [30], [34], [35], [36] and drift for claims[3] to [7], [9], [20] to [24], [27], [31].",
+        "C8/C7: do[3] says verification_runs and completion_claim are 'written into the file by hand ... which no evidence subcommand writes'. Now false: build_parser has metavar=\"{inspected,requirement,ambiguity,run,done,list}\"; _record_run writes verification_runs, _record_done writes completion_claim. Sandbox lite task: evidence done exited 2 ('no verification run recorded'), evidence run 0, evidence done 0, gate PASS with no hand edit.",
+        "C8: claims[34] (evidence has only inspected, requirement and list) is false for the same reason.",
+        "C8: limits[1] ('A command gives only evidence of kind test or migration ... Prove such a requirement with a check that names it, or record it not applicable') omits the new route: START-HERE step 6 'python -B <earned-green>/awbp/awbp.py evidence requirement <id> --kind documentation --path docs/notes.md'; _requirement_items records {kind, path} for a non-run kind.",
+        "C7: limits[0] 'a row with no such item (only a hand-written one, since evidence requirement always records one)' is false: evidence requirement --path --kind documentation records a verified row with no test or migration item, which the gate passes with nothing run and names weak.",
+        "C9: evidence.detail's 2026-09-29 sentence 'a lite task ... failed the gate ... until both were written into evidence.json by hand' no longer describes the tool; the gate's failure reasons (pre_submit_gate._requirement_row, _verification_runs, _completion_claim) now also print the recording command."
+      ],
+      "advisory": [
+        "On the 18:18 version every behaviour, command and exit code on the card matched the sandbox; the failures come only from the code and START-HERE edits made after the fixer's log (19:29)."
+      ],
+      "fix": "do[3]: \"In a task routed lite, record every requirement the same way (plus each other evidence kind its ledger row names), each material ambiguity with python -B <earned-green>/awbp/awbp.py evidence ambiguity <id> --resolution \\\"<what was decided>\\\" --authority \\\"<who decided it>\\\", at least one verification run with python -B <earned-green>/awbp/awbp.py evidence run --command \\\"python3 -m unittest discover -s tests\\\" (it runs now, is recorded only on exit 0, and the gate re-runs it), and last python -B <earned-green>/awbp/awbp.py evidence done --summary \\\"<one line>\\\", which exits 2 while a requirement row, a verification run or an ambiguity resolution the gate reads is missing. A lite PASS never finishes the task: run python -B <earned-green>/awbp/awbp.py task --finish.\" Append to do[2]: \"When the ledger row also names documentation, observability or security in evidence_required, record that kind with the file that shows it: python -B <earned-green>/awbp/awbp.py evidence requirement <id> --kind documentation --path <file>; a new record replaces the row's items of the same kind and keeps the others.\" limits[0]: replace \"(only a hand-written one, since evidence requirement always records one)\" with \"(a hand-written one, or one recorded with evidence requirement --path, which holds only a documentation, observability or security item)\". limits[1]: \"A command gives only evidence of kind test or migration and a file (--path) only the other kinds; awbp task asks a requirement for documentation evidence when its statement uses document, docs/, guidance or readme, and the gate fails a verified row until every kind the ledger names is recorded. The gate checks only that a recorded file exists in the workspace.\" Claims: re-quote [34] to 'metavar=\"{inspected,requirement,ambiguity,run,done,list}\")'; re-quote [28]-[30] from _record_requirement and _run_now ('Not recorded: the command {said}. Only a command that passes now {what}.'), [14] [35] [36] from the new pre_submit_gate reasons, [8] [25] [26] from the new START-HERE lite list; add claims for _record_run and _record_done ('mark the completion claim ready; refused while a requirement row, a verification run or an'); re-read and re-hash the drifted ones. evidence.detail: replace the lite hand-edit sentence with a rerun on the current code."
+    },
+    {
+      "id": "rule-eg-frozen-suite-add-only",
+      "ok": false,
+      "problems": [
+        "C1: knowledge check after the 19:36 pre_submit_gate.py edit prints drift for claims[15] and [19] (pre_submit_gate._verification_loop). Both quotes are still in the function and the behaviour held in the sandbox (gate WARNING 'no external freeze anchor ... cannot catch admitted checks deleted together with their re-freeze record' with an empty AWBP_ANCHOR_DIR; check printed none; anchors written under AWBP_ANCHOR_DIR; a red repository's first task exited 1 and the next froze no repo-tests check), but the card cannot pass with a FAIL line naming it."
+      ],
+      "advisory": [
+        "evidence.detail says release 0.6.9; the round's release is 0.7.0.",
+        "claims[3] text 'START-HERE.md step 4.' names a place, not a fact; 'Never edit a frozen check to make it pass.' would read better as the claim text.",
+        "limits[1] 'on a 0 to 100 scale' is not in the release 0.6.3 delta; harmless gloss."
+      ],
+      "fix": "No text change: re-read pre_submit_gate._verification_loop and run knowledge ack rule-eg-frozen-suite-add-only (lead or fixer)."
+    },
+    {
+      "id": "rule-eg-loop-exit-codes",
+      "ok": false,
+      "problems": [
+        "C1: knowledge check after the 19:35/19:36 edits prints drift for claims[4], [5] (START-HERE step 6 rewritten) and [11] (awbp.cmd_check). Quotes are still verbatim ('- Windows: ...run-pre-submit.ps1', '- macOS, Linux and WSL: ...', 'This is NOT a proven integrity failure; read the output above.') and the exit codes held in the sandbox (0 GREEN, 1 RED, 4 integrity, 2 on a lite task with the finish and --force-mode standard hint), but the card cannot pass with a FAIL line naming it."
+      ],
+      "advisory": [],
+      "fix": "No text change: re-read START-HERE step 6 and awbp.cmd_check, then knowledge ack rule-eg-loop-exit-codes."
+    },
+    {
+      "id": "rule-eg-model-mapping-changes-gated",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": ""
+    },
+    {
+      "id": "rule-model-switching-recommendation-only",
+      "ok": true,
+      "problems": [],
+      "advisory": [
+        "limits[1] 'an unresolved profile keeps it false': in resolve_capability_profile.resolve an unsatisfiable profile raises ValueError rather than returning false; the pack and strategy resolvers do record it as blocked, so the sentence holds for those callers."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "rule-never-expose-secrets",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": ""
+    },
+    {
+      "id": "rule-no-default-execution-strategy",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": ""
+    },
+    {
+      "id": "rule-preflight-environment-before-paid-runs",
+      "ok": true,
+      "problems": [],
+      "advisory": [
+        "do[4]: -NoWrite skips only preflight-status.json; benchmark mode's doctor writes agenticbench-status.json regardless. The sentence is consistent with that but could say so."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "rule-protect-existing-test-files",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": ""
+    }
+  ],
+  "summary": {
+    "n": 9,
+    "ok": [
+      "rule-eg-model-mapping-changes-gated",
+      "rule-model-switching-recommendation-only",
+      "rule-never-expose-secrets",
+      "rule-no-default-execution-strategy",
+      "rule-preflight-environment-before-paid-runs",
+      "rule-protect-existing-test-files"
+    ],
+    "not_ok": [
+      "rule-prove-every-ledger-requirement",
+      "rule-eg-frozen-suite-add-only",
+      "rule-eg-loop-exit-codes"
+    ],
+    "not_audited": []
+  }
+}

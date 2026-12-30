@@ -1,0 +1,166 @@
+{
+  "verdict": "FAIL",
+  "reviewed": "artifacts/synthesis.md against artifacts/source-check.md, the five research files and the Earned Green code, 2026-10-03",
+  "findings": [
+    {
+      "severity": "high",
+      "where": "Cards to write or change (all new cards)",
+      "what": "The sources each new card would quote are papers, standards, vendor pages, research rows and internal incidents. knowledge.py requires every claim source to be a file in the repository, and Knowledge/AUTHORING.md refuses Research/ and workstreams/. A grep of Core/, Setup/, BENCHMARKS.md and Runtime/stable/release-notes finds no ImpossibleBench, SWR-Bench, OWASP, CWE id, FabrikamAirflow incident or Free plan probe. So none of the 14 new cards, and most of the changes, could pass knowledge check as planned. rule-merge-gate-is-server-side and finding-ai-review-precision-below-gate-bar lean on the E probe and the FabrikamAirflow incident, which exist only in workstreams and memory.",
+      "fix": "Add a step before any card: after the source check, put each external fact a card will quote into a promoted file (a new section of Setup/evidence-and-external-corroboration.md, or the Core page changes in the Stable candidate), and put internal incidents into release notes or BENCHMARKS.md. Cards then quote those files. A card whose only source is a workstream or memory waits until that happens."
+    },
+    {
+      "severity": "high",
+      "where": "G6",
+      "what": "The gate refuses completion when the review record is missing or its diff hash differs. That makes running the AI lens review a condition for completion, which is a required AI review check in all but name. Fact 2 and the owner rule say AI review is never required. The hash binds the record to the diff, but nothing can tell a real review from a record written without one, so the requirement is ceremony, not a mechanism.",
+      "fix": "A missing or stale record is a named warning, not a failure. Or require a review record from any reviewer, human or agent, and give the choice to the owner as a new decision O5. Keep the rule that only a finding turned into a failing test blocks."
+    },
+    {
+      "severity": "medium",
+      "where": "G11, rule-new-dependency-is-a-decision",
+      "what": "Correction 3 not applied. The synthesis says 19.7 percent of 2.23 million generated samples. The source says 19.7 percent of 2.23 million generated package names, drawn from 576,000 code samples. The read mark is also stale: source-check confirmed it in the arXiv paper, so it is no longer summary only via CSA.",
+      "fix": "Write: 19.7 percent of 2.23 million package names generated from 576,000 code samples did not exist (USENIX Security 2025, checked in the paper)."
+    },
+    {
+      "severity": "medium",
+      "where": "O1",
+      "what": "Correction 7 not applied. The cost says 4 USD per user per month. The pricing page says 4 USD per user per month for the first 12 months and does not show the later price. The agent identity O1 unlocks needs its own seat, which is not priced.",
+      "fix": "Cost: 4 USD per user per month for the first 12 months, later price not shown on the page (check before deciding), times the number of users plus one seat for the agent identity."
+    },
+    {
+      "severity": "medium",
+      "where": "T5, rule-new-dependency-is-a-decision",
+      "what": "Not found item 2 not dropped. T5 says the Shai-Hulud worm ran from postinstall, citing the CISA alert. The CISA alert of 23 Sep 2025 names Shai-Hulud but does not mention postinstall scripts. The card plan also lists the CISA alert as its source.",
+      "fix": "Drop the postinstall clause from T5, or cite a source that states it after checking it. The CISA alert can be cited only for the compromise of over 500 packages."
+    },
+    {
+      "severity": "medium",
+      "where": "Numbers to reconcile, item 1 (and G10)",
+      "what": "Correction 1 not applied. Source-check settled this: 92 percent does not appear in the paper. The prompt result is over 85 percent (prompts A and B) to 1 percent (prompt D) on Conflicting LiveCodeBench. A gives 76 percent on Oneoff SWE-bench and D gives 54 percent on Conflicting SWE-bench, both confirmed. A does not give 92; only B does.",
+      "fix": "Replace item 1 with the settled figures and their variants. Do not leave it as an open question."
+    },
+    {
+      "severity": "medium",
+      "where": "G1, T11",
+      "what": "The 64 percent figure loses its condition. The source says 64 percent of the valid secrets from 2022 are still active. The synthesis says 64 percent of 2022 secrets were still valid, and T11 says removed secrets mostly stay valid. Both overstate it. Source-check also confirmed the figure on GitGuardian's own blog, so the mark summary only via a news summary is stale.",
+      "fix": "Write: 64 percent of the secrets found valid in 2022 were still active in 2026 (GitGuardian 2026, vendor). In T11 drop the word mostly."
+    },
+    {
+      "severity": "medium",
+      "where": "T2",
+      "what": "False claim outside source-check scope: Broken Access Control is OWASP A01 for the fourth edition running. It was A5 in 2017 and first became A01 in 2021, so 2025 is its second edition at A01. The research file C line 75 has the same error.",
+      "fix": "Write: Broken Access Control is A01 in OWASP Top 10 2021 and 2025. Or drop the clause; CWE-862 at rank 4 and CWE-639 entering the CWE Top 25 carry the point."
+    },
+    {
+      "severity": "medium",
+      "where": "G7",
+      "what": "The fix does nothing as proposed. verification_loop.py ingest_findings does write severity defaulting to blocking, but no code reads that field: harness_checks.py runs every finding check through _check_finding, which fails until a resolution exists, and the gate never reads severity. Changing the default to advisory changes a label only. The intended effect also relaxes the critical mode rule that verifier findings stay blocking until proved resolved (pre_submit_gate.py verifier-findings), so it needs owner sign off under rule-never-weaken-checks. The evidence cited is a design gap in A, not an observed case of good work blocked.",
+      "fix": "Either reject unevidenced findings at ingest, sending them back to the verifier, which tightens the control rather than relaxing it, or make the suite runner honour severity and state that it relaxes a blocking control and needs an owner ruling. Fix the Today line to say the severity field is written but never read."
+    },
+    {
+      "severity": "medium",
+      "where": "G1",
+      "what": "Today misses an existing scanner. Evals/tools/check-secret-hygiene.ps1 already scans the whole repository outside any awbp task (git ls-files) with 3 of the gate's 9 patterns and the same credential file names. G1 as written would add a third copy of the pattern list in a git hook.",
+      "fix": "Name the Evals script in Today. G1 makes one pattern list (SECRET_PATTERNS) the single source that the gate, the pre-push hook, the Evals script and the T1 step all call, with a test that each consumer fires on the same planted fake."
+    },
+    {
+      "severity": "medium",
+      "where": "G13",
+      "what": "Automatic demotion of any blocking check above 10 percent overrides would also demote safety checks (secret scan, auth inventory, cross tenant tests). procedure-keep-review, quoted in G1, says safety controls stay unless something else enforces the same thing.",
+      "fix": "Leave safety class checks out of automatic demotion. For them the override rate goes to the keep review as a finding, not a demotion."
+    },
+    {
+      "severity": "medium",
+      "where": "Ranked short list (missing item)",
+      "what": "No mechanism for database migration safety. Core/knowledge-modules/database-migration.md, rule-migration-compatibility-plan and rule-migration-production-scale are judgement only. A destructive migration on a Postgres database that holds client data cannot be undone, which by the stated value rule ranks with secrets and tenant leaks. Neither T1 nor the gate has a migration check.",
+      "fix": "Add a group 2 item ranked near T3: a migration lint in T1 (for example squawk for SQL, or an Alembic check) that blocks drop table, drop column, a NOT NULL column without a default, a non concurrent index on a large table and a missing downgrade, unless the pull request records the expand and contract plan. It ships with a test that plants each bad migration. CODEOWNERS on migrations (T12) already points this way."
+    },
+    {
+      "severity": "medium",
+      "where": "Ranked short list (missing item)",
+      "what": "Personal or client data committed into code, fixtures, seeds or test data is not covered. G1 scans credentials only, T6 covers logs only. Copying a production row into a fixture is a common agent move and leaks client data the same way a secret leaks.",
+      "fix": "Add a check, in the G1 scan or next to it, for personal data shapes (email addresses outside an allowlisted test domain, PESEL, IBAN, phone numbers, passport numbers) in the change, with an allowlist that needs reasons. Add a rule that fixtures are synthetic, citing CWE-200 and the logging card's sources once they are promoted."
+    },
+    {
+      "severity": "medium",
+      "where": "Ranked short list: G3, G4, T4",
+      "what": "The order breaks its own rule. T4 is called the costliest class of incident for the company, with standards and peer reviewed evidence that scanners miss it, yet it ranks 8, below G3 (rank 5), whose detector the synthesis calls our own design and unmeasured, resting on D's opinion, and below G4. By value times frequency T4 belongs next to T2.",
+      "fix": "Rank T4 directly after T2 and above G3, or say what makes G3 worth more than a tenant leak."
+    },
+    {
+      "severity": "medium",
+      "where": "New cards: rule-safe-sinks-for-injection, rule-llm-features-assume-injection, rule-new-dependency-is-a-decision, finding-ai-review-precision-below-gate-bar",
+      "what": "Several cards hold more than one idea, against AUTHORING C11 and C12. rule-safe-sinks-for-injection covers seven CWE classes, rule-llm-features-assume-injection six separate controls and rule-new-dependency-is-a-decision five. finding-ai-review-precision-below-gate-bar overlaps deadend-model-review-not-certifying, and the plan lists both as a new card and a change without choosing.",
+      "fix": "Split by mechanism, for example one card each for SQL parameters, the SSRF helper, no eval or pickle, a dependency that must exist with hashes, and install scripts off. Choose one of the two AI review cards (C11 says merge), most likely the change to deadend-model-review-not-certifying."
+    },
+    {
+      "severity": "medium",
+      "where": "Group 3: owner decisions",
+      "what": "The decisions are incomplete. The plan relaxes or adds blocking controls that need an owner ruling but are not listed: the G6 required review record (against the owner rule on AI review), G7 and G13 relaxing blocking checks, and making retire_when required (Core change 6, a Stable candidate). The pricing errors are covered above.",
+      "fix": "Add O5 for the G6 record (required or warning), O6 for relaxing ingested findings (G7) and demotion rules (G13), and note that the retire_when change goes through the Stable candidate approval."
+    },
+    {
+      "severity": "low",
+      "where": "Fact 2",
+      "what": "Recall of about 23 to 33 percent as the best measured figure conflicts with the result G6 cites: aggregating reviews raised SWR-Bench recall by 118.8 percent, to about 51 percent, and recall on functional changes was 40.7 percent. Also, precision of 75 percent far above the under 10 percent false positive bar reads backwards: 75 percent precision means 25 percent false positives, which is above the bar.",
+      "fix": "Write: single pass recall 23 to 33 percent; best filtered precision 75 percent, that is 25 percent false positives against a bar under 10 percent."
+    },
+    {
+      "severity": "low",
+      "where": "Read status marks across G5, G6, G12, T3, T8, T9, T13, O2 and Numbers to reconcile item 5",
+      "what": "Many rows still marked summary only were confirmed in the source by source-check: TDFlow, SWT-bench, Otter, MutGen, Agentic PBT, Google ICSE 2021, Meta ACH, PatchDiff, Tricorder (via Google's book), Infer, Cihan, Bacchelli and Bird, the USENIX package study, GitGuardian 2026, Woodruff (primary, not via Willison), the GitHub security prices and Google flaky tests.",
+      "fix": "Change those marks to checked and shorten item 5 to what source-check did not cover: system card rows, CodeQL broadest coverage, ASI names, the Airflow templating claim and the Chen 2018 citation."
+    },
+    {
+      "severity": "low",
+      "where": "T8",
+      "what": "MutGen, about 70 to about 89 percent, holds only for LeetCode Java (69.9 to 89.1). HumanEval Java went from 77.9 to 89.5.",
+      "fix": "Give both benchmarks, or name LeetCode Java."
+    },
+    {
+      "severity": "low",
+      "where": "O2, O1",
+      "what": "O2 cites CodeQL broadest coverage in ISSTA 2024, which source-check did not check. O1's note that a merge queue is not needed rests partly on E P5's claim that merge queues on private repositories need Enterprise Cloud, which was not found.",
+      "fix": "Mark CodeQL broadest coverage as unchecked. Base the merge queue ruling on team size and merge rate only, not on the Enterprise claim."
+    },
+    {
+      "severity": "low",
+      "where": "O3",
+      "what": "The synthesis says the owner already rejected an 80 USD per month design. The memory record ci-ai-review-gate-deferred says the FabrikamAirflow gate was deferred on 2026-10-01, with the 80 against 16 USD question still open.",
+      "fix": "Write deferred, with open questions, unless a ruling that says rejected can be cited."
+    },
+    {
+      "severity": "low",
+      "where": "G6",
+      "what": "The list of principles that exist today includes rule-findings-close-by-proof-not-prose, which is superseded by rule-reexecution-not-reported-green.",
+      "fix": "Cite rule-reexecution-not-reported-green."
+    },
+    {
+      "severity": "low",
+      "where": "G1, G14",
+      "what": "Small inaccuracies in Today. G1 says 9 provider patterns, but two of the nine (json-oauth-token, private-key-block) are not provider patterns. G14 says the bundle workflow runs on push to main only; it also has workflow_dispatch, and its one check is knowledge check.",
+      "fix": "Write 9 patterns. Write: runs on push to main and by hand; it runs knowledge check, no tests and no secret scan."
+    },
+    {
+      "severity": "low",
+      "where": "G10",
+      "what": "The paragraph's retire_when asks for a keep review check with and without the paragraph, which is a comparison campaign. Prose in a brief is already ruled inert (deadend-prose-instruction-inert).",
+      "fix": "Make the ledger outcome the item. Ship the paragraph only as a brief default with no retire_when that needs a measurement, or leave it out."
+    },
+    {
+      "severity": "low",
+      "where": "T7 (LLM feature risks)",
+      "what": "Covers injection, scopes and tenant leaks in retrieval, but not which model providers and regions receive client text. For insurance, legal and government data that is a contract and data protection exposure.",
+      "fix": "Add one test to T7: the gateway sends client text only to an allowlisted set of model endpoints, and any other endpoint fails. Where retention or region terms are needed, flag them to the owner in one line."
+    }
+  ],
+  "checked_true": [
+    "SECRET_PATTERNS holds 9 patterns and no generic, Postgres URL, AWS secret key, JWT or entropy rule; the finding id is secret-in-change; the scan reads added and modified files against the awbp baseline snapshot and the .agentic records, with an allowlist and fingerprints",
+    "new_tests_red fails as new-test-green-on-old-code only when a requirement's proof cites the test, and warns otherwise",
+    "verification_loop.py ingest-findings help text and severity default of blocking",
+    "Claude/hooks has only protect-files.ps1 and block-dangerous-command.ps1; no Stop hook, no test path rule, no --no-verify, curl piped to a shell or drop table pattern; Claude/OPERATING_CONTRACT.md line 85 promises test file and curl or drop table guards the hooks lack",
+    "tools/init.ps1 -InstallHooks is opt in and off by default; no git hook installer exists",
+    "knowledge.py REVIEW_FIELDS includes retire_when, the field is optional, and 0 of 216 cards use it",
+    ".github/workflows holds only earned-green-bundle.yml, with no pull_request trigger, actions not pinned to a SHA",
+    "SWR-Bench, CR-Bench, BitsAI-CR, EASE 2024 (11.2 to 26.5, 38.8, 44.7), Basak, Pearce, Fu, Veracode, Pourleyli, TDFlow, Just, CoHarden, Ravi and Coblenz, SpecBench and Google figures used in the synthesis match source-check; corrections 2, 4, 5 and 6 and not found item 1 are not used by the synthesis"
+  ]
+}

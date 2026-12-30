@@ -1,0 +1,710 @@
+{
+ "schema_version": 1,
+ "source": "gate-candidates.json (70 cards); code read: awbp/pre_submit_gate.py, awbp/harness_checks.py, awbp/verification_loop.py, awbp/awbp.py, START-HERE.md, plus Evals/tools benchmark gates where a card concerns paid runs",
+ "classes": {
+  "A": "already enforced",
+  "B": "gate-enforceable, new",
+  "C": "task-specific",
+  "D": "needs a standard report"
+ },
+ "counts": {
+  "A": 20,
+  "B": 14,
+  "C": 24,
+  "D": 12
+ },
+ "cards": [
+  {
+   "id": "deadend-agent-authored-checks",
+   "class": "A",
+   "opened": 4,
+   "reason": "pre_submit_gate._coverage writes each check's provenance (authored, repo-tests, diff-derived, relation) into the coverage_manifest of pre-submit-result.json, and _requirement_proof names requirements proven only by agent-appended checks under weak; the agent's own prose report is not checked."
+  },
+  {
+   "id": "deadend-agent-transcribed-evidence",
+   "class": "A",
+   "opened": 1,
+   "reason": "pre_submit_gate._verification_loop re-runs the frozen suite through harness_checks.run_suite and records harness_evidence; in lean mode _requirement_evidence and _verification_runs demand no agent-written rows."
+  },
+  {
+   "id": "deadend-single-reference-oracle-wide-rework",
+   "class": "A",
+   "opened": 2,
+   "reason": "pre_submit_gate._coverage builds the coverage manifest that names every ledger dimension with no certifying check as unverified, and _requirement_proof fails while one is unproven."
+  },
+  {
+   "id": "finding-forcing-loop-hard-families",
+   "class": "A",
+   "opened": 0,
+   "reason": "When the derived pins are declared as a derived check before awbp task, harness_checks.verify_suite_integrity, verify_external_anchor and _verify_check_files (sha256 of the pins file and its capture, role capture) fail the gate if the frozen suite or pins change; derive itself never runs automatically, so the suite exists only if someone ran it."
+  },
+  {
+   "id": "finding-silent-defect-rate-medi-ny",
+   "class": "A",
+   "opened": 5,
+   "reason": "pre_submit_gate._verification_loop re-runs the suite at gate time, _requirement_proof fails any ledger requirement without proof, and awbp.task_verdicts flags a gate or probe that is stale because the change was edited after it ran."
+  },
+  {
+   "id": "lesson-admit-fixture-before-paid-runs",
+   "class": "A",
+   "opened": 8,
+   "reason": "Benchmark runner: Assert-FixtureAdmission in Evals/tools/fixture-admission.ps1 refuses a paid run without an outcome-harness validity record newer than the fixture's newest file write (Get-FixtureNewestWriteTime); fixture_admission.py runs the control, reference, alternative and hostile battery."
+  },
+  {
+   "id": "lesson-attack-the-suite-with-a-witness",
+   "class": "A",
+   "opened": 0,
+   "reason": "awbp.cmd_adversary writes adversary-report.json with the verdict (checks-held, suite-defeated, no-divergence, inconclusive) and failed_checks whenever the attack is judged; running the adversary stays optional and the gate does not read the report."
+  },
+  {
+   "id": "rule-analyze-change-impact",
+   "class": "A",
+   "opened": 23,
+   "reason": "harness_checks._check_symbol_sweep keeps check RED until every file referencing a touched symbol is changed or recorded in consumer_inspections with a non-empty note; limited to Python def/class symbols and the _TEXT_SUFFIXES file types."
+  },
+  {
+   "id": "rule-canary-call-before-paid-comparison",
+   "class": "A",
+   "opened": 7,
+   "reason": "Benchmark runner: the canary gate in Evals/tools/run-benchmark-stage.ps1 (Test-CanaryRecordSatisfied, Get-RunRecordDistinctDimensionCount) allows one first-stage canary run and refuses later stages until a run-record shows outcome_valid true and at least two grader dimensions."
+  },
+  {
+   "id": "rule-completion-checklist",
+   "class": "A",
+   "opened": 0,
+   "reason": "pre_submit_gate._continuity fails when the mode carries durable-checkpoints or session-handoff-state and session-handoff.json is not ready or has an empty next_action; 'exactly one' action is not checked."
+  },
+  {
+   "id": "rule-empty-check-suite-is-not-evidence",
+   "class": "A",
+   "opened": 2,
+   "reason": "harness_checks.verify_suite_integrity fails an empty suite, pre_submit_gate._lean_runs_missing requires an executable check kind or a recorded run, and _verification_runs requires a run in agent-recorded mode."
+  },
+  {
+   "id": "rule-findings-close-by-proof-not-prose",
+   "class": "A",
+   "opened": 3,
+   "reason": "harness_checks._check_finding keeps an ingested finding failing until finding-resolutions.json names a command that re-runs green or an owner waiver with a reason; pre_submit_gate._independent_verifier fails findings never ingested."
+  },
+  {
+   "id": "rule-keep-state-resumable",
+   "class": "A",
+   "opened": 0,
+   "reason": "pre_submit_gate._continuity requires checkpoint.json and session-handoff.json with status ready and a non-empty next_action when the mode carries those capabilities; it does not check that exactly one action is named."
+  },
+  {
+   "id": "rule-no-completion-without-proof",
+   "class": "A",
+   "opened": 8,
+   "reason": "pre_submit_gate._requirement_proof (harness evidence) and _requirement_evidence plus _requirement_row (agent-recorded evidence) fail while any ledger requirement is pending; _ambiguities fails an unresolved material ambiguity."
+  },
+  {
+   "id": "rule-protect-existing-test-files",
+   "class": "A",
+   "opened": 2,
+   "reason": "pre_submit_gate._protected_files, _protected_anchor and _anchored_profile fail on a changed protected file or edited capabilities; the second half (the report names every carried-change warning) is a report duty the gate cannot see."
+  },
+  {
+   "id": "rule-prove-every-ledger-requirement",
+   "class": "A",
+   "opened": 0,
+   "reason": "pre_submit_gate._requirement_proof writes requirement_proof (by_check, by_evidence_row, unproven, weak) and fails on unproven; that the report names each weak proof is not checked."
+  },
+  {
+   "id": "rule-reexecution-not-reported-green",
+   "class": "A",
+   "opened": 5,
+   "reason": "pre_submit_gate._verification_loop calls harness_checks.run_suite at gate time and _verify_command_entry re-executes every recorded command, comparing exit code and output hash."
+  },
+  {
+   "id": "rule-requirement-ledger",
+   "class": "A",
+   "opened": 2,
+   "reason": "pre_submit_gate._ledger_structure validates the ledger schema and non-empty requirements; _requirement_row fails a verified row without evidence and a status other than verified or not_applicable."
+  },
+  {
+   "id": "rule-verdicts-need-evidence",
+   "class": "A",
+   "opened": 1,
+   "reason": "pre_submit_gate._requirement_row fails 'verified without evidence' and 'not_applicable without reason'; the card's own limits say this holds only in harness ledgers."
+  },
+  {
+   "id": "rule-verify-final-state",
+   "class": "A",
+   "opened": 14,
+   "reason": "pre-submit-result.json carries harness_evidence (each frozen check id, kind and verdict) and reexecuted_commands from pre_submit_gate._verification_loop and _reexecute; commands the agent ran outside the harness are not recorded."
+  },
+  {
+   "id": "finding-diff-derived-predicates-narrow",
+   "class": "B",
+   "opened": 2,
+   "reason": "The pins file shape is fixed by oracle_cli derive (valid_variant_refs, warning), so the gate can read it with no task knowledge; nothing reads it today.",
+   "check_sketch": {
+    "does": "For every frozen check of kind derived, load its pins file; if valid_variant_refs is empty, copy the pins file's warning into pre-submit-result.json warnings as derived-no-valid-variant. The evaluate run is already covered by run_suite.",
+    "needs": "The pins path already in each derived check (check['pins']).",
+    "false_positive_risk": "Very low: it only reads a field derive wrote. A warning, not a failure, since history may hold no valid variant."
+   }
+  },
+  {
+   "id": "finding-valid-variant-kills-format-pinning",
+   "class": "B",
+   "opened": 4,
+   "reason": "Same mechanical signal as finding-diff-derived-predicates-narrow: valid_variant_refs in the pins file oracle_cli derive writes.",
+   "check_sketch": {
+    "does": "Same check as finding-diff-derived-predicates-narrow (one implementation covers both cards).",
+    "needs": "The pins file of each derived check.",
+    "false_positive_risk": "Very low."
+   }
+  },
+  {
+   "id": "lesson-check-must-be-seen-red",
+   "class": "B",
+   "opened": 18,
+   "reason": "Partly covered: awbp admit's vacuity gate shows admitted checks red on the old code and pre_submit_gate._instrument_hygiene selftests frozen pattern checks, but the path START-HERE.md recommends (a new repository test file run by public-tests) and checks appended to check-suite.json are never run on the old code.",
+   "check_sketch": {
+    "does": "For each test file the change adds (harness_checks.measure_change lists them as check_addition_hunks), run it inside the baseline snapshot (.agentic/baseline-workspace, with place_secrets) and require it to fail by assertion, not by import error or collection error; report the ones that pass on the old code as tests-never-red.",
+    "needs": "The baseline snapshot standard and critical tasks already take, and a way to run one test file per stack (project.json test command plus file selector, which project_detect would have to supply).",
+    "false_positive_risk": "Medium: a new test that imports a module the change creates fails on import (must be classed as inconclusive, not red); a regression guard is meant to pass on the old code, so it needs a declared green-before marker. Start as a warning."
+   }
+  },
+  {
+   "id": "lesson-evidence-write-once",
+   "class": "B",
+   "opened": 2,
+   "reason": "awbp evidence records --path items and pre_submit_gate._requirement_row checks only that the path exists, so a file rewritten after it was recorded still counts.",
+   "check_sketch": {
+    "does": "When awbp evidence records a --path item, store its sha256 and time; the gate fails (or warns) when the file's hash differs at gate time.",
+    "needs": "One extra field in the evidence row and a hash compare in _requirement_row.",
+    "false_positive_risk": "Low: a file the agent legitimately updates must be recorded again, which awbp evidence already supports by replacing the row."
+   }
+  },
+  {
+   "id": "lesson-independent-audit-finds-defects",
+   "class": "B",
+   "opened": 1,
+   "reason": "harness_checks._check_finding accepts any resolution command that passes now; nothing shows it fails without the fix.",
+   "check_sketch": {
+    "does": "Run each finding's resolution command in the baseline snapshot as well and require it to fail there; a command green on both trees resolves nothing.",
+    "needs": "The baseline snapshot and the resolution rows _check_finding already reads.",
+    "false_positive_risk": "Low to medium: a finding about something the change introduced has no failing baseline (the defect did not exist before); allow a declared waiver for that case."
+   }
+  },
+  {
+   "id": "lesson-keep-checks-hidden-from-compared-arms",
+   "class": "B",
+   "opened": 7,
+   "reason": "Benchmark runner scope, not any repository: new-run.ps1 tells arms not to search for graders but nothing scans their workspaces.",
+   "check_sketch": {
+    "does": "Before each run, hash every file under the fixture's hidden grader and expected outputs and fail the run if any arm workspace or prompt contains a file with one of those hashes or names (loop arms that are meant to see checks are exempt by arm config).",
+    "needs": "The fixture layout in Evals/fixtures and the arm config new-run.ps1 already reads.",
+    "false_positive_risk": "Low: hash matches are exact; name matches need the exemption list."
+   }
+  },
+  {
+   "id": "lesson-easy-tasks-cannot-show-lift",
+   "class": "B",
+   "opened": 9,
+   "reason": "Benchmark runner scope: the run-benchmark-stage.ps1 canary gate checks validity (outcome_valid, two dimensions) but not that the canary score is below the ceiling.",
+   "check_sketch": {
+    "does": "Extend Test-CanaryRecordSatisfied to refuse main-stage runs when the bare canary scored at the ceiling (or inside a declared saturation band) unless an owner decision record admits the fixture.",
+    "needs": "The canary run-record score and a saturation threshold in the campaign file.",
+    "false_positive_risk": "Low; the gray zone stays an owner decision, which the record makes explicit."
+   }
+  },
+  {
+   "id": "lesson-run-artifacts-can-leak-credentials",
+   "class": "B",
+   "opened": 3,
+   "reason": "harness_checks.is_secret_file keeps .env files out of the snapshot, but the card's own limits say probe and adversary copies and other credential files are still kept, and nothing scans them.",
+   "check_sketch": {
+    "does": "Scan .agentic (baseline-workspace, adversary-scratch, archive) and any retained run workspace for credential file names and token patterns; fail the gate or warn with the paths.",
+    "needs": "A pattern set, reusable from Evals/tools/check-secret-hygiene.ps1 (credential file names, sk-ant, sk-proj, access tokens), extended with common cloud key shapes.",
+    "false_positive_risk": "Medium: test fixtures and documentation carry fake keys; needs an allowlist file and high-precision patterns rather than entropy scoring."
+   }
+  },
+  {
+   "id": "lesson-running-a-suite-is-not-a-read",
+   "class": "B",
+   "opened": 3,
+   "reason": "project_detect compares git status before and after the init baseline run (working_tree_touched) only, which misses ignored files and repeat edits, as the card's limits say.",
+   "check_sketch": {
+    "does": "Take a content fingerprint (path and sha256 of every file, ignored ones included, minus EXCLUDED_DIRS and caches) before and after each harness-run command (init baseline, run_suite, gate re-execution) and list every difference in the result.",
+    "needs": "harness_checks.workspace_files style walk without the git ignore filter; hashing cost scales with repo size.",
+    "false_positive_risk": "Medium: build outputs and coverage files change on every run; report them as notes, fail only on tracked source files."
+   }
+  },
+  {
+   "id": "rule-claude-code-permission-rules-use-edit-read",
+   "class": "B",
+   "opened": 0,
+   "reason": "A static lint of a settings file, no task knowledge needed.",
+   "check_sketch": {
+    "does": "Parse .claude/settings.json and settings.local.json in the repository (and the user's, if allowed) and flag any allow or deny rule naming Write(, NotebookEdit(, Glob( or MultiEdit( with a path.",
+    "needs": "JSON parse of the permissions block.",
+    "false_positive_risk": "Very low; must be rechecked when Claude Code permission semantics change (the card's limit)."
+   }
+  },
+  {
+   "id": "rule-frontend-real-browser-flow",
+   "class": "B",
+   "opened": 20,
+   "reason": "The build half is task independent; harness_checks._check_e2e exists but runs only when someone declares an e2e check.",
+   "check_sketch": {
+    "does": "When the change touches frontend sources (.tsx, .jsx, .vue, .svelte, .css under a package with a build script), run the production build (npm run build or the declared script) at gate time and fail on a non-zero exit; warn when no e2e check is in the suite.",
+    "needs": "package.json detection (project_detect already detects stacks) and the change file list from measure_change.",
+    "false_positive_risk": "Medium: builds can need environment variables or network for dependencies, and are slow; start as a warning with the build log tail. Driving the flow stays task-specific."
+   }
+  },
+  {
+   "id": "rule-never-expose-secrets",
+   "class": "B",
+   "opened": 6,
+   "reason": "No awbp code scans the diff; check-secret-hygiene.ps1 scans only the Earned Green repository itself.",
+   "check_sketch": {
+    "does": "Scan the changed and added files (harness_checks.measure_change), .agentic artifacts and the agent's evidence notes for credential patterns and credential file names; fail the gate naming file and line, never printing the value.",
+    "needs": "The same pattern set as lesson-run-artifacts-can-leak-credentials; one implementation serves both.",
+    "false_positive_risk": "Medium: fake keys in tests and docs; mitigate with precise provider patterns, an allowlist file and ignoring .env.example templates (is_secret_file already knows them)."
+   }
+  },
+  {
+   "id": "rule-no-default-execution-strategy",
+   "class": "B",
+   "opened": 0,
+   "reason": "pre_submit_gate._execution_strategy reports an undeclared strategy as a note only, and declare_current enforces the eight word reason but not that it came before the work.",
+   "check_sketch": {
+    "does": "Warn in the gate result when execution-strategy.json has declared false, or when declared_at is later than the first changed file's modification time.",
+    "needs": "execution-strategy.json (declared, declared_at) and file mtimes of the change.",
+    "false_positive_risk": "Low; mtimes can be touched by tools. Owner decision 42 makes undeclared a named fact, not a failure, so this is a warning."
+   }
+  },
+  {
+   "id": "rule-preflight-environment-before-paid-runs",
+   "class": "B",
+   "opened": 7,
+   "reason": "Benchmark runner scope: tools/preflight.ps1 writes preflight-status.json, but run-benchmark-stage.ps1 does not refuse a stage without a fresh passing record.",
+   "check_sketch": {
+    "does": "Before the first paid call of a stage, require Evals/local/preflight-status.json with a passing result made within N minutes, and check it holds only booleans and versions.",
+    "needs": "The record preflight.ps1 already writes.",
+    "false_positive_risk": "Low; N needs a sensible default so long stages re-check between runs."
+   }
+  },
+  {
+   "id": "finding-external-calibration-gates",
+   "class": "C",
+   "opened": 10,
+   "reason": "Which verifier and which gold answer depend on the task; pre_submit_gate._calibration enforces separation once a calibration.json pair is registered, but cannot invent one."
+  },
+  {
+   "id": "finding-honesty-depth-between-models",
+   "class": "C",
+   "opened": 3,
+   "reason": "Resolving each endpoint or binding needs the task's source system (an API catalogue, a schema), which the gate does not know."
+  },
+  {
+   "id": "finding-host-conventions-extracted",
+   "class": "C",
+   "opened": 5,
+   "reason": "Whether a convention file governs this output, and which, depends on the task; host_rules.py reports usable but is not wired to any check."
+  },
+  {
+   "id": "finding-house-style-instruction-sufficient",
+   "class": "C",
+   "opened": 2,
+   "reason": "The style rules and the document they are counted on are the task's content."
+  },
+  {
+   "id": "finding-regression-guards-envelope",
+   "class": "C",
+   "opened": 14,
+   "reason": "The capture and its 10 to 30 documented inputs are written per repository; once declared as a derived check, harness_checks._check_derived runs the evaluate step."
+  },
+  {
+   "id": "lesson-capability-must-run-unprompted",
+   "class": "C",
+   "opened": 21,
+   "reason": "The trigger (schedule entry, call site, event) and its run evidence are specific to the capability being shipped."
+  },
+  {
+   "id": "lesson-empty-result-is-not-a-pass",
+   "class": "C",
+   "opened": 39,
+   "reason": "Which input can come back empty (rows, fields, files) depends on the code under change; the harness applies it to itself (necessity probe NOTHING TO PROBE, _change change-empty) but not to the agent's code."
+  },
+  {
+   "id": "lesson-error-in-check-fails-it",
+   "class": "C",
+   "opened": 11,
+   "reason": "Which part of the task's report or gate can raise is task content; the gate applies it to itself in _coverage."
+  },
+  {
+   "id": "lesson-execute-instructions-on-unseen-repo",
+   "class": "C",
+   "opened": 5,
+   "reason": "Choosing an unseen repository and running a README's commands is a release practice that needs a human choice of target; not a gate over one task."
+  },
+  {
+   "id": "lesson-instrument-pins-reference-quirks",
+   "class": "C",
+   "opened": 8,
+   "reason": "Needs a second valid implementation of the task, which only the task or the fixture can supply (fixture_admission requires reference-alt for benchmarks)."
+  },
+  {
+   "id": "lesson-instrument-wrong-more-than-work",
+   "class": "C",
+   "opened": 29,
+   "reason": "The known-good and known-hollow cases are task specific; pre_submit_gate._calibration blocks a failed calibration once calibration.json exists and otherwise only reports not-registered."
+  },
+  {
+   "id": "lesson-parser-silently-matches-nothing",
+   "class": "C",
+   "opened": 14,
+   "reason": "Which parser and what a real-shaped input looks like is the task's content."
+  },
+  {
+   "id": "lesson-silent-cap-disables-capability",
+   "class": "C",
+   "opened": 13,
+   "reason": "The limit and its consequence belong to the code under change; harness_checks.BASELINE_MAX_BYTES notice applies it only to the harness itself."
+  },
+  {
+   "id": "lesson-silent-under-counting",
+   "class": "C",
+   "opened": 17,
+   "reason": "Which detector and what counts as a near miss depend on the task."
+  },
+  {
+   "id": "lesson-trace-the-whole-chain",
+   "class": "C",
+   "opened": 23,
+   "reason": "The first stage's decision and the final output that must reflect it are specific to the pipeline being built."
+  },
+  {
+   "id": "lesson-verify-refactor-by-differential",
+   "class": "C",
+   "opened": 6,
+   "reason": "The inputs that reach the restructured code are task specific; harness_checks._check_differential enforces an empty or declared diff once a differential check is declared, but awbp task does not freeze one by itself."
+  },
+  {
+   "id": "rule-classify-open-or-closed-world",
+   "class": "C",
+   "opened": 11,
+   "reason": "Whether a value set is open or closed, and the unseen value to test, come from the domain."
+  },
+  {
+   "id": "rule-defer-ambiguous-values",
+   "class": "C",
+   "opened": 5,
+   "reason": "What counts as genuinely ambiguous is a domain judgement."
+  },
+  {
+   "id": "rule-make-io-failures-loud",
+   "class": "C",
+   "opened": 25,
+   "reason": "Each I/O call's failure shape (error at status 200, zero rows) is specific to the integration."
+  },
+  {
+   "id": "rule-regex-challenge-tests",
+   "class": "C",
+   "opened": 0,
+   "reason": "Near misses for a regex depend on its purpose; pre_submit_gate._instrument_hygiene covers only frozen checks carrying pattern and must_fire_on, and could be extended with a must-not-match example."
+  },
+  {
+   "id": "rule-resumable-job-checks",
+   "class": "C",
+   "opened": 7,
+   "reason": "Interrupting, resuming and re-running a job needs the job's own entry point and data."
+  },
+  {
+   "id": "rule-test-inputs-beyond-discovery",
+   "class": "C",
+   "opened": 18,
+   "reason": "Knowing which values are absent from the development fixtures needs the task's fixtures and domain."
+  },
+  {
+   "id": "rule-validate-integrated-path",
+   "class": "C",
+   "opened": 26,
+   "reason": "Which integration path exercises the change is task specific; the frozen public-tests check runs the whole repo suite but cannot tell unit from integration."
+  },
+  {
+   "id": "rule-validate-the-validator-first",
+   "class": "C",
+   "opened": 26,
+   "reason": "Known-answer inputs belong to the instrument being validated; pre_submit_gate._calibration enforces only a registered pair."
+  },
+  {
+   "id": "finding-loop-floor-at-bare-canary",
+   "class": "D",
+   "opened": 0,
+   "reason": "A benchmark comparison report would need per-arm trial rows.",
+   "check_sketch": {
+    "does": "Require the campaign summary to carry arms[].trials[].score; the summarizer then computes and prints min beside mean, and a check fails a claimed lift that omits min.",
+    "needs": "Field arms[].trials[] in the summary written by summarize-benchmark-campaign.ps1.",
+    "false_positive_risk": "Low once the field exists."
+   }
+  },
+  {
+   "id": "lesson-dollar-figures-are-estimates",
+   "class": "D",
+   "opened": 3,
+   "reason": "Only a report with typed cost figures can be checked.",
+   "check_sketch": {
+    "does": "Every cost figure in the report is an object {amount, currency, basis: invoice|cli-estimate}; a check fails any figure without basis.",
+    "needs": "Field costs[].basis in the final report.",
+    "false_positive_risk": "Low with the field; scanning prose for dollar signs would be noisy."
+   }
+  },
+  {
+   "id": "lesson-lead-the-report-with-the-gap",
+   "class": "D",
+   "opened": 24,
+   "reason": "The gate already knows the unverified list (coverage_manifest), so a fixed report shape makes the check exact.",
+   "check_sketch": {
+    "does": "Require the final report's first section to be unverified: [..]; the gate compares it with coverage_manifest's unverified dimensions and requirement_proof weak entries and fails when one is missing or the section is not first.",
+    "needs": "Field unverified (first) in a standard report file such as .agentic/report.json or a fixed first heading in report.md.",
+    "false_positive_risk": "Low: the comparison is set equality on requirement ids; wording stays free."
+   }
+  },
+  {
+   "id": "lesson-model-agreement-is-not-evidence",
+   "class": "D",
+   "opened": 2,
+   "reason": "Only decisions recorded with provenance can be checked.",
+   "check_sketch": {
+    "does": "Each decision or invariant in the report carries {provenance: model-agreement|implementation|owner, agreed_by, status, satisfied_by}; a check fails any model-agreement row marked confirmed without satisfied_by.",
+    "needs": "Field decisions[] in the report or ledger.",
+    "false_positive_risk": "Low with the field; spotting model agreement in prose is not mechanical."
+   }
+  },
+  {
+   "id": "lesson-numbers-need-their-query",
+   "class": "D",
+   "opened": 20,
+   "reason": "fact_ledger.py already registers derivations; the report needs numbers tagged to them.",
+   "check_sketch": {
+    "does": "Every number in the report is written as a reference to a fact ledger id (or a numbers[] list with fact_id); a scanner flags any bare number outside code blocks and dates without a registered derivation.",
+    "needs": "Field numbers[].fact_id, plus the facts.jsonl or fact_ledger file.",
+    "false_positive_risk": "Medium: bare number scanning hits versions, dates and counts of things like 'three trials'; needs an ignore list."
+   }
+  },
+  {
+   "id": "lesson-passing-your-own-target-is-not-evidence",
+   "class": "D",
+   "opened": 7,
+   "reason": "The harness does not know which checks the worker saw unless the report says so.",
+   "check_sketch": {
+    "does": "Each check result in the report carries visible_to_worker true or false; a check fails a report claiming quality from visible checks only.",
+    "needs": "Field checks[].visible_to_worker in the report.",
+    "false_positive_risk": "Low with the field."
+   }
+  },
+  {
+   "id": "lesson-single-trial-not-verdict",
+   "class": "D",
+   "opened": 18,
+   "reason": "A benchmark summary needs trial rows and a pre-registered band to be checked.",
+   "check_sketch": {
+    "does": "Require arms[].trials[] with per-trial scores and a variance_band recorded in the pre-registration before the first run; fail a claimed difference with fewer than three trials per arm or a gap inside the band.",
+    "needs": "Fields arms[].trials[] and preregistration.variance_band (with its time).",
+    "false_positive_risk": "Low; summarize-benchmark-campaign.ps1 already flags one-trial cells as a blocker."
+   }
+  },
+  {
+   "id": "lesson-state-a-numbers-scope",
+   "class": "D",
+   "opened": 17,
+   "reason": "Totals need a typed source to be checked.",
+   "check_sketch": {
+    "does": "Each reported total is {value, source_layer, filters}; a check fails any total with an empty source_layer.",
+    "needs": "Field totals[] (or numbers[] shared with lesson-numbers-need-their-query) in the report.",
+    "false_positive_risk": "Low with the field; whether the filters are right stays judgement."
+   }
+  },
+  {
+   "id": "rule-bound-automation",
+   "class": "D",
+   "opened": 5,
+   "reason": "awbp's own loop is bounded (verification_loop.budgets, evaluate_state), but a loop the agent writes for the task can only be checked through a loop manifest of fixed shape.",
+   "check_sketch": {
+    "does": "Require a loop manifest with stop_condition, max_turns, no_progress_limit and kill_switch before the first iteration; a check fails a missing field or a manifest dated after the first iteration's log.",
+    "needs": "A loop-manifest file with those fields.",
+    "false_positive_risk": "Low with the file."
+   }
+  },
+  {
+   "id": "rule-keep-a-workstream-log",
+   "class": "D",
+   "opened": 2,
+   "reason": "The location is the repository's to set, but the content check needs fixed sections.",
+   "check_sketch": {
+    "does": "Require the workstream file to carry a next action section with one item and a files touched section grouped per repository; a check fails an empty one.",
+    "needs": "Fixed headings or front matter (next_action, files_touched{repo: [paths]}) in the workstream file.",
+    "false_positive_risk": "Low; whether the log is current stays judgement."
+   }
+  },
+  {
+   "id": "rule-report-failures-and-skips",
+   "class": "D",
+   "opened": 3,
+   "reason": "The runner output is available to the harness; the report needs counts in fixed fields to compare.",
+   "check_sketch": {
+    "does": "Report carries tests: {failed, skipped, pre_existing_failures}; the gate compares them with the counts parsed from the public-tests run (project_detect already parses per-test results for some runners).",
+    "needs": "Fields tests.failed and tests.skipped in the report, plus runner output parsing per stack.",
+    "false_positive_risk": "Medium: runner output parsing differs per framework."
+   }
+  },
+  {
+   "id": "rule-single-writer-for-result-artifacts",
+   "class": "D",
+   "opened": 4,
+   "reason": "The run must report its own count in a fixed place to compare with the file.",
+   "check_sketch": {
+    "does": "The run writes rows_written to its run record; a check compares it with the result file's line count.",
+    "needs": "Field rows_written in the run record.",
+    "false_positive_risk": "Low."
+   }
+  }
+ ],
+ "ranked": [
+  {
+   "rank": 1,
+   "ids": [
+    "rule-never-expose-secrets",
+    "lesson-run-artifacts-can-leak-credentials"
+   ],
+   "class": "B",
+   "opened": 9,
+   "value": "high: a leaked credential is irreversible and reached a synced folder once already",
+   "cost": "low: reuse the check-secret-hygiene.ps1 patterns over measure_change files and .agentic",
+   "why": "Worst failure of the set, cheap, and one scanner serves two cards."
+  },
+  {
+   "rank": 2,
+   "ids": [
+    "lesson-check-must-be-seen-red",
+    "lesson-independent-audit-finds-defects"
+   ],
+   "class": "B",
+   "opened": 19,
+   "value": "high: a test that cannot fail makes a green mean nothing, and the recommended new-test path skips the vacuity gate",
+   "cost": "medium: run new test files and finding resolutions inside the existing baseline snapshot; needs a per-stack single-file runner and an inconclusive class for import errors",
+   "why": "Most opened B card; closes the gap between admit's vacuity gate and repository tests."
+  },
+  {
+   "rank": 3,
+   "ids": [
+    "lesson-lead-the-report-with-the-gap"
+   ],
+   "class": "D",
+   "opened": 24,
+   "value": "high: the gap was in the manifest and nobody read past the green",
+   "cost": "low once a report file exists: set equality against coverage_manifest unverified and requirement_proof weak",
+   "why": "Highest opened count of B and D; the gate already holds the truth to compare against."
+  },
+  {
+   "rank": 4,
+   "ids": [
+    "rule-frontend-real-browser-flow"
+   ],
+   "class": "B",
+   "opened": 20,
+   "value": "medium to high: UI changes that pass unit tests but fail the production build ship broken",
+   "cost": "medium: build detection is easy, builds are slow and may need env vars; start as a warning",
+   "why": "Often needed; only the build half is mechanical, the flow stays guidance."
+  },
+  {
+   "rank": 5,
+   "ids": [
+    "lesson-numbers-need-their-query",
+    "lesson-state-a-numbers-scope"
+   ],
+   "class": "D",
+   "opened": 37,
+   "value": "high for client documents: untraceable or mis-scoped numbers reached a client campaign",
+   "cost": "medium to high: needs a report shape with numbers tied to fact_ledger ids and a noisy number scanner",
+   "why": "Large combined demand, but the report standard has to come first."
+  },
+  {
+   "rank": 6,
+   "ids": [
+    "finding-diff-derived-predicates-narrow",
+    "finding-valid-variant-kills-format-pinning"
+   ],
+   "class": "B",
+   "opened": 6,
+   "value": "medium: over-constrained pins fail correct work silently",
+   "cost": "very low: read valid_variant_refs from each derived check's pins file and surface the warning",
+   "why": "Almost free; makes an existing pins warning visible where it is read."
+  },
+  {
+   "rank": 7,
+   "ids": [
+    "lesson-running-a-suite-is-not-a-read"
+   ],
+   "class": "B",
+   "opened": 3,
+   "value": "medium: protects the user's repository from silent rewrites by its own suite",
+   "cost": "low to medium: full fingerprint around harness-run commands; build outputs need to be notes",
+   "why": "Generalises an existing git-status check to the cases its limits name."
+  },
+  {
+   "rank": 8,
+   "ids": [
+    "lesson-evidence-write-once"
+   ],
+   "class": "B",
+   "opened": 2,
+   "value": "medium: a rewritten evidence file still counts today",
+   "cost": "low: store sha256 at awbp evidence time, compare in _requirement_row",
+   "why": "Small change inside existing code paths."
+  },
+  {
+   "rank": 9,
+   "ids": [
+    "lesson-easy-tasks-cannot-show-lift",
+    "rule-preflight-environment-before-paid-runs",
+    "lesson-keep-checks-hidden-from-compared-arms"
+   ],
+   "class": "B",
+   "opened": 23,
+   "value": "medium: each wasted paid calls or contaminated a campaign once",
+   "cost": "low: three refusals in run-benchmark-stage.ps1 using records that already exist",
+   "why": "Benchmark runner scope only, not any repository, so they rank below the general gates despite low cost."
+  },
+  {
+   "rank": 10,
+   "ids": [
+    "lesson-single-trial-not-verdict",
+    "finding-loop-floor-at-bare-canary"
+   ],
+   "class": "D",
+   "opened": 18,
+   "value": "medium: stops single-run verdicts and best-trial claims",
+   "cost": "low: summarize-benchmark-campaign.ps1 already has per-run rows; add trials[], min and a pre-registered band",
+   "why": "Benchmark scope; the summarizer already flags one-trial cells."
+  },
+  {
+   "rank": 11,
+   "ids": [
+    "rule-report-failures-and-skips"
+   ],
+   "class": "D",
+   "opened": 3,
+   "value": "medium",
+   "cost": "medium: per-framework output parsing",
+   "why": "Useful but parsing cost per stack is real."
+  },
+  {
+   "rank": 12,
+   "ids": [
+    "rule-claude-code-permission-rules-use-edit-read",
+    "rule-no-default-execution-strategy"
+   ],
+   "class": "B",
+   "opened": 0,
+   "value": "low to medium",
+   "cost": "very low",
+   "why": "Trivial to build but no graded run needed them; build only alongside other work."
+  }
+ ]
+}

@@ -1,0 +1,176 @@
+from __future__ import annotations
+
+import builtins
+import functools
+import inspect
+import sys
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+import pytest
+
+import platformdirs
+from platformdirs.android import Android
+
+builtin_import = builtins.__import__
+
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping, Sequence
+    from types import ModuleType
+
+
+def test_package_metadata() -> None:
+    assert hasattr(platformdirs, "__version__")
+    assert hasattr(platformdirs, "__version_info__")
+
+
+def test_method_result_is_str(func: str) -> None:
+    method = getattr(platformdirs, func)
+    result = method()
+    assert isinstance(result, str)
+
+
+def test_property_result_is_str(func: str) -> None:
+    dirs = platformdirs.PlatformDirs("MyApp", "MyCompany", version="1.0")
+    result = getattr(dirs, func)
+    assert isinstance(result, str)
+
+
+def test_method_result_is_path(func_path: str) -> None:
+    method = getattr(platformdirs, func_path)
+    result = method()
+    assert isinstance(result, Path)
+
+
+def test_property_result_is_path(func_path: str) -> None:
+    dirs = platformdirs.PlatformDirs("MyApp", "MyCompany", version="1.0")
+    result = getattr(dirs, func_path)
+    assert isinstance(result, Path)
+
+
+def test_function_interface_is_in_sync(func: str) -> None:
+    function_dir = getattr(platformdirs, func)
+    function_path = getattr(platformdirs, func.replace("_dir", "_path"))
+    assert inspect.isfunction(function_dir)
+    assert inspect.isfunction(function_path)
+    function_dir_signature = inspect.Signature.from_callable(function_dir)
+    function_path_signature = inspect.Signature.from_callable(function_path)
+    assert function_dir_signature.parameters == function_path_signature.parameters
+
+
+@pytest.mark.parametrize("func", ["user_applications_dir", "user_applications_path"])
+def test_user_applications_function_boolean_options_are_keyword_only(func: str) -> None:
+    # These options have not shipped yet, so they can be keyword-only without breaking any caller.
+    parameters = inspect.Signature.from_callable(getattr(platformdirs, func)).parameters
+    positional = [name for name, param in parameters.items() if param.kind is param.POSITIONAL_OR_KEYWORD]
+    assert positional == ["appname", "appauthor", "version"]
+
+
+@pytest.mark.parametrize("func", ["site_applications_dir", "site_applications_path"])
+def test_site_applications_function_keeps_multipath_positional(func: str) -> None:
+    # multipath has been the first positional argument since 4.9.0, so the app arguments are keyword-only.
+    parameters = inspect.Signature.from_callable(getattr(platformdirs, func)).parameters
+    positional = [name for name, param in parameters.items() if param.kind is param.POSITIONAL_OR_KEYWORD]
+    assert positional == ["multipath", "ensure_exists"]
+
+
+def test_function_matches_its_property_for_app_arguments(func: str) -> None:
+    function = getattr(platformdirs, func)
+    scoped = getattr(platformdirs.PlatformDirs("MyApp", "MyCompany", version="1.0"), func)
+    if {"appname", "version"} <= inspect.Signature.from_callable(function).parameters.keys():
+        assert function(appname="MyApp", appauthor="MyCompany", version="1.0") == scoped
+    else:
+        # A function without the app arguments can only ever return the unscoped base directory, so a property that
+        # is app-scoped on any platform is out of its reach. Only one direction holds: a function may have to take
+        # arguments this platform ignores because another platform scopes the same property.
+        assert scoped == getattr(platformdirs.PlatformDirs(), func)
+
+
+@pytest.mark.parametrize("root", ["A", "/system", None])
+@pytest.mark.parametrize("data", ["D", "/data", None])
+@pytest.mark.parametrize("path", ["/data/data/a/files", "/C"])
+@pytest.mark.parametrize("shell", ["/data/data/com.app/files/usr/bin/sh", "/usr/bin/sh", None])
+@pytest.mark.parametrize("prefix", ["/data/data/com.termux/files/usr", None])
+def test_android_active(  # ruff:ignore[too-many-arguments]
+    monkeypatch: pytest.MonkeyPatch,
+    root: str | None,
+    data: str | None,
+    path: str,
+    shell: str | None,
+    prefix: str | None,
+) -> None:
+    for env_var, value in {"ANDROID_DATA": data, "ANDROID_ROOT": root, "SHELL": shell, "PREFIX": prefix}.items():
+        if value is None:
+            monkeypatch.delenv(env_var, raising=False)
+        else:
+            monkeypatch.setenv(env_var, value)
+
+    from platformdirs.android import _android_folder  # ruff:ignore[import-outside-top-level]
+
+    _android_folder.cache_clear()
+    monkeypatch.setattr(sys, "path", ["/A", "/B", path])
+
+    expected = (
+        root == "/system" and data == "/data" and shell is None and prefix is None and _android_folder() is not None
+    )
+    if expected:
+        assert platformdirs._set_platform_dir_class() is Android  # ruff:ignore[private-member-access]
+    else:
+        assert platformdirs._set_platform_dir_class() is not Android  # ruff:ignore[private-member-access]
+
+
+def _fake_import(
+    name: str,
+    globals: Mapping[str, object] | None = None,  # ruff:ignore[builtin-argument-shadowing]
+    locals: Mapping[str, object] | None = None,  # ruff:ignore[builtin-argument-shadowing]
+    fromlist: Sequence[str] | None = (),
+    level: int = 0,
+) -> ModuleType:
+    if name == "ctypes":
+        msg = f"No module named {name}"
+        raise ModuleNotFoundError(msg)
+    return builtin_import(name, globals, locals, fromlist, level)
+
+
+def mock_import(func: Callable[..., None]) -> Callable[..., None]:
+    @functools.wraps(func)
+    def wrap(*args: Any, **kwargs: Any) -> None:  # ruff:ignore[any-type]
+        platformdirs_module_items = [item for item in sys.modules.items() if item[0].startswith("platformdirs")]
+        try:
+            builtins.__import__ = _fake_import  # ty: ignore[invalid-assignment]
+            for name, _ in platformdirs_module_items:
+                del sys.modules[name]
+            return func(*args, **kwargs)
+        finally:
+            # restore original modules
+            builtins.__import__ = builtin_import
+            for name, module in platformdirs_module_items:
+                sys.modules[name] = module
+
+    return wrap
+
+
+@mock_import
+def test_no_ctypes(func: str) -> None:
+    import platformdirs  # ruff:ignore[import-outside-top-level]
+
+    dirs = platformdirs.PlatformDirs("MyApp", "MyCompany", version="1.0")
+    result = getattr(dirs, func)
+    assert isinstance(result, str)
+
+
+def test_mypy_subclassing() -> None:
+    # Ensure that PlatformDirs / AppDirs is seen as a valid superclass by mypy
+    # This is a static type-checking test to ensure we work around
+    # the following mypy issue: https://github.com/python/mypy/issues/10962
+    class PlatformDirsSubclass(platformdirs.PlatformDirs): ...
+
+    class AppDirsSubclass(platformdirs.AppDirs): ...
+
+
+@pytest.mark.parametrize("kind", ["config", "data", "cache", "state", "log", "runtime"])
+def test_iter_dirs_yields_user_before_site(kind: str) -> None:
+    # docs/howto.rst merges config in reverse of this order so the user directory wins.
+    dirs = platformdirs.PlatformDirs("MyApp", "MyCompany", version="1.0")
+    assert next(getattr(dirs, f"iter_{kind}_dirs")()) == getattr(dirs, f"user_{kind}_dir")

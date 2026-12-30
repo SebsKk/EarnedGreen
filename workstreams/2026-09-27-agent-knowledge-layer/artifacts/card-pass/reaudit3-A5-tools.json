@@ -1,0 +1,96 @@
+{
+  "slice": "A5-tools",
+  "round": 3,
+  "auditor": "independent re-auditor (round 3), read-only",
+  "method": "Scope: 7 changed cards plus all 4 acked_only cards (the list holds 4, fewer than the requested sample of 5). Every claim was re-resolved with knowledge.located_section/section_hash, and each quote was matched verbatim. All 60 claims on the 11 cards have their quote at the stated locator and a matching section_hash (the 9 claims on tool-mcp-server and tool-model-route also resolve). knowledge.py check --no-coverage finds 205 cards with 67 problems, all of them 'run build' (generated md/INDEX/MENU/index.json still built for 0.6.8). No card validation errors and no stale sections remain. Code read against the card text: oracle_plan.py read_baseline/_repo_tests_row/plan/render; awbp.py cmd_init and build_parser (--workspace is a top-level option that defaults to cwd); pre_submit_gate.py verification-loop block (lines 365-441), hygiene block and result; harness_checks.py verify_refreeze, record_refreeze, anchor_root/key/path, start_anchor, _append_anchor_step, verify_external_anchor; prepare_context.py module copies; check_authoring/verification_loop record_refreeze callers; adaptive_router.py contains(), score_module, reserve_security_slot, route; tools/route.ps1 Test-Term, riskMap, reserved slot; both catalogs; mcp_capabilities/mcp_worker for eg_oracle_plan, eg_notes_bank, eg_process_metrics. Runs, with TMP/TEMP and AWBP_ANCHOR_DIR set to a private scratch folder: test_owner_external_anchor.py 32/0 and test_owner_router_signals.py 14/0 (repo git status unchanged afterwards). oracle_plan on a scratch repo with no .agentic shows repo-tests as [ ? ] and a verdict of WEAK, with advice that the tests are not counted. With a partly-red baseline it gives STRONG, names the red test, and counts only the green one. adaptive_router with forced lite and a password task adds security-boundaries beyond the one-module budget. 'retries'/'timeouts' load reliability-contract. awbp.py mcp --tools lists eg_process_metrics and eg_claims_ledger.",
+  "cards": [
+    {
+      "id": "tool-host-rules",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "claims[2] quote is present in the corrected BENCHMARKS row. claims[3] resolves under the renamed heading 'Client-facing document, three arms'. The new CAPABILITIES A quote is present. evidence.detail matches both documents and the manifest release_0_6_5_delta wording ('ONLY mechanically-measurable difference between two arms'). The card's 'one task' wording where the row says 'one family' matches the manifest's 'one task and one trial per arm'. The repo-tests baseline change does not touch this card: it only borrows oracle_plan's TEST_FILE matcher, and host_rules.discover still imports and applies it."
+    },
+    {
+      "id": "tool-oracle-cli-guards",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "Both CAPABILITIES A quotes and the BENCHMARKS 'The parser rework — the envelope measurement' row '| harness | **0.00** |' are present. Release history 0.4.0 row present. oracle-guide Layer 2 re-hash matches. evidence.detail is accurate: manifest notes (1) credit regression protection, CAPABILITIES repeats it, BENCHMARKS labels the arm harness, and 0.6.2 records no differentiation on globex-era-v3-gen4."
+    },
+    {
+      "id": "tool-pre-submit-gate",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "W2b is reflected correctly. verify_external_anchor holds enforcement.json, the anchored chain, the suite's refreezes and the current digest to ~/.earned-green/anchors/<key>/anchor.json (anchor_root honours AWBP_ANCHOR_DIR). record_refreeze (called by check_authoring.merge and verification_loop ingest_findings) appends each step to it. With the anchor present, deleting admitted checks together with the in-suite refreezes fails. With no anchor the gate prints one WARNING and records warning id check-suite-anchor, and freeze_anchor.status is 'missing'. limits[0] is right about a run from awbp/: expected_freeze is None, so an existing anchor fails ('different task-time digest'), and a missing anchor skips verify_refreeze with only the WARNING. The residual (anchor is an ordinary home-folder file) matches the W2b residual_risk. Owner test passes 32/0."
+    },
+    {
+      "id": "tool-oracle-plan",
+      "ok": false,
+      "problems": [
+        "do[1] is not runnable as written. It says 'Run python <earned-green>/awbp/awbp.py init on the repository first' but gives neither the working directory nor --workspace. awbp.py takes --workspace as a top-level option that defaults to the current directory, so run from the Earned Green clone (where the <earned-green> path points) it initialises Earned Green, not the target, and oracle_plan --repo <repo> still shows the tests as [ ? ]. The sibling card tool-awbp-init says 'From the repository:'. The step also does not say that init runs the repository's own test suite and writes .agentic/project.json, although this card is otherwise read_only and stresses that oracle_plan never runs the suite."
+      ],
+      "fix": "do[1]: 'Run python <earned-green>/awbp/awbp.py init from the repository root (or python <earned-green>/awbp/awbp.py --workspace <repo> init) first when its own tests should count; init runs the repo's suite and records the per-test baseline in .agentic/project.json. oracle_plan never runs the suite, and without that baseline the tests show as [ ? ] (present, not counted) and cannot make the plan STRONG.' The rest of the card is verified: limits[0] matches read_baseline states green/partly-red counted and all-red/red-unknown/not-run/not-recorded not counted, the render marks and the advice line. The two new oracle_plan.py claims resolve, and the scratch runs reproduce WEAK/[ ? ] without a baseline and STRONG counting only the green test with a partly-red one."
+    },
+    {
+      "id": "tool-route-context-pack",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "The five new claims resolve (manifest release_0_6_9_delta x2, route.ps1 vocabulary comment, adaptive_router plural and lite comments). Both catalogs hold the six added modules. Both routers carry the identical security list, and test_owner_router_signals.py pins equality and plurals (14/0). The route.ps1 Test-Term plural variants and adaptive contains() (s/es, y->ies) both match plurals. limits[2] matches reserve_security_slot and the route.ps1 slot: in lite the one slot always holds always-on verification-evidence, so security is added beyond the budget, as the probe shows. The classic router also displaces when hard_limit_characters is full, and its signal also fires on payments/data-loss recall. The card's 'for example' and 'budget is full' wording leaves nothing false."
+    },
+    {
+      "id": "tool-notes-bank",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "BENCHMARKS Null 3 ('stays promoted as process memory only') and CAPABILITIES 'What has to change, in order' ('its only caller is the MCP tool eg_notes_bank') quotes are present. Code agrees: only mcp_capabilities imports notes_bank; facts_store.py mentions it only in its docstring. The router flag is a keyword hit on 'route' mode and does not bear on this card."
+    },
+    {
+      "id": "tool-oracle-plan-test-discovery",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "The summary sentence and the new limits[2] match oracle_plan: the count is evidence, counts_as_oracle comes only from the green/partly-red baseline states, red tests are named, and with no baseline the row is [ ? ]. The new claim resolves."
+    },
+    {
+      "id": "tool-fixture-admission",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "Ack right. The CAPABILITIES E row '| `fixture_admission` | **nothing calls it** |' is unchanged, and code agrees (no MCP handler, no caller in awbp/tools/Evals/Setup). The 'format adversary' is fixture_admission's own option, not the awbp adversary step."
+    },
+    {
+      "id": "tool-instrument-hygiene",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "Ack right. The prepare_context.py module-copy quote is still at line 263. The card's gate description matches pre_submit_gate: a check lacking an example or a pattern is skipped, the no-examples note appears when no rules result, and a dead rule fails. The card is more precise than CAPABILITIES' 'A check with no example is reported'."
+    },
+    {
+      "id": "tool-process-metrics",
+      "ok": false,
+      "problems": [
+        "The ack is right against the source: the CAPABILITIES E row quote is unchanged. The card is still false of the code, and the problem predates this round. claims[0].text 'Nothing calls it.' and evidence 'CAPABILITIES.md: nothing calls it' contradict awbp/mcp_capabilities.py h_process_metrics, which imports and runs process_metrics as eg_process_metrics (listed by awbp.py mcp --tools). The card's own do step and tool.mcp_tool name that tool. By CAPABILITIES' own usage an MCP tool counts as a caller: it says notes_bank's 'only caller is the MCP tool eg_notes_bank'. The E row is stale for process_metrics, and likewise for claims_ledger/eg_claims_ledger, which is outside this slice."
+      ],
+      "fix": "claims[0].text: 'CAPABILITIES.md files it as infrastructure that nothing calls.' evidence.detail: 'Campaign instrumentation. CAPABILITIES.md says nothing calls it; in code its only caller is the on-request MCP tool eg_process_metrics, and nothing runs it automatically. Not measured itself.' Separately, flag CAPABILITIES.md section E (process_metrics and claims_ledger rows) to the owner so the source can be corrected."
+    },
+    {
+      "id": "tool-spec-synthesis",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "Ack right. The CAPABILITIES B spec_synthesis row now reads 'yes, idea-tracker', and the quote and the card's idea-tracker wording still hold. The pre_submit_gate.py 'no spec-freeze record' quote is still present after the anchor edits. tools/spec-synthesis.ps1 exists."
+    }
+  ],
+  "summary": {
+    "n": 11,
+    "all_ok": false,
+    "not_ok": ["tool-oracle-plan", "tool-process-metrics"],
+    "out_of_card_actions": [
+      "Run python awbp/knowledge.py build: all 67 remaining knowledge-check problems are generated outputs still built for 0.6.8.",
+      "CAPABILITIES.md section E still says 'nothing calls it' for process_metrics and claims_ledger, although eg_process_metrics and eg_claims_ledger call them."
+    ]
+  }
+}

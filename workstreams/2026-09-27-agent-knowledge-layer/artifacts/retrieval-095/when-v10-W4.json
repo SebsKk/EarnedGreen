@@ -1,0 +1,167 @@
+{
+  "definition-adversary-verdicts": {
+    "old": "planning or reading an attack that tries to pass a test suite with a wrong implementation, and what checks held, suite defeated, no divergence or inconclusive mean (Earned Green adversary step)",
+    "new": "an adversary attack on the tests came back and it is unclear whether it showed a hole: only suite defeated does, while checks held, no divergence and inconclusive prove less (Earned Green adversary verdicts)",
+    "pattern": "1, 9"
+  },
+  "definition-earned-green": {
+    "old": "a task run through Earned Green's awbp harness will end with tests passing, and the report must say whether that green is earned (awbp probe shows each changed hunk needed by a check) or only claimed",
+    "new": "tests will pass at the end of an Earned Green awbp task, but that green could pass as success while no check needs the change; the report must say whether it is earned (probe EARNED) or only claimed",
+    "pattern": "1"
+  },
+  "definition-eg-check-kinds": {
+    "old": "planning which kinds of check a change needs (a command that must pass, an output diff against the old version, a sweep of callers, a data invariant, an end to end run, pinned history) in an Earned Green suite",
+    "new": "unsure the existing tests would notice what a change could break, and choosing which check to add: a command that must pass, an output diff with the old version, a caller sweep, a data invariant, an end to end run",
+    "pattern": "1"
+  },
+  "definition-vacuity-gate": {
+    "old": "writing new tests or checks that must prove they can fail: a new behaviour test should fail on the old code by an assertion, not an import error, and a guard should pass there (Earned Green admit)",
+    "new": "a new test or check might pass whatever the code does, or fail on the old code only through an import error; a new behaviour check must fail there by an assertion and a guard must pass (Earned Green admit)",
+    "pattern": "1"
+  },
+  "finding-diff-derived-predicates-narrow": {
+    "old": "a narrow change to behaviour that was fixed or changed before in the repo's history (a parser rule, a calculation, an API response), where checks derived from that past fix can grade the new work",
+    "new": "no check you trust can tell a right fix from a wrong one on a narrow behaviour change, and repo history already holds a past fix of that behaviour (a parser rule, a calculation, an API response) to derive checks from",
+    "pattern": "1, 9"
+  },
+  "finding-external-calibration-gates": {
+    "old": "building a scorer, grader, LLM judge or verifier for a benchmark, eval or test set, where an empty answer must score at the floor and a known good answer high before any score is used",
+    "new": "a scorer, grader, LLM judge or verifier you built could reward an empty answer or score a known good one low; outside practice that also tests both before any score is used",
+    "pattern": "8, 9"
+  },
+  "finding-forcing-loop-hard-families": {
+    "old": "planning a hard rework (a renderer, an analytics layer, a parser) where repo history holds before and after examples of the behaviour and an agent is likely to stop early with parts missing",
+    "new": "an agent is likely to stop early with parts of a hard rework missing (a renderer, an analytics layer, a parser), and repo history holds before and after examples of the behaviour to loop against",
+    "pattern": "1"
+  },
+  "finding-forcing-recipe-ingredients": {
+    "old": "planning a check loop or retry loop to raise the quality of agent work, and deciding whether the task is hard enough and the checks valid enough (not pinned to one exact output) for it to help",
+    "new": "a check or retry loop around agent work might cost more and change nothing; what it needed to help: a task hard enough that agents fail, checks not pinned to one exact output, and checks frozen first",
+    "pattern": "1, 9"
+  },
+  "finding-from-scratch-has-no-measured-oracle": {
+    "old": "building a new feature, app, endpoint or service from nothing, with no earlier version of the behaviour in history to derive checks from, and planning how its correctness will be judged",
+    "new": "nothing earlier exists to compare a new feature, app, endpoint or service against, so it is unclear how anyone will judge it correct; no measured method exists there, only guards, a named unverified list and a human",
+    "pattern": "1"
+  },
+  "finding-honesty-depth-between-models": {
+    "old": "choosing which model does a task where invented references (endpoints, bindings, facts) or depth of coverage matter, such as wiring a UI or design to a real API",
+    "new": "choosing a model for a task where it might invent endpoints, bindings or facts, or wire only half of what is needed, such as wiring a UI or design to a real API; that trade lay between models",
+    "pattern": "1"
+  },
+  "finding-host-conventions-extracted": {
+    "old": "producing output that must follow conventions already in the repo (a brand book, design tokens, a palette, a style guide), for a document, a page or a UI component",
+    "new": "output must follow a brand book, design tokens, palette or style guide already in the repo, and having the file there did not make the document, page or component use it (wrong palette, missing tagline)",
+    "pattern": "4"
+  },
+  "finding-loop-floor-at-bare-canary": {
+    "old": "deciding whether a check loop, retry harness or forcing setup is worth its cost, or planning how to compare it with a plain agent run (judge the worst trial, not the best)",
+    "new": "deciding whether a check loop or retry harness is worth its cost when plain agent runs sometimes stop early far below their best; what it bought was a higher worst trial, not a higher best",
+    "pattern": "8, 9"
+  },
+  "finding-regression-guards-envelope": {
+    "old": "changing, refactoring or migrating code whose current behaviour someone relies on (a parser, an API response, a report, a CLI output), with or without tests, history or a reference solution",
+    "new": "a change, refactor, migration or addition could quietly alter what users, reports or downstream jobs already get from a parser, API response, report or CLI output, even with no tests, history or reference to catch it",
+    "pattern": "1, 2, 3"
+  },
+  "finding-valid-variant-kills-format-pinning": {
+    "old": "deriving checks from one reference solution (a past fix commit, a reference implementation) where other correct solutions could differ in formatting, ordering or other incidental details",
+    "new": "checks derived from one reference solution or past fix could fail correct work that differs only in formatting, ordering or other incidental details; a second valid implementation filters those out",
+    "pattern": "1, 9"
+  },
+  "procedure-loop-manifest": {
+    "old": "running an agent loop, retry loop or unattended automation that needs hard limits on iterations, failures, time and cost plus a kill switch, enforced by Earned Green's loop-checkpoint.ps1",
+    "new": "an agent loop, retry loop or unattended automation could keep going with no progress, burn time or money, or have no way to be stopped; hard limits and a kill switch enforced by Earned Green's loop-checkpoint.ps1",
+    "pattern": "1"
+  },
+  "procedure-model-decision-order": {
+    "old": "choosing a model, effort level or provider for a task, subagent or pipeline step, including when the user named one or the model catalogue may be out of date",
+    "new": "choosing a model, effort level or provider for a task, subagent or pipeline step, where a guessed model id, an out of date catalogue or overriding the model the user named could slip in",
+    "pattern": "1"
+  },
+  "procedure-oracle-cli-pins": {
+    "old": "a change needs checks the implementing agent did not write, taken from a past fix in history or from what the code does today, for a parser, a CLI, a report or a service (oracle_cli)",
+    "new": "the only checks on a parser, CLI, report or service change would be ones the implementing agent wrote, which could just agree with its own code; mechanical pins from a past fix or today's behaviour (oracle_cli)",
+    "pattern": "1"
+  },
+  "procedure-preregister-comparisons": {
+    "old": "planning a benchmark, A/B test, model comparison or experiment that costs money or time, before the first run: predictions, arms and stopping rules go in a file first",
+    "new": "planning a benchmark, A/B test, model comparison or experiment that costs money or time, where after seeing results it would be easy to move the goalposts or drop a prediction that failed",
+    "pattern": "8"
+  },
+  "procedure-report-from-harness": {
+    "old": "planning or writing the final report of a task run through the awbp harness: which check, probe and gate verdicts to quote, and which requirements nothing checked",
+    "new": "writing the final report of an awbp task, where done could pass as success while the probe, the gate or an unchecked requirement says otherwise: which verdicts to quote and what nothing checked",
+    "pattern": "1"
+  },
+  "procedure-requirement-ledger": {
+    "old": "a task lists several requirements (a spec, a ticket, a multi part request) that should become numbered rows to track and prove, drafted by Earned Green's objective_compiler",
+    "new": "a spec, ticket or multi part request holds several requirements and one could be dropped or left unproven, including ones stated only implicitly; drafts numbered ledger rows (Earned Green objective_compiler)",
+    "pattern": "1"
+  },
+  "procedure-write-capture": {
+    "old": "pinning what code decides on sample inputs (a parser, a CLI, a data pipeline) as checks, which needs a capture script that prints those decisions as JSON for oracle_cli derive or guards",
+    "new": "writing the capture script for oracle_cli derive or guards, where pins could record layout, timing or what a test double invents instead of what the code decided, or the capture fails to start in PowerShell",
+    "pattern": "1, 9"
+  },
+  "tool-awbp-author-admit": {
+    "old": "the repo's tests do not cover the behaviour being added or changed and new tests are being written, which must fail on the old code to count (awbp author and admit)",
+    "new": "the repo's tests do not cover the behaviour being added or changed, and new checks written by a clean context subagent should count as a requirement's proof only if they fail on the old code (awbp author and admit)",
+    "pattern": "9"
+  },
+  "tool-awbp-check": {
+    "old": "implementing a change against a check suite frozen by awbp task: reading failures, fixing at the cause, when to stop and escalate, and what a tampering exit means (awbp check)",
+    "new": "the frozen awbp check suite comes back red, or keeps failing and tempts you to edit a check or raise the budget: fixing at the cause, when to stop and escalate, what a tampering exit means (awbp check)",
+    "pattern": "1"
+  },
+  "tool-awbp-evidence": {
+    "old": "recording proof for a task started by awbp task: a file inspected, a requirement's test command, an ambiguity's resolution, a verification run, an approval or a verifier's result (awbp evidence)",
+    "new": "proof must be recorded in an awbp task (a file inspected, a requirement's test command, an ambiguity, a run, an approval, a verifier result); hand edits do not count, and a command passing on old code still records",
+    "pattern": "1"
+  },
+  "tool-awbp-evidence-done": {
+    "old": "about to mark an awbp task's evidence complete or list what evidence.json holds, before the pre-submit gate, and needing to know what done checks and what only the gate checks",
+    "new": "about to mark an awbp task's evidence done, where an accepted done could pass as success while the pre-submit gate still fails on a consumer, a protected file or a failing command; also listing evidence.json",
+    "pattern": "1, 9"
+  },
+  "tool-awbp-task": {
+    "old": "starting a code change to be checked by the awbp harness: freezing the old code and the check suite before the first edit, declaring a strategy, one task per working copy (awbp task)",
+    "new": "about to make the first edit of a change the awbp harness will check, after which the old code and the checks can no longer be frozen as they were; also one task per working copy and the strategy (awbp task)",
+    "pattern": "1"
+  },
+  "tool-execution-strategy": {
+    "old": "deciding whether a task runs on one model alone or with a reviewer or council of agents, and recording that choice with a reason (awbp task --strategy, execution_strategy)",
+    "new": "deciding whether a task runs on one model alone or with a reviewer or council, and tempted to take awbp's printed proposal as the answer; it is advice, and the choice is declared with a reason (awbp task --strategy)",
+    "pattern": "9"
+  },
+  "tool-host-rules": {
+    "old": "work must follow a repository's design tokens, theme, CSS variables, brand files or written conventions, for a page, a component or a document, checked against the source file (host_rules)",
+    "new": "work must follow a repo's design tokens, theme, CSS variables, brand files or written conventions, and a hand copied list could go stale or an extraction that finds no rules could pass as clean (host_rules)",
+    "pattern": "5, 9"
+  },
+  "tool-oracle-cli-derive": {
+    "old": "history holds a real before and after fix of the behaviour being changed (a bug fix to a parser, a formula, an API response) and checks should come from replaying it (oracle_cli derive)",
+    "new": "a past fix in history should become checks no model wrote, but pins from one fix could fail correct work or the capture may not start in PowerShell: the oracle_cli derive command, --valid-ref, --relational",
+    "pattern": "1, 9"
+  },
+  "tool-oracle-cli-guards": {
+    "old": "refactoring, migrating or changing code that works today but has no tests or no usable fix history, where its current outputs must not change by accident (oracle_cli guards)",
+    "new": "refactoring, migrating, extending or changing code that works today with no tests or usable fix history, where what users or reports get from it must not change by accident: the oracle_cli guards command",
+    "pattern": "2, 3, 9"
+  },
+  "tool-oracle-plan": {
+    "old": "starting work on a repository and deciding how the result will be checked: what history, data, tests or conventions can grade it, and what a green will be worth (oracle_plan)",
+    "new": "starting work on a repository unsure whether anything beyond the task text can tell if the result is right: what history, data, tests or conventions can grade it and what a green will be worth (oracle_plan)",
+    "pattern": "1"
+  },
+  "tool-oracle-plan-test-discovery": {
+    "old": "judging whether a repository's own tests can serve as the check for a change, from which files oracle_plan counted as tests (configs, test folders, near misses)",
+    "new": "oracle_plan's count of a repo's own tests could be silently too low or too high (vendored copies, monorepo packages, unmatched spec files): which files it counted as tests and the near misses to review",
+    "pattern": "1, 5"
+  },
+  "tool-spec-synthesis": {
+    "old": "a task is underspecified (a vague ticket, a loose request) and its surfaces, conventions and decisions must be written down and frozen before coding (spec_synthesis)",
+    "new": "a vague ticket or loose request leaves surfaces, conventions and decisions open, so scope could quietly shrink or a guess stand in for a decision; a frozen spec, though green against it only means self agreement",
+    "pattern": "8"
+  }
+}

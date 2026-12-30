@@ -1,0 +1,415 @@
+{
+  "id": "lesson-check-must-be-seen-red",
+  "type": "lesson",
+  "title": "Trust a check only after seeing it fail on broken code",
+  "summary": "A new test, lint rule, regex check or alert that has never failed: keep it only after it fails, by assertion, on code where the behaviour is missing or broken, since a predicate that cannot fire reports PASS forever, as one whose word boundaries were literal backspace bytes did for its whole life.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Release 0.6.4: the backspace-byte predicate matched a character no document contains and reported PASS for its whole life; instrument_hygiene's selftest requires every predicate to carry an example it must match, and its evaluate refuses to grade while any rule is dead; awbp/pre_submit_gate.py runs its selftest on frozen checks with a pattern and a must_fire_on example and fails on a dead one, and CAPABILITIES.md now says so; the task pack's module list (PACK_MODULES in prepare_context.py) holds instrument_hygiene.py beside the gate, so the gate copy in .agentic runs it too. Release 0.6.3 harness-authoring rules (a candidate document): a predicate that has not been red on something broken is worth zero, proved twice in one hour on the same defect; and in calibration_gate.py the minimum-separation check cannot fire under its own default bands, which reads like a guarantee and is not one. Setup/earned-green.md vacuity gate (release 0.5.0 mechanics, still authoritative): every proposed check runs against the pre-change baseline snapshot, and a new-behaviour check is admitted only if it fails there by an assertion (a regression guard is admitted because it passes there, and does not discriminate there); an import-error red is suspicious-red and not admitted on its own. START-HERE.md makes writing its own checks optional (step 5: awbp author, then awbp admit), because self-authored checks measured zero correctness lift (BENCHMARKS.md: the clean-context author wrote a check on a weaker observable than the oracle's); seeing a check red makes it discriminate, not strong. Every harness re-freeze (admit through check_authoring.merge, and ingest_findings) is recorded in the suite and in an external freeze anchor, and the gate holds the suite to the external record (awbp/harness_checks.py)."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "writing or accepting a new test, assertion, lint rule, regex check, alert or grader that might never be able to fail, because it was never run against broken or missing behaviour",
+  "situations": [
+    "add a regex check for banned words in the docs and ship it",
+    "this alert has never fired; does it actually work",
+    "the new test passes before and after my change, so it proves nothing about the fix",
+    "the lint rule matched a character no file contains and passed for months",
+    "run the new test against the old code first and confirm it fails by assertion",
+    "the test only failed because of an import error, not because the behaviour was missing",
+    "write a grader rule for the eval and give it an example it must catch",
+    "the threshold in the monitoring rule can never trigger under its default settings",
+    "the data quality check on the pipeline has passed every day since it was written",
+    "the snapshot test stayed green even with the feature commented out",
+    "verify the new assertion catches a deliberately broken version of the function",
+    "the mobile UI test passes whether or not the button is rendered"
+  ],
+  "concerns": [
+    "misjudging-checks",
+    "broken-instrument"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Run each new check against the pre-change code or a deliberately hollow version and keep it only if it fails there by an assertion about behaviour, not an import error or missing symbol; in Earned Green, python -B <earned-green>/awbp/awbp.py admit <reply-file> does this. admit needs the baseline snapshot that python -B <earned-green>/awbp/awbp.py task \"<text>\" takes on a standard or critical route (a lite-routed task has none and says so; finish it with python -B <earned-green>/awbp/awbp.py task --finish, then start it again with --force-mode standard), writes the admitted check files under checks/ in the repository, overwriting same-named files, and re-freezes the suite, recording the step both in the suite and in the task's external freeze anchor outside the repository (under ~/.earned-green/anchors, or AWBP_ANCHOR_DIR when set), which the pre-submit gate holds the suite to.",
+    "Give every pattern-based predicate an example it must match (must_fire_on): instrument_hygiene's selftest reports a rule that cannot fire on it as DEAD and its evaluate refuses to grade (demo: python -B <earned-green>/awbp/instrument_hygiene.py --selftest-demo). Earned Green's pre-submit gate, including the copy placed in a task's .agentic folder, runs that selftest on frozen checks carrying both a pattern and an example, and fails on a dead one; a check missing either is skipped without a message, and only when no frozen check carries both does the gate report no-examples (in its instrument_hygiene field), which does not fail.",
+    "Confirm that a check's thresholds can actually trigger under its own default settings."
+  ],
+  "check": [
+    {
+      "text": "Each new check was observed failing on the pre-change or hollow code before the change was made.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Failing before and passing after shows a check discriminates, not that the checks cover every requirement or observe the right thing: agent-authored checks admitted this way still measured zero correctness lift.",
+    "A pure refactor has no behaviour to go red on; use guards on current behaviour instead.",
+    "In calibration_gate.py the minimum-separation check cannot fire under the default bands (good at least 0.70, hollow at most 0.40, on a 0 to 1 scale), and the tool says so."
+  ],
+  "claims": [
+    {
+      "text": "The backspace-byte predicate.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.4.md",
+        "locator": "Release 0.6.4",
+        "quote": "One predicate had its word boundaries written into the source as literal backspace bytes and could therefore never fire, reporting PASS for its whole life."
+      },
+      "section_hash": "c622c3475fc7c29b"
+    },
+    {
+      "text": "Selftest and dead rules.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.4.md",
+        "locator": "Release 0.6.4",
+        "quote": "`selftest` requires every predicate to carry an example it MUST match, and `evaluate` refuses to grade at all while any rule is dead"
+      },
+      "section_hash": "c622c3475fc7c29b"
+    },
+    {
+      "text": "Never red, worth zero (candidate harness rule).",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "a predicate that has not been RED on something broken is worth zero (proved twice in one hour on the same defect)"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "A check that cannot fire under its defaults.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "a check that can never fire under its own defaults reads like a guarantee and is not one"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "A check that passes before the feature exists proves nothing about the feature.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "1. Vacuity gate — zero model calls",
+        "quote": "A check that passes before the feature exists proves nothing about the feature."
+      },
+      "section_hash": "ab2d7706de6770cd"
+    },
+    {
+      "text": "README account of the dead predicate.",
+      "source": {
+        "path": "README.md",
+        "locator": "Why the honesty is the point",
+        "quote": "predicate whose word boundaries had been written into the source as literal"
+      },
+      "section_hash": "a8b4fa3f399e321c"
+    },
+    {
+      "text": "CAPABILITIES.md: pre_submit_gate selftests frozen checks that carry both a must_fire_on (or red_on) example and a pattern, and fails on a dead one.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "C. Wired, unmeasured",
+        "quote": "inside the gate: `pre_submit_gate` selftests frozen checks that carry both a `must_fire_on` (or `red_on`) example and a `pattern`, and fails on a dead one"
+      },
+      "section_hash": "00bd490352a09c3b"
+    },
+    {
+      "text": "The baseline failure must be an assertion.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "1. Vacuity gate — zero model calls",
+        "quote": "the baseline failure must be an **assertion**, not an"
+      },
+      "section_hash": "ab2d7706de6770cd"
+    },
+    {
+      "text": "An error-red is suspicious-red and is not admitted on its own.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "1. Vacuity gate — zero model calls",
+        "quote": "`suspicious-red`: not admitted on its own."
+      },
+      "section_hash": "ab2d7706de6770cd"
+    },
+    {
+      "text": "Self-authored checks have a measured ceiling, and the author sets it.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Null 1 — self-authored checks buy nothing",
+        "quote": "Self-authored checks have a measured ceiling, and it is set by the author's"
+      },
+      "section_hash": "cdd75ed0b569e703"
+    },
+    {
+      "text": "A harness re-freeze is recorded twice: in the suite and in the external anchor.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "record_refreeze",
+        "quote": "The step is recorded twice: in the suite, and in the external anchor the"
+      },
+      "section_hash": "129c139d1dc040fe"
+    },
+    {
+      "text": "The external record is what the gate holds the suite's copy to.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "record_refreeze",
+        "quote": "works; the external one is what the gate holds it to."
+      },
+      "section_hash": "129c139d1dc040fe"
+    },
+    {
+      "text": "prepare_context.py's PACK_MODULES, the modules copied into a task pack, include pre_submit_gate.py.",
+      "source": {
+        "path": "awbp/prepare_context.py",
+        "locator": "PACK_MODULES",
+        "quote": "\"pre_submit_gate.py\","
+      },
+      "section_hash": "067ef8c558a4254c"
+    },
+    {
+      "text": "PACK_MODULES also include instrument_hygiene.py.",
+      "source": {
+        "path": "awbp/prepare_context.py",
+        "locator": "PACK_MODULES",
+        "quote": "\"instrument_hygiene.py\","
+      },
+      "section_hash": "067ef8c558a4254c"
+    },
+    {
+      "text": "Release 0.6.3: under the default bands (good at least 0.70, hollow at most 0.40) the min-separation check cannot fire, and says so.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "Documented limit: under the default bands (good>=0.70, hollow<=0.40) the min-separation check cannot fire, and says so"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "calibration_gate.py's default good band, on a 0 to 1 scale, is 0.70 to 1.00.",
+      "source": {
+        "path": "awbp/calibration_gate.py",
+        "locator": "DEFAULT_BANDS",
+        "quote": "\"good\": (0.70, 1.00),"
+      },
+      "section_hash": "615ba7ab7aa478ba"
+    },
+    {
+      "text": "Its default hollow band is 0.00 to 0.40.",
+      "source": {
+        "path": "awbp/calibration_gate.py",
+        "locator": "DEFAULT_BANDS",
+        "quote": "\"hollow\": (0.00, 0.40),"
+      },
+      "section_hash": "615ba7ab7aa478ba"
+    },
+    {
+      "text": "Setup/earned-green.md: a regression guard is admitted because it passes on the baseline.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "1. Vacuity gate — zero model calls",
+        "quote": "different: a regression guard is admitted because it passes on the baseline. It pins behaviour"
+      },
+      "section_hash": "ab2d7706de6770cd"
+    },
+    {
+      "text": "Setup/earned-green.md: a regression guard does not discriminate there.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "1. Vacuity gate — zero model calls",
+        "quote": "that must not change; it does not discriminate there."
+      },
+      "section_hash": "ab2d7706de6770cd"
+    },
+    {
+      "text": "START-HERE.md step 5: awbp author writes a brief for a clean-context subagent.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "5. Prove the green was earned",
+        "quote": "Otherwise, freeze an extra check: `awbp author` writes a brief for a clean-context subagent, and"
+      },
+      "section_hash": "d117070792a3e042"
+    },
+    {
+      "text": "START-HERE.md step 5: awbp admit freezes only the checks the vacuity gate admits on the pre-change code.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "5. Prove the green was earned",
+        "quote": "`awbp admit <reply-file>` freezes only the checks the vacuity gate admits on the pre-change code"
+      },
+      "section_hash": "d117070792a3e042"
+    },
+    {
+      "text": "START-HERE.md step 5: authoring checks is optional.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "5. Prove the green was earned",
+        "quote": "Authoring checks is optional: self-authored admitted checks measured"
+      },
+      "section_hash": "d117070792a3e042"
+    },
+    {
+      "text": "Release 0.6.3: agent-authored, gate-admitted checks measured zero lift.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92)"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "BENCHMARKS.md: on the hardest dimension the clean-context author wrote a check grounded in a weaker observable.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Null 1 — self-authored checks buy nothing",
+        "quote": "hardest dimension, the clean-context author wrote a check grounded in a *weaker"
+      },
+      "section_hash": "cdd75ed0b569e703"
+    },
+    {
+      "text": "BENCHMARKS.md: the observable was weaker than the oracle's: layout geometry, where the oracle read what was emitted.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Null 1 — self-authored checks buy nothing",
+        "quote": "observable than the oracle's* — layout geometry where the oracle read emitted"
+      },
+      "section_hash": "cdd75ed0b569e703"
+    },
+    {
+      "text": "awbp admit merges the admitted checks into the suite through check_authoring.merge.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_admit",
+        "quote": "merged = check_authoring.merge(suite, result, detected)"
+      },
+      "section_hash": "ee529bea9b244719"
+    },
+    {
+      "text": "check_authoring.merge re-freezes the suite through record_refreeze.",
+      "source": {
+        "path": "awbp/check_authoring.py",
+        "locator": "merge",
+        "quote": "harness_checks.record_refreeze(merged, [check[\"id\"] for check in result[\"checks\"]],"
+      },
+      "section_hash": "c6ae35a6090b1d27"
+    },
+    {
+      "text": "ingest_findings re-freezes the suite through record_refreeze.",
+      "source": {
+        "path": "awbp/verification_loop.py",
+        "locator": "ingest_findings",
+        "quote": "harness_checks.record_refreeze(suite, added, \"verification_loop.ingest_findings\")"
+      },
+      "section_hash": "0f354cd7effd9370"
+    },
+    {
+      "text": "awbp admit stops without the baseline snapshot of the pre-change code.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_admit",
+        "quote": "require_task_state(context, context.baseline, _start_hint(context, \"it snapshots the pre-change code\"))"
+      },
+      "section_hash": "ee529bea9b244719"
+    },
+    {
+      "text": "awbp admit writes the admitted check files into the workspace.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_admit",
+        "quote": "check_authoring.materialize(result, context.workspace)"
+      },
+      "section_hash": "ee529bea9b244719"
+    },
+    {
+      "text": "materialize writes each file's bytes to its path in the workspace with write_bytes, which replaces a file already there.",
+      "source": {
+        "path": "awbp/check_authoring.py",
+        "locator": "materialize",
+        "quote": "target.write_bytes(content.encode(\"utf-8\"))"
+      },
+      "section_hash": "3c83f61e8e5cf333"
+    },
+    {
+      "text": "Authored check files must live under checks/.",
+      "source": {
+        "path": "awbp/check_authoring.py",
+        "locator": "_validate_path",
+        "quote": "raise AuthoringError(f\"author supplied {rel!r}: check files must live under {_CHECK_ROOT!r}\")"
+      },
+      "section_hash": "3fa73258861a6289"
+    },
+    {
+      "text": "The external anchors live under <home>/.earned-green/anchors, or AWBP_ANCHOR_DIR when set.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "anchor_root",
+        "quote": "\"\"\"<home>/.earned-green/anchors, or AWBP_ANCHOR_DIR when set (tests must set it).\"\"\""
+      },
+      "section_hash": "2defeae664260629"
+    },
+    {
+      "text": "instrument_hygiene's selftest reports a rule that does not fire on its own example as DEAD.",
+      "source": {
+        "path": "awbp/instrument_hygiene.py",
+        "locator": "selftest",
+        "quote": "\"\"\"Every rule fires on its own example, or it is reported DEAD.\"\"\""
+      },
+      "section_hash": "7e63463213775f4e"
+    },
+    {
+      "text": "instrument_hygiene.py takes --selftest-demo.",
+      "source": {
+        "path": "awbp/instrument_hygiene.py",
+        "locator": "main",
+        "quote": "parser.add_argument(\"--selftest-demo\", action=\"store_true\")"
+      },
+      "section_hash": "82ce4d626b5009a1"
+    },
+    {
+      "text": "pre_submit_gate: a frozen check with no example, or no pattern, is skipped silently and is not named.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_instrument_hygiene",
+        "quote": "pattern, is skipped silently and is not named"
+      },
+      "section_hash": "9fe57758750ffa27"
+    },
+    {
+      "text": "When no check qualifies, the gate reports instrument_hygiene no-examples.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_instrument_hygiene",
+        "quote": "qualifies is that reported, as instrument_hygiene {\"status\": \"no-examples\"},"
+      },
+      "section_hash": "9fe57758750ffa27"
+    },
+    {
+      "text": "That no-examples report never fails the gate.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_instrument_hygiene",
+        "quote": "which never fails the gate."
+      },
+      "section_hash": "9fe57758750ffa27"
+    }
+  ],
+  "related": [
+    "lesson-instrument-wrong-more-than-work",
+    "deadend-agent-authored-checks",
+    "lesson-parser-silently-matches-nothing",
+    "tool-instrument-hygiene",
+    "tool-awbp-author-admit"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "lesson-backspace-bytes-predicate-never-fired",
+    "lesson-predicate-never-red-worth-zero",
+    "finding-dead-predicate-passed-forever",
+    "lesson-calibration-default-bands-cannot-fire",
+    "mechanism-instrument-hygiene-selftest",
+    "procedure-admit-checks-red-on-baseline",
+    "definition-importerror-check-is-vacuous",
+    "definition-vacuity-gate-red-before"
+  ],
+  "tool": null
+}

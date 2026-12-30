@@ -1,0 +1,98 @@
+{
+  "owner": "S posix-mcp: the whole suite green (PASS or SKIP with a reason) on Linux/WSL without PowerShell and without pytest; eg_validate_spec path redaction",
+  "date": "2026-09-28",
+  "rules_followed": "Edited only awbp/mcp_capabilities.py (only item 2's redaction), awbp/tests/test_mcp_capabilities.py and the new awbp/tests/test_org_mcp_posix.py; awbp/safe_paths.py was not needed and is unchanged. No Stable, no Knowledge/, no knowledge.py, no CONTRIBUTING.md, no git, python -B everywhere. Originals kept in scratchpad posix-mcp/originals (mcp_capabilities.py was unchanged by anyone between that copy and this edit). WSL runs used copies in WSL's own filesystem (~/eg-posix-*, rsync from /mnt/c without .git, node_modules and bytecode; nothing written into the Windows checkout from WSL; copies removed afterwards), under env -i with PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin (no /mnt/c, so no powershell.exe through interop), --hide-pytest (pytest is not installed there anyway), and HOME/USERPROFILE, LOCALAPPDATA, TMPDIR/TEMP/TMP and AWBP_ANCHOR_DIR in a fresh /tmp box. Windows runs had HOME/USERPROFILE, LOCALAPPDATA, APPDATA, TEMP/TMP, AWBP_ANCHOR_DIR and PSModuleAnalysisCachePath in a scratch box and a throwaway working directory. Bite by revert only in scratch copies (scratchpad posix-mcp/bite.py). Only the three files named above appeared or changed in the checkout because of this work (checked by creation and write times; the repo-root Microsoft/ folder dates from 18:43, before this session).",
+  "step1_wsl_baseline": {
+    "command": "python3 -B awbp/tests/run_all.py --hide-pytest (copy in WSL, no PowerShell, no pytest), before any edit",
+    "result": "90 rows: 3 FAIL, 15 SKIP, 72 PASS",
+    "fail_rows": [
+      "test_mcp_capabilities.py 269 passed, 7 failed: eg_doctor, eg_handoff_check, eg_model_refresh_plan, eg_objective_check, eg_route_classic 'answers' (each rightly answered NOT AVAILABLE ON THIS PLATFORM); eg_objective_check 'respects a lowered 700-character cap' (297 characters, never truncated); 'validate_spec: the outside secret's path is not echoed' (/tmp/eg-posix-box-.../tmp/tmpbfrvhcnx and .../outside in the answer)",
+      "test_org_cli2_shells.py 33 passed, 2 failed (not this owner's file; see item 3)",
+      "awbp knowledge check 13 problems (excluded by the brief; other agents were editing cards)"
+    ],
+    "tracked_files": "SKIP: the copy has no .git (excluded by the brief)"
+  },
+  "items": [
+    {
+      "n": "2a",
+      "defect": "test_mcp_capabilities.py assumed PowerShell. Where neither powershell nor pwsh exists the five tools whose spec says \"powershell\": true answer NOT AVAILABLE ON THIS PLATFORM (the designed behaviour), so their five 'answers' checks and the eg_objective_check lowered-cap check FAILED, and the route_classic injection case recorded check(..., True), a PASS for a case that never ran.",
+      "files": {
+        "awbp/tests/test_mcp_capabilities.py": [
+          "POWERSHELL = caps.powershell_executable() (the server's own resolver; the stdio server and its worker inherit the same PATH), SKIP list, skip(), and powershell_missing(name): true only when PowerShell is absent AND the tool's spec says \"powershell\": true (no hand list of tools)",
+          "test_every_new_tool: without PowerShell a PowerShell tool is checked to answer NOT AVAILABLE ON THIS PLATFORM and run nothing, and every check on it is labelled '<tool> (NOT AVAILABLE here)' so no line claims the script was verified; argument, unknown-argument and root-refusal checks still run (they are decided before PowerShell); one SKIP line names the tools and what was not checked",
+          "test_cap_is_respected_when_lowered: a PowerShell tool without PowerShell is a SKIP line, not a check",
+          "test_route_classic_text_cannot_become_powershell: the silent check(..., True) became a SKIP line",
+          "main prints each 'SKIP: <reason>' line (the form run_all.py reads) before the summary",
+          "docstring: states the SKIP rule and that everything runs where PowerShell exists"
+        ]
+      },
+      "decision": "SKIP the checks that need a PowerShell answer, keep every check that holds without it, and decide by the tool's spec flag plus the server's resolver, so Windows (PowerShell present) runs exactly what it ran before: test_mcp_capabilities is 277 passed, 0 failed there, no SKIP line. A row with a SKIP line is SKIP in run_all (allowed, listed with the reason), never PASS."
+    },
+    {
+      "n": "2b",
+      "defect": "eg_validate_spec echoed the server's temp folder. refused_paths repeats each refused evidence path, and redact() replaced only the checkout (<earned-green>), the caller's repository (<repo>) and home (~). On WSL/Linux /tmp is not under home, so /tmp/... came back. On Windows the same leak was hidden twice: the default temp folder lies under the home folder (so it read ~\\AppData\\Local\\Temp\\...), and under run_all (TEMP not under HOME) the suite's leak check could not see it because a Windows path inside a JSON answer has doubled backslashes, and because refused_paths cut the path to 120 characters BEFORE redaction, so under a deep temp folder neither the whole path nor any redaction rule matched while its first 120 characters were still echoed (<temp>\\egpm-...).",
+      "files": {
+        "awbp/mcp_capabilities.py": [
+          "_temp_folders() (new): tempfile.gettempdir() as named and, when absolute, as resolved (8.3 short names, macOS /var -> /private/var); never a filesystem root; tempfile imported inside the function so the protocol process stays small",
+          "_replacements(): the temp folder joins the same rule table as the checkout, repo and home, labelled <temp>, with the same three separator variants, case-insensitive, longest path first (so a caller repo or home inside the temp folder still reads <repo> or ~); only the temp rule is bounded to a whole path, (?<![\\w.~-]) before and (?![\\w.~-]) after, because a temp folder is often the short common /tmp (src/tmp, ./tmp, ~/tmp, /tmpl, /tmp2, /var/tmp, GET /api/tmp/upload are left alone)",
+          "_confine_spec_paths(): refused.append(redact(head.strip())[:120]) (redact, then cut)",
+          "module docstring: the output labels now include <temp>"
+        ],
+        "awbp/tests/test_mcp_capabilities.py": [
+          "path_forms(): the leak check looks for each path as written, with / for \\, and JSON-escaped (ensure_ascii on and off)",
+          "leaks(): also the fixture folder's first 40 characters (CUT), so a path cut short cannot hide"
+        ]
+      },
+      "decision": "Redact the temp folder the way home and the checkout are redacted (one table in _replacements, applied to every tool's answer, not a validate_spec special case), bounded to whole paths so repository text is never rewritten. Absolute paths the caller names outside home, temp and the checkout (for example /opt/x) are still echoed in refused_paths; that is the caller's own text and was out of scope.",
+      "consumers": "Every capability tool's answer passes through redact(); the only change is that the server's temp folder now reads <temp> (on Windows by default it read ~\\AppData\\Local\\Temp before). grep: no code parses redacted answers; test_org_mcp_safe_paths' home check still gets ~ (a home inside temp is longer, so it wins); test_org_mcp_harness_access still sees <earned-green>. refused_paths keeps its shape (list of at most 120-character strings). The 0.7.0 candidate's release_evals.py item 9.10 runs test_mcp_capabilities.py: still PASS on Windows; on a host without PowerShell it is now SKIP instead of FAIL."
+    }
+  ],
+  "test": {
+    "file": "awbp/tests/test_org_mcp_posix.py (new, 48 checks; run_all --only mcp picks it up)",
+    "checks": "redaction in process with the temp folder set to a POSIX form (/tmp) and a Windows form (C:\\Users\\someone\\AppData\\Local\\Temp) on either host; the 120-character cut with a 150-character temp folder in both forms; a filesystem-root temp folder never rewrites text ('a / b', 'https://...', 'copy to C:\\ now'); eg_validate_spec end to end through the real server and worker with HOME and TEMP in separate sandbox folders (refused paths read exactly <temp>/fixture/outside/secret.txt; the temp folder in no form, escaped or cut); the suite's leak check finds an escaped and a cut Windows path; the spec's powershell flag equals the handlers that call run_powershell (inspect), the skip decision is empty with PowerShell and exactly those tools without; test_mcp_capabilities.py run with PowerShell removed from PATH is a SKIP row with 0 failed that names PowerShell and each tool, and no line claims a real answer",
+    "red_before": {
+      "wsl": "test_mcp_capabilities 273 passed, 1 failed (the /tmp leak; the PowerShell checks already SKIP); test_org_mcp_posix 31 passed, 13 failed",
+      "windows_first": "test_mcp_capabilities 277 passed, 0 failed: the cut-short leak was still invisible to the escaped-form check, which is why leaks() gained the CUT form; test_org_mcp_posix 32 passed, 12 failed",
+      "windows_second": "test_mcp_capabilities 276 passed, 1 failed ('the outside secret's path is not echoed': <temp>\\\\egpm-4...); test_org_mcp_posix 28 passed, 17 failed"
+    },
+    "found_during_green": "test_org_mcp_posix first came out SKIP instead of PASS: its check() kept details on passing checks, a detail held the nested suite's output, and a 'SKIP:' line from it started a line of this suite's output. check() now shows details only on failure, on one line. The first bite of the root guard did not bite (the whole-path boundary already keeps '/' from matching inside '/srv/a.txt'), so the root check gained samples where a root temp folder would rewrite text; it bites now.",
+    "bite_by_revert": {
+      "wsl (all 8, in scratch copies)": {
+        "M1 no temp rule in _replacements": "test_mcp_capabilities 1 failed, test_org_mcp_posix 17 failed",
+        "M2 cut before redaction": "test_org_mcp_posix 7 failed (the nested run in a deeper sandbox leaks the cut path too)",
+        "M3 no whole-path boundary": "test_org_mcp_posix 10 failed (src<temp>/cache.py, .<temp>/x, ~<temp>/x, <temp>2\\x ...)",
+        "M4 filesystem-root temp folder not guarded": "test_org_mcp_posix 3 failed (after the root samples were added; 0 before)",
+        "M5 leak check without JSON-escaped forms": "test_org_mcp_posix 2 failed",
+        "M6 leak check without the cut form": "test_org_mcp_posix 1 failed",
+        "M7 powershell_missing always False (the old behaviour)": "test_mcp_capabilities 6 failed (the original five answers + the cap check), test_org_mcp_posix 7 failed",
+        "M8 SKIP line never printed (a silent pass)": "test_mcp_capabilities PASS 0 failed (exactly the silent pass the rule forbids), test_org_mcp_posix 3 failed"
+      },
+      "windows (4)": {
+        "M1": "test_mcp_capabilities 1 failed (the Windows leak, now visible), test_org_mcp_posix 17 failed",
+        "M4": "test_org_mcp_posix 2 failed",
+        "M6": "test_org_mcp_posix 1 failed",
+        "M7": "test_org_mcp_posix 6 failed; test_mcp_capabilities PASS (PowerShell present: nothing is skipped)"
+      }
+    }
+  },
+  "suites": {
+    "wsl_final_full": "python3 -B awbp/tests/run_all.py --hide-pytest in a fresh WSL copy, no PowerShell: 95 rows, 77 PASS, 17 SKIP (each with a reason), 1 FAIL (test_org_cli2_shells.py, item 3); awbp knowledge check PASS 0 problems at that moment; tracked files SKIP (no .git in the copy); test_mcp_capabilities SKIP 274 passed 0 failed; test_org_mcp_posix PASS 48/0; the other 12 MCP suites PASS (mcp_v2 714, mcp_server 132, mcp_security 44, mcp_parity 135, org_mcp_* all 0 failed)",
+    "windows_final_mcp": "run_all --only *mcp*: 13 rows, 13 PASS, 1,559 checks, 0 failed; test_mcp_capabilities 277/0 (every PowerShell check ran), test_org_mcp_posix 48/0",
+    "transient": "Mid-session test_mcp_parity failed on both hosts ('py:knowledge round' neither exposed nor excluded) while another agent was adding that CLI command; it passed (135/0) once mcp_exclusions.json was updated by that agent at 21:35."
+  },
+  "item3_other_fail_rows": [
+    {
+      "row": "test_org_cli2_shells.py (2 failed on WSL/Linux; PASS on Windows)",
+      "owner": "P2 CLI (not this owner's file)",
+      "defect": "test_spaced_venv (awbp/tests/test_org_cli2_shells.py ~lines 255-278) applies the Windows first-word rule on POSIX. On Windows eg_paths avoids a quoted first word with the 8.3 short path; POSIX has no short names, so for a venv under a spaced folder that is not on PATH eg_paths prints its designed plain fallback with a single-quoted first word ('/tmp/.../pört tést ż/py env ł/venv/bin/python' -B ...). That line runs in bash, sh and dash (the suite's own run checks pass), but first_word() splits at the first space, so 'venv: the first word is not quoted and holds no backslash' and 'venv: the first word is the venv's interpreter, not another python' fail. The function's own note says POSIX is 'covered by test_posix_build via the host's own shells' yet it does not return, and test_posix_build runs only on Windows.",
+      "suggested_fix": "On POSIX take the first word with shlex.split(line)[0] and require it to be the venv interpreter (the unquoted-first-word rule is a PowerShell call-operator rule that matters only on Windows), or return after the note. Not a defect in eg_paths.py."
+    }
+  ],
+  "handoff": [
+    "Card agent: no card cites the changed symbols (_replacements, _confine_spec_paths, the module docstring, or anything in test_mcp_capabilities.py except test_hard_link_is_not_read, which is unchanged); the knowledge check was 0 problems after these edits.",
+    "Owner: awbp/tests/test_org_mcp_posix.py is new and untracked; the tracked-files row needs it committed.",
+    "PLAN.md lead follow-up 'OPEN eg_validate_spec echoes /tmp paths on WSL' is done by this item.",
+    "Not changed (not PowerShell, outside this brief): test_mcp_capabilities.py still records check(..., True) when a junction or hard link cannot be made (test_junctions_do_not_leak, test_process_metrics_link_out_of_run_dir, test_hard_link_is_not_read); on a host without that privilege those are silent passes and could become SKIP lines the same way."
+  ],
+  "evidence": "scratchpad posix-mcp/: baseline-before.{txt,json} (WSL step 1), wsl-red-before.*, win-red-before.*, win-red-before2.*, wsl-green-after*.*, win-green-after*.*, wsl-final.*, win-final-mcp.*, wsl-bite-all.json, wsl-bite.json (M4 rerun), win-bite.json, bite.py, copy_and_run.sh, wsl_bite.sh, win_run.ps1, win_bite.ps1, originals/"
+}

@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "what": "tools/promote-candidate.ps1 -Candidate 2026-10-21-stable-0-7-11-environment-gaps on a fresh LF clone (core.autocrlf=false, core.eol=lf, core.longpaths=true) of main at 5ace74e with this package copied in, run from Git Bash; never -Approve",
+  "plain_dry_run": {
+    "exit": 3,
+    "meaning": "ready for approval",
+    "files_hash_checked": 8,
+    "files_matching": 8,
+    "release": "0.7.11"
+  },
+  "check_release_gate_dry_run": {
+    "exit": 1,
+    "passed": false,
+    "checks_passed": 14,
+    "checks_failed": 4,
+    "failed_checks": {
+      "fixture-discrimination": "30/31 (as on main in 0.7.10: foreign-platformdirs-539)",
+      "secret-hygiene": "7150/7292, 142 flagged, none in this package (0.7.10 recorded the same 142 on main: F-172, Earned Green's own evidence and run files)",
+      "awbp-tests": "132/134 rows: test_retrieval_dense.py FAIL (10 failed: ai_cost_meter.testing and ai_cost_meter.billing not importable, 'ai_cost_meter' is not a package) and test_review.py TIMEOUT at 900 s",
+      "knowledge-check": "256 cards, 6 problems (6 drift on tool-eg-ci-steps and tool-mcp-server, identical with and without the payload)"
+    },
+    "why_not_this_change": "The gate validates the tree before the payload is installed: main at 5ace74e plus this package directory. None of the six feature files is in that tree, and the package adds no secret hygiene finding, JSON error or PowerShell parse error.",
+    "report": "<temp>/earned-green-reports/2026-10-21-140926-promotion-release-gate-preview.json"
+  },
+  "approval_run": "not run: -Approve runs the same gate and refuses on these four main tree checks; 0.7.7 to 0.7.10 were promoted with the owner's explicit -SkipReleaseGate approval for main tree failures, which a general approval of the promotion does not give"
+}

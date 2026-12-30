@@ -1,0 +1,292 @@
+{
+  "id": "tool-awbp-status",
+  "type": "tool",
+  "title": "See or reset what the awbp harness holds for a repository",
+  "summary": "Resuming in a repository awbp already touched, where another agent may hold a live task or a task is broken: awbp status shows the test command and evidence, the task and its strategy, the frozen checks and the last check, probe and gate verdicts; deleting .agentic resets but keeps admit's checks.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "START-HERE.md, If something breaks; awbp.py cmd_status reads project.json and the check suite, and its --json files name the task lock, loop feedback, probe report and gate result. Nothing measured."
+  },
+  "tier": "reference",
+  "scope": "portable",
+  "applies_when": "resuming work in a repository the awbp harness already touched, another agent may hold a live task there, or a task is broken and needs a reset (awbp status)",
+  "situations": [
+    "resuming yesterday's task in this repo; what state did the harness leave it in",
+    "another agent may hold a live task in this working copy, and mine was refused with exit 3",
+    "the task is broken and I want to reset the harness state for this repository",
+    "deleted the .agentic folder and lost the baseline snapshot and the facts recorded earlier",
+    "after a reset the admitted check files under checks/ are still there",
+    "what were the last check, probe and gate verdicts before the session crashed",
+    "pick up a handoff from another session and find the next command to run",
+    "status says not initialised in a repo I thought was already set up",
+    "want the next command for the current task as JSON for an orchestration script"
+  ],
+  "concerns": [
+    "context-loss",
+    "environment-setup"
+  ],
+  "phases": [
+    "orient",
+    "handoff"
+  ],
+  "do": [
+    "python -B <earned-green>/awbp/awbp.py status [--json] (over MCP eg_repo_status); when init has not run it prints 'not initialised' with the runnable init command and exits 2.",
+    "Read the task line before starting work: a live task belongs to whoever started it, and a second task in the same working copy touches nothing and exits 3; a task that is no longer live is moved into .agentic/archive/ by the next python -B <earned-green>/awbp/awbp.py task, so nothing needs deleting between tasks. With --json, next_command is the runnable next command."
+  ],
+  "check": [
+    {
+      "text": "status shows the test command, the task's state and the frozen checks you expect before work resumes.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "Deleting the whole .agentic folder also deletes the baseline snapshot and frozen suite (probe and admit need a new task run), project.json (init, which runs the test suite, is needed again), facts.jsonl and the archive of earlier tasks.",
+    "A reset removes neither check files awbp.py admit wrote under checks/ nor changes the repository's own test suite made during init or check.",
+    "For a live task the CLI records activity in .agentic/task.lock, which keeps the task live; eg_repo_status over MCP only reads."
+  ],
+  "claims": [
+    {
+      "text": "awbp status shows what the repository has.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "If something breaks",
+        "quote": "`awbp status` shows what the repo has."
+      },
+      "section_hash": "ec8938a36148b13c"
+    },
+    {
+      "text": "START-HERE: deleting .agentic resets the task; admitted checks under checks/ stay.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "If something breaks",
+        "quote": "resets the task and touches nothing else of the user's; admitted checks under `checks/` stay."
+      },
+      "section_hash": "ec8938a36148b13c"
+    },
+    {
+      "text": "status also shows where the task stands.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "If something breaks",
+        "quote": "it also shows where the task stands."
+      },
+      "section_hash": "ec8938a36148b13c"
+    },
+    {
+      "text": "A live task counts status as activity; an abandoned one is not revived.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_status",
+        "quote": "# Only a live task counts status as activity: an abandoned one is not revived."
+      },
+      "section_hash": "8dc2690b11ac7c5a"
+    },
+    {
+      "text": "status prints the test command.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_status",
+        "quote": "say(f\"test command  {_short_command(project_detect.test_command(project))}\")"
+      },
+      "section_hash": "8dc2690b11ac7c5a"
+    },
+    {
+      "text": "status prints the test command's evidence.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_status",
+        "quote": "say(f\"evidence      {project_detect.test_evidence(project)}\")"
+      },
+      "section_hash": "8dc2690b11ac7c5a"
+    },
+    {
+      "text": "status prints the task id and its state.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "_status_task",
+        "quote": "say(f\"task          {previous['task_id']}  {previous['state']}  \""
+      },
+      "section_hash": "8df9ff9e7b2b0deb"
+    },
+    {
+      "text": "status prints a declared strategy.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "_status_task",
+        "quote": "say(f\"strategy      {record['strategy']} (declared)\")"
+      },
+      "section_hash": "8df9ff9e7b2b0deb"
+    },
+    {
+      "text": "status prints the number of frozen checks.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_status",
+        "quote": "say(f\"frozen suite  {len(checks)} checks\")"
+      },
+      "section_hash": "8dc2690b11ac7c5a"
+    },
+    {
+      "text": "status prints the last check verdict.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_status",
+        "quote": "say(f\"last check    {last_check}\")"
+      },
+      "section_hash": "8dc2690b11ac7c5a"
+    },
+    {
+      "text": "status reads the project file.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_status",
+        "quote": "project = load(context.project)"
+      },
+      "section_hash": "8dc2690b11ac7c5a"
+    },
+    {
+      "text": "status reads the check suite when there is one.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_status",
+        "quote": "suite = load(context.suite)"
+      },
+      "section_hash": "8dc2690b11ac7c5a"
+    },
+    {
+      "text": "Its --json files name the project file and the task lock.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_status",
+        "quote": "{\"project\": context.project, \"task_lock\": context.agentic / TASK_LOCK,"
+      },
+      "section_hash": "8dc2690b11ac7c5a"
+    },
+    {
+      "text": "With no project file status prints 'not initialised' with the init command.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_status",
+        "quote": "say(f\"not initialised - run:  {init}\", YELLOW)"
+      },
+      "section_hash": "8dc2690b11ac7c5a"
+    },
+    {
+      "text": "Exit 2 is a usage error or a missing prerequisite.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "Machine-readable output and exit codes",
+        "quote": "| 2 | usage error, or a missing prerequisite (the output names the command to run first) |"
+      },
+      "section_hash": "af8841187842b684"
+    },
+    {
+      "text": "eg_repo_status is the read-only MCP form of awbp status.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "SPECS",
+        "quote": "The read-only form of `awbp status`,"
+      },
+      "section_hash": "fe7304d18624504c"
+    },
+    {
+      "text": "A second awbp task while a task is live touches nothing and exits 3.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "2. Start the task",
+        "quote": "second `awbp task` in the same folder touches nothing, exits 3 and prints a `git worktree add`"
+      },
+      "section_hash": "0fad9a1232d5b339"
+    },
+    {
+      "text": "The next awbp task moves a task that is no longer live into .agentic/archive/.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "2. Start the task",
+        "quote": "The next `awbp task` then moves it into `.agentic/archive/<UTC time>-<short task id>/`;"
+      },
+      "section_hash": "0fad9a1232d5b339"
+    },
+    {
+      "text": "--json carries next_command.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "Machine-readable output and exit codes",
+        "quote": "\"next_command\": \"<the runnable next command>\""
+      },
+      "section_hash": "af8841187842b684"
+    },
+    {
+      "text": "awbp init runs the test suite.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "h_repo_status",
+        "quote": "that command runs the test suite"
+      },
+      "section_hash": "f40fa612e2d688f6"
+    },
+    {
+      "text": "status prints the last probe verdict.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_status",
+        "quote": "say(f\"last probe    {verdicts['probe']['line']}\")"
+      },
+      "section_hash": "8dc2690b11ac7c5a"
+    },
+    {
+      "text": "status prints the last gate verdict.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_status",
+        "quote": "say(f\"last gate     {verdicts['gate']['line']}\")"
+      },
+      "section_hash": "8dc2690b11ac7c5a"
+    },
+    {
+      "text": "Its --json files name the loop feedback.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_status",
+        "quote": "\"loop_feedback\": context.agentic / \"loop-feedback.json\","
+      },
+      "section_hash": "8dc2690b11ac7c5a"
+    },
+    {
+      "text": "Its --json files name the probe report and the gate result.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_status",
+        "quote": "\"probe_report\": context.agentic / PROBE_REPORT, \"gate_result\": context.agentic / GATE_RESULT},"
+      },
+      "section_hash": "8dc2690b11ac7c5a"
+    },
+    {
+      "text": "A test expects status on a repository not initialised to conclude not-initialised with exit 2.",
+      "source": {
+        "path": "awbp/tests/test_org_cli_json.py",
+        "locator": "test_json_objects",
+        "quote": "one_object(\"status, not initialised\", code, out, \"not-initialised\", 2)"
+      },
+      "section_hash": "df3c0eb93424f197"
+    }
+  ],
+  "related": [
+    "tool-facts-store",
+    "procedure-awbp-harness-workflow"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-awbp-status",
+    "procedure-status-and-reset"
+  ],
+  "tool": {
+    "cli": "python -B <earned-green>/awbp/awbp.py status",
+    "mcp_tool": "eg_repo_status",
+    "read_only": false,
+    "platform": "any"
+  },
+  "placement": "harness",
+  "last_review": "2026-10-03"
+}

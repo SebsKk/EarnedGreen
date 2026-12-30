@@ -1,0 +1,180 @@
+{
+ "note": "Contradictions removed from Knowledge/data/issues.json on 2026-09-28: each was ruled RESOLVED by the independent audit of the manifest-wins doc sweep (owner-decisions/audit-doc-sweep.json, verdict per issue); no card cited any of them. Later the same day: D-model-switching-vs-pack-selectors and D-strategy-default, settled by owner decisions #41 and #42 in code (each entry's `resolution`).",
+ "resolved": [
+  {
+   "id": "issue-family-numbering",
+   "title": "Contradiction: 'Family N' means different task families in the manifest and in BENCHMARKS.md",
+   "detail": "The manifest numbers families 1 = globex-era-v3-gen4, 2 = globex-dataflow-era-v1, 3 = portal-insights-era-v1, 4 = idea-tracker. BENCHMARKS.md and CAPABILITIES.md number 1 = medi-ny parser rework, 2 = era migration (the 88.7 vs 33.3 win), 3 = analytics feature, 4 = citation rendering (self-authored checks null), 5 = internal board app (idea-tracker); globex-dataflow-era-v1 does not appear in the BENCHMARKS.md table. So 'family 2 could not host a verdict' (manifest) and 'Family 2: 88.7 vs 33.3' (BENCHMARKS.md) name different tasks. Cards name the task, never a family number.",
+   "sources": [
+    "Runtime/stable/manifest.json",
+    "BENCHMARKS.md",
+    "CAPABILITIES.md"
+   ]
+  },
+  {
+   "id": "issue-candidate-mechanisms-described-as-shipped",
+   "title": "Contradiction: Candidate-only mechanisms are described as shipped",
+   "detail": "Setup/evidence-and-external-corroboration.md describes tiered_loop.record_response, reviewer_probe, capture_adversary, the council protocol and a T2 review gate run from pre_submit_gate and 'awbp review' as working parts of the environment. None of these modules is in awbp/, awbp/awbp.py has no review subcommand, and awbp/pre_submit_gate.py has no tiered reference; manifest releases 0.6.3 and 0.6.4 say the tiered loop and support council remain candidate-only. Only coverage_manifest.NON_CERTIFYING_PROVENANCE is stable.",
+   "sources": [
+    "Setup/evidence-and-external-corroboration.md",
+    "Runtime/stable/manifest.json",
+    "awbp/awbp.py",
+    "awbp/pre_submit_gate.py"
+   ]
+  },
+  {
+   "id": "issue-red-on-hollow-status",
+   "title": "Contradiction: red-on-hollow presented as the response, but not promoted",
+   "detail": "BENCHMARKS.md (internal board app) presents red-on-hollow as the response to spec saturation in the from-scratch regime; manifest release_0_6_3_delta lists oracle_bootstrap and its red-on-hollow admission route as NOT PROMOTED, candidate-only. The harness-authoring rules in the same delta (including 'a predicate that has not been RED on something broken is worth zero') are a candidate document, not code.",
+   "sources": [
+    "BENCHMARKS.md",
+    "Runtime/stable/manifest.json"
+   ]
+  },
+  {
+   "id": "issue-notes-bank-status",
+   "title": "Contradiction: Notes bank: promoted (manifest) or retired (BENCHMARKS.md, CAPABILITIES.md)",
+   "detail": "Manifest notes list 'notes bank with earned persistence (PROCESS memory only ...)' under Also promoted. BENCHMARKS.md null 3 says the mechanism was retired by its own earned-persistence rule; CAPABILITIES.md says notes_bank was retired as prose and rehabilitated as facts_store. The sources agree on the measurement (style transfers, predicate strength does not) but not on status.",
+   "sources": [
+    "Runtime/stable/manifest.json",
+    "BENCHMARKS.md",
+    "CAPABILITIES.md"
+   ]
+  },
+  {
+   "id": "issue-execution-strategy-attribution",
+   "title": "Contradiction: The 52%-cost, three-of-four-figures result is attributed to different arms",
+   "detail": "Manifest release_0_6_4_delta and README.md attribute the best-formatted document at 52% cost with three of four checkable figures dropped to the 'reviewed' arm (cheap executor plus strong reviewer). BENCHMARKS.md (client-facing document) attributes it to arm C, 'environment, cheaper base' (a mid-tier model), with no reviewer arm. All sources agree it is n=1.",
+   "sources": [
+    "Runtime/stable/manifest.json",
+    "BENCHMARKS.md",
+    "README.md"
+   ]
+  },
+  {
+   "id": "issue-prose-inert-vs-style-instruction",
+   "title": "Contradiction: Prose instruction 'inert' versus house-style instruction 'sufficient'",
+   "detail": "Manifest notes say prose instruction measured inert (correctness of new behaviour). BENCHMARKS.md (client-facing document) says the house-style instruction needed no loop: zero violations in every arm, down from 52 in the canary. Different axes (correctness versus style), but the two read as contradictory without that qualifier.",
+   "sources": [
+    "Runtime/stable/manifest.json",
+    "BENCHMARKS.md"
+   ]
+  },
+  {
+   "id": "issue-n1-labelled-measured-positive",
+   "title": "Contradiction: Single-trial results labelled measured positive",
+   "detail": "BENCHMARKS.md status table labels mechanical extraction of host rules 'measured positive, one family, one axis', but that campaign ran one trial per arm, below the repository's own three-trials protocol (Setup/adaptive-modes.md). It also states the fact ledger reached 100% oracle independence, a figure the manifest's 0.6.5 delta does not give. Cards label the host-rules result inconclusive.",
+   "sources": [
+    "BENCHMARKS.md",
+    "Setup/adaptive-modes.md",
+    "Runtime/stable/manifest.json"
+   ]
+  },
+  {
+   "id": "issue-awbp-facts-store-writers",
+   "title": "Contradiction: CAPABILITIES.md names project_detect as a facts_store writer; the code has one writer, the snapshot cap",
+   "detail": "The CAPABILITIES.md row for facts_store lists 'writers: project_detect, snapshot cap'. The only call that records a fact is harness_checks.snapshot_baseline (baseline-exceeds-default-cap); project_detect.py never touches the store, and the finding that a suite rewrites files lives only in .agentic/project.json (working_tree_touched). Found by the batch C auditor by code reading and confirmed by the fixer (the only .record( call outside tests is in harness_checks.py). Card tool-facts-store follows the code.",
+   "sources": [
+    "CAPABILITIES.md",
+    "awbp/harness_checks.py",
+    "awbp/project_detect.py",
+    "awbp/facts_store.py"
+   ]
+  },
+  {
+   "id": "issue-authored-checks-still-instructed",
+   "title": "Contradiction: START-HERE.md step 3 still routes agents to authored checks measured at zero lift",
+   "detail": "START-HERE.md step 3 tells the agent to have a clean-context subagent author checks and admit them; BENCHMARKS.md null 1, CAPABILITIES.md and manifest release_0_6_3_delta record agent-authored, gate-admitted checks at zero lift (9 runs, all 92). START-HERE.md also offers <dir>/implementation/awbp.py as an alternate layout that exists only inside Research/ candidate packages.",
+   "sources": [
+    "START-HERE.md",
+    "BENCHMARKS.md",
+    "CAPABILITIES.md",
+    "Runtime/stable/manifest.json"
+   ]
+  },
+  {
+   "id": "issue-era-instrument-description",
+   "title": "Contradiction: BENCHMARKS.md describes the globex-era-v3-gen4 instrument differently from the manifest",
+   "detail": "BENCHMARKS.md (era/versioning migration) says the instrument was built from 'nine real prior repairs mined out of the repository's own history'. Manifest release_0_6_2_delta says the loop iterated against 'a frozen suite of 30 gen-4 diff-derived relational predicates'. The only 9/9 figure in the manifest (notes) is a different measurement: 9 defective solutions turned red on a narrow change. Cards follow the manifest (30 relational predicates).",
+   "sources": [
+    "BENCHMARKS.md",
+    "Runtime/stable/manifest.json"
+   ]
+  },
+  {
+   "id": "issue-oracle-guide-predates-0-6-2",
+   "title": "Contradiction: Setup/oracle-guide.md still states the pre-0.6.1 limits of derived predicates",
+   "detail": "Setup/oracle-guide.md says derived oracles are 'Not a correctness multiplier for new behaviour - measured null, twice' and that wide eras must be split 'or accept per-rule coverage only'. Release 0.6.1 added derive --relational as 'the measured valid mid-levels' for wide reworks, and release 0.6.2 measured derived predicates plus a forcing loop beating well-configured vanilla on globex-era-v3-gen4 (88.7 vs 33.3) and portal-insights-era-v1 (71.3 vs 43.0). The guide is not wrong about derived predicates alone, but a reader will take it as the current position. Cards state the refinement.",
+   "sources": [
+    "Setup/oracle-guide.md",
+    "Runtime/stable/manifest.json"
+   ]
+  },
+  {
+   "id": "issue-codescalebench-triad",
+   "title": "Contradiction: CodeScaleBench's gate described as a three-part triad in one guide and as two checks in BENCHMARKS.md",
+   "detail": "Setup/evidence-and-external-corroboration.md section 7 says CodeScaleBench 'gates verifier admission with a null / golden / adversarial calibration triad'. BENCHMARKS.md (External corroboration, 2026-07-30) corrects this: the implemented release gate is two checks (empty == 0, gold > 0) and the adversarial keyword-dump gate is not implemented; the triad came from a secondary summary. Cards follow BENCHMARKS.md.",
+   "sources": [
+    "Setup/evidence-and-external-corroboration.md",
+    "BENCHMARKS.md"
+   ]
+  },
+  {
+   "id": "issue-from-scratch-no-result-wording",
+   "title": "Contradiction: 'No measured result on from-scratch features' versus later from-scratch campaigns",
+   "detail": "Setup/evidence-and-external-corroboration.md ('What we still do not claim') says there is no measured result on from-scratch features. Manifest release_0_6_3_delta and BENCHMARKS.md later report from-scratch campaigns (idea-tracker spec saturation, the client document's brand conformance, the execution-strategy benchmark). None of them measured a correctness method, so the practical position (envelope, named-unverified column, a human) holds, but the wording reads as if nothing was measured. Cards say no correctness method is measured from scratch.",
+   "sources": [
+    "Setup/evidence-and-external-corroboration.md",
+    "BENCHMARKS.md",
+    "Runtime/stable/manifest.json"
+   ]
+  },
+  {
+   "id": "issue-necessity-earned-versus-leak",
+   "title": "Contradiction: Release 0.4.0's 100/100/100 called 'earned' in one guide and 'not clean' in BENCHMARKS.md",
+   "detail": "Setup/earned-green.md says release 0.4.0's winning trials were earned (necessity_ratio 1.0 on all three standard-loop trials) and Setup/adaptive-modes.md presents the 77 to 100 result as the loop's measured value. BENCHMARKS.md says the medi-ny fixture's sample builder leaks the intended fix, so the 100/100/100 headline is not published as clean, and manifest 0.6.0 retracts the correctness-lift framing. 'Earned' in the necessity sense and 'not clean' in the leak sense are compatible, but neither guide mentions the leak. Cards carry the retraction (deadend-loop-77-to-100-retracted).",
+   "sources": [
+    "Setup/earned-green.md",
+    "Setup/adaptive-modes.md",
+    "BENCHMARKS.md",
+    "Runtime/stable/manifest.json"
+   ]
+  },
+  {
+   "id": "D-model-switching-vs-pack-selectors",
+   "title": "Open question: Is writing model selectors into every context pack still 'recommendation-only' model switching?",
+   "detail": "Models/README.md: 'Automatic switching remains recommendation-only until repository A/B evals show better outcome quality after accounting for cost and latency.' Release 0.6.4 (prepare_context) resolves the routed profiles so that every context pack carries concrete selectors (lite/low -> haiku, standard/medium -> sonnet, critical/critical -> opus + opus reviewer) with automation_allowed true unless the catalogue is expired or a profile is unsatisfiable, and records the cost router as wired but unmeasured (n=1); no A/B eval exists. awbp itself never calls a model, so a selector changes the model only if the driving agent or tool acts on it; whether that is still 'recommendation-only' is for the owner to state. rule-model-switching-recommendation-only states the policy as Models/README.md's and names the 0.6.4 wiring as a tension; lesson-unmeasured-mechanism-ships-disabled (another batch) already says the cost router is wired into every pack while unmeasured. prepare_context allows automation by default; the eight capability-profile cards and rule-model-switching-recommendation-only name this tension. Owner decision pending (#41), asked 2026-09-28.",
+   "sources": [
+    "Models/README.md",
+    "Runtime/stable/manifest.json",
+    "awbp/prepare_context.py",
+    "Setup/earned-green.md"
+   ],
+   "resolution": "owner decision #41 (2026-09-28) implemented: model selection is advice, automation_allowed false by default in the pack, execution-strategy.json, resolve_capability_profile and the eg_ tools (B2, F5 items 6/13; test_owner_model_advice.py, test_fix_batch2_followups.py)"
+  },
+  {
+   "id": "D-strategy-default",
+   "title": "Open question: Is awbp task's automatic strategy proposal a default that README.md and release 0.6.4 rule out?",
+   "detail": "README.md: 'There is no winner, so there is no default.' Release 0.6.4 describes the strategy as DECLARED, not defaulted. awbp/execution_strategy.py now proposes a strategy at task start (confidence low, council and full never proposed), as tool-execution-strategy states. A proposal the user can override is close to a default; the README wording predates it. rule-no-default-execution-strategy states the conflict; the execution-strategy benchmark found that the proposal picked the arm that won nothing. Owner decision pending (#42), asked 2026-09-28.",
+   "sources": [
+    "README.md",
+    "Runtime/stable/manifest.json",
+    "awbp/execution_strategy.py"
+   ],
+   "resolution": "owner decision #42 (2026-09-28) implemented: awbp task shows the proposal as advice and records the strategy as undeclared until the agent declares it (B1, F5 items 10-11; test_owner_strategy_archive.py); README.md and CAPABILITIES.md say so (W5, O7)"
+  },
+  {
+   "id": "issue-awbp-derived-check-fails-in-pack",
+   "title": "Defect: a derived check of the relation layer fails closed; relation_oracle is not in awbp/",
+   "detail": "The diff layer was fixed on 2026-09-27: prepare_context now copies diff_oracle, calibration_gate, instrument_hygiene and facts_store into the task pack. A derived check of layer relation still fails closed with 'oracle modules unavailable here': harness_checks imports relation_oracle, which exists only in the unpromoted candidate Research/candidate-packages/2026-07-14-adaptive-agent-modes-v2/implementation/. Card procedure-oracle-cli-pins states it.",
+   "sources": [
+    "awbp/prepare_context.py",
+    "awbp/harness_checks.py",
+    "awbp/pre_submit_gate.py",
+    "Setup/oracle-guide.md",
+    "Runtime/stable/manifest.json"
+   ],
+   "resolution": "fixed 2026-09-28 (Q round, owner-decisions/Q-pack-derived.json, test_org_pack_derived.py): the pack now carries the modules a derived check needs, computed from its imports; self-describing pins run under either layer in the pack; only the relation layer's corpus form, which needs relation_oracle (shipped by no release), fails closed and says so"
+  }
+ ]
+}

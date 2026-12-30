@@ -1,0 +1,115 @@
+{
+  "id": "rule-server-fetch-through-one-helper",
+  "type": "rule",
+  "title": "Fetch URLs from users, documents or models through one SSRF helper",
+  "summary": "Server code fetches a URL that a user, client document, model or other service supplied: send it through one helper that allowlists hosts, refuses private, loopback and link local addresses and checks every redirect, with tests for the known bypasses.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Strength basis: for the sourced core: allowlist hosts, block private, loopback and link local ranges and 169.254.169.254, and do not follow redirects blindly, from the OWASP SSRF Prevention Cheat Sheet; CWE-918 sits under OWASP 2025 A01 and ranks 22nd in the CWE Top 25 2025 (all as admitted on the promoted sources page, Stable 0.7.4, SRC-29, SRC-31, SRC-39). The MCP security best practices say the same for MCP clients fetching OAuth related URLs and add that IP validation should not be written by hand (SRC-41); applying them to every server side fetch is our reading, as that page's scope note requires, and so is using a maintained library for the address check. Our application, on no source: one helper for every fetch, forcing https, connecting to the address that was checked, sending each redirect target back through the checks, and the bypass test list (IPv6 mapped loopback, decimal and octal IP forms). The Semgrep rule is a shipped template (item T3)."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "writing or reviewing server side code that fetches a URL it did not write itself: a link preview, webhook, import from URL, document or image fetch, OAuth or metadata discovery, or a tool an agent or model calls with a URL",
+  "situations": [
+    "add an import from URL feature that downloads the client's spreadsheet on the server",
+    "the agent tool fetches any web page the model asks for and returns the text",
+    "send the webhook to the callback URL the customer saved in settings",
+    "generate a link preview for URLs pasted into the chat",
+    "the PDF renderer loads images from the src attributes in client documents",
+    "follow the redirect chain to find the final article URL for the news scraper",
+    "a pen test reached 169.254.169.254 through the avatar upload by URL",
+    "fetch the OAuth discovery document from the issuer the tenant configured"
+  ],
+  "concerns": [
+    "security-boundary"
+  ],
+  "phases": [
+    "plan",
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Route every server side fetch of a URL from a user, document, model or another service through one helper; no direct requests, httpx, aiohttp or urlopen call on such a URL elsewhere.",
+    "In the helper, match the host against an allowlist where the set is known, resolve the name and refuse private, loopback and link local addresses (169.254.169.254 included), doing the address check with a maintained library (for example Python's ipaddress module, or a maintained SSRF filtering library) rather than hand written parsing. Forcing https and connecting to the address that was checked are our application, not on the sources page.",
+    "Turn off automatic redirects and send each redirect target through the same checks.",
+    "Test the helper with 169.254.169.254 and a redirect to an internal host; as our application, also test IPv6 mapped loopback and decimal and octal IP forms, which a maintained library should already refuse."
+  ],
+  "check": [
+    {
+      "text": "Every fetch of an outside URL in the diff goes through the helper, the helper checks addresses with a maintained library rather than hand written parsing, and its tests cover the metadata address and an internal redirect (and, as our application, IPv6 mapped loopback and decimal and octal IP forms).",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "The MCP lines on IP validation are written for MCP clients fetching OAuth related URLs; this card applies them to other server side fetches as our own reading.",
+    "Forcing https, connecting to the address that was checked, one helper for every fetch and the bypass test list are our application of the OWASP and MCP lines, not stated on the promoted sources page.",
+    "Limits on outbound traffic at the network or platform level belong to the infrastructure owner; the helper is the application's part."
+  ],
+  "claims": [
+    {
+      "text": "The OWASP SSRF Prevention Cheat Sheet: allowlist hosts and build the request, block private, loopback and link local ranges and 169.254.169.254, and disable redirect following.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "Allowlist hosts and build the request yourself; block private, loopback and link local ranges and 169.254.169.254; disable redirect following in the web client."
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "OWASP Top 10 2025 lists CWE-918 SSRF under A01 Broken Access Control.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "A01 Broken Access Control now lists CWE-918 SSRF"
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "CWE-918 ranks 22nd in the CWE Top 25 2025.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "CWE-200 20, CWE-918 22"
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "The MCP security best practices tell MCP clients to block private and link local ranges, validate redirect targets for OAuth related URLs, and not write IP validation by hand.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "MCP clients should block private and link local ranges and validate redirect targets when fetching OAuth related URLs, and should not write IP validation by hand"
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "That MCP section is about OAuth URL fetches; applying it to other server side fetches is our reading.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "a card may apply it to other server side fetches only as our reading."
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "The shipped Semgrep test target holds endpoint cases that its outbound request rule must flag.",
+      "source": {
+        "path": "awbp/templates/sast/eg-semgrep.py",
+        "locator": "fetch",
+        "quote": "# ruleid: eg-outbound-request-to-caller-url"
+      },
+      "section_hash": "487244b546bb2634"
+    }
+  ],
+  "related": [
+    "rule-crossed-data-never-executed"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-server-fetch-through-one-helper"
+  ],
+  "tool": null,
+  "last_review": "2026-10-04",
+  "retire_when": "all outbound traffic from the services goes through a platform egress proxy with a host allowlist and private ranges blocked, tested once there, so an application helper adds nothing"
+}

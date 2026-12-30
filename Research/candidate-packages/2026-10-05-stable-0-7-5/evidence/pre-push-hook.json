@@ -1,0 +1,73 @@
+{
+ "payload": {
+  "exit": 0,
+  "summary": "14 passed, 0 failed",
+  "fails": []
+ },
+ "base": {
+  "exit": 1,
+  "summary": "6 passed, 8 failed",
+  "fails": [
+   "FAIL  the installed hook runs the client identifier and dependency name checks - #!/bin/sh",
+   "FAIL  the client identifier check ran on the push and printed the client branch - WARN  app/billing.py: line 2: client-name (client-name:len=8:sha256=2046879a2e",
+   "FAIL  a registry set to enforcement block does not stop the push (the hook runs it with --mode warn) - WARN  app/billing.py: line 2: client-name (client-name:le",
+   "FAIL  the dependency name check ran on the push and printed the missing package - WARN  app/billing.py: line 2: client-name (client-name:len=8:sha256=2046879a2e",
+   "FAIL  the hook says the push goes on - WARN  app/billing.py: line 2: client-name (client-name:len=8:sha256=2046879a2eff)",
+   "FAIL  the local event log counts a warn for each check and no block - []",
+   "FAIL  a dependency name check that cannot run (exit 2) fails open: reported, logged, the push goes through - secret scan (diff): 1 files, 0 blocking, 0 warnings",
+   "FAIL  a client identifier check that crashes fails open: reported, logged, the push goes through - secret scan (diff): 1 files, 0 blocking, 0 warnings, 0 allowl"
+  ]
+ },
+ "mutants": {
+  "client identifier check without --mode warn": {
+   "exit": 1,
+   "summary": "10 passed, 4 failed",
+   "fails": [
+    "FAIL  the client identifier check ran on the push and printed the client branch - ): 1 code files checked, 1 changed files not read (no parser), 0 left out by p",
+    "FAIL  a registry set to enforcement block does not stop the push (the hook runs it with --mode warn) - ): 1 code files checked, 1 changed files not read (no par",
+    "FAIL  the hook says the push goes on - ): 1 code files checked, 1 changed files not read (no parser), 0 left out by policy, 4 listed identifiers, 1 blocking, 0 ",
+    "FAIL  the local event log counts a warn for each check and no block - [{'time': '2026-10-05T21:31:19Z', 'hook': 'pre-push', 'decision': 'warn', 'rule': 'client-"
+   ],
+   "caught": true
+  },
+  "a check error stops the push": {
+   "exit": 1,
+   "summary": "12 passed, 2 failed",
+   "fails": [
+    "FAIL  a dependency name check that cannot run (exit 2) fails open: reported, logged, the push goes through - secret scan (diff): 1 files, 0 blocking, 0 warnings",
+    "FAIL  a client identifier check that crashes fails open: reported, logged, the push goes through - secret scan (diff): 1 files, 0 blocking, 0 warnings, 0 allowl"
+   ],
+   "caught": true
+  },
+  "a G3 or G11 finding stops the push": {
+   "exit": 1,
+   "summary": "12 passed, 2 failed",
+   "fails": [
+    "FAIL  a listed client branch and a missing package: the push goes through (exit 0, the remote holds the commit) -  .txt 1",
+    "FAIL  a dependency name check that cannot run (exit 2) fails open: reported, logged, the push goes through - special casing: make the difference a configured pr"
+   ],
+   "caught": true
+  },
+  "a finding is not logged": {
+   "exit": 1,
+   "summary": "13 passed, 1 failed",
+   "fails": [
+    "FAIL  the local event log counts a warn for each check and no block - []"
+   ],
+   "caught": true
+  },
+  "the dependency name check dropped": {
+   "exit": 1,
+   "summary": "10 passed, 4 failed",
+   "fails": [
+    "FAIL  the dependency name check ran on the push and printed the missing package - WARN  app/billing.py: line 2: client-name (client-name:len=8:sha256=2046879a2e",
+    "FAIL  the hook says the push goes on - WARN  app/billing.py: line 2: client-name (client-name:len=8:sha256=2046879a2eff)",
+    "FAIL  the local event log counts a warn for each check and no block - [{'time': '2026-10-05T21:32:41Z', 'hook': 'pre-push', 'decision': 'warn', 'rule': 'client-",
+    "FAIL  a dependency name check that cannot run (exit 2) fails open: reported, logged, the push goes through - secret scan (diff): 1 files, 0 blocking, 0 warnings"
+   ],
+   "caught": true
+  }
+ },
+ "caught": 5,
+ "mutant_count": 5
+}

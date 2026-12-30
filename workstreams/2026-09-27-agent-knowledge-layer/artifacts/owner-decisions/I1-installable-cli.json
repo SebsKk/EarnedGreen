@@ -1,0 +1,32 @@
+{
+  "group": "I1-installable-cli",
+  "decision": "owner: Earned Green's CLI installs org-wide as an EDITABLE tool from a clone (uv tool install -e <clone> or pipx install -e <clone>); no non-editable or PyPI install is offered, because it would cut awbp off from Knowledge/, Core/ and the rest of the checkout; python -B <earned-green>/awbp/awbp.py stays the fallback everywhere",
+  "date": "2026-09-29",
+  "status": "done; test file and new files are untracked (git add is the user's)",
+  "files": {
+    "pyproject.toml": "new. earned-green, dynamic version from Runtime/stable/manifest.json 'release' (hatch regex source, one source), requires-python >=3.11, no dependencies, console script awbp = earned_green_cli:main; hatchling backend (writes no egg-info into the checkout); wheel only-include/sources/dev-mode-dirs = awbp/entry, so only the shim goes on the tool env's sys.path (verified: import awbp and import knowledge fail in the tool env)",
+    "awbp/entry/earned_green_cli.py": "new shim. main() runs <checkout>/awbp/awbp.py via runpy as __main__ with sys.argv, sys.dont_write_bytecode = True; exit codes pass through. The shim's own __pycache__ is written when the console script imports it (git-ignored, same as awbp/__main__.py)",
+    "awbp/eg_paths.py": "cli_command and cli_command_powershell print `awbp <args>` only when _installed_here(): the first awbp on PATH (_on_path) is a launcher whose named interpreter's venv holds earned_green-*.dist-info/direct_url.json with dir_info.editable true and url resolving to THIS checkout. Files only, no subprocess; lru_cache keyed on launcher realpath, size, mtime and root, so a PATH change is seen at once. Launcher parsing covers the formats measured 2026-09-29: pip/distlib '#!<python>' before the zip, uv and pipx on Windows (path in a PE resource and in the zipped __main__.py), POSIX shebang and the sh '''exec' '<python>' form. New AWBP_CLI_FORM=path forces the runnable-path form. Docstrings updated",
+    "Setup/install.md": "new. prerequisites, clone, uv tool install -e / pipx install -e, PATH fix, awbp --version and demo, update/move/remove, what awbp prints, AWBP_CLI_FORM, the fallback",
+    "awbp/tests/test_org_installable_cli.py": "new, 50 checks: pyproject shape and version source, shim from a foreign folder, both eg_paths branches with sandboxed PATH only (installed here in-venv and copied/linked; fake awbp pointing at another checkout, non-editable, non-Python launcher, shadowed by an earlier awbp, none, cache follows PATH, AWBP_CLI_FORM=path), awbp status next_command and eg_status cli follow, install page content"
+  },
+  "red_before_green": "the new suite ran 11 passed, 19 failed before pyproject, shim, eg_paths and install.md existed; 49 of 49 after. The AWBP_CLI_FORM check was added with the knob, after the full-suite measurement below showed the need",
+  "verified_for_real": {
+    "windows_11": "sandbox (HOME, APPDATA, LOCALAPPDATA, uv/pipx/pip dirs under the system temp dir): pip install -e into a venv, uv tool install -e (uv from a sandbox venv), pipx install -e. For each: awbp --version (0.7.0), awbp demo exit 0, awbp status from a foreign folder prints 'run:  awbp init', eg_paths.cli_command under that PATH prints 'awbp status', awbp --version runs from PowerShell and cmd.exe; uninstall removed the launcher; sandbox removed; nothing new in the checkout",
+    "linux_wsl_ubuntu_python_3_12": "same three installs under /tmp with sandboxed HOME: all pass; new suite 45 of 45 (POSIX launcher styles); sandbox removed",
+    "macos": "not run (no mac here); the POSIX branch (shebang, sh-exec, symlinked bin) is the code path the Linux run exercised, and lib/python3*/site-packages is the same layout"
+  },
+  "full_suite": {
+    "plain": "104 rows: 98 PASS, 3 SKIP, 3 FAIL, none from this change: test_org_machine_agnostic (Evals/reports JSON naming the user, another agent's area), awbp knowledge check (42 card drift problems from other agents' Stable edits), tracked files (test_org_installable_cli.py and another agent's test_org_evidence_command.py are untracked)",
+    "with_a_real_editable_install_on_PATH": "12 suites FAIL (28 checks) because they pin the runnable-path form; with AWBP_CLI_FORM=path exported, only the pre-existing test_org_machine_agnostic fails"
+  },
+  "handoff_to_lead": [
+    "awbp/tests/run_all.py (not mine): set AWBP_CLI_FORM=path in every suite's sandbox env, so the suite stays green on a machine where the contributor installed awbp; test_org_installable_cli.py pops it itself",
+    "START-HERE.md setup/prerequisites and CONTRIBUTING.md: link Setup/install.md",
+    "awbp/demo.py (not mine): its closing Next lines print 'python -m awbp init' and 'python awbp/oracle_plan.py --repo .', which do not run from another folder; they could use eg_paths.cli_command",
+    "git add pyproject.toml awbp/entry/earned_green_cli.py Setup/install.md awbp/tests/test_org_installable_cli.py (the tracked-files row requires the test)"
+  ],
+  "open_questions": [
+    "an install with a system (non-venv) interpreter, e.g. pip install --user -e, is not recognised and keeps the path form (safe fallback)"
+  ]
+}

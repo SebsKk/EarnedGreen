@@ -1,0 +1,118 @@
+{
+  "slice": "S4-tool-definition",
+  "sandbox": "All commands ran in a private folder in the system temp dir (not the drive root) with HOME, USERPROFILE, TEMP, TMP, LOCALAPPDATA, APPDATA and AWBP_ANCHOR_DIR pointed inside it, on throwaway git repositories created there (a git init per repository, never in the checkout); the folder was removed after. python -B <earned-green>/awbp/awbp.py was called by absolute path from outside the checkout. Windows PowerShell 5.1 and Git Bash on Windows 11; pwsh not run.",
+  "cards": {
+    "tool-pre-submit-gate": {
+      "outcome": "changed",
+      "changes": [
+        "summary: 're-runs every recorded verification command and the frozen suite' -> 're-runs every recorded command and any frozen suite' (a lite task has no suite: pre_submit_gate._verification_loop runs only with verification-loop; lite gate PASS in the sandbox with no suite).",
+        "do[1]: re-execution fix from S3 re-audit C7: a failure named by a requirement id is now 'a requirement the gate did not accept as proven: one with no covering check and no evidence row prints the commands that record a proof; one with a row names what failed, such as a recorded command that no longer passes when the gate re-runs it (re-execution failed), a missing evidence kind or a missing evidence file'. Source: _verify_command_entry, _requirement_row. Reproduced: standard task, recorded command then code broken, gate failure 'REQ-TASK-... | re-execution failed (observed exit 1): python3 -m unittest tests.test_a' with no recording command. Also removed ', such as a string where the evidence list goes' to fit the 24000-character card limit.",
+        "do[3]: added that with harness-generated evidence a frozen suite with no executable check needs at least one verification run recorded with evidence run (pre_submit_gate._lean_runs_missing; the new-card-evidence-reaudit2 C7 finding applies to this card too). Reproduced: repository with no test command, standard task, done exit 2 and gate FAIL 'verification-runs | lean evidence requires an executable check...' until evidence run, then PASS. evidence list text now says a row is shown with its commands, not its files (S3 advisory; _evidence_list prints only item commands).",
+        "do[4]: added that done refuses exactly where the gate would fail on what the agent records, without re-running any command, so a done exit 0 can still be followed by a gate FAIL (awbp.py _record_done, pre_submit_gate.recorded_evidence_findings).",
+        "limits[1]: S3 re-audit C8 fix: 'no evidence subcommand records either' replaced; a critical task needs scope approval and an independent verifier PASS with profile, the gate fails until both are there, and evidence approval --by --scope and evidence verification --by --verdict PASS --report record them and never grant or decide them (START-HERE.md step 6, build_parser, _scope_approval, _independent_verifier). Reproduced on a critical task.",
+        "evidence.detail: rewritten shorter (card was over the 24000-character limit after the additions); keeps every release and date fact; replaces the older E1 run sentence with the 2026-09-29 run on the current code (lite, standard, critical reach PASS with no hand edit; critical fails naming approval and verification until recorded; no-test repository needs evidence run; failing recorded command gives re-execution failed; advisory pack has no gate).",
+        "claims[20]: re-quoted from START-HERE.md > 6. Run the pre-submit gate 'It runs now and is recorded only when it exits 0; the gate re-runs it:' (S3 advisory: _run_now's shared message named no subcommand).",
+        "claims[36]: re-quoted from awbp/awbp.py > build_parser, the evidence metavar listing all eight subcommands (S3 C1: cmd_evidence docstring no longer lists approval and verification).",
+        "claims added (all hashed with knowledge hash): _verify_command_entry re-execution failed; _requirement_row evidence path missing; _lean_runs_missing; START-HERE step 6 evidence approval, evidence verification and 'these commands record them, never grant or decide them'; _record_done 'done refuses in exactly the cases...'; recorded_evidence_findings 'without re-running any'; _evidence_list commands line.",
+        "claims 5, 8, 9, 21, 24 to 35: sections re-read in full (_verification_loop, cmd_evidence, START-HERE.md step 6, _scope_approval, _independent_verifier); each quote still verbatim and still carries its text; then knowledge ack.",
+        "related: removed tool-awbp-evidence (status candidate; hint H6)."
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py init (lite, std, crit, adv, nm, b repositories) -> 0; no-test repository -> 1 (no test command found, as expected)",
+        "LITE: task ... --force-mode lite -> 0; evidence done --summary before rows -> 2 naming the pending requirement and the missing verification run with their commands; evidence requirement <id> --command \"python3 -m unittest tests.test_a\" -> 0; evidence run --command \"python3 -m unittest discover -s tests\" -> 0; evidence done --summary -> 0; evidence list -> 0 (row with command, run, claim); powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1 -> 0 PASS, change_unmeasured; task --finish -> 0, says this PASS does not finish the task by itself",
+        "STANDARD: task (requirement evidence_required behavior, documentation, test; one material ambiguity) -> 0; check -> 1 symbol-sweep; evidence inspected use.py / tests/test_a.py --note -> 0; check -> 0 GREEN; evidence requirement <id> --command -> 0 and prints the documentation --path command; gate -> 1 (ambiguity with its command; missing evidence kinds: documentation with its command); after breaking mod.py gate -> 1 with 'REQ-... | re-execution failed (observed exit 1): python3 -m unittest tests.test_a' and no recording command; evidence ambiguity <id> --resolution --authority -> 0; evidence requirement <id> --kind documentation --path README.md -> 0; gate -> 0 PASS; probe -> 1 NOT EARNED (expected); task --finish -> 0",
+        "CRITICAL: task --force-mode critical -> 0; inspected, requirement --command, ambiguity -> 0; gate -> 1 naming scope-approval (evidence approval command) and independent-verification (evidence verification command); evidence done -> 2 naming both; evidence approval --by --scope -> 0; evidence verification --by --verdict PASS --report review.md -> 0; evidence done -> 0; gate (ps1) -> 0 PASS; second critical repository gate via bash .agentic/run-pre-submit.sh -> 0 PASS; task --finish -> 0",
+        "NO TESTS standard: requirement --command -> 0; evidence done -> 2 (verification-runs, lean evidence requires...); gate -> 1 same failure; evidence run --command -> 0; gate -> 0 PASS",
+        "ADVISORY: task \"Explain how value() in mod.py is used; do not change anything.\" -> 0 advisory lite; .agentic holds no run-pre-submit script and no enforcement.json; status -> 0 'last gate not applicable: an advisory (read-only) task has no pre-submit gate'; task --finish -> 0 same line",
+        "Not run this round: admit <reply-file> (text unchanged since the last passing re-audit); --no-reexecute (only its help label read: 'diagnostics only')",
+        "python -B <earned-green>/awbp/awbp.py knowledge ack tool-pre-submit-gate -> 0 after re-reading every printed section; knowledge check -> no line naming the card except the lead's generated-file line"
+      ],
+      "hints": [
+        "H6: fixed: tool-awbp-evidence removed from related because it is candidate (Knowledge/data/cards/tool-awbp-evidence.json status candidate)."
+      ]
+    },
+    "tool-spec-synthesis": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "behaviour review 'awbp.py': awbp.py changed only in the evidence subcommands (approval, verification, done, cmd_evidence, build_parser, header usage text); the card names awbp.py only as the task-pack writer, which is unchanged. S3 re-audit ok. Reviewed, no change."
+      ],
+      "commands_run": [],
+      "hints": []
+    },
+    "definition-awbp-no-model-calls": {
+      "outcome": "changed",
+      "changes": [
+        "claims[9]: _verification_loop re-read in full; the quote 'report = harness_checks.run_suite(check_suite, workspace, evidence=evidence)' is still there and still carries its text; knowledge ack.",
+        "limits[0]: added 'and while an e2e check runs awbp itself polls the check's ready_url over HTTP until the app answers' (S3 advisory; harness_checks._wait_until_ready calls urllib.request.urlopen), with a new claim at awbp/harness_checks.py > _wait_until_ready.",
+        "behaviour review 'START-HERE.md', 'START-HERE', 'awbp.py': START-HERE.md > If something breaks still says no step makes a network or model call; step 5 still names the optional author and adversary briefs. The new evidence approval and verification run no command (_record_approval, _record_verification only check the report path exists), so limits[0]'s list of commands that run code stays complete."
+      ],
+      "commands_run": [
+        "In a sandboxed standard task: python -B <earned-green>/awbp/awbp.py author -> 0 (brief written, no provider call); adversary -> 0 (brief written); support -> 2 (strategy undeclared, refuses, as the card's detail says). No API key or provider configured in the sandbox.",
+        "python -B <earned-green>/awbp/awbp.py knowledge ack definition-awbp-no-model-calls -> 0"
+      ],
+      "hints": []
+    },
+    "definition-earned-green": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "behaviour review 'START-HERE.md', 'START-HERE', 'awbp.py': START-HERE step 5 still calls the adversary optional and highly recommended for complex or high-risk tasks and authoring optional; only step 6 changed (critical approval and verification). awbp.py changes are evidence subcommands, not probe, admit or adversary. Reviewed, no change."
+      ],
+      "commands_run": [
+        "probe ran in the sandboxed standard task -> 1 NOT EARNED with hunk counts, consistent with do[0]"
+      ],
+      "hints": []
+    },
+    "definition-eg-check-kinds": {
+      "outcome": "changed",
+      "changes": [
+        "claims[15]: re-pointed to awbp/pre_submit_gate.py > _lean_runs_missing (the sentence moved there), quote 'lean evidence requires an executable check in the suite or at least', text restated, new hash.",
+        "claims[16] added: _lean_runs_missing 'executable_kinds = {\"acceptance\", \"differential\", \"property\", \"finding\"}' carries limits[2]'s list of kinds.",
+        "claims[6]: cmd_evidence re-read; quote still verbatim and carries its text; knowledge ack.",
+        "behaviour review 'awbp.py': evidence inspected unchanged. limits[2] still true (reproduced: no-test standard task, suite kinds symbol-sweep only, gate and done require evidence run)."
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py evidence inspected use.py --note \"still adds one to value\" -> 0, written under consumer_inspections; check then GREEN",
+        "python -B <earned-green>/awbp/awbp.py knowledge ack definition-eg-check-kinds -> 0"
+      ],
+      "hints": []
+    },
+    "definition-eg-modes": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "behaviour review 'awbp.py': routing code (adaptive_router, prepare_context, awbp._run_prepare) did not change since the round snapshot. S3 re-audit ok. Reviewed, no change."
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/adaptive_router.py --task \"Fix the typo in the docs\" -> 0"
+      ],
+      "hints": []
+    },
+    "definition-necessity-probe": {
+      "outcome": "reviewed_no_change",
+      "changes": ["behaviour review 'awbp.py': cmd_probe and necessity_probe unchanged; the card names awbp.py probe only. Reviewed, no change."],
+      "commands_run": ["probe in the sandboxed standard task -> 1, named each hunk as file and line range"],
+      "hints": []
+    },
+    "definition-profile-adversarial-review": {"outcome": "reviewed_no_change", "changes": ["behaviour review '--profile': the changed flag is awbp.py evidence verification --profile; the card's --profile belongs to resolve_capability_profile.py, which did not change. Reviewed, no change."], "commands_run": ["resolve_capability_profile.py --provider anthropic-claude-code and --provider openai-codex --profile adversarial-review --risk medium -> 0 each"], "hints": []},
+    "definition-profile-architecture-high-risk": {"outcome": "reviewed_no_change", "changes": ["behaviour review '--profile': same as adversarial-review (evidence verification --profile, not this tool). Reviewed, no change."], "commands_run": ["both providers, --risk medium -> 0 each"], "hints": []},
+    "definition-profile-balanced-daily": {"outcome": "reviewed_no_change", "changes": ["behaviour review '--profile': same. Reviewed, no change."], "commands_run": ["both providers, --risk medium -> 0 each"], "hints": []},
+    "definition-profile-creative-design": {"outcome": "reviewed_no_change", "changes": ["behaviour review '--profile': same. Reviewed, no change."], "commands_run": ["both providers, --risk medium -> 0 each"], "hints": []},
+    "definition-profile-deep-implementation": {"outcome": "reviewed_no_change", "changes": ["behaviour review '--profile': same. Reviewed, no change."], "commands_run": ["both providers, --risk medium -> 0 each"], "hints": []},
+    "definition-profile-fast-low-risk": {"outcome": "reviewed_no_change", "changes": ["behaviour review '--profile': same. Reviewed, no change."], "commands_run": ["both providers, --risk medium -> 1 each (below the task risk floor, as the card says for a risk above low); --risk low -> 0"], "hints": []},
+    "definition-profile-research-synthesizer": {"outcome": "reviewed_no_change", "changes": ["behaviour review '--profile': same. Reviewed, no change."], "commands_run": ["both providers, --risk medium -> 0 each"], "hints": []},
+    "definition-profile-research-worker": {"outcome": "reviewed_no_change", "changes": ["behaviour review '--profile': same. Reviewed, no change."], "commands_run": ["both providers, --risk medium -> 1 each (below the risk floor, as the card says); --risk low -> 0"], "hints": []},
+    "definition-vacuity-gate": {
+      "outcome": "reviewed_no_change",
+      "changes": ["behaviour review 'awbp.py': admit and check_admission unchanged since the snapshot. S3 re-audit ok. Reviewed, no change."],
+      "commands_run": [],
+      "hints": []
+    }
+  },
+  "proposals": [
+    "Lead: when tool-awbp-evidence becomes current, add it back to tool-pre-submit-gate related (removed now for H6) and keep the reverse link.",
+    "Lead (code, not a card): awbp.py cmd_evidence docstring still reads 'awbp evidence inspected|requirement|ambiguity|run|done|list' although the handlers include approval and verification; build_parser's metavar lists all eight.",
+    "Lead (code): evidence list shows neither a row's files recorded with --path nor scope_approval / independent_verification (_evidence_list).",
+    "Lead: knowledge check reports Knowledge/cards/tool-spec-synthesis.md out of date although this fixer did not change that card; the build will refresh it.",
+    "tool-pre-submit-gate is now close to the 24000-character card limit (under it after trimming); a future split (for example, the evidence-recording steps into tool-awbp-evidence once current) would leave room."
+  ],
+  "disagreements": []
+}

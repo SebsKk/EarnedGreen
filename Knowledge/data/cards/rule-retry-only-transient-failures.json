@@ -1,0 +1,71 @@
+{
+  "id": "rule-retry-only-transient-failures",
+  "type": "rule",
+  "title": "Retry only explicitly transient failures; propagate the rest",
+  "summary": "Deciding what to retry, fall back on or catch around a network call, query or external service: retry or fall back only on failures known to be transient, and let unexpected ones propagate so they are seen, instead of catching everything and carrying on.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Reliability-contract module of the stable Core (release 0.6.8)."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "an unexpected failure could be swallowed and passed off as success, empty or a default value: deciding what to retry, fall back on or catch around network calls, queries, file reads or external services",
+  "situations": [
+    "add retries to the HTTP client that calls the payment service",
+    "wrap the database query in a try/except so the endpoint never returns 500",
+    "the job reported success but wrote zero rows because the read error was swallowed",
+    "the fallback returned an empty list when the API key was invalid",
+    "retry on every exception, including validation errors that will never succeed",
+    "the parser returns None on any error and the report showed blanks",
+    "add a fallback to cached data when the upstream service fails",
+    "catch all exceptions in the worker loop so it keeps running",
+    "the script retried a 401 Unauthorized ten times instead of failing",
+    "the mobile app shows default prices when the pricing call fails",
+    "which S3 errors should the uploader retry and which should it raise?",
+    "the eval harness scored a crashed model call as an empty answer"
+  ],
+  "concerns": [
+    "observability",
+    "root-cause"
+  ],
+  "phases": [
+    "implement"
+  ],
+  "do": [
+    "Name the specific error types or codes that are transient and retry or fall back only on those.",
+    "Re-raise or surface every other failure instead of swallowing it or substituting a default."
+  ],
+  "check": [
+    {
+      "text": "No catch-all handler turns an unexpected failure into success or a default value.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "A timeout on a call that changes something is not simply transient: the change may have happened, so look before repeating it (rule-unknown-outcome-look-before-retry)."
+  ],
+  "claims": [
+    {
+      "text": "Transient only; propagate the rest.",
+      "source": {
+        "path": "Core/knowledge-modules/reliability-contract.md",
+        "locator": "Reliability Contract",
+        "quote": "Retry or fallback only for explicitly transient failures, and propagate unexpected failures."
+      },
+      "section_hash": "599d68d458249d75"
+    }
+  ],
+  "related": [
+    "rule-make-io-failures-loud",
+    "rule-map-failure-behaviour-separately",
+    "rule-unknown-outcome-look-before-retry"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-retry-only-transient-failures",
+    "rule-propagate-unexpected-failures"
+  ],
+  "tool": null,
+  "last_review": "2026-12-26"
+}

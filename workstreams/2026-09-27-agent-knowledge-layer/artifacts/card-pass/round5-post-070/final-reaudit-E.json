@@ -1,0 +1,71 @@
+{
+  "auditor": "final-reaudit-E (fresh, independent, read-only)",
+  "date": "2026-09-29",
+  "release": "0.7.0",
+  "sandbox": "%TEMP%/egE-reaudit (system temp): robocopy of the checkout (node_modules, __pycache__ left out), origin removed in the copy, Evals/local reduced to .gitkeep; HOME, USERPROFILE, TEMP, TMP, LOCALAPPDATA, APPDATA, AWBP_ANCHOR_DIR and GIT_CONFIG_GLOBAL under it; throwaway git repositories under work/. Against the real checkout only the read-only knowledge check and two test suites (which sandbox themselves); its Evals/local unchanged. setup.ps1 -LoginCodex NOT run; no -Approve; no knowledge ack. Sandbox removed afterwards.",
+  "knowledge_check_real_checkout": "exit 1: 208 cards, 75 problems, all 'generated file out of date' (the lead's build step); 0 warnings. No broken, drift or WARN line names any of the four cards.",
+  "overall": "FAIL",
+  "failing": ["tool-awbp-task"],
+  "commands_run": [
+    {"cmd": "python -B <eg>/awbp/awbp.py task \"Add a subtract function to app.py with a unit test\" --state-lives-in \"library only; no persisted state\" (uninitialised green repo; .env, .env.example, a git-ignored file, harness-checks.json with checks/no_print.py)", "exit": 0, "seen": "check-suite.json and baseline-record.json newer than the start, snapshot complete; .env and ignored file left out, .env.example kept; harness check recorded as python3 with a pin; anchor.json under AWBP_ANCHOR_DIR (an earlier anchor later renamed anchor-<UTC>.json)"},
+    {"cmd": "task --state-lives-in \"postgres, shared across the team\" (live, no text); task --state-lives-in \"   \"", "exit": "0, 2", "seen": "state.json and task.lock changed"},
+    {"cmd": "task --strategy reviewed --reason \"too short here\"; support (undeclared); task --strategy reviewed --reason <13 words>; support; task --state-lives-in \"x y\" --strategy solo --reason <11 words>", "exit": "2, 2, 0, 0, 0", "seen": "reviewer-brief.md only"},
+    {"cmd": "task \"Another task here now please\" (live)", "exit": 3, "seen": "REFUSED, nothing touched, git worktree add printed"},
+    {"cmd": "genuine gate PASS on repo4 (check GREEN, probe EARNED, run-pre-submit.ps1 exit 0), then status, task --state-lives-in, task --strategy solo --reason <11 words>, task --state-lives-in \" \"", "exit": "0, 2, 2, 2", "seen": "refusals name 'finished (the pre-submit gate passed for it ...)'; task.lock, state.json, execution-strategy.json byte-identical"},
+    {"cmd": "task --finish; task --state-lives-in late", "exit": "0, 2"},
+    {"cmd": "AWBP_TASK_IDLE_HOURS=0.0001: task \"Fix a typo in a comment\" (lite); task --state-lives-in \"abandoned try\"; task --force-mode bogus \"x y z\"", "exit": "0, 2, 2", "seen": "previous task archived, project.json kept; lite: no suite, 'Prepared WITHOUT a check suite'; refusal names abandoned"},
+    {"cmd": "task --state-lives-in / --strategy with no task in the folder", "exit": "2, 2"},
+    {"cmd": "advisory task \"Explain only: how does addition work in this repository\"; task --finish; status", "exit": "0, 0, 0", "seen": "pack = appendix, execution-strategy, mode-decision, oracle-plan, project.json, task.lock, task.md; Next list read / answer naming files and lines / task --finish; gate 'not applicable' in --finish and status"},
+    {"cmd": "task \"Fix a typo in a comment\" --force-mode standard; --strategy council --reason <11 words>; support; task <text> --max-baseline-bytes 1000000 --archive-anyway", "exit": "0, 0, 0, 0", "seen": "suite written; reviewer-brief.md + council-brief-1/2.md; live task archived with --archive-anyway, snapshot complete"},
+    {"cmd": "python -B <eg>/awbp/execution_strategy.py --list; --list --out o1; --declare reviewed --reason \"too short\" --out o2; --declare reviewed --reason <13 words> --out o3; --declare full --reason <11 words> --out o6", "exit": "0, 0 (o1 not written), 2 (one stderr line, o2 not written), 0 (written), 0 (written)"},
+    {"cmd": "MCP eg_execution_strategy mode declare", "seen": "recorded false, 'Validated only: nothing was recorded for any task'"},
+    {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <eg>/tools/preflight.ps1 -Mode core -TargetRepo <throwaway> (clean home, no setup record)", "exit": 0, "seen": "local-setup WARN; next_action 'From the repository root run: powershell -NoProfile -ExecutionPolicy Bypass -File setup.ps1 (optional: add -InstallCodex ...)'; preflight-status.json written"},
+    {"cmd": "same with -NoWrite and an empty .claude folder in the test home", "exit": 2, "seen": "-GlobalPointers added; doctor FAIL; nothing written"},
+    {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <eg>/setup.ps1 -InstallCodex -GlobalPointers -Distro NoSuchDistroE -SkipSelfTest (deviation to keep the real WSL untouched)", "exit": 0, "seen": "core_ready true; command:wsl and codex-install WARN in optional_failed; global CLAUDE.md and AGENTS.md written in the test home"},
+    {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <eg>/setup.ps1 (plain, as written, on the copy of the current checkout)", "exit": 1, "seen": "core_ready false: infrastructure-gate '15/16 core checks passed; failed: awbp-tests (98/100 rows ok; not ok: test_org_platform_tools.py FAIL (1 failed), test_org_mcp_registry.py FAIL (1 failed))'. wsl-isolation PASS, knowledge-check WARN. Preflight then local-setup FAIL, exit 2"},
+    {"cmd": "python -B awbp/tests/test_org_platform_tools.py; python -B awbp/tests/test_org_mcp_registry.py (sandbox copy and real checkout)", "exit": "0 (54/54); 1 (36/37) on both", "seen": "FAIL get_cards: asking again for `omitted` returns every requested card, once - 0 of 12 in 13 calls. Deterministic."},
+    {"cmd": "test_org_mcp_registry.py in the copy with tool-awbp-task's duplicated evidence.detail removed (and again with the HEAD version of the card)", "exit": "0 (37/37), 0 (37/37)", "seen": "the duplication is the cause"},
+    {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <eg>/setup.ps1 (plain, copy with the duplication removed); then preflight -NoWrite", "exit": "0; 0", "seen": "core_ready true, 16/16 core checks, wsl-isolation PASS, knowledge-check WARN not counted; preflight local-setup PASS"},
+    {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <eg>/Setup/benchmark.ps1 -RefreshProviderCatalog from another folder (AgenticBench absent, checked first)", "exit": 1, "seen": "Missing AgenticBench. Run this script with -Create once."}
+  ],
+  "cards": {
+    "rule-run-preflight-yourself": {
+      "ok": true,
+      "problems": [],
+      "verified": "All 18 quotes verbatim at their locators and each carries its claim text (the split core_ready / infrastructure-gate claims now each carry their own). preflight.ps1 read whole (Get-SetupCommand, Test-AgentInstalled, Get-SetupOptionalAdvice, -NoWrite, exit 2 on FAIL, setup_required on missing or not-core_ready record); setup.ps1 read whole (only the four rows can be FAIL; wsl-isolation PASS/WARN/INFO, knowledge-check PASS/WARN; gate run with no -OutputPath so its report goes to the temp folder, seen there). Core rule 9 is the human-approval rule. Evidence runs reproduced exactly."
+    },
+    "procedure-clone-to-ready-setup": {
+      "ok": true,
+      "problems": [],
+      "notes": [
+        "Blocked, not wrong: on the current checkout the last step as written exits 1 every time, because tool-awbp-task's duplicated evidence.detail fails awbp/tests/test_org_mcp_registry.py deterministically (see that card). The limit's advice 'when it fails only on awbp-tests, run it again' cannot help until that card is fixed. With the duplication removed the step exits 0, 16/16, and preflight reports local-setup PASS, exactly as the card says. Re-run the plain step once after the tool-awbp-task fix.",
+        "Step 1 was run with -Distro NoSuchDistroE -SkipSelfTest (not as written) to keep the real WSL untouched; -LoginCodex not run by instruction."
+      ],
+      "verified": "All 7 quotes verbatim and carrying. setup.ps1, install-codex-wsl.sh (npm needed unless ~/.local node exists; n lts; Codex into ~/.local) and init.ps1 (-Global writes the two global files only; @AGENTS.md rule) read. preflight -Mode benchmark code rejects setup's provider-settings.json (no expires_at, no codex/claude ids). release-gate.ps1 runs wsl-isolation as a blocking row in every mode. test_org_platform_tools.py failed once more inside the gate and passed alone (54/54), consistent with issue-setup-gate-platform-tools-intermittent, which the card cites."
+    },
+    "tool-awbp-task": {
+      "ok": false,
+      "problems": [
+        {
+          "item": "C12 (plain, self-contained text) and a regression it causes",
+          "evidence": "evidence.detail holds its whole first paragraph twice: it runs to '...correctness-lift claims for in-context tasks.' and then repeats from 'START-HERE.md step 2 and Setup/adaptive-modes.md; ...' verbatim (joined without a space: 'tasks.START-HERE.md') before the new 'Contradiction issue-state-lives-in-wording-0-7-0' sentence. The card grew from 12,422 (HEAD) to 17,377 characters of JSON and is now the largest card. As a result awbp/tests/test_org_mcp_registry.py fails deterministically ('get_cards: asking again for `omitted` returns every requested card, once - 0 of 12 in 13 calls') on the real checkout and the copy; with only the duplicate removed it passes 37/37. That failing suite fails the infrastructure gate's awbp-tests row, so plain setup.ps1 exits 1 with core_ready false for every clone of this checkout.",
+          "fix": "Delete the repeated copy: keep one 'START-HERE.md step 2 ... retracted its correctness-lift claims for in-context tasks.' followed by ' Contradiction issue-state-lives-in-wording-0-7-0: ...'. Then knowledge check, and run python -B awbp/tests/test_org_mcp_registry.py (must be 37/37)."
+        }
+      ],
+      "notes": [
+        "Advisory: do[4] (and START-HERE.md) say a task stops being live after a gate PASS 'with no awbp command after it'; in the code only commands that call touch_task count (awbp status, for one, does not refresh task.lock: the task stayed finished after status). 'no awbp activity after it' would match the code.",
+        "Advisory: do[2] 'a Python script under checks/': the script field is the file name inside checks/ ('no_print.py'); 'checks/no_print.py' fails preparation with 'declared check script not found'. Valid kinds are acceptance, differential, symbol-sweep, property, e2e, derived, finding; any other kind fails the check at run time."
+      ],
+      "verified": "Apart from the duplication, every do and tool.cli form run as written with the stated exits and effects (see commands_run), including a genuine gate PASS (not a hand-edited result) followed by refused no-text answers that left task.lock, state.json and execution-strategy.json unchanged. All 29 quotes verbatim and carrying; _answer_for_live_task, record_state_current, declare_current, touch_task_lock, _gate_passed, previous_task and prepare_context's harness-check and AWBP_FORCE_MODE paths read."
+    },
+    "tool-execution-strategy": {
+      "ok": true,
+      "problems": [],
+      "verified": "All 20 quotes verbatim and each carries its claim (the split 52% / declared-not-defaulted and first-half / four-arms claims now each have their own quote). Manifest 0.6.4 and 0.7.0 items read for evidence.detail (one task and one trial per arm; owner decisions of 2026-09-28 make the proposal advice and the strategy undeclared until declared). STRATEGIES name profiles only; propose never returns council or full. --list, --out ignored with --list, one-line exit 2 for a short reason, --declare writes into --out; support exits 2 while undeclared, reviewed writes reviewer-brief.md, council and full add council-brief-1/2.md; MCP declare records nothing. No-text --strategy refused (2) for gate-PASS-finished, --finish-finished and absent tasks."
+    }
+  },
+  "round_notes": [
+    "For the lead: issue-setup-gate-platform-tools-intermittent says the gate's summary now names the failing check; in this run it said only 'test_org_platform_tools.py FAIL (1 failed)' (run_all's reason is the count, not the check name), so the next occurrence is still not diagnosable from setup-status.json. The platform-tools failure recurred once more in a plain setup run after -InstallCodex -GlobalPointers (fifth occurrence) and passed alone.",
+    "For the lead: tools/release-gate.ps1's awbp-tests change and setup.ps1's infrastructure-gate message work as described (the row lists each failed check with the gate's summary). No card of this slice states that message, so no card change is needed for it."
+  ]
+}

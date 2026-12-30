@@ -1,0 +1,82 @@
+{
+  "auditor_note": "Independent re-audit, 2026-10-01. knowledge check: no broken, drift or WARN line names any of the three cards (only 'generated file out of date' lines, the lead's build step). All quotes verbatim at their locators (knowledge check, plus manual reading of Runtime/stable/manifest.json release_0_6_3_delta, BENCHMARKS.md, Setup/evidence-and-external-corroboration.md sections 1 and 6, awbp/pre_submit_gate.py _coverage). Sizes 8932, 3333, 4188 chars; no machine paths; no em dashes in authored text (one inside a verbatim manifest quote). Behaviour reproduced by importing awbp/pre_submit_gate.py and calling _coverage on edge inputs (scratch script, not in repo). Sealed, graded and retrieval-095 diagnosis/choices/eval files not opened.",
+  "cards": {
+    "deadend-model-review-not-certifying": {
+      "verdict": "FAIL",
+      "strength_ok": true,
+      "defects": [
+        {
+          "where": "limits[2]",
+          "problem": "C7 overclaim: 'nothing in Stable enforces them' is not true on every path. In critical mode the Stable gate requires a recorded independent verifier verdict of PASS, so a FAIL verdict from a reviewer (who may be a model: --by is 'who or what reviewed the work') does not clear the gate. The block-or-revise rule is therefore partly enforced in Stable for critical tasks, though not the tiered loop's predicates-or-declaration rule.",
+          "evidence": "awbp/pre_submit_gate.py _independent_verifier: if verifier.get(\"status\") != \"PASS\" ... failures.append({\"id\": \"independent-verification\", ...}); awbp/awbp.py evidence verification --verdict choices PASS/FAIL, --by help 'the independent verifier (who or what reviewed the work)'.",
+          "fix": "Narrow limits[2]: the predicates-or-cannot-be-checked requirement exists only in the candidate tiered loop (not called by the Stable pre_submit_gate; awbp has no review command); in Stable, only critical mode's independent-verifier step blocks on a non-PASS verdict (_independent_verifier), and a model's PASS there clears that step without verifying any requirement. Add a claim for it quoting _independent_verifier."
+        },
+        {
+          "where": "claims[5] (External: 0.72 to 0.94 ... ensembling does not rescue it)",
+          "problem": "C3: the quote ends at '**ensembling judges does' and alone does not support 'ensembling does not rescue it'; the negation is on the next source line.",
+          "evidence": "Setup/evidence-and-external-corroboration.md > 1.: line 1 '**0.72–0.94 where true accuracy is 0.20**, and finds that **ensembling judges does', line 2 'not rescue it** (~55% acceptance of wrong work)'.",
+          "fix": "Split into two claims: one for 0.72 to 0.94 at 0.20 quoting the first line, one for 'ensembling does not rescue it (about 55% acceptance of wrong work)' quoting 'not rescue it** (~55% acceptance of wrong work)'."
+        },
+        {
+          "where": "claims[6] (External: 21 judges ... consistent and still wrong)",
+          "problem": "C3: the quote 'evaluation across **21 judges and ~541k judgments** separates *reliability* from' does not carry 'a judge can be consistent and still wrong'.",
+          "evidence": "Same section, next line: '*validity*: a judge can be highly consistent and still wrong'.",
+          "fix": "Split: keep the 21 judges / about 541k claim on its line, add a claim quoting '*validity*: a judge can be highly consistent and still wrong'."
+        },
+        {
+          "where": "related",
+          "problem": "C11: links do not run both ways. Three current cards list this card in related but it does not list them back: lesson-independent-audit-finds-defects (directly on point: its audit found 'a block verdict that unblocked done' in the tiered-review package), lesson-grader-flags-refutations, definition-profile-adversarial-review. (rule-model-agreement-is-not-evidence also points here but is superseded, so no back-link is needed.)",
+          "evidence": "Knowledge/data/cards/lesson-independent-audit-finds-defects.json related ['deadend-model-review-not-certifying', ...]; lesson-grader-flags-refutations.json related [..., 'deadend-model-review-not-certifying']; definition-profile-adversarial-review.json related [..., 'deadend-model-review-not-certifying'].",
+          "fix": "Add lesson-independent-audit-finds-defects (at least) to related; for the other two either add them or the lead removes this id from their related, so each link runs both ways."
+        }
+      ]
+    },
+    "lesson-test-double-invents-failures": {
+      "verdict": "FAIL",
+      "strength_ok": true,
+      "defects": [
+        {
+          "where": "related",
+          "problem": "C11: one-way link. The card lists lesson-instrument-wrong-more-than-work, which does not list it back; no card points at this one. procedure-write-capture (whose limits say a capture that pins 'what a test double invents' measures the double) is a close card and unlinked.",
+          "evidence": "Knowledge/data/cards/lesson-instrument-wrong-more-than-work.json related ['lesson-check-must-be-seen-red', 'lesson-yardstick-can-be-wrong', 'lesson-silent-under-counting', 'lesson-state-a-numbers-scope']; procedure-write-capture.json limits.",
+          "fix": "The lead adds lesson-test-double-invents-failures to lesson-instrument-wrong-more-than-work's related at promotion; consider linking procedure-write-capture both ways."
+        },
+        {
+          "where": "limits[0]",
+          "problem": "C5/C9: 'two incidents on one campaign' - the cited source names no campaign for the two incidents. The release delta says its mechanisms were earned 'by family-4 (idea-tracker...) and by the production build that followed it', i.e. two settings, and does not say which produced the stand-in incidents.",
+          "evidence": "Runtime/stable/manifest.json release_0_6_3_delta: '(6) HARNESS-AUTHORING RULES ... (both happened: ...)'; opening: 'earned by family-4 ... and by the production build that followed it'.",
+          "fix": "Write 'Guidance from two recorded incidents (release 0.6.3), recorded as a candidate document; no tool enforces it.' without 'on one campaign'."
+        }
+      ]
+    },
+    "lesson-error-in-check-fails-it": {
+      "verdict": "FAIL",
+      "strength_ok": true,
+      "defects": [
+        {
+          "where": "claims[2] and evidence.detail",
+          "problem": "C8/C7: 'The build raises ValueError only on a duplicate dimension id or an id-less check' is false against current code. coverage_manifest.build raises ManifestError (a ValueError) also on an id-less dimension, a provenance outside the ladder, and a covers that is not a list. Through the gate path an id-less check can no longer raise at all (the gate passes str(row.get('id')), so a missing id becomes 'None'), while a non-list covers does raise and fail the gate. evidence.detail repeats the two-case list as if complete.",
+          "evidence": "awbp/coverage_manifest.py build docstring: 'Raises ManifestError (a ValueError) on input it refuses to absorb ... a dimension or check without an id, a duplicate dimension id, a provenance outside the ladder ..., or a `covers` that is not a list of dimension ids.' Reproduced via pre_submit_gate._coverage: duplicate requirement ids -> failure 'coverage bookkeeping defect: duplicate dimension ids'; check covers 'R1' (a string) -> failure 'coverage bookkeeping defect: check 'c1' has covers 'R1'...'; two checks with no id -> no failure, no raise.",
+          "fix": "Drop the 'only' claim or mark it as the release 0.6.3 record, and state current behaviour from the build docstring (claim on awbp/coverage_manifest.py > build). In evidence.detail say 'raises ValueError (ManifestError) on input it refuses, such as a duplicate dimension id'."
+        },
+        {
+          "where": "claims[4] (The code states why: ... exactly when it has found something)",
+          "problem": "C3: the quote 'Swallowing that into an informational \"unavailable\" field makes the' alone does not carry 'hides the manifest exactly when it has found something'; that is on the next line.",
+          "evidence": "awbp/pre_submit_gate.py _coverage comment, next line: 'manifest disappear from the report exactly when it has found'.",
+          "fix": "Quote 'manifest disappear from the report exactly when it has found' or narrow the claim text to what the current quote says."
+        },
+        {
+          "where": "title, summary, check[0]",
+          "problem": "C7 wording: 'never shows as unavailable' / 'never show that part as unavailable' contradicts the card's own exemplar and do[1]. The fixed gate still sets the section to {\"unavailable\": ...} and adds the failure beside it; the defect was showing it as unavailable INSTEAD of failing. A test written from check[0] ('rather than marking that part unavailable') would fail Earned Green's own fixed code.",
+          "evidence": "awbp/pre_submit_gate.py _coverage except ValueError: coverage = {\"unavailable\": f\"{type(error).__name__}: {error}\"} followed by failures.append({\"id\": \"coverage-manifest\", ...}); reproduced: dup-dim case returns both the failure and coverage['unavailable'].",
+          "fix": "Say 'fails it, never shows only as unavailable' (title), 'never only show that part as unavailable, empty or skipped' (summary), and in check[0] 'asserts the overall result fails and names the error, not merely that the part is marked unavailable, empty or skipped'."
+        }
+      ]
+    }
+  },
+  "observations_not_card_defects": [
+    "awbp/pre_submit_gate.py _coverage: the comment 'build() raises ValueError ONLY on ... a duplicate dimension id ... or a check with no id' is stale against coverage_manifest.build (code comment, not a card).",
+    "awbp/pre_submit_gate.py recorded_evidence_findings (used by awbp evidence done) calls _coverage and discards its failures ('_, coverage = _coverage(...)'), so the bookkeeping-defect failure surfaces only in the full gate. lesson-error-in-check-fails-it's limits[0] ('fixed one path') stays true; a fixer may want to name this.",
+    "The gate silently drops requirements with no id when building dimensions ('for row in requirements if row.get(\"id\")'); not claimed by any of the three cards."
+  ]
+}

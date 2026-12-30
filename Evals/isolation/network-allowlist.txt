@@ -1,0 +1,16 @@
+# Egress allowlist for the agent sandbox (Evals/isolation/wsl-sandbox.sh). The sandbox has no network of its
+# own; the host side proxy (egress_proxy.py) lets a connection out only to a host listed here. Everything
+# else is refused.
+#
+# One entry per line. "host" allows HTTPS (port 443) to exactly that host; "host:port" allows that port;
+# "*.example.com" allows every subdomain of example.com but not example.com itself. "#" starts a comment.
+# To use another list for one run, set AGENTIC_SANDBOX_ALLOWLIST to its path.
+#
+# The default is exactly what the Codex CLI needs, taken from its source (openai/codex, codex-rs, read
+# 2026-09-30):
+#   api.openai.com    model API when Codex is signed in with an API key (codex-api/src/provider.rs)
+#   chatgpt.com       model API when Codex is signed in with ChatGPT (https://chatgpt.com/backend-api/codex)
+#   auth.openai.com   token refresh of a ChatGPT sign in (login/src/auth/manager.rs, oauth/token)
+api.openai.com
+chatgpt.com
+auth.openai.com

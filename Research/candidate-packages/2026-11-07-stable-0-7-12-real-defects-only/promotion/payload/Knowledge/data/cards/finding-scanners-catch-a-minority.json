@@ -1,0 +1,162 @@
+{
+  "id": "finding-scanners-catch-a-minority",
+  "type": "finding",
+  "title": "Security scanners catch a minority of vulnerabilities, mostly with noise",
+  "summary": "Deciding how much a static or secret scanner can prove: in published studies one tool found a minority of real vulnerabilities, most warnings were noise and exploitable files survived clean output, while several tools, custom rules and diff time gating did better.",
+  "status": "current",
+  "evidence": {
+    "strength": "external",
+    "detail": "All numbers as admitted on the promoted sources page (Stable 0.7.4): Charoenwet et al. ISSTA 2024, 815 vulnerability contributing commits and 5 tools (SRC-56); EASE 2024 on Java production code (SRC-57); Pourleyli et al. CASCON 2026, 654 clean flagged files (SRC-58); Basak et al. ESEM 2023 for secret scanners (SRC-59); Infer at Facebook, CACM 2019 (SRC-60). Single studies, none measured on company code."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "planning or judging security checks for a repository, or about to treat a clean SAST or secret scan as evidence that a change is secure",
+  "situations": [
+    "the Semgrep run came back clean, so mark the security review of the new API done",
+    "choose between gitleaks and TruffleHog for the pre-push secret scan",
+    "the scanner raised 400 warnings on the legacy service and nobody reads them",
+    "decide whether to block merges on every SAST finding or only new ones",
+    "should we write our own Semgrep rules or rely on the public packs",
+    "the bandit baseline hides old findings; is a new high finding still worth blocking",
+    "the pen test found an IDOR that the scanner never flagged",
+    "plan the CI security steps for a new FastAPI service"
+  ],
+  "concerns": [
+    "misjudging-checks",
+    "security-boundary",
+    "false-completion"
+  ],
+  "phases": [
+    "plan",
+    "verify",
+    "report"
+  ],
+  "do": [
+    "Treat a clean scan as a floor, not a proof: keep authorization and cross tenant tests and review for what scanners cannot see.",
+    "Run more than one scanner and add custom rules for the stack; for secrets, two scanners find secrets each other misses.",
+    "Gate on new findings in lines the change adds, where they get fixed, and report the rest without blocking."
+  ],
+  "check": [
+    {
+      "text": "A report or plan that cites a clean scan also names what the scanner cannot see and which test or review covers it.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "That scanners miss a missing authorization check is our judgement: a missing check has no sink to match, and 22 percent of the vulnerable commits had no rule at all; no source on the sources page measures scanners on access control.",
+    "The studies used earlier tools and other code bases (EASE 2024 on Java production code); none measured company repositories or current models."
+  ],
+  "claims": [
+    {
+      "text": "At review time, over 815 vulnerability contributing commits and 5 tools, 52 percent got a warning, 22 percent had no rule, and at least 76 percent of warnings in vulnerable functions were irrelevant.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "4. Application security: what models get wrong",
+        "quote": "Over 815 vulnerability contributing commits and 5 tools, 52 percent got a warning, 22 percent had no rule, and at least 76 percent of warnings in vulnerable functions were irrelevant."
+      },
+      "section_hash": "55bf903a9b56f0cf"
+    },
+    {
+      "text": "On Java production code single tools found 11.2 to 26.5 percent, all four together 38.8 percent, and Semgrep with new rules went from 15.3 to 44.7 percent.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "4. Application security: what models get wrong",
+        "quote": "On Java production code single tools found 11.2 to 26.5 percent, all four together 38.8 percent (about 1.5 times the best), and Semgrep with new rules went from 15.3 to 44.7 percent."
+      },
+      "section_hash": "55bf903a9b56f0cf"
+    },
+    {
+      "text": "95 of 654 files the scanner pipeline left clean (14.53 percent) were exploitable.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "4. Application security: what models get wrong",
+        "quote": "95 of 654 clean flagged files (14.53 percent) were exploitable"
+      },
+      "section_hash": "55bf903a9b56f0cf"
+    },
+    {
+      "text": "gitleaks recall was 88 percent and TruffleHog 52 percent, and each found true secrets the other missed (632 and 334).",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "4. Application security: what models get wrong",
+        "quote": "gitleaks and TruffleHog found 632 and 334 true secrets the other missed"
+      },
+      "section_hash": "55bf903a9b56f0cf"
+    },
+    {
+      "text": "Infer findings at diff time were fixed over 70 percent of the time, against about none in batch mode.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "4. Application security: what models get wrong",
+        "quote": "At Facebook, Infer findings at diff time were fixed over 70 percent of the time, against about none in batch mode."
+      },
+      "section_hash": "55bf903a9b56f0cf"
+    },
+    {
+      "text": "No admitted source says scanners miss access control; it stays judgement.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "Not admitted",
+        "quote": "\"Scanners never clear authorization\": no checked source says scanners miss access control; it stays judgement."
+      },
+      "section_hash": "2a85e8c994ec87ec"
+    },
+    {
+      "text": "The outside numbers are not claimed to hold for the models the company uses today.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.4.md",
+        "locator": "Release 0.7.4",
+        "quote": "that the outside numbers hold for the models the company uses today (most studies used earlier models, and several are vendor self reports)"
+      },
+      "section_hash": "9a04bbf624983f2c"
+    },
+    {
+      "text": "The shipped SAST gate judges a high finding only on a line the change added and only when a base commit is given, and the gate policy then decides whether it blocks or is reported; a new medium or an existing high finding is reported, not blocked.",
+      "source": {
+        "path": "awbp/templates/ci/sast_gate.py",
+        "locator": "judge",
+        "quote": "if f[\"high\"] and new and have_base:"
+      },
+      "section_hash": "541779db0ca28c69"
+    },
+    {
+      "text": "The shipped SAST gate also blocks a nosec or nosemgrep suppression added without an eg-reason saying why.",
+      "source": {
+        "path": "awbp/templates/ci/sast_gate.py",
+        "locator": "judge",
+        "quote": "label = f\"{path}:{line} [suppression] nosec or nosemgrep added without 'eg-reason: <why>'\""
+      },
+      "section_hash": "541779db0ca28c69"
+    },
+    {
+      "text": "The shipped SAST gate counts findings of one weakness (the same CWE) on overlapping lines of a file once, high if any of them is.",
+      "source": {
+        "path": "awbp/templates/ci/sast_gate.py",
+        "locator": "merge",
+        "quote": "One finding per weakness and place: rows of one file sharing a CWE id on overlapping line ranges become one,"
+      },
+      "section_hash": "86e05372cacb124a"
+    },
+    {
+      "text": "A new high finding the gate policy would block clears only with a reason on its own line or when a person accepted every blocking rule in that file; no proof from the code around it clears one.",
+      "source": {
+        "path": "awbp/templates/ci/sast_gate.py",
+        "locator": "policy_block",
+        "quote": "line clears it; otherwise every rule that would block must be accepted for the finding to be a note."
+      },
+      "section_hash": "8c8c6744eabe110c"
+    }
+  ],
+  "related": [
+    "finding-correct-is-not-secure",
+    "rule-authorization-on-every-endpoint",
+    "rule-sql-from-bound-parameters"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "finding-scanners-catch-a-minority"
+  ],
+  "tool": null,
+  "last_review": "2026-10-04",
+  "retire_when": "a newer independent study shows a scanner setup that finds most real vulnerabilities with little noise, or a keep review finds agents no longer treat a clean scan as proof of security"
+}

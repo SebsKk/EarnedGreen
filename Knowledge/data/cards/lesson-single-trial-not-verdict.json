@@ -1,0 +1,225 @@
+{
+  "id": "lesson-single-trial-not-verdict",
+  "type": "lesson",
+  "title": "One run per arm is exploratory; use at least three and a fixed margin",
+  "summary": "About to call one setup better than another from one run each of a nondeterministic agent, model or prompt: the same setup on identical inputs scored 73 once and 89 the next, so a single trial is exploratory; run at least three per arm against a margin fixed in advance.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Setup/adaptive-modes.md benchmark protocol: the same arm scored 73 and 89 on identical inputs, a 16-point swing. Release 0.6.2 verdicts use 3 valid trials per arm, with non-overlapping distributions (globex-era-v3-gen4) or a pre-committed 16-point band (portal-insights-era-v1). CAPABILITIES.md files one-trial-per-arm results as exploratory, not a verdict, and lists two execution-strategy measurements: one task with one trial per arm (release 0.6.4), then a benchmark of 4 arms x 3 trials on one design task. BENCHMARKS.md lists three from-scratch campaigns: the board app (2 arms x 1 trial), the client document (3 x 1) and the execution-strategy benchmark (4 x 3 plus a canary). Release 0.6.4: the cheaper arm of that release's client document comparison was a cheap executor with a strong reviewer, one task, one trial per arm; dollar figures are token value estimates."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "planning to compare runs of a nondeterministic agent, model, prompt or pipeline and report which is better, such as an A/B test, a model swap or a prompt change judged on one run each",
+  "situations": [
+    "compare the two prompts with one run each and pick the winner",
+    "the same setup scored 73 and then 89 on identical inputs",
+    "judge the model swap on a single eval run",
+    "run at least three trials per arm and report every one",
+    "fix the margin that counts as a difference before running the A/B",
+    "the new pipeline config looked better on one run; ship it",
+    "single run benchmark results are presented as a verdict in the report",
+    "the agent's output varies run to run; how many trials do we need",
+    "the variance between runs is bigger than the difference we are claiming",
+    "label the one trial comparison as exploratory",
+    "a different training seed moved model accuracy by several points",
+    "switch the report pipeline to a cheaper model because one test run looked as good",
+    "the cheaper configuration produced nicer formatting but dropped three of the four figures",
+    "one comparison run showed half the cost; propose making it the default setup",
+    "compare model setups on checkable facts and numbers, not only on how polished the output looks",
+    "decide on a cost router for model selection from a single trial per arm"
+  ],
+  "concerns": [
+    "nondeterministic-output",
+    "evaluation-validity",
+    "honest-reporting"
+  ],
+  "phases": [
+    "plan",
+    "verify",
+    "report"
+  ],
+  "do": [
+    "Run at least three trials per arm and report every trial, not only the mean.",
+    "Fix the margin that counts as a difference before running (Earned Green used a 16-point band).",
+    "Label single-run results as exploratory in the report.",
+    "When a cheaper setup is compared, count facts kept (figures, references) as well as form: on one client document the cheaper arm formatted best at 52% of the cost and dropped three of four checkable figures."
+  ],
+  "check": [
+    {
+      "text": "Each arm reports three or more trials with per-trial scores.",
+      "kind": "mechanical"
+    },
+    {
+      "text": "The difference claimed exceeds a variance band fixed before the runs.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Three trials is Earned Green's minimum, not a statistical power calculation.",
+    "Two of Earned Green's from-scratch campaigns (the board app and the client document) ran one trial per arm; treat their results as exploratory."
+  ],
+  "claims": [
+    {
+      "text": "Single trials are exploratory.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "Benchmark protocol",
+        "quote": "Single-trial results are exploratory and may never be reported as verdicts. The same arm scored 73 and 89 on identical inputs."
+      },
+      "section_hash": "303be572a1c0e5a3"
+    },
+    {
+      "text": "A 16-point swing.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "What the measurements say",
+        "quote": "the same arm has swung 16 points between runs"
+      },
+      "section_hash": "c4e3e1be8488163a"
+    },
+    {
+      "text": "The pre-committed band used in release 0.6.2.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "gap 28.3 > the 16-pt band (P-3V1 pre-committed rule)"
+      },
+      "section_hash": "06a531eafc7ccf8e"
+    },
+    {
+      "text": "CAPABILITIES.md files a one-trial-per-arm result as exploratory, not a verdict.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "A2. One trial per arm: exploratory, not a verdict",
+        "quote": "A2. One trial per arm: exploratory, not a verdict"
+      },
+      "section_hash": "ebc11c74102e1a2e"
+    },
+    {
+      "text": "Two execution-strategy measurements exist; one is one task with one trial per arm.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "What has to change, in order",
+        "quote": "Two measurements exist: one task with one trial per arm (release notes"
+      },
+      "section_hash": "fdc2c24cb2c69ef6"
+    },
+    {
+      "text": "That one is recorded in release notes 0.6.4; the other is the first half of the execution-strategy benchmark.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "What has to change, in order",
+        "quote": "0.6.4), and the first half of the execution-strategy benchmark,"
+      },
+      "section_hash": "fdc2c24cb2c69ef6"
+    },
+    {
+      "text": "The benchmark half ran 4 arms x 3 trials on one design task.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "What has to change, in order",
+        "quote": "4 arms × 3 trials on one design task, where the proposal picked the arm that won"
+      },
+      "section_hash": "fdc2c24cb2c69ef6"
+    },
+    {
+      "text": "The board-app from-scratch campaign ran 2 arms x 1 trial.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Results",
+        "quote": "| 4 | internal board app, built from nothing | from scratch | 2 | 2 × 1 |"
+      },
+      "section_hash": "bc53de87a64515b3"
+    },
+    {
+      "text": "The Results table lists the design-system and data-bound spec campaign as 4 arms x 3 trials plus a canary.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Results",
+        "quote": "| — | design system + data-bound spec, judgement regime | from scratch | 4 (bindings) / 1 (beauty) | 4 × 3 + canary |"
+      },
+      "section_hash": "bc53de87a64515b3"
+    },
+    {
+      "text": "Non-overlapping distributions on globex-era-v3-gen4.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "non-overlapping distributions (worst loop trial 83 > best configured 50)"
+      },
+      "section_hash": "06a531eafc7ccf8e"
+    },
+    {
+      "text": "The client-document from-scratch campaign ran 3 arms x 1 trial.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Results",
+        "quote": "| — | client-facing document, built from nothing | from scratch | 4 | 3 × 1 |"
+      },
+      "section_hash": "bc53de87a64515b3"
+    },
+    {
+      "text": "The execution-strategy benchmark ran four arms, three trials each, on a design task with a data-binding spec.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The execution-strategy benchmark (first half)",
+        "quote": "machine-checkable data-binding spec) run as four arms, three trials each"
+      },
+      "section_hash": "af2a4bd5a963fc36"
+    },
+    {
+      "text": "On globex-era-v3-gen4 the release 0.6.2 verdict rests on 3 valid trials per arm with non-overlapping distributions.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "(globex-era-v3-gen4, admitted PASS, before=17/after=100/alt=100) the FULL ENVIRONMENT — verification loop iterating against a frozen suite of 30 gen-4 diff-derived relational predicates — beat WELL-CONFIGURED VANILLA 88.7 vs 33.3 mean over 3 valid trials per arm, non-overlapping distributions"
+      },
+      "section_hash": "06a531eafc7ccf8e"
+    },
+    {
+      "text": "On portal-insights-era-v1 the verdict rests on 3 valid trials per arm and a gap above the pre-committed 16-point band.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "13 pre-registered calls on portal-insights-era-v1 - third repo, API-analytics domain, instrument admitted PASS on its FIRST build because every family-2 lesson was designed in): oracle-loop mean 71.3 vs well-configured vanilla 43.0 over 3 valid trials per arm, gap 28.3 > the 16-pt band (P-3V1 pre-committed rule)"
+      },
+      "section_hash": "06a531eafc7ccf8e"
+    },
+    {
+      "text": "Release 0.6.4: the reviewed arm produced the best-formatted document at 52% of the uniform-expensive cost and dropped three of four checkable figures, so there is no winner.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.4.md",
+        "locator": "Release 0.6.4",
+        "quote": "the reviewed arm produced the best-formatted document at 52% of the uniform-expensive cost AND dropped three of four checkable figures, so there is no winner"
+      },
+      "section_hash": "c964eaa86ba18f78"
+    },
+    {
+      "text": "BENCHMARKS.md: the client-facing document cost comparison was one task with one trial per arm.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Client-facing document, three arms",
+        "quote": "One task, one trial per arm."
+      },
+      "section_hash": "7c569746f34a97ee"
+    }
+  ],
+  "related": [
+    "lesson-easy-tasks-cannot-show-lift",
+    "procedure-preregister-comparisons",
+    "lesson-one-change-enough-cases"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "guidance-three-trials-per-arm",
+    "guidance-single-trial-not-verdict",
+    "guidance-one-trial-per-arm-not-answer",
+    "deadend-reviewed-arm-no-winner-n1",
+    "lesson-cost-n1-reason-to-build-not-trust",
+    "finding-reviewed-strategy-52pct-cost",
+    "finding-execution-strategy-one-trial"
+  ],
+  "tool": null,
+  "last_review": "2026-12-26"
+}

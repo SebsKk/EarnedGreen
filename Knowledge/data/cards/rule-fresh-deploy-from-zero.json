@@ -1,0 +1,85 @@
+{
+  "id": "rule-fresh-deploy-from-zero",
+  "type": "rule",
+  "title": "Test a cold start from nothing as an acceptance check",
+  "summary": "A change adds schema, migrations, seed data, startup scripts or config a new environment needs: treat a deploy from zero (empty database, fresh environment, first start) as an acceptance test; in one real build a fresh deploy failed because no entrypoint applied the schema.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Seed example in the stable Core risk-discovery module, from one product postmortem (22 defects in one build); a prompt for thinking about this task's surfaces, not a checklist item."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "the change adds or alters what a new environment needs: schema, migrations, seed data, startup scripts, containers, env variables or required config, so a first start from empty could fail",
+  "situations": [
+    "add a new table and migration to the service",
+    "the app works locally but a fresh deploy failed because the schema was never applied",
+    "new environment variable is required at startup",
+    "the docker compose stack fails on first start with an empty volume",
+    "seed data is missing when a new developer sets up the project",
+    "the staging rebuild crashed because a migration assumed an existing row",
+    "add a startup script to the container image",
+    "the CLI tool fails on first run because the config directory does not exist",
+    "new tenant provisioning fails because a default settings row is missing",
+    "bring up the Airflow stack on a new machine from nothing",
+    "the mobile app crashes on first launch with no local database yet",
+    "terraform apply on a clean account fails on a resource created by hand before"
+  ],
+  "concerns": [
+    "environment-setup",
+    "false-completion"
+  ],
+  "phases": [
+    "verify"
+  ],
+  "do": [
+    "Stand the system up from nothing (empty database, clean environment, first start) and run its acceptance checks there.",
+    "Check that some entrypoint applies every schema, migration and seed the system needs."
+  ],
+  "check": [
+    {
+      "text": "A run from an empty environment reached a working state and passed its acceptance checks.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "One real case from one postmortem; the risk-discovery list is a seed for thinking, not a rubric."
+  ],
+  "claims": [
+    {
+      "text": "Fresh deploy as an acceptance test.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "**fresh-deploy** — cold-start from zero as an acceptance test. Real case: a"
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "The real case.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "fresh deploy failed because NO entrypoint applied the schema."
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "The risk-discovery seed examples come from one real product postmortem with 22 defects in one build.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "SEED EXAMPLES from a real product postmortem (22 defects in one"
+      },
+      "section_hash": "acc39b4e4d52d365"
+    }
+  ],
+  "related": [
+    "rule-migration-compatibility-plan"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "definition-fresh-deploy"
+  ],
+  "tool": null
+}

@@ -1,0 +1,166 @@
+{
+  "slice": "A4-tools",
+  "changed": [
+    {
+      "id": "tool-agentic-dispatcher",
+      "what_changed": "claim re-pointed from Setup/quickstart.md 'Normal workflow' (no longer describes agentic.ps1) to 'Guidance pointers for fresh sessions (PowerShell, optional)'; 2 new claims (route writes <repo>/.agentic/context-pack.json; macOS/Linux need pwsh, no run recorded); limits: route now writes the Context Pack into the target's .agentic (was Runtime/session in Earned Green), 'Windows PowerShell only' -> needs pwsh on macOS/Linux, agentic.ps1 refuses -WhatIf, objective-check without -Objective now resolves the manifest's objective in the checkout (was: only works from the Earned Green root); evidence release 0.6.8 -> 0.6.9",
+      "source_checked": "Setup/quickstart.md; tools/agentic.ps1; tools/route.ps1 (OutputPath default); tools/objective-check.ps1; tools/preflight.ps1 (-NoWrite); ran agentic.ps1 init -WhatIf"
+    },
+    {
+      "id": "tool-bootstrap-init",
+      "what_changed": "claim re-pointed to 'Guidance pointers for fresh sessions' ('(idempotent; the repository's existing rules remain).'); limits: rewrite keeps the file's own line ending (LF file stays LF; CRLF only for new or CRLF files), was 'joins with CRLF'; 'Windows PowerShell only' -> pwsh on macOS/Linux, no run recorded; 2 new claims (pwsh; tools/init.ps1 > Set-ManagedBlock line-ending comment); evidence no longer says 'step 2'",
+      "source_checked": "Setup/quickstart.md; tools/init.ps1; ran init.ps1 -WhatIf and a real write on a throwaway folder (LF AGENTS.md kept LF, new CLAUDE.md CRLF)"
+    },
+    {
+      "id": "tool-api-catalog",
+      "what_changed": "claims[0],[1] moved off the module docstring to the extract function's 'rule' text (same meaning); claims[2] CAPABILITIES.md E re-read and re-hashed (api_catalog row unchanged)",
+      "source_checked": "awbp/api_catalog.py extract/main; CAPABILITIES.md E; ran api_catalog on a tiny FastAPI fixture (direct @app route lost when mounted routers yield endpoints, as limits say) and on a non-FastAPI repo (exit 1)"
+    },
+    {
+      "id": "tool-awbp-adversary",
+      "what_changed": "limits[2]: without a suite it exits 2 and names the command; a lite task must be finished (task --finish) before task --force-mode standard, because a second task while live is refused (exit 3) (was: 'rerun awbp.py task with --force-mode standard'); new claim awbp/awbp.py > lite_next; claims[1],[2] re-read and re-hashed",
+      "source_checked": "awbp/awbp.py cmd_adversary, require_task_state, lite_next; awbp/check_adversary.py; Setup/earned-green.md; START-HERE.md step 5; ran adversary (brief) and adversary in a lite task (exit 2)"
+    },
+    {
+      "id": "tool-awbp-author-admit",
+      "what_changed": "claims[1] re-quoted (vacuity bullet reworded); new claim for the regression-guard sentence; new claim START-HERE step 6 proof 1 (requirement_ref); do[1] adds that an admitted check naming a requirement is that requirement's proof for the gate, which now fails on an unproven requirement; do[3] names a new repo test file (credited by the probe) as the rank-4 route and says authoring is optional; limits[1] regression guard proves only that it passes on the baseline; limits[2] no snapshot -> exit 2, no test command -> admits nothing; claims 6-8 converted to symbol locators",
+      "source_checked": "Setup/earned-green.md (vacuity gate, What this does not do); START-HERE.md step 6; awbp/awbp.py cmd_author/cmd_admit; awbp/check_authoring.py merge/runnable/materialize; awbp/check_admission.py; awbp/pre_submit_gate.py _requirement_proof/_coverage/_verification_loop; awbp/coverage_manifest.py; ran author (brief) and admit in a lite task (exit 2)"
+    },
+    {
+      "id": "tool-awbp-check",
+      "what_changed": "exit codes moved to the one awbp table: STOPPED 2 -> 5, integrity 3 -> 4, UNEXPECTED EXIT now exits 1 (summary, do[3], do[4], check[1], claim texts); claims[0] re-quoted to the new Setup/adaptive-modes.md table row; new claims: the mapping sentence (adaptive-modes), awbp.py LOOP_EXIT_TO_AWBP, awbp.py _task_entries; limits[1] no suite -> exit 2 with the lite remedy (task --finish then --force-mode standard); limits[2] rewritten: loop-state.json is per task and archived by the next task (was: never reset, a second task inherits the budget); evidence notes the mapping; claims 8,9 converted to symbol locators; START-HERE/Core claims re-hashed",
+      "source_checked": "awbp/awbp.py cmd_check, EXIT_CODES, LOOP_EXIT_TO_AWBP, _task_entries, archive_previous; awbp/verification_loop.py step/evaluate_state/ingest_findings; Setup/adaptive-modes.md; START-HERE.md step 4; Core verification-loop module; ran check GREEN (0), RED (1), STOPPED (5), tampered budget (4), lite (2); confirmed the archive moved loop-state.json and the next task started at iteration 1"
+    },
+    {
+      "id": "tool-awbp-init",
+      "what_changed": "claims[3],[4],[5] were comments or docstrings outside any symbol: re-quoted from project_detect.baseline_command, oracle_plan._repo_tests_row and oracle_plan.read_baseline (same meaning); claims[0] START-HERE step 1 re-read and re-hashed; card text still holds",
+      "source_checked": "awbp/awbp.py cmd_init/per_test_note/cmd_task; awbp/project_detect.py baseline_command, HEADS UP cap of 6, 300 s timeout; awbp/oracle_plan.py; START-HERE.md step 1; ran init (baseline run GREEN, per test line, HEADS UP)"
+    },
+    {
+      "id": "tool-awbp-probe",
+      "what_changed": "claims[0],[1] re-quoted from the rewritten START-HERE step 5; 2 new claims (test-file hunks are check additions; NOTHING TO PROBE whenever no hunk is substantive); do[1] NOT EARNED remedy now names a new repo test file or author/admit; do[2] NOTHING TO PROBE widened to tests-only, suite-owned and skipped files; limits[0] test-file hunks listed as check additions, never probed; evidence adds the 2026-09-28 changes",
+      "source_checked": "START-HERE.md step 5; awbp/awbp.py cmd_probe/probe_verdict; necessity report fields; ran probe: NOT EARNED with counts and hunk id (3 test-file hunks counted as check additions), then EARNED '1 of 1 substantive hunks'; lite probe exit 2"
+    },
+    {
+      "id": "tool-awbp-status",
+      "what_changed": "summary and do rewritten: status shows the task (live/finished/abandoned), strategy and last check/probe/gate verdicts; not initialised exits 2 (was 1); the 'delete .agentic before a new task' advice removed (the next task archives a finished or abandoned task); --json next_command; limits: a reset also deletes the archive; for a live task the CLI records activity in task.lock (tool.read_only true -> false; eg_repo_status stays read-only); evidence lists the files cmd_status reads; claims[1] re-quoted; 2 new claims (START-HERE 'where the task stands'; cmd_status touch comment)",
+      "source_checked": "awbp/awbp.py cmd_status/_status_task/touch_task; awbp/mcp_capabilities.py eg_repo_status; START-HERE.md 'If something breaks'; ran status before init (exit 2), during a live task, in a lite task, and with --json"
+    },
+    {
+      "id": "tool-awbp-task",
+      "what_changed": "summary: claims the working copy (task.lock), strategy is a proposal; evidence adds the 2026-09-28 task lifecycle, advice-only strategy and green-only repo tests; do[0] declare via task --strategy S --reason R (no text needed; short reason exits 2); do[1] lite: go on with the gate alone, or task --finish then --force-mode standard; do[3] skipped snapshot: finish and restart (cap fact applied) or --max-baseline-bytes; do[4] replaced the 'reset .agentic first' advice with one task per working copy (exit 3, worktree, live rules, archive, --archive-anyway); limits[0] adds task.lock and archiving; limits[1] the unittest discover fallback applies only where init never ran (was: whenever init was not green); tool.cli adds --archive-anyway, --strategy-only and --finish forms; claims[0] re-quoted; 6 new claims; claims 4,5 converted to symbol locators",
+      "source_checked": "START-HERE.md step 2; Setup/quickstart.md Normal workflow; Setup/adaptive-modes.md Entry points; awbp/awbp.py cmd_task/declare_current/_claim_and_archive/previous_task/archive_previous/_apply_recorded_facts/_say_skipped_snapshot; awbp/prepare_context.py repo_tests_check/_start_anchor/declared checks; awbp/harness_checks.py anchor_root and remedy; ran task, task --strategy (short reason exit 2), second task (exit 3 + git worktree add), task --finish, next task archiving, lite task"
+    },
+    {
+      "id": "tool-calibration-gate",
+      "what_changed": "claims[4],[5] BENCHMARKS.md re-read and re-hashed (quoted lines unchanged); evidence and limits[0]: 'cannot fire under the default bands' -> 'cannot refuse on its own' (a run with hollow 0.8 printed the separation line beside the band failure)",
+      "source_checked": "BENCHMARKS.md The meta-result and status table; manifest release_0_6_3_delta; awbp/calibration_gate.py; ran --good 0.9 --hollow 0.8 (exit 2) and --good 0.9 --hollow 0.1 (exit 0)"
+    },
+    {
+      "id": "tool-claims-ledger",
+      "what_changed": "claims[0] re-quoted: CAPABILITIES.md E now says eg_claims_ledger on request, listed only inside this checkout (was 'nothing calls it'); evidence: default map is Research/claims/claims-rules-map.json found from the checkout (the awbp-local fallback no longer exists); do adds exit codes; new limit: outside the checkout the MCP server does not list it but it stays callable by name; 3 new claims (DEFAULT_MAP, main exit, CAPABILITIES mcp_server row)",
+      "source_checked": "CAPABILITIES.md E; awbp/claims_ledger.py; awbp/mcp_server.py eg-only list; awbp/mcp_capabilities.py; ran claims_ledger from a scratch cwd (PASS, exit 0)"
+    },
+    {
+      "id": "tool-commit-miner",
+      "what_changed": "evidence: CAPABILITIES.md now files commit_miner under C. Wired, unmeasured and 'not credited with the two wins' (was: listed as measured positive on two families); claims[1] re-pointed to that row; claims[2] oracle-guide re-read and re-hashed",
+      "source_checked": "CAPABILITIES.md C; Setup/oracle-guide.md; awbp/commit_miner.py score/mine/main; ran commit_miner on a throwaway repo (churn under 5 skipped; score 6 = 3+2+1; before_ref sha^; closing line counts commits)"
+    },
+    {
+      "id": "tool-coverage-manifest",
+      "what_changed": "evidence and a new limit: since the 2026-09-28 owner decision the gate uses the manifest's verified list as requirement proof and fails on a requirement nothing proves; a check covers a requirement only via covers or requirement_ref (public-tests names none); claims[3] re-hashed; 2 new claims (pre_submit_gate._coverage; START-HERE step 6)",
+      "source_checked": "BENCHMARKS.md How to read this; awbp/coverage_manifest.py; awbp/pre_submit_gate.py _coverage/_requirement_proof; ran the CLI (undeclared requirement exit 1, duplicate requirement id, id-less check and unknown provenance errors, duplicate check ids accepted) and the real gate (FAIL on the unproven requirement with green repo tests)"
+    },
+    {
+      "id": "tool-eg-doctor",
+      "what_changed": "summary: global pointers only for agents installed here; do: eg_doctor listed only inside the checkout, callable by name elsewhere; limits: pwsh on macOS/Linux (no run recorded; Windows-only rows named), pointer rows INFO when the agent is not installed; new claim CAPABILITIES.md mcp_server row",
+      "source_checked": "tools/doctor.ps1; awbp/mcp_server.py; awbp/mcp_capabilities.py; ran doctor.ps1 -TargetRepo on a throwaway repo with a sandboxed home (INFO for both global pointers, exit 0 with 4 WARN)"
+    },
+    {
+      "id": "tool-eg-preflight",
+      "what_changed": "do[1] rewritten: next_action is setup.ps1 with -GlobalPointers only when Claude Code or Codex is installed, and -InstallCodex only as an optional Windows+WSL extra into the default distribution (-Distro), was 'setup.ps1 -InstallCodex -GlobalPointers into the WSL distribution named Ubuntu'; summary: handoff checked only when the target is the checkout; limits: exit 2 on a failed check (0 even with setup_required), pwsh on macOS/Linux, handoff-check only for the checkout; 2 new claims (Get-SetupCommand, Get-SetupOptionalAdvice)",
+      "source_checked": "tools/preflight.ps1; setup.ps1; Setup/bootstrap/setup.ps1; Claude/BOOTSTRAP.md; ran preflight -Mode core -NoWrite on a throwaway repo"
+    },
+    {
+      "id": "tool-fact-ledger",
+      "what_changed": "claims[3] re-quoted to the reworded 947-row bullet (its only source is the fact_ledger.py docstring; instrument or work not said); claims[4] re-quoted: BENCHMARKS now says 'promoted in 0.6.5; no A/B' (was 'validated on one deliverable'); evidence and limits[2] drop 'validated on one deliverable'",
+      "source_checked": "BENCHMARKS.md The meta-result and status table; awbp/fact_ledger.py docstring; owner-decisions/W5-doc-final.json item on the fact ledger; ran fact_ledger.py --demo"
+    },
+    {
+      "id": "tool-facts-store",
+      "what_changed": "evidence: a separate store that does not replace notes_bank (was 'the replacement for the notes bank'), CAPABILITIES files it under C. Wired, unmeasured; claims[0],[1] re-pointed from 'B. Measured at zero' to 'C. Wired, unmeasured'; claims[2] re-sourced from the module docstring to awbp.py _apply_recorded_facts; limits[1]: removed the stale 'awbp facts --report' hint (task now prints the runnable facts command) and says facts.jsonl survives archiving",
+      "source_checked": "CAPABILITIES.md C; awbp/facts_store.py; awbp/awbp.py _apply_recorded_facts/cmd_facts/PERSISTENT; awbp/harness_checks.py (only automatic writer); ran awbp facts"
+    }
+  ],
+  "acked_only": [
+    "tool-awbp-demo"
+  ],
+  "locators_converted": [
+    {
+      "id": "tool-api-catalog",
+      "claim": "claims[0] It reads the mount table, not docs.",
+      "locator": "awbp/api_catalog.py > extract"
+    },
+    {
+      "id": "tool-api-catalog",
+      "claim": "claims[1] Run it live every time.",
+      "locator": "awbp/api_catalog.py > extract"
+    },
+    {
+      "id": "tool-awbp-author-admit",
+      "claim": "claims[6] admit's re-freeze step also goes to the external anchor",
+      "locator": "awbp/check_authoring.py > merge"
+    },
+    {
+      "id": "tool-awbp-author-admit",
+      "claim": "claims[7] The gate fails a suite whose re-frozen checks were removed along with their record.",
+      "locator": "awbp/harness_checks.py > verify_external_anchor"
+    },
+    {
+      "id": "tool-awbp-author-admit",
+      "claim": "claims[8] With no external anchor the gate warns and cannot catch that deletion.",
+      "locator": "awbp/pre_submit_gate.py > _verification_loop"
+    },
+    {
+      "id": "tool-awbp-check",
+      "claim": "claims[8] Loop state persists in .agentic/loop-state.json and is loaded if present.",
+      "locator": "awbp/verification_loop.py > step"
+    },
+    {
+      "id": "tool-awbp-check",
+      "claim": "claims[9] ingest-findings also appends its re-freeze step to the external anchor.",
+      "locator": "awbp/verification_loop.py > ingest_findings"
+    },
+    {
+      "id": "tool-awbp-init",
+      "claim": "claims[3] The baseline run adds only the flags that make the runner name each test (re-quoted: the old quote was a comment outside any symbol)",
+      "locator": "awbp/project_detect.py > baseline_command"
+    },
+    {
+      "id": "tool-awbp-init",
+      "claim": "claims[4] Repo tests count as an oracle only for the tests green at the init baseline (re-quoted from the function)",
+      "locator": "awbp/oracle_plan.py > _repo_tests_row"
+    },
+    {
+      "id": "tool-awbp-init",
+      "claim": "claims[5] No recorded baseline: state not-recorded, which does not count (re-quoted from the function)",
+      "locator": "awbp/oracle_plan.py > read_baseline"
+    },
+    {
+      "id": "tool-awbp-task",
+      "claim": "claims[4] Where the external freeze anchor lives.",
+      "locator": "awbp/harness_checks.py > anchor_root"
+    },
+    {
+      "id": "tool-awbp-task",
+      "claim": "claims[5] An anchor write failure is loud, not fatal; the gate falls back.",
+      "locator": "awbp/prepare_context.py > _start_anchor"
+    },
+    {
+      "id": "tool-facts-store",
+      "claim": "claims[2] Written and read by tools (re-sourced: the module docstring has no symbol)",
+      "locator": "awbp/awbp.py > _apply_recorded_facts"
+    }
+  ],
+  "disagreements": []
+}

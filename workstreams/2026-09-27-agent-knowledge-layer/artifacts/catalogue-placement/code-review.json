@@ -1,0 +1,108 @@
+{
+  "reviewed": "uncommitted changes, 2026-10-02: knowledge.py placement, mcp_server.py eg_catalogue, pre_submit_gate.py secret_scan and new_tests_red, harness_checks.run timeout, prepare_context PACK_MODULES, three new test files, AUTHORING.md, skill.template.md",
+  "findings": [
+    {
+      "id": "R1",
+      "severity": "high",
+      "file": "awbp/pre_submit_gate.py",
+      "line": 669,
+      "summary": "Warnings go to stderr before any redaction. redact_secrets runs only on the final result (stdout and --output), so the new-test-could-not-run warning, which quotes the old-code run's output tail, prints a secret in full on stderr.",
+      "scenario": "A new test file has a __main__ block that prints a config line holding an Anthropic key and exits 3. On the old code it is NOT_RUN ('failed without an assertion (unknown): <tail>'). _warn prints 'WARNING: ... config key sk-ant-api03-...' to stderr unredacted. stdout and the result file show only the fingerprint. stderr reaches agent transcripts and CI logs.",
+      "verified_how": "Ran the gate as a subprocess from a copy of awbp/ in %TEMP%\\claude\\review-placement (leak2.py case 1). Result: key in stdout False, in result file False, in stderr True."
+    },
+    {
+      "id": "R2",
+      "severity": "high",
+      "file": "awbp/pre_submit_gate.py",
+      "line": 1687,
+      "summary": "The output is truncated before it is redacted. _old_code_outcome keeps output.strip()[-200:] (also line 1669), and the cut can drop the prefix a pattern needs (sk-ant-, -----BEGIN ... PRIVATE KEY-----). The rest of the secret then passes redact_secrets unmasked into stdout, the result file and stderr. The next gate run scans .agentic/pre-submit-result.json as a run record and still finds nothing, because no pattern matches the fragment.",
+      "scenario": "(a) A test prints a key followed by 165 characters, so the 200 character tail starts 10 characters into the key: 35 characters of the key appear raw in stdout, the result file and stderr. (b) A test prints a PEM key longer than 200 characters: the tail holds the base64 body and the END line but not BEGIN, so the private-key-block pattern never matches and the body is printed in full.",
+      "verified_how": "leak2.py cases 2 and 3 against the copy: the fragment and the PEM body were True in stdout, the result file and stderr."
+    },
+    {
+      "id": "R3",
+      "severity": "medium",
+      "file": "awbp/pre_submit_gate.py",
+      "line": 1391,
+      "summary": "The SECRET_SCAN_SCRATCH comparison assumes the scratch folder is a flat copy of the repository. check_adversary._review writes adversary-scratch/adversary/ (a baseline copy) and adversary-scratch/candidate/ (a workspace copy) and never removes them. _scratch_written compares 'adversary/settings.py' against baseline/adversary/settings.py, which never exists, so every file in both copies counts as written by the subagent. A secret the repository already had, unchanged by the run, then fails the gate as secret-in-change after any awbp adversary run. Test S5b builds the flat layout by hand and never uses the layout the producer writes, so it passes no matter what the producer does.",
+      "scenario": "The baseline has settings.py with a fake AWS key (a documented fixture) and the change leaves it alone. After awbp adversary, the gate reports two secret-in-change failures: .agentic/adversary-scratch/adversary/settings.py and .agentic/adversary-scratch/candidate/settings.py.",
+      "verified_how": "scratch.py on the copy built the check_adversary layout and called _agentic_artifacts and _secret_scan. Both copies were listed and both failed. Layout read in awbp/check_adversary.py:283 and :306."
+    },
+    {
+      "id": "R4",
+      "severity": "medium",
+      "file": "awbp/pre_submit_gate.py",
+      "line": 1684,
+      "summary": "A test that errors on the old code counts as red. check_admission.classify_failure treats 'FAILED' as an assertion marker, and unittest prints 'FAILED (errors=1)' for any exception (pytest prints FAILED as well). So a RuntimeError, KeyError or ConnectionRefusedError on the old code is reported as 'fails by assertion on the old code'. This contradicts NEW_TEST_RULE and the module docstring, which say red means an assertion or a missing symbol the change adds.",
+      "scenario": "A new unittest file whose test raises RuntimeError('boom'), or fails because the environment lacks a service. The gate reports it red on the old code, so the lesson-check-must-be-seen-red guard passes without the test showing that the change works.",
+      "verified_how": "leak.py case 2 (a test that raises RuntimeError) returned why='fails by assertion on the old code'. Markers read in awbp/check_admission.py:43-50."
+    },
+    {
+      "id": "R5",
+      "severity": "medium",
+      "file": "awbp/tests/test_gate_secret_scan.py",
+      "line": 368,
+      "summary": "The leak tests cannot see R1 or R2. Every gate() call passes --no-reexecute, so new_tests_red never runs and its output tails are never produced. S12 replaces validate() with a lambda, so no _warn ever prints to stderr. no_leak checks only for the whole value, never a fragment. test_gate_new_tests_red.gate() discards stderr through redirect_stderr and never checks it for secrets.",
+      "scenario": "Revert redact_secrets to cover only stdout (the current state) or remove it: S2 to S12 all stay green while stderr leaks, as R1 shows.",
+      "verified_how": "Read both test files end to end. R1 and R2 reproduce while the suites pass (43 and 29 passed)."
+    },
+    {
+      "id": "R6",
+      "severity": "medium",
+      "file": "awbp/knowledge.py",
+      "line": 398,
+      "summary": "gate_finding_ids accepts any quoted kebab-case string in pre_submit_gate.py or harness_checks.py, not only finding ids. Strings such as 'utf-8', 'ls-files', 'rev-parse', 'baseline-workspace', 'author-scratch' and the secret pattern names validate as enforced_by. AUTHORING.md:210 says knowledge check refuses 'a finding id the gate never names', which overstates this.",
+      "scenario": "A card with placement gate and enforced_by ['utf-8'] (or ['anthropic-api-key'], a pattern name, not a finding) passes placement_problems and knowledge check. It then leaves the catalogue as 'checked by the pre-submit gate' although no gate finding enforces it.",
+      "verified_how": "placement_problems({'placement':'gate','enforced_by':['utf-8','ls-files'],'scope':'portable','type':'rule'}, REPO) returned []. gate_finding_ids(REPO) contains 'utf-8' (73 ids in all)."
+    },
+    {
+      "id": "R7",
+      "severity": "low",
+      "file": "awbp/pre_submit_gate.py",
+      "line": 1728,
+      "summary": "_cited_tests matches by substring, so the dotted form of one test path matches inside a longer module name. A test the proof never cites can be marked cited, which turns a green-on-old-code warning into a hard FAIL.",
+      "scenario": "Evidence for REQ-1 runs 'python -m unittest tests.test_pricing_extra', and the change also modifies tests/test_pricing.py, which passes on the old code (a characterisation test). tests/test_pricing.py is reported as cited by REQ-1, and new-test-green-on-old-code fails the gate.",
+      "verified_how": "_cited_tests(['tests/test_pricing.py'], ...) on the copy returned {'tests/test_pricing.py': ['REQ-1']}."
+    },
+    {
+      "id": "R8",
+      "severity": "low",
+      "file": "awbp/knowledge.py",
+      "line": 776,
+      "summary": "render_index lists a portable card with tier reference both in its placed section and in 'Reference and Earned Green internals': the internal list never filters on placement.",
+      "scenario": "definition-adversary-verdicts and tool-awbp-demo (reference tier, placement harness) appear twice in the generated Knowledge/INDEX.md: under the harness manual (lines 388 and 401) and again under internals (lines 420 and 460).",
+      "verified_how": "grep of the current generated Knowledge/INDEX.md, and the placements read with knowledge.py from this checkout."
+    },
+    {
+      "id": "R9",
+      "severity": "low",
+      "file": "awbp/knowledge.py",
+      "line": 1533,
+      "summary": "Placement filters miss two paths. In find_guidance a candidate card returns include_candidates before the placement test, so a placed candidate still enters the eg_check_plan menu when candidates are included. knowledge.search (eg_search) never filters on placement, so harness, basics and gate cards come back from it.",
+      "scenario": "eg_search for words in a harness card's title returns the card. find_guidance(..., include_candidates=True) lists a candidate card that has placement harness.",
+      "verified_how": "Read eligible() at knowledge.py:1532-1537 and search() at about line 1710. Neither checks placement on these paths."
+    },
+    {
+      "id": "R10",
+      "severity": "low",
+      "file": "Knowledge/AUTHORING.md",
+      "line": 204,
+      "summary": "The doc says page 1 and every eg_check_plan answer 'carry the basics whole'. catalogue_basics returns only id, title, do and check, without summary, applies_when or limits.",
+      "scenario": "An author who reads the doc expects a basics card's limits to reach every task. They do not.",
+      "verified_how": "catalogue_basics at knowledge.py:1790-1793."
+    }
+  ],
+  "suites": {
+    "awbp/tests/test_placement.py": {"passed": 44, "failed": 0, "exit": 0},
+    "awbp/tests/test_catalogue.py": {"passed": 39, "failed": 0, "exit": 0},
+    "awbp/tests/test_gate_secret_scan.py": {"passed": 43, "failed": 0, "exit": 0},
+    "awbp/tests/test_gate_new_tests_red.py": {"passed": 29, "failed": 0, "exit": 0}
+  },
+  "checked_and_dropped": [
+    "The size-limit test in test_placement does tell the cases apart: with the routing fields counted the card is 24,024 characters, over the 24,000 limit.",
+    "The page 1 reserve in catalogue_pages and catalogue_size agree with the page accounting. Real catalogue: 89,991 characters against the 120,000 budget, 4 pages.",
+    "The bundle path is unaffected by GATE_SOURCES: a served bundle returns the check report recorded at build time.",
+    "eg_check_plan with basics added is 31.9k to 32.2k characters, under RESPONSE_CAP 36,000.",
+    "The new PACK_MODULES entries (check_admission, project_detect) import only harness_checks and the standard library."
+  ]
+}

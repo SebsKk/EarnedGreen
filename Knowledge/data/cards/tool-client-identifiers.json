@@ -1,0 +1,323 @@
+{
+  "id": "tool-client-identifiers",
+  "type": "tool",
+  "title": "Check a change for client facts in production code (client_identifiers)",
+  "summary": "For a multi client product: awbp/client_identifiers.py parses the Python, JS, TS and SQL a change adds to and names each value from the client inventory the Agent Hub serves (client-branch as a comparison, membership, key or case operand) and each UUID literal; an unread inventory is NOT CHECKED.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Strength basis: shipped code and its suite (awbp/tests/test_client_identifiers.py plants listed values, branches over several lines, mappings, cases, allow markers inside strings and comments, sparse UUIDs and wrong registry types in a scratch repository and a gate workspace, written red first against GPT's RQ-001 counterexamples); identity comes only from the client inventory the Agent Hub serves at GET /v0/space/clients (owner decision 2026-10-06; the suite stands in a fake endpoint for it, no network), so finding counts depend on that inventory and on a staff token being available where the check runs; error rates on real repositories are measured only on one 30 day sample of the local company repositories. Why: config is everything likely to vary between deploys (Twelve-Factor, sources page SRC-44). RQ-001 (GPT, 2026-10-05) disproved the earlier comment based exemption, the variable name vocabulary and the digit diversity UUID exemption; all three are gone."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "a change to production code in a multi client product is about to be pushed, reviewed or merged, and could carry a client's name, id, slug, domain or tenant id, or a branch on which client is running",
+  "situations": [
+    "check this pull request for hard coded client names before merging",
+    "an agent wrote if tenant == one customer's slug to make a bug go away",
+    "set up the client registry so CI knows which names are client facts",
+    "a tenant UUID was pasted into a service file during debugging",
+    "make the client literal check block in CI for this repository",
+    "the gate failed with client-identifier-in-change and I need to know why",
+    "a client domain appears in an API base URL in the new code"
+  ],
+  "concerns": [
+    "open-world-inputs",
+    "gaming-the-grader"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "From inside the repository (or with --root <repo>): before a push or pull request python -B <earned-green>/awbp/client_identifiers.py --diff <base-ref>; before a commit python -B <earned-green>/awbp/client_identifiers.py --staged; whole files python -B <earned-green>/awbp/client_identifiers.py --files <path>.",
+    "Give it the client inventory: a staff bearer token in EG_AGENT_HUB_TOKEN and the Agent Hub address in AGENT_HUB_API_URL (or the Agent Hub agent client's AGENT_HUB_URL or saved sign in). It reads GET /v0/space/clients, uses every short form, and keeps a dated cache outside the repository, refused after 24 hours (EG_CLIENT_INVENTORY_MAX_AGE_HOURS or --inventory-max-age-hours; --offline reads the cache only). In CI add the repository secret EG_AGENT_HUB_TOKEN and set the agent-hub-api-url input. The repository's client-registry.json in .earned-green keeps only enforcement, allow and exclude_paths; a registry that still lists clients is told it is deprecated on every run.",
+    "Move each finding into configuration or the database, or make the difference a configured property any client can carry. A literal that truly belongs in the code keeps a reason: eg-allow-client: <why> inside a real comment on a line of the finding (a marker inside a string allows nothing), or an allow entry in the registry with a path glob, an optional value or line_pattern, and a reason. Generated or vendored files in a parsed language go in exclude_paths, each with a reason.",
+    "It warns by default (exit 0). \"enforcement\": \"block\" in the registry, or --mode block, makes a listed value and a branch on one exit 1. Exit 2 means it could not run, never a pass. Read the summary verdict: NOT CHECKED (no token or address, unreachable, refused, or only a stale cache) and INCOMPLETE (a source failed at the Agent Hub) are never a pass and never fail the exit code by themselves. Read the NOTE line: changed files with no parser here were not checked."
+  ],
+  "check": [
+    {
+      "text": "client_identifiers.py --diff <base-ref> on the final change ends in PASS with the client inventory checked, prints no listed-client or client-branch line for a production file (or each one printed is allowed with a reason a reviewer accepts), and its not read list holds no production source.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Identity comes only from the client inventory the Agent Hub serves: a client missing there, or a comparison with a literal that is not in it, is not judged by this check whatever the variable is called (the generality review lens covers unknown client flows by judgement). By a stated rule, a one word name shorter than 8 characters and a form shorter than 4 are not checked; both are counted in the report. Without a staff token or the Agent Hub address the listed detectors do not run at all (NOT CHECKED).",
+    "Parsers exist for Python (tokenize and ast), JavaScript and TypeScript (the tokenizer secret_scan.lex_js, shared with the secret scan, with heuristics for regular expression literals and JSX text), SQL, and the <script> blocks of Svelte and Vue files (their markup is searched as text); any other changed file, HTML and Go included, is named as not read, never checked. Test, fixture, seed and mock files and vendored folders follow the shared rules of secret_scan.py.",
+    "In the pre-submit gate a listed value and a branch on one fail (client-identifier-in-change) in every mode; a UUID literal warns (client-identifier-shape); files not read, an inventory that could not be read or is incomplete, and a registry that still lists clients are named warnings, and no inventory configured is a note. The CI template warns unless the registry or the client-identifiers-mode input says block, without the EG_AGENT_HUB_TOKEN secret it prints a notice and NOT CHECKED, and an older pinned Earned Green release without the module reports NOT CHECKED. Measured on one 30 day sample of local company repositories only."
+  ],
+  "claims": [
+    {
+      "text": "It reads only what a change adds, in production code, parsed by language.",
+      "source": {
+        "path": "awbp/client_identifiers.py",
+        "locator": "RULE",
+        "quote": "only what a change adds, only production code, parsed by language;"
+      },
+      "section_hash": "1879c8ee46492536"
+    },
+    {
+      "text": "The registry is .earned-green/client-registry.json by default.",
+      "source": {
+        "path": "awbp/client_identifiers.py",
+        "locator": "DEFAULT_REGISTRY",
+        "quote": "DEFAULT_REGISTRY = \".earned-green/client-registry.json\""
+      },
+      "section_hash": "69ac7e259c395530"
+    },
+    {
+      "text": "Test, fixture and seed files are left out.",
+      "source": {
+        "path": "awbp/client_identifiers.py",
+        "locator": "classify",
+        "quote": "if secret_scan.is_test_data(clean):"
+      },
+      "section_hash": "12c7f8b71cd9a9af"
+    },
+    {
+      "text": "An allow marker counts only inside a real comment token, never inside a string.",
+      "source": {
+        "path": "awbp/client_identifiers.py",
+        "locator": "_allow_marks",
+        "quote": "for every allow marker inside a real comment token"
+      },
+      "section_hash": "219dabdffb45400c"
+    },
+    {
+      "text": "A value from the inventory used as a branch operand is a client-branch; any other use is listed-client.",
+      "source": {
+        "path": "awbp/client_identifiers.py",
+        "locator": "_scan",
+        "quote": "kind = \"client-branch\" if branch else \"listed-client\""
+      },
+      "section_hash": "b619aa38a9c65e37"
+    },
+    {
+      "text": "A UUID literal and anything in a comment or docstring always warn.",
+      "source": {
+        "path": "awbp/client_identifiers.py",
+        "locator": "severity",
+        "quote": "if row[\"kind\"] == \"uuid-literal\" or row[\"comment\"]:"
+      },
+      "section_hash": "1f1cb6ab6b75de15"
+    },
+    {
+      "text": "A listed value and a branch on one block in the gate or in block mode, else warn.",
+      "source": {
+        "path": "awbp/client_identifiers.py",
+        "locator": "severity",
+        "quote": "return \"block\" if (gate or mode == \"block\") else \"warn\""
+      },
+      "section_hash": "1f1cb6ab6b75de15"
+    },
+    {
+      "text": "A UUID literal is excepted only when it is one of the RFC fixed values (nil, max, namespace ids); nothing is inferred from its digits.",
+      "source": {
+        "path": "awbp/client_identifiers.py",
+        "locator": "_scan",
+        "quote": "if (match.group(0).lower() in RFC_UUIDS or not touched(line, line)"
+      },
+      "section_hash": "b619aa38a9c65e37"
+    },
+    {
+      "text": "Identifiers under 4 characters are not checked.",
+      "source": {
+        "path": "awbp/client_identifiers.py",
+        "locator": "MIN_IDENTIFIER",
+        "quote": "MIN_IDENTIFIER = 4                  # shorter registry identifiers are not checked: they match ordinary words"
+      },
+      "section_hash": "0a407b7e591aa002"
+    },
+    {
+      "text": "Every registry field is validated: a wrong type is a named problem, never an exception.",
+      "source": {
+        "path": "awbp/client_identifiers.py",
+        "locator": "parse_registry",
+        "quote": "field is validated: a wrong type is a named problem, never an exception"
+      },
+      "section_hash": "fa9f5af006690c6a"
+    },
+    {
+      "text": "An allow entry without a reason allows nothing.",
+      "source": {
+        "path": "awbp/client_identifiers.py",
+        "locator": "_parse_allow",
+        "quote": "nothing: say why the literal belongs in that code"
+      },
+      "section_hash": "93cb38985e67e79c"
+    },
+    {
+      "text": "A changed file with no parser here is counted as not read.",
+      "source": {
+        "path": "awbp/client_identifiers.py",
+        "locator": "check_texts",
+        "quote": "result.not_read[suffix] = result.not_read.get(suffix, 0) + 1"
+      },
+      "section_hash": "ea5846c1adf7fe33"
+    },
+    {
+      "text": "Exit 2 means the check could not run.",
+      "source": {
+        "path": "awbp/client_identifiers.py",
+        "locator": "main",
+        "quote": "message = f\"client identifier check could not run: {error}\""
+      },
+      "section_hash": "ab1aa149f7430122"
+    },
+    {
+      "text": "The gate fails a listed identifier as client-identifier-in-change.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_client_identifiers",
+        "quote": "failures.append({\"id\": \"client-identifier-in-change\", \"reason\": ("
+      },
+      "section_hash": "af91bb3d519d060a"
+    },
+    {
+      "text": "In CI a listed client warns and passes by default.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "_client_and_dependency_steps",
+        "quote": "\"G3 in CI: a listed client in the change warns and passes by default (D6)\""
+      },
+      "section_hash": "3f95e2407d8778a2"
+    },
+    {
+      "text": "In CI an older pinned release without the module reports NOT CHECKED, a warning, and the step passes.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "_client_and_dependency_steps",
+        "quote": "check(f\"G-001-11 {sid}: an older pinned release without {module} is NOT CHECKED, a warning, and passes\","
+      },
+      "section_hash": "3f95e2407d8778a2"
+    },
+    {
+      "text": "Config is everything likely to vary between deploys (Twelve-Factor).",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "Config is everything likely to vary between deploys, and it is kept apart from code."
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "The client inventory is read from the Agent Hub route GET /v0/space/clients.",
+      "source": {
+        "path": "awbp/client_identifiers.py",
+        "locator": "INVENTORY_PATH",
+        "quote": "INVENTORY_PATH = \"/v0/space/clients\""
+      },
+      "section_hash": "a2e57f290013cd4d"
+    },
+    {
+      "text": "The staff bearer token comes from EG_AGENT_HUB_TOKEN.",
+      "source": {
+        "path": "awbp/client_identifiers.py",
+        "locator": "TOKEN_ENV",
+        "quote": "TOKEN_ENV = \"EG_AGENT_HUB_TOKEN\""
+      },
+      "section_hash": "c9de17166387a149"
+    },
+    {
+      "text": "A cached inventory is refused after 24 hours by default.",
+      "source": {
+        "path": "awbp/client_identifiers.py",
+        "locator": "DEFAULT_INVENTORY_MAX_AGE_HOURS",
+        "quote": "DEFAULT_INVENTORY_MAX_AGE_HOURS = 24"
+      },
+      "section_hash": "67f3365ba8278f0d"
+    },
+    {
+      "text": "A cached inventory past its maximum age is refused, never used.",
+      "source": {
+        "path": "awbp/client_identifiers.py",
+        "locator": "load_inventory",
+        "quote": "f\"old, past the maximum age of {max_age_hours:g} hours, so it is refused\")"
+      },
+      "section_hash": "12b8657a5334378b"
+    },
+    {
+      "text": "A one word name shorter than 8 characters and a form shorter than 4 are not checked.",
+      "source": {
+        "path": "awbp/client_identifiers.py",
+        "locator": "inventory_identifiers",
+        "quote": "except one word names under ONE_WORD_MIN_LENGTH characters and forms under MIN_IDENTIFIER."
+      },
+      "section_hash": "d0c21c551ffec47c"
+    },
+    {
+      "text": "The one word length is 8 characters.",
+      "source": {
+        "path": "awbp/client_identifiers.py",
+        "locator": "ONE_WORD_MIN_LENGTH",
+        "quote": "ONE_WORD_MIN_LENGTH = 8"
+      },
+      "section_hash": "98203a6c5a7426bf"
+    },
+    {
+      "text": "The verdict is NOT CHECKED when the inventory could not be read and INCOMPLETE when a source failed.",
+      "source": {
+        "path": "awbp/client_identifiers.py",
+        "locator": "Result.verdict",
+        "quote": "FAIL, else NOT CHECKED when the client inventory could not be read, else INCOMPLETE when a source of it"
+      },
+      "section_hash": "f59ea7a1a0c056a2"
+    },
+    {
+      "text": "The token is never sent over plain http to another machine.",
+      "source": {
+        "path": "awbp/client_identifiers.py",
+        "locator": "fetch_inventory",
+        "quote": "is not https, and the staff token is never sent over plain http"
+      },
+      "section_hash": "aa18143f8e3e2906"
+    },
+    {
+      "text": "A registry that still lists client values is told it is deprecated.",
+      "source": {
+        "path": "awbp/client_identifiers.py",
+        "locator": "inventory_states",
+        "quote": "client values (clients). Deprecated: the"
+      },
+      "section_hash": "21d3b9ca6355697f"
+    },
+    {
+      "text": "Setup writes the registry with settings only, no client names.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "_client_registry",
+        "quote": "entries and exclude_paths; no client names (the inventory is read from the Agent Hub)"
+      },
+      "section_hash": "6c5a399ade496a91"
+    },
+    {
+      "text": "In CI without the token secret the check prints a notice and NOT CHECKED.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "_client_and_dependency_steps",
+        "quote": "check(\"G3 in CI without the EG_AGENT_HUB_TOKEN secret: a ::notice:: naming the secret, the step passes, and the \""
+      },
+      "section_hash": "3f95e2407d8778a2"
+    }
+  ],
+  "related": [
+    "rule-no-client-identifiers-in-code",
+    "tool-pre-submit-gate",
+    "tool-eg-ci-workflow",
+    "tool-repo-setup",
+    "tool-secret-scan",
+    "rule-no-hand-lists-no-copied-facts"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-client-identifiers-cli",
+    "mechanism-client-literal-check"
+  ],
+  "tool": {
+    "cli": "python -B <earned-green>/awbp/client_identifiers.py --diff BASE [--head REV] | --staged | --files [PATH ...] | --pre-push [--root DIR] [--registry FILE] [--mode warn|block] [--json] [--offline] [--refresh-inventory] [--inventory-max-age-hours HOURS]",
+    "mcp_tool": null,
+    "read_only": true,
+    "platform": "any"
+  },
+  "last_review": "2026-10-06",
+  "retire_when": "Two keep reviews show zero true findings across every adopting repository, or the product repositories hold no per client code paths (client behaviour fully data driven and checked another way)."
+}

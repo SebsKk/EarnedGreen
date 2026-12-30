@@ -1,0 +1,107 @@
+[
+  {
+    "id": "stable-071-01",
+    "bucket": "release-notes-relocation",
+    "statement": "The Stable manifest is 64,146 bytes, about 60 KB of it the ten release_X_Y_Z_delta strings, and every agent reads it at startup. Only awbp/knowledge.py's coverage check reads those keys in code.",
+    "applicability": "Stable 0.7.0 (manifest sha256 C4FB5ED7F3E39884C67E2D3439473EA7BE44FF41A5948B6273D67838E86C56DD).",
+    "version_sensitive": true,
+    "candidate_guidance": "Owner decision 1 of 2026-09-29: move each delta verbatim to Runtime/stable/release-notes/<version>.md and name them in a release_notes map; the manifest keeps every other key byte-identical except the release fields.",
+    "sources": [
+      {
+        "title": "Runtime/stable/manifest.json",
+        "url": "Runtime/stable/manifest.json",
+        "tier": "first-hand",
+        "accessed_at": "2026-09-29"
+      },
+      {
+        "title": "awbp/knowledge.py coverage_units",
+        "url": "awbp/knowledge.py",
+        "tier": "first-hand",
+        "accessed_at": "2026-09-29"
+      }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Measured: payload manifest 4,506 bytes; EV-NOTES-VERBATIM and EV-MANIFEST-SHAPE pass; a repository-wide search found no other code reading release_X_Y_Z_delta keys."
+  },
+  {
+    "id": "stable-071-02",
+    "bucket": "durable-checkpoints-definition",
+    "statement": "Runtime/adaptive-modes.json said multi-session work receives durable-checkpoints and session-handoff-state inside its selected mode; awbp/adaptive_router.py adds them only when the mode rank is standard or higher, and awbp/pre_submit_gate.py enforces them only when the capabilities are present.",
+    "applicability": "Runtime/adaptive-modes.json and awbp/adaptive_router.py as of 2026-09-29.",
+    "version_sensitive": true,
+    "candidate_guidance": "Owner decision 2: the code is the best practice; the file states the lite exclusion in the continuity axis, both capability conditions and the session-boundary rule, and states spec-synthesis's lite exclusion the same way. No code change.",
+    "sources": [
+      {
+        "title": "Runtime/adaptive-modes.json",
+        "url": "Runtime/adaptive-modes.json",
+        "tier": "first-hand",
+        "accessed_at": "2026-09-29"
+      },
+      {
+        "title": "awbp/adaptive_router.py route (conditional capabilities)",
+        "url": "awbp/adaptive_router.py",
+        "tier": "first-hand",
+        "accessed_at": "2026-09-29"
+      },
+      {
+        "title": "awbp/pre_submit_gate.py _continuity",
+        "url": "awbp/pre_submit_gate.py",
+        "tier": "first-hand",
+        "accessed_at": "2026-09-29"
+      },
+      {
+        "title": "Core/runtime.md rule 8",
+        "url": "Core/runtime.md",
+        "tier": "first-hand",
+        "accessed_at": "2026-09-29"
+      },
+      {
+        "title": "Router/catalog/adaptive-modules.json session-handoff (minimum_mode standard)",
+        "url": "Router/catalog/adaptive-modules.json",
+        "tier": "first-hand",
+        "accessed_at": "2026-09-29"
+      }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "EV-ROUTER-CONTINUITY on the payload copy: multi-session lite gets neither, standard and critical get both; the catalog and Core already agree and are unchanged."
+  },
+  {
+    "id": "stable-071-03",
+    "bucket": "clarification-j",
+    "statement": "release_0_7_0_delta (9.12) says the no-text --state-lives-in touches only .agentic/state.json; it also refreshes last_activity in task.lock and answers only for a live task (finished or abandoned: exit 2, unchanged).",
+    "applicability": "awbp/awbp.py record_state_current and _answer_for_live_task as of 2026-09-29.",
+    "version_sensitive": true,
+    "candidate_guidance": "Owner decision 3: clarification (j) in the 0.7.1 notes; the 0.7.0 text is not rewritten.",
+    "sources": [
+      {
+        "title": "awbp/awbp.py record_state_current, _answer_for_live_task, previous_task",
+        "url": "awbp/awbp.py",
+        "tier": "first-hand",
+        "accessed_at": "2026-09-29"
+      },
+      {
+        "title": "awbp/verification_loop.py touch_task_lock",
+        "url": "awbp/verification_loop.py",
+        "tier": "first-hand",
+        "accessed_at": "2026-09-29"
+      },
+      {
+        "title": "awbp/tests/test_org_state_lives_in_live.py",
+        "url": "awbp/tests/test_org_state_lives_in_live.py",
+        "tier": "first-hand",
+        "accessed_at": "2026-09-29"
+      },
+      {
+        "title": "Knowledge/data/issues.json issue-state-lives-in-wording-0-7-0",
+        "url": "Knowledge/data/issues.json",
+        "tier": "first-hand",
+        "accessed_at": "2026-09-29"
+      }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "EV-J-FACTS: code facts, the named test and a probe of the live, gate PASS, task --finish and abandoned cases on the payload copy."
+  }
+]

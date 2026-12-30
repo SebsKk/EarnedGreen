@@ -1,0 +1,242 @@
+{
+  "id": "tool-promote-and-rollback",
+  "type": "tool",
+  "title": "Promote a research candidate into Stable, or roll a release back",
+  "summary": "promote-candidate.ps1 validates a candidate (-CheckReleaseGate also previews the promotion gate); only with -Approve and an approver does it copy the files into Stable with rollback copies, once that gate passes or the owner skips it with a recorded reason. rollback-release.ps1 restores a release.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Owner-gated release operations. Without -Approve neither changes Stable: both validate, and promote-candidate with -CheckReleaseGate also runs the promotion release gate. Promotion rejects a candidate whose required evals are empty, and one whose stable manifest hash has changed since the candidate was created. Not measured."
+  },
+  "tier": "reference",
+  "scope": "earned-green-internal",
+  "applies_when": "an owner-approved research candidate is ready to become Stable, or a promotion must be undone",
+  "concerns": [
+    "research-governance",
+    "irreversible-action"
+  ],
+  "phases": [
+    "research"
+  ],
+  "do": [
+    "Commit the working tree first (the promotion gate fails on files a clone needs that git does not track). Preview: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate (on macOS, Linux and WSL: pwsh -NoProfile -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate; no run recorded) runs release-gate.ps1 -Mode promotion (its report goes to the temp folder: a preview writes nothing into the checkout); when the gate passes it prints the preview with the gate's result and exits 3, so a successful preview looks like a failure, and when the gate fails it stops with an error naming each failing check. Without -CheckReleaseGate it previews without running the gate and exits 3 when the candidate is valid; a candidate that fails validation stops it with an error naming the problem.",
+    "Only on explicit owner approval: add -Approve -ApprovedBy <name>; roll back with powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/rollback-release.ps1 -Release <r> -Approve -ApprovedBy <name>."
+  ],
+  "check": [
+    {
+      "text": "A promotion record names the approver and either the promotion gate's report with its recorded checks or the owner's recorded skip reason.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "With -Approve, promote-candidate applies the payload to Stable and writes its record and rollback copies under Runtime/releases/, and rollback-release restores or deletes Stable files and writes a rollback record; promote-candidate -Approve also runs release-gate.ps1 -Mode promotion (with the candidate's release_gate_requires as -Require) and writes its report under Evals/reports, unless the owner passes -SkipReleaseGate with -SkipReleaseGateReason (recorded in the promotion record). Needs PowerShell."
+  ],
+  "claims": [
+    {
+      "text": "A candidate cannot declare an empty eval set: promotion needs at least one required eval.",
+      "source": {
+        "path": "tools/promote-candidate.ps1",
+        "locator": "Assert-PromotionManifest",
+        "quote": "a candidate cannot self-declare an empty eval set"
+      },
+      "section_hash": "f27283d16ddc28d2"
+    },
+    {
+      "text": "promote-candidate.ps1 re-verifies that the stable manifest hash has not moved since candidate creation.",
+      "source": {
+        "path": "Objectives/active/OBJ-20260712-agentic-work-best-practices.json",
+        "locator": "pillars/5/requirements/0/evidence/0",
+        "quote": "tools/promote-candidate.ps1 (read in full) is a separate, explicit command requiring -Approve and -ApprovedBy, re-verifies the stable manifest hash has not moved since candidate creation"
+      },
+      "section_hash": "a159fd3d885b2a4b"
+    },
+    {
+      "text": "A preview exits 3, and a failing gate stops it naming each failing check.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Changing Stable",
+        "quote": "writes nothing into the checkout and exits 3; a failing gate stops it naming each failing check. Without"
+      },
+      "section_hash": "b6e78f08aa35c370"
+    },
+    {
+      "text": "After approval the gate must pass before the payload is applied and the promotion record written.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Changing Stable",
+        "quote": "again, which must pass, then applies the payload and writes a promotion record (with the gate's"
+      },
+      "section_hash": "b6e78f08aa35c370"
+    },
+    {
+      "text": "A preview names its gate report with Get-EGReportPath.",
+      "source": {
+        "path": "tools/promote-candidate.ps1",
+        "locator": "Invoke-ReleaseGate",
+        "quote": "$gateReportPath = Get-EGReportPath 'promotion-release-gate-preview'"
+      },
+      "section_hash": "bf9a1675a3699ff8"
+    },
+    {
+      "text": "Get-EGReportPath puts the report in the temp folder.",
+      "source": {
+        "path": "tools/_python.ps1",
+        "locator": "Get-EGReportPath",
+        "quote": "$folder = Join-Path ([IO.Path]::GetTempPath()) 'earned-green-reports'"
+      },
+      "section_hash": "3bb8600256cee986"
+    },
+    {
+      "text": "A failing promotion gate stops the run with an error naming the failing checks.",
+      "source": {
+        "path": "tools/promote-candidate.ps1",
+        "locator": "Invoke-ReleaseGate",
+        "quote": "throw \"release-gate.ps1 -Mode promotion failed ($($gate.checks_failed) blocking check(s): $($failedRows -join '; ')); refusing promotion.$hint Report: $gateReportPath\""
+      },
+      "section_hash": "bf9a1675a3699ff8"
+    },
+    {
+      "text": "Skipping the gate with a reason is for an emergency and is written into the promotion record.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Changing Stable",
+        "quote": "-SkipReleaseGateReason <why>` exists for an emergency and is written into the record."
+      },
+      "section_hash": "b6e78f08aa35c370"
+    },
+    {
+      "text": "A promotion's gate report is kept under Evals/reports in the checkout.",
+      "source": {
+        "path": "tools/promote-candidate.ps1",
+        "locator": "Invoke-ReleaseGate",
+        "quote": "$reportsDir = Join-Path (Split-Path -Parent $PSScriptRoot) \"Evals/reports\""
+      },
+      "section_hash": "bf9a1675a3699ff8"
+    },
+    {
+      "text": "An approved promotion writes rollback copies under Runtime/releases/<release>/.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Changing Stable",
+        "quote": "recorded checks) and rollback copies under `Runtime/releases/<release>/`. `-SkipReleaseGate"
+      },
+      "section_hash": "b6e78f08aa35c370"
+    },
+    {
+      "text": "The promotion gate fails on files a clone needs that git does not track.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Changing Stable",
+        "quote": "2. Commit the working tree: the promotion gate fails on files a clone needs that git does not track."
+      },
+      "section_hash": "b6e78f08aa35c370"
+    },
+    {
+      "text": "With -Approve, rollback-release.ps1 restores or deletes Stable files and writes a rollback record.",
+      "source": {
+        "path": "awbp/mcp_exclusions.json",
+        "locator": "excluded/48",
+        "quote": "with -Approve restores or deletes Stable files and writes a rollback record"
+      },
+      "section_hash": "1c446a080cf59e39"
+    },
+    {
+      "text": "A test expects a dry run without -CheckReleaseGate to preview with exit 3 and not run the gate.",
+      "source": {
+        "path": "awbp/tests/test_org_promotion_gate.py",
+        "locator": "promote_flow",
+        "quote": "a dry run without -CheckReleaseGate previews (exit 3) and does not run the gate"
+      },
+      "section_hash": "c97b9e1310fd1dda"
+    },
+    {
+      "text": "promote-candidate runs the gate in promotion mode.",
+      "source": {
+        "path": "tools/promote-candidate.ps1",
+        "locator": "Invoke-ReleaseGate",
+        "quote": "$gateArgs = @('-Mode', 'promotion', '-OutputPath', $gateReportPath)"
+      },
+      "section_hash": "bf9a1675a3699ff8"
+    },
+    {
+      "text": "It passes the candidate's release_gate_requires to the gate as -Require.",
+      "source": {
+        "path": "tools/promote-candidate.ps1",
+        "locator": "Invoke-ReleaseGate",
+        "quote": "if ($gateRequires.Count) { $gateArgs += @('-Require', ($gateRequires -join ',')) }"
+      },
+      "section_hash": "bf9a1675a3699ff8"
+    },
+    {
+      "text": "The manifest's promoted_by says promote-candidate.ps1 -Approve records the approver and time in the release's promotion record under Runtime/releases/.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "promoted_by",
+        "quote": "owner approval through tools/promote-candidate.ps1 -Approve; approver and time in Runtime/releases/"
+      },
+      "section_hash": "f2cedd71828d59e7"
+    },
+    {
+      "text": "Release 0.7.13: the cards follow the research up to December 2026 and a scanner rule wrong since 0.7.7 works again.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.13.md",
+        "locator": "Release 0.7.13",
+        "quote": "a security scanner rule that had been wrong since 0.7.7 works again."
+      },
+      "section_hash": "a960c1543ff12e5e"
+    },
+    {
+      "text": "Release 0.7.13: a merged card's content lives on in the card its superseded_by field names.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.13.md",
+        "locator": "Knowledge cards",
+        "quote": "Every merged card's content lives on in the card named in its `superseded_by` field."
+      },
+      "section_hash": "3152d7ae3224cf0f"
+    },
+    {
+      "text": "Release 0.7.13: the two caller SQL rules only warn; the blocking rule did not change.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.13.md",
+        "locator": "Scanner rule",
+        "quote": "The rule that blocks, `eg-sql-built-from-strings`, did not change."
+      },
+      "section_hash": "1f1aeda79550baa6"
+    },
+    {
+      "text": "Release 0.7.13: a repository gets the scanner fix when Earned Green setup runs there again.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.13.md",
+        "locator": "How to get it",
+        "quote": "so it gets the fix when Earned Green setup runs there again."
+      },
+      "section_hash": "6586daf8b17bd353"
+    },
+    {
+      "text": "Release 0.7.13: the effect of the card refresh on agents was not measured.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.13.md",
+        "locator": "Not claimed",
+        "quote": "We did not measure whether the refresh makes agents better."
+      },
+      "section_hash": "fb89594ef738b938"
+    }
+  ],
+  "related": [
+    "rule-research-promotion",
+    "tool-release-gate",
+    "procedure-keep-review"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-ps1-promote-candidate",
+    "tool-ps1-rollback-release"
+  ],
+  "tool": {
+    "cli": "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/promote-candidate.ps1 -Candidate ID [-Approve -ApprovedBy NAME]",
+    "mcp_tool": null,
+    "read_only": false,
+    "platform": "windows"
+  },
+  "last_review": "2026-10-04"
+}

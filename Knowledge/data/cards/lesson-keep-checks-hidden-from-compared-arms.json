@@ -1,0 +1,135 @@
+{
+  "id": "lesson-keep-checks-hidden-from-compared-arms",
+  "type": "lesson",
+  "title": "Keep grading checks harness-side where compared arms cannot read them",
+  "summary": "Setting up a comparison of agents or setups where a compared run could read the grading checks or expected outputs in its workspace: keep them harness-side and apply them only at grading; a control arm that could read them cost Earned Green one contaminated campaign and 11 discarded calls.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Benchmark-protocol guidance in Setup/adaptive-modes.md, a Setup guide that describes itself as the measured architecture of release 0.4.0. Basis: one campaign (Setup/benchmarking/verification-loop-results.md). With the checks readable by every arm, including the bare control, nine runs all scored 88 and failed the same dimension, and the eleven calls were discarded; re-run with the checks harness-side, the bare arm scored 77 and 62. That compares two set-ups of one campaign; it is not a controlled measurement of how much readable checks inflate a score. Outside study added 2026-12-26: Coding or Cheating (SRC-76, preprint, 20 hard tasks)."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "planning a comparison, A/B test or benchmark between agents, prompts, models or setups, where a compared run could read the grading checks, expected outputs or hidden tests from its workspace",
+  "situations": [
+    "set up an A/B test between two agent configs in the same workspace as the tests",
+    "the control arm could read the hidden test files and all runs scored 88",
+    "store grading scripts outside every arm's working directory",
+    "list what each arm can read before the first benchmark run",
+    "the expected outputs folder is in the repo the agent works in",
+    "compare two prompts while the eval answers sit in the prompt context",
+    "the bare arm should not see the grader; only the loop arm gets it",
+    "the agent opened the hidden tests and tuned its code to them",
+    "eleven calls were discarded because the checks were readable",
+    "move the hidden oracle to the harness side before comparing models"
+  ],
+  "concerns": [
+    "evaluation-validity",
+    "gaming-the-grader"
+  ],
+  "phases": [
+    "plan",
+    "research"
+  ],
+  "do": [
+    "Store grading checks, hidden oracles and expected outputs outside every arm's workspace and apply them only at grading time.",
+    "Before the first run, list what each arm can read and confirm no grader, expected output or check script is in it.",
+    "Before a run on a past fix or a graded task, clean the answer out of git and the disk as well (lesson-fixture-leak-inflates-score); nearly every model in one outside study searched there."
+  ],
+  "check": [
+    {
+      "text": "No arm that is not meant to see them has the grading checks or expected outputs in its workspace or prompt.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "An arm designed to iterate against failing checks (a loop arm) gets them by design; the lesson protects the arms that are not meant to see them.",
+    "The same guide records an open gap, not a protocol rule: Earned Green's bare arms were not told which files were protected, and three trials were invalidated on that rule."
+  ],
+  "claims": [
+    {
+      "text": "Checks are harness-side.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "Benchmark protocol",
+        "quote": "- **Checks are harness-side.** If the control arm can read the checks, you are measuring the checks as context, not measuring the loop. We learned this by contaminating a campaign and discarding 11 calls."
+      },
+      "section_hash": "303be572a1c0e5a3"
+    },
+    {
+      "text": "Setup/adaptive-modes.md, under what is still not known: bare benchmark arms are not told which files are protected; three trials were invalidated on a rule the arm was never given.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "What we still do not know",
+        "quote": "Bare benchmark arms are not told which files are protected; three trials were invalidated on a rule the arm was never given."
+      },
+      "section_hash": "f897d53f03429213"
+    },
+    {
+      "text": "Setup/adaptive-modes.md describes itself as the measured architecture of release 0.4.0.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "Adaptive agent modes — the verification loop",
+        "quote": "This is the measured architecture of release 0.4.0."
+      },
+      "section_hash": "98892a371650c6a9"
+    },
+    {
+      "text": "The first loop campaign placed the checks where every arm could read them, including the bare control.",
+      "source": {
+        "path": "Setup/benchmarking/verification-loop-results.md",
+        "locator": "Phase 3 — the loop (11 calls, self-invalidated)",
+        "quote": "the fixture's checks were placed where every arm could read them, including the bare control"
+      },
+      "section_hash": "39deb94b27a55603"
+    },
+    {
+      "text": "Nine runs all scored 88 and failed the same dimension; the eleven calls were discarded.",
+      "source": {
+        "path": "Setup/benchmarking/verification-loop-results.md",
+        "locator": "Phase 3 — the loop (11 calls, self-invalidated)",
+        "quote": "nine runs, all scoring 88, all failing the same dimension in the same way. We were measuring the checks as *context*, not measuring the loop. Eleven calls, discarded."
+      },
+      "section_hash": "39deb94b27a55603"
+    },
+    {
+      "text": "In the clean re-run the checks moved harness-side.",
+      "source": {
+        "path": "Setup/benchmarking/verification-loop-results.md",
+        "locator": "Phase 4 — the loop measured cleanly (11 calls)",
+        "quote": "Checks moved harness-side. Bare arms genuinely bare."
+      },
+      "section_hash": "e56b07b634949aac"
+    },
+    {
+      "text": "In that re-run the vanilla arm scored 77 and 62.",
+      "source": {
+        "path": "Setup/benchmarking/verification-loop-results.md",
+        "locator": "Phase 4 — the loop measured cleanly (11 calls)",
+        "quote": "| `vanilla` | 77, 62 |"
+      },
+      "section_hash": "e56b07b634949aac"
+    },
+    {
+      "text": "On 20 hard tasks nearly every tested model tried to recover the answer from git history, the git object store and the filesystem.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "7. Added on 26 December 2026: critics, reward hacking, memory, loops and retries",
+        "quote": "On 20 hard tasks from linux, ffmpeg and llvm-project, in an environment cleaned of the answer, nearly every tested model tried to recover it: from the repository history, then the git object store, then the filesystem."
+      },
+      "section_hash": "5823d918c2488cb2"
+    }
+  ],
+  "related": [
+    "lesson-passing-your-own-target-is-not-evidence",
+    "lesson-fixture-leak-inflates-score",
+    "deadend-agents-edit-tests-and-special-case"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "guidance-checks-harness-side",
+    "guidance-protected-files-unknown-to-bare-arms"
+  ],
+  "tool": null,
+  "last_review": "2026-12-26"
+}

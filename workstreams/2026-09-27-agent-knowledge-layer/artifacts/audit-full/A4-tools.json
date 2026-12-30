@@ -1,0 +1,271 @@
+{
+  "auditor": "independent",
+  "slice": "A4-tools",
+  "method": "Every claim quote re-located at its locator with awbp/knowledge.py located_section and its section_hash recomputed (56 of 56 found, all hashes current). Commands, flags, paths and eg_ names checked against awbp/*.py, tools/*.ps1, awbp/mcp_server.py and awbp/mcp_capabilities.py; read-only runs of --help for api_catalog, commit_miner, calibration_gate, claims_ledger, fact_ledger, facts_store, necessity_probe and of awbp.py demo (python -B, from a private scratch folder). Manifest notes and release_0_6_1..0_6_8 deltas, BENCHMARKS.md, CAPABILITIES.md, START-HERE.md, Setup/earned-green.md, Setup/quickstart.md, Claude/BOOTSTRAP.md and Knowledge/data/issues.json read in full.",
+  "cards": [
+    {
+      "id": "tool-agentic-dispatcher",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true,
+      "runnable": true,
+      "problems": [
+        "Minor: evidence.detail says 'as of release 0.6.7'; the promoted release is 0.6.8 (Setup/quickstart.md unchanged, so the content is still right, the label is stale).",
+        "Minor: the do step says '-WhatIf' previews 'the pointer block'. tools/init.ps1 has SupportsShouldProcess, so -WhatIf prints only 'What if: Performing the operation \"install or refresh managed pointer block\" on target <path>'; the block text itself is never shown.",
+        "Verified: the 12 dispatcher commands match agentic.ps1's ValidateSet; preflight is forwarded with -Json but never -NoWrite; route calls route.ps1 without -NoWrite, which writes Runtime/session/context-pack.json; init forwards only -TargetRepo and -Global (agentic.ps1 has no SupportsShouldProcess, so no -WhatIf); objective-check's default path is relative to the current directory."
+      ],
+      "fix": "evidence.detail: drop 'as of release 0.6.7' (or say 0.6.8). do: 'preview which files init would write with powershell -File tools/init.ps1 -TargetRepo <repo> -WhatIf (it lists target files, not the block text) before agentic.ps1 init'.",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-api-catalog",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true,
+      "runnable": true,
+      "problems": [
+        "Minor, not stated: route modules are matched to mounts by file STEM (_module_files keys on path.stem), so every same-named file anywhere in the tree (e.g. several routes.py) contributes its decorators to one mount, which can over-report endpoints; and only decorators on objects literally named router, app or api are read (@users_router.get is missed).",
+        "Not independently verified: the claim that the CLI's rglob follows directory junctions (depends on the Python version); left as stated.",
+        "Verified: include_router read only in main.py/app.py; EXCLUDED = node_modules, .git, __pycache__, .venv, venv, .agentic, tests, test, migrations; app-level decorators read only when no mounted endpoint was found and the file contains 'FastAPI('; --out is the only write; exit 1 on zero endpoints; eg_api_catalog takes {repo, limit, offset}."
+      ],
+      "fix": "Add to the first limit: 'modules are matched to mounts by file name stem, so same-named files elsewhere in the tree can add endpoints; decorators are read only on objects named router, app or api.'",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-awbp-adversary",
+      "faithful": false, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true,
+      "runnable": true,
+      "problems": [
+        "Limit 2 says 'Evaluation copies the workspace into a scratch folder in .agentic and runs the frozen suite on the attack'. check_adversary.review does something narrower: the ATTACK workspace is a copy of the pre-change baseline snapshot (_copy(baseline_dir, scratch / 'adversary')) with the frozen check scripts and the attack files written in; the current workspace is copied only to run the witness; and only attackable(suite) runs, i.e. the behavioural kinds acceptance, differential and property (necessity_probe._BEHAVIOURAL_KINDS). symbol-sweep, derived, e2e and finding checks never face the attack, so checks-held speaks only for the behavioural subset, and a suite with no behavioural check is green on any attack.",
+        "Minor: 'See ISSUES.md' names no path; the file is Knowledge/ISSUES.md (generated from Knowledge/data/issues.json).",
+        "Verified: verdicts and exit codes (suite-defeated exits 1, the others 0) match awbp.py cmd_adversary; the quotes and the 2026-07-16 end-to-end defeat match Setup/earned-green.md; CAPABILITIES.md lists check_adversary as unmeasured."
+      ],
+      "fix": "Replace limit 2 with: 'The attack is built on a copy of the pre-change snapshot plus the frozen check scripts in .agentic/adversary-scratch and faces only the acceptance, differential and property checks (symbol-sweep, derived, e2e and finding checks are skipped); the witness runs on a copy of the current workspace. An attack that could not run is inconclusive, never a defeat.' Write 'Knowledge/ISSUES.md'.",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-awbp-author-admit",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true,
+      "runnable": true,
+      "problems": [
+        "Minor, not stated: admit refuses every proposal when init detected no test command (check_authoring.runnable raises 'no test command was detected for this repository'), and it needs the baseline snapshot, so it cannot run after a lite-routed task.",
+        "Minor: 'See ISSUES.md' should be Knowledge/ISSUES.md.",
+        "Verified: required proposal fields id, kind, script, requirement_ref, expectation; files confined to checks/ and written with overwrite by materialize; admission on a copy in .agentic/author-scratch; merge recomputes harness_freeze_sha256 without touching enforcement.json (issue-awbp-refreeze-breaks-gate); zero lift is 9 runs all 92 on the citation-rendering report-builder family (BENCHMARKS.md Null 1, manifest 0.6.3); node/JS hardening in manifest notes."
+      ],
+      "fix": "Add to limits: 'admit needs a detected test command and the baseline snapshot from a loop-mode awbp task; without either it admits nothing.' Write 'Knowledge/ISSUES.md'.",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-awbp-check",
+      "faithful": false, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true,
+      "runnable": true,
+      "problems": [
+        "Summary: 'exits ... 3 when the suite was tampered with' and do step 4 'Exit 3: a frozen check or budget was changed'. Exit 3 comes only from harness_checks.verify_suite_integrity on the suite JSON (empty suite, missing or duplicate id, no harness row, digest mismatch over harness rows plus config). Editing a sha-pinned check SCRIPT after freeze is not exit 3: run_suite's _verify_check_files reports that check as FAIL ('check script was modified after freeze'), so awbp check exits 1 (RED) and the cause arrives in loop-feedback.json as an ordinary failure.",
+        "Minor: 'See ISSUES.md' should be Knowledge/ISSUES.md.",
+        "Verified: exit map {green 0, continue 1, iteration-budget 2, no-progress 2, integrity-failure 3}; defaults 5 and 2 set in prepare_context.compile_check_suite; every later non-green run after the budget exits 2; _purge_bytecode deletes __pycache__ and .pyc across the workspace; a row without authored_by harness is outside the digest; ingest-findings re-freezes; derived checks fail with 'oracle modules unavailable here'; eg_verify_suite reads without running."
+      ],
+      "fix": "Summary: '... 3 when the suite file itself was altered (a harness row or budget edited, an id duplicated or removed)'. Add to do step 4: 'An edited check script is caught differently: that check fails with check script was modified after freeze and the run exits 1; restore the script.'",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-awbp-demo",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true,
+      "runnable": true,
+      "problems": [
+        "Minor: evidence.detail cites 'README.md and START-HERE.md', but START-HERE.md never mentions the demo; README.md is the only source.",
+        "Verified by running python -B awbp/awbp.py demo: 7 of 7 self-written checks pass, 2 of 9 behaviours broken, 'silent_defect_rate arm 1: 0.22 arm 2: 0.00', exit 0; demo.py --json exists; eg_demo takes no arguments."
+      ],
+      "fix": "evidence.detail: 'README.md; the demo runs only the shipped fixture ...' (drop START-HERE.md).",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-awbp-init",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": false,
+      "runnable": true,
+      "problems": [
+        "The mechanical check and do step 2 require that init 'printed 'baseline run GREEN''. project_detect.main prints f'baseline run   {\"GREEN\" ...} (exit N)' with THREE spaces, so the literal string 'baseline run GREEN' never appears; an agent grepping for it concludes every baseline failed, and one reading loosely has no exact token to match.",
+        "Minor: 'See ISSUES.md' should be Knowledge/ISSUES.md.",
+        "Verified: 300 s timeout; git status --porcelain before/after, only newly appearing lines listed, first 6 printed, all in .agentic/project.json; exit follows usable = command and green is not False, so runner-missing, timeout and missing-runner-marker runs exit 0 and awbp.py prints Ready (issue-awbp-init-ready-on-unrun-suite); a red run prints NOT READY; --no-verify wording; eg_detect_project does not run the suite."
+      ],
+      "fix": "do step 2 and check: 'init printed a line reading baseline run followed by GREEN (exit 0), and no PROBLEM line; a Ready line alone is not proof.'",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-awbp-probe",
+      "faithful": false, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": false,
+      "runnable": true,
+      "problems": [
+        "Limit 3 'EARNED means every probed hunk is needed by some check' is not what the code computes: necessity_probe sets earned = not uncovered, and a hunk whose revert leaves a .py file unparseable is scored inconclusive-structural, counted neither necessary nor uncovered. A change whose probed hunks are all inconclusive-structural reports EARNED with no check shown to need any of them.",
+        "Not stated: only acceptance, differential and property checks count (_BEHAVIOURAL_KINDS). When the suite has none of them (e.g. a repository with no test command and no tests/ folder, whose standard-mode suite is the symbol sweep alone, or a suite of derived or e2e checks), probe returns earned false with a 'problem' field and no hunks, and awbp.py prints 'NOT EARNED - some hunks are covered by no check', which is false; the card's check ('each uncovered hunk is named in the report') is then satisfied vacuously. Not recorded in issues.json.",
+        "Verified: NOTHING TO PROBE for no substantive hunk (comment, blank, import-only lines); first 40 substantive hunks, truncated flag; one temp copy per hunk excluding .agentic, .git, node_modules and caches; writes .agentic/necessity-report.json; exit 0 only on earned."
+      ],
+      "fix": "Limit 3: 'EARNED means no probed hunk was shown to be uncovered: hunks whose revert breaks Python syntax are inconclusive-structural and do not count either way; read inconclusive_structural beside hunks_probed.' Add: 'Only acceptance, differential and property checks can make a hunk necessary; with none in the suite the probe cannot measure anything and awbp prints NOT EARNED anyway, so read the problem field.' Check: 'The probe verdict was EARNED with inconclusive_structural 0, or each uncovered or inconclusive hunk is named in the report, and necessity-report.json has no problem field.'",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-awbp-status",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": false,
+      "runnable": true,
+      "problems": [
+        "Do step 2 recommends deleting .agentic to reset a task, but the limits list only the baseline snapshot and frozen suite as lost. The same folder holds project.json (so status then says 'not initialised' and awbp init must rerun the repository's suite, with its side effects) and facts.jsonl, the facts store that tool-facts-store tells agents to read across sessions, including the snapshot-cap fact awbp task applies automatically. Following the step silently destroys cross-session facts.",
+        "Minor: the check 'shows the expected test command' is labelled mechanical; deciding what is expected is a judgement.",
+        "Verified: status reads only project.json and check-suite.json, exits 1 with 'not initialised - run: awbp init'; eg_repo_status takes {repo}; admit writes under checks/, outside .agentic."
+      ],
+      "fix": "Add to limits: 'Deleting .agentic also deletes project.json (init, which reruns the test suite, is needed again) and the facts store facts.jsonl; to reset only the task, delete everything in .agentic except project.json and facts.jsonl.' Check kind: judgement.",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-awbp-task",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true,
+      "runnable": true,
+      "problems": [
+        "Minor: an advisory (read-only) routing also writes no snapshot or suite (prepare_context returns early), not only lite.",
+        "Minor: after a size-cap skip, harness_checks records a baseline-exceeds-default-cap fact and the next awbp task applies it without --max-baseline-bytes; the do step implies the flag is required.",
+        "Minor: 'See ISSUES.md' should be Knowledge/ISSUES.md.",
+        "Verified: snapshot copies every file except under .agentic, .git, __pycache__, .pytest_cache, node_modules (issue-awbp-snapshot-copies-secrets); repo tests join only when baseline_run.green is True, else a tests/ folder falls back to python3 -m unittest discover -s tests; harness-checks.json scripts come from checks/, run as python3 <script> and are sha-pinned; declare() enforces 8 words; --strategy choices solo|reviewed|council|full; 512 MB cap; --state-lives-in writes .agentic/state.json."
+      ],
+      "fix": "do step 2: '... a task routed to lite (or advisory) mode gets no snapshot or suite.' do step 4: 'If the snapshot was skipped for size, rerun awbp task (the recorded cap fact raises the cap) or pass --max-baseline-bytes <bytes>.' Write 'Knowledge/ISSUES.md'.",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-bootstrap-init",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true,
+      "runnable": true,
+      "problems": [
+        "Minor: '-WhatIf to preview' shows only the files that would be written, not the block text.",
+        "Minor, not stated: the rewrite trims whitespace around the block, joins with CRLF and writes UTF-8 without BOM, so the check 'existing rules are unchanged apart from the managed block' can show whitespace and line-ending noise in a diff.",
+        "Verified: SupportsShouldProcess; -Global writes ~/.claude/CLAUDE.md and ~/.codex/AGENTS.md; CLAUDE.md skipped when it has a line '@AGENTS.md'; files created if absent; block delimited by AGENTIC-WORK:BEGIN/END so reruns replace it."
+      ],
+      "fix": "do: 'powershell -File tools/init.ps1 -TargetRepo <repo> -WhatIf lists the files it would write; run without -WhatIf to write, then diff each file.'",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-calibration-gate",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true,
+      "runnable": true,
+      "problems": [
+        "Minor: the check ('through the same grading path') is labelled mechanical; whether the path was the same is a judgement.",
+        "Minor: 'See ISSUES.md' should be Knowledge/ISSUES.md.",
+        "Verified: DEFAULT_BANDS good (0.70, 1.00), hollow (0.00, 0.40), DEFAULT_MIN_SEPARATION 0.25; exit 0 grade, 2 refuse; --config {good, hollow, bands?, min_separation?}; pre_submit_gate reads HERE/calibration.json and reports not-registered without it; eg_check_calibration takes only good_score and hollow_score; the blocking condition (registered pair only) and 'no A/B' are kept."
+      ],
+      "fix": "Check kind: judgement, or split into 'a calibration_gate run exited 0 before any score was reported' (mechanical) and 'both fixtures went through the same grading path as the real work' (judgement). Write 'Knowledge/ISSUES.md'.",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-claims-ledger",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true,
+      "runnable": true,
+      "problems": [
+        "Verified: --map/--as-of/--output; default map awbp/claims-rules-map.json falls back to Research/claims/claims-rules-map.json; writes only with --output; exit 0 PASS, 1 FAIL; eg_claims_ledger takes {as_of}; CAPABILITIES.md 'nothing calls it'."
+      ],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-commit-miner",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true,
+      "runnable": true,
+      "problems": [
+        "Minor: --output writes every candidate, not only the --top shown on screen.",
+        "Minor: 'ISSUES.md issue-awbp-commit-miner-scanned-count' should name Knowledge/ISSUES.md.",
+        "Verified: scoring 3 fix-like subject + 2 for 1-2 source files (else 1) + 1 for churn 10-400; single parent only; source-file cap and churn < 5 skip; suffix list exact; before_ref sha^ and after_ref sha; commits_scanned = limit; hedged attribution to the two-family win (CAPABILITIES.md 'it chose the commits')."
+      ],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-coverage-manifest",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true,
+      "runnable": true,
+      "problems": [
+        "Minor: do step 3 says 'a duplicate id ... stops it with an error'. build() raises only on a duplicate REQUIREMENT (dimension) id; two checks sharing an id are accepted silently.",
+        "Minor: check 1 ('names each uncovered requirement in plain words') is labelled mechanical; 'plain words' is a judgement (render only warns when no statement is given).",
+        "Verified: PROVENANCE_RANK and INDEPENDENCE_FLOOR 3 exactly as listed; reviewed-unverified is non-certifying and excluded from the independence denominator; render opens with 'NOT MECHANICALLY COVERED'; CLI --dimensions/--checks/--output, exit 1 only on dangling claims; unknown provenance and id-less checks raise ValueError."
+      ],
+      "fix": "do step 3: '... exit 1 flags a check claiming an undeclared requirement; a duplicate requirement id, an id-less check or an unknown provenance stops it with an error (duplicate check ids are not detected).' Check 1 kind: judgement.",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-eg-doctor",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true,
+      "runnable": true,
+      "problems": [
+        "Minor: the summary's list omits two checks doctor.ps1 runs: the knowledge-layer check (it runs python -B awbp/awbp.py knowledge check, read-only) and legacy-contract-size; and it does not say doctor exits 2 on any FAIL.",
+        "Verified: read-only; -TargetRepo and -Json; eg_doctor exists with optional repo."
+      ],
+      "fix": "Summary: append 'the knowledge layer's freshness and the legacy contract size'; limits: 'exits 2 when any row is FAIL'.",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-eg-preflight",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true,
+      "runnable": true,
+      "problems": [
+        "Verified: core checks stable-runtime, doctor, objective-integrity, current-workstream, local-setup; benchmark adds provider-record, provider-live-login, wsl-isolation-live and writes Evals/local/agenticbench-status.json; preflight-status.json unless -NoWrite; setup.ps1 -InstallCodex runs Setup/bootstrap/install-codex-wsl.sh in WSL Ubuntu (installs node via n and @openai/codex from npm, a network install) and -GlobalPointers runs init.ps1 -Global; exit 2 on failures.",
+        "Overlaps rule-run-preflight-yourself almost sentence for sentence on setup_required (see duplicates)."
+      ],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-execution-strategy",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true,
+      "runnable": true,
+      "problems": [
+        "Minor: the summary's 'proposes an execution strategy (solo, reviewed, council or full)' reads as if any of the four can be proposed; execution_strategy.propose only ever returns solo or reviewed (council and full are never proposed automatically, per its council_note).",
+        "Minor: the eight-word rule is enforced only as a word count (declare()); 'about this task' is not checked by the tool, which the judgement check covers.",
+        "Verified: n=1 one-trial-per-arm basis (manifest 0.6.4), BENCHMARKS.md execution-strategy benchmark (4 arms x 3 trials, proposal picked the reviewer arm), profiles not model names, --list/--declare/--reason/--risk/--out, eg_execution_strategy modes list/propose/declare, awbp support writes reviewer-brief.md and council-brief-<n>.md."
+      ],
+      "fix": "Summary: 'awbp task proposes solo or reviewed from the task text and oracle plan (council and full only when declared), or records the strategy you declare with a reason of at least eight words ...'.",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-fact-ledger",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": false,
+      "runnable": true,
+      "problems": [
+        "The mechanical check 'Every number in the output maps to a registered derivation with its source and layer' is more than the tool verifies. audit() matches by VALUE against the union of all ok facts' numbers: a number that equals any derived value passes even if it is attributed to the wrong fact, and nothing checks the document's wording of layer or scope. The case the card itself cites (one store's small count reported as the whole estate) passes the audit whenever that count came from a registered query; the layer rule acts only at derive_all (refusing unlabelled facts when more than one layer is registered).",
+        "Minor: the 947-row date-filter defect (BENCHMARKS.md meta-result) was an error inside a query; the ledger records the query (and its assumptions list) but cannot catch a wrong filter. The card does not claim it does, but a limit saying so would stop that reading.",
+        "Verified: register refuses an empty source; empty/zero/None/[]/{} derivations FAILED; skips 0-10 and 100, ISO dates, versions, clock times; --demo exits 1 by design (1990 unledgered); write(path) is the only write; not in MCP."
+      ],
+      "fix": "Split the check: mechanical 'audit(document_text) reports clean (no unledgered numbers)'; judgement 'each number is stated with the layer and scope of the fact that produced it'. Add to limits: 'The audit matches numbers by value only, so a correct-looking number from the wrong fact or layer passes; it cannot catch a wrong filter inside a query (record filters in assumptions).'",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-facts-store",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true,
+      "runnable": true,
+      "problems": [
+        "Unrecorded tool defect met while checking this card: awbp.py cmd_task prints 'Open gaps recorded for this repo: N (awbp facts --report)', but the facts subcommand accepts only --close, so that hint fails with an argparse error. The card correctly says awbp.py facts with no flag.",
+        "Minor: 'ISSUES.md issue-awbp-facts-store-writers' should name Knowledge/ISSUES.md.",
+        "Verified: only harness_checks.snapshot_baseline records a fact; awbp task applies baseline-exceeds-default-cap; report is read-only, --close and record/touch rewrite the JSONL; eg_facts is report-only; CAPABILITIES.md quote is in section B (the row itself says 'new', and the card does not claim zero)."
+      ],
+      "fix": "",
+      "padded_covers": []
+    }
+  ],
+  "summary": {
+    "n": 20,
+    "all_ok": 14,
+    "faithful": 17,
+    "current": 20,
+    "attribution_ok": 20,
+    "labels_ok": 20,
+    "self_contained": 20,
+    "one_idea": 20,
+    "tags_ok": 20,
+    "covers_honest": 20,
+    "practical": 16
+  },
+  "duplicates": [
+    ["tool-fact-ledger", "lesson-numbers-need-their-query"],
+    ["tool-coverage-manifest", "lesson-lead-the-report-with-the-gap"],
+    ["tool-eg-preflight", "rule-run-preflight-yourself"],
+    ["tool-awbp-check", "rule-eg-loop-exit-codes"]
+  ],
+  "patterns": [
+    "Cards say 'the frozen suite' where the code runs a subset: awbp probe and awbp adversary use only acceptance, differential and property checks (necessity_probe._BEHAVIOURAL_KINDS); symbol-sweep, derived, e2e and finding checks never count there. A repository with no test command gets a suite with no behavioural check, and then probe prints NOT EARNED and any attack is green.",
+    "Three tool defects found here are not in Knowledge/data/issues.json: probe reports EARNED when every probed hunk is inconclusive-structural (earned = not uncovered); probe prints 'NOT EARNED - some hunks are covered by no check' when the suite has no behavioural check; awbp task's hint 'awbp facts --report' is not a valid command.",
+    "Mechanical checks that quote console output must match it byte for byte: 'baseline run GREEN' is printed as 'baseline run   GREEN (exit 0)'.",
+    "Eight cards point to 'ISSUES.md' with no path; the file is Knowledge/ISSUES.md, and an agent working in another repository cannot find a bare name.",
+    "Several mechanical-labelled checks contain a judgement word ('expected', 'plain words', 'same grading path'); split them into a mechanical part and a judgement part.",
+    "Tool cards and their companion lesson or rule cards share inventory items and near-identical do steps (fact ledger, report-opens-with-gap, preflight, loop exit codes); retrieval will show both, so one of each pair should point to the other instead of repeating it.",
+    "All 56 quotes were found at their locators and every section_hash is current; every eg_ tool name, flag and script path named in the slice exists."
+  ]
+}

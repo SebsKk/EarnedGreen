@@ -1,0 +1,102 @@
+{
+  "id": "lesson-evidence-write-once",
+  "type": "lesson",
+  "title": "Before/after evidence must be write-once and tolerant of live counters",
+  "summary": "Proving a run changed nothing with before and after counts: write evidence once, as a background job overwrote a fingerprint file eight minutes after a comparison used it; on a live ingesting table compare within a tolerance and inspect changed rows, since ingestion moves the count anyway.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Release 0.6.4: instrument_hygiene's Fingerprint gives before/after read-only evidence with both lessons built in. BENCHMARKS.md's meta-result lists the overwritten fingerprint among the instrument defects that produced plausible numbers."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "proving a run, migration, job or deploy changed nothing (or something) with before and after snapshots, fingerprints or row counts, where a later job could overwrite the file or live ingestion moves the count",
+  "situations": [
+    "take a fingerprint before and after the migration to prove nothing else changed",
+    "a background job overwrote the snapshot file after we compared against it",
+    "row counts differ before and after the deploy because ingestion keeps running",
+    "compare table counts on a live streaming table to check the backfill wrote nothing",
+    "the before snapshot was overwritten by the next run, so the comparison is meaningless",
+    "store each evidence capture in a new file with its hash and refuse to overwrite",
+    "prove the cleanup job deleted only the expected rows on a table still receiving data",
+    "the after count is higher, but is that our job or the live feed",
+    "check what changed in the bucket before and after the infrastructure apply"
+  ],
+  "concerns": [
+    "broken-instrument",
+    "evidence-provenance"
+  ],
+  "phases": [
+    "verify"
+  ],
+  "do": [
+    "Write evidence files once (a new file per capture, or refuse to overwrite) and record their hashes.",
+    "For live data, compare counts with a stated tolerance and inspect the rows that changed instead of testing equality."
+  ],
+  "check": [
+    {
+      "text": "Evidence files carry a timestamp and hash recorded before the comparison and are unchanged afterwards.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "One incident plus a design rule; tolerance values are per system."
+  ],
+  "claims": [
+    {
+      "text": "Tolerance and write-once.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.4.md",
+        "locator": "Release 0.6.4",
+        "quote": "a continuously-ingesting counter needs a tolerance and an inspection rather than an equality test, and that evidence is WRITE-ONCE"
+      },
+      "section_hash": "c964eaa86ba18f78"
+    },
+    {
+      "text": "BENCHMARKS.md: a fingerprint file was overwritten by a background job eight minutes after the comparison.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The meta-result",
+        "quote": "A fingerprint file overwritten by a background job eight minutes **after** the"
+      },
+      "section_hash": "35442090ef817467"
+    },
+    {
+      "text": "BENCHMARKS.md: the comparison had been made with it.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The meta-result",
+        "quote": "comparison had been made with it."
+      },
+      "section_hash": "35442090ef817467"
+    },
+    {
+      "text": "Release 0.6.4: instrument_hygiene's Fingerprint gives before/after read-only evidence with two lessons built in.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.4.md",
+        "locator": "Release 0.6.4",
+        "quote": "`Fingerprint` gives before/after read-only evidence with two lessons built in"
+      },
+      "section_hash": "c964eaa86ba18f78"
+    },
+    {
+      "text": "BENCHMARKS.md's meta-result lists the instrument defects that produced entirely plausible numbers.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The meta-result",
+        "quote": "were the ones that produced entirely plausible numbers:"
+      },
+      "section_hash": "35442090ef817467"
+    }
+  ],
+  "related": [
+    "lesson-running-a-suite-is-not-a-read",
+    "tool-read-only-fingerprint"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "lesson-fingerprint-tolerance-and-write-once",
+    "lesson-fingerprint-overwritten-after-comparison"
+  ],
+  "tool": null
+}

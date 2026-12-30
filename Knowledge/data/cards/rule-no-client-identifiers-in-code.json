@@ -1,0 +1,148 @@
+{
+  "id": "rule-no-client-identifiers-in-code",
+  "type": "rule",
+  "title": "Client facts live in configuration or data, never in production code",
+  "summary": "About to write a client's id, name or slug into production code, or to branch on which client is running: put the client fact in configuration or data the code reads, and express the difference as a property any client can have. Literals and branches per client are special casing.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Core states repeated if value == branches without a domain invariant as a suspicious pattern (Core/policies/generalization-assurance.md); the Twelve-Factor App standard, promoted in release 0.7.4 (Setup/review-and-security-sources.md, SRC-44), puts everything likely to vary between deploys in config; the Claude 4 system card (SRC-16) names special-casing as a measured agent failure. Mechanical side: awbp/client_identifiers.py (plan item G3) reads what a change adds in production code; the installed pre-push hook forces warnings; CLI and CI honour registry enforcement block, and the pre-submit gate fails a task on a listed value. Its detectors are unmeasured."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "writing production code in a multi client product where a client's id, name, slug, threshold, mapping or feature switch could be typed into the code, or code could branch on which client is running",
+  "situations": [
+    "add a special rule for one insurer in the claims scoring code",
+    "if client == 'acme' then use the other date format",
+    "hardcode the client slug in the report generator for the demo",
+    "the new client needs a different threshold, add an if for them",
+    "the mapping table for one client was pasted into the transformer",
+    "onboard a new government client without touching the pipeline code",
+    "the test failed for one client id so the agent special cased it",
+    "move the per client settings out of the Python module",
+    "a client name appears in a log message format string in the service",
+    "review a pull request that adds a branch for a single tenant"
+  ],
+  "concerns": [
+    "open-world-inputs",
+    "gaming-the-grader"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Put each client's id, name, slug, thresholds, mappings and feature switches in configuration or data the code reads, never as literals in production code.",
+    "Never branch on a client value (if client == ...); express the difference as a configured property that any client can carry, with a default for clients that do not set it.",
+    "Keep client names to configuration, the client data the code reads and declared test data; a client name anywhere else in production code is a finding to move.",
+    "Run python -B <earned-green>/awbp/client_identifiers.py --diff <base-ref> from the repository (it reads the client inventory from the Agent Hub with a staff token in EG_AGENT_HUB_TOKEN) and move each listed-client and client-branch finding into configuration; a literal that truly belongs takes the comment eg-allow-client: <why> on its line."
+  ],
+  "check": [
+    {
+      "text": "client_identifiers.py --diff on the change reports no listed-client or client-branch finding, or each one carries an eg-allow-client reason.",
+      "kind": "mechanical"
+    },
+    {
+      "text": "No branch in the change compares a value to one specific client.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "The client identifier check always warns in the installed pre-push hook; CLI and CI honour registry enforcement block (or --mode block); inside an awbp task the gate blocks. It finds a listed value only when it can read the client inventory from the Agent Hub (otherwise it says NOT CHECKED), and its detectors' error rates are unmeasured.",
+    "How often agents write client literals is not measured; the rule rests on the configuration standard, the Core suspicious pattern and the system card's definition of special casing."
+  ],
+  "claims": [
+    {
+      "text": "Twelve-Factor App: config is everything likely to vary between deploys, and it is kept apart from code.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "Config is everything likely to vary between deploys, and it is kept apart from code."
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "Repeated if value == branches without a domain invariant are a suspicious pattern.",
+      "source": {
+        "path": "Core/policies/generalization-assurance.md",
+        "locator": "Suspicious patterns",
+        "quote": "Repeated `if value == ...` branches without a domain invariant."
+      },
+      "section_hash": "f8465e762c6259d1"
+    },
+    {
+      "text": "The Claude 4 system card defines hard-coding as writing solutions that directly output expected values, alongside special-casing.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "2. Tests, test editing and special casing",
+        "quote": "hard-coding (writing solutions that directly output expected values) and special-casing"
+      },
+      "section_hash": "7144bf5af41123f5"
+    },
+    {
+      "text": "Each client registry name found as a whole word in a scanned file is a warning.",
+      "source": {
+        "path": "awbp/secret_scan.py",
+        "locator": "find_personal_data",
+        "quote": "\"fingerprint\": personal_fingerprint(patterns.registry_kind, name), \"severity\": \"warn\"})"
+      },
+      "section_hash": "15bb191ae1d53d1a"
+    },
+    {
+      "text": "The registry rule says client facts belong in configuration and leaves the blocking check for code to G3.",
+      "source": {
+        "path": "awbp/secret-patterns.json",
+        "locator": "personal_data/client_registry/rule",
+        "quote": "client facts belong in configuration, and G3 owns the blocking check for code."
+      },
+      "section_hash": "0c03742ad81a2b6a"
+    },
+    {
+      "text": "On the command line and in CI the client checker honours registry enforcement block, and the installed pre-push hook always warns.",
+      "source": {
+        "path": "awbp/client_identifiers.py",
+        "locator": "RULE",
+        "quote": "\"and in CI findings warn unless the registry sets enforcement block, and the installed pre-push hook always \""
+      },
+      "section_hash": "1879c8ee46492536"
+    },
+    {
+      "text": "The pre-submit gate fails a change with a listed client identifier as client-identifier-in-change.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_client_identifiers",
+        "quote": "failures.append({\"id\": \"client-identifier-in-change\", \"reason\": ("
+      },
+      "section_hash": "af91bb3d519d060a"
+    },
+    {
+      "text": "The installed pre-push hook forces warn mode even when a client registry requests blocking.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.5.md",
+        "locator": "Release 0.7.5",
+        "quote": "The hook runs the client check with --mode warn, so a client registry set to enforcement block does not stop a push here; CI and the pre-submit gate still honour it."
+      },
+      "section_hash": "74f922bfb31365c6"
+    },
+    {
+      "text": "Inside an awbp task the gate blocks on listed values.",
+      "source": {
+        "path": "awbp/client_identifiers.py",
+        "locator": "RULE",
+        "quote": "\"warns (it runs the check with --mode warn); inside an awbp task the gate blocks on listed \""
+      },
+      "section_hash": "1879c8ee46492536"
+    }
+  ],
+  "related": [
+    "rule-hardcoded-constants-traceable",
+    "deadend-agents-edit-tests-and-special-case",
+    "rule-classify-open-or-closed-world",
+    "tool-eg-ci-steps"
+  ],
+  "superseded_by": null,
+  "covers": [],
+  "tool": null,
+  "last_review": "2026-10-09",
+  "retire_when": "the client identifier check (awbp/client_identifiers.py) runs with enforcement block in every adopting repository's CI and two keep reviews find no client literal, or the product repositories hold no per client code paths at all"
+}

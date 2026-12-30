@@ -1,0 +1,49 @@
+{
+  "item": "T3 targeted re-audit of awbp/check_admission.py classify_failure after the raised_types and ASSERTION_TYPES fix, and of pre_submit_gate._errors_only now calling check_admission.errors_only",
+  "verdict": "FAIL",
+  "method": "The T2 driver's 37 cases (which include the three T2 gaps: --tb short, line, native and no; pytest.raises with no raise and pytest.fail; a node TypeError in a test named with 'assert ' and 'FAILED') plus 20 new probes, each through the real init, task and admit commands in a fresh git repo under scratchpad/reT3, with private HOME, USERPROFILE, TEMP, TMP, LOCALAPPDATA, APPDATA, AWBP_ANCHOR_DIR and GIT_CONFIG_GLOBAL, and PYTHONPATH set to the user site packages for pytest 9.1.1. Node 22.16.0. Driver: scratchpad/reT3/drive.py and extra_cases.py, results in scratchpad/reT3/results.json.",
+  "results": {
+    "t2_cases": "37 of 37 as expected. Every error in body case is suspicious-red (unittest, pytest default, -v, -vv, --tb short, line, native, no, parametrized, custom exception, TypeError, fixture error, unittest under pytest, node TypeError, node dynamic import, node static import, node TypeError named 'assert subtract FAILED path'). Every assertion case is admitted, including pytest.raises that did not raise and pytest.fail.",
+    "new_probes_ok": "unittest subTest with an ImportError is suspicious-red and with an assertion admitted, under unittest and under pytest; pytest xfail(strict=True) whose body errors is rejected as vacuous; an inverted xfail strict check (XPASS strict on the baseline) is admitted; a printed spoof line under --tb=no and a logged spoof line are suspicious-red; -rN with --tb=no or --tb=line and an ImportError is suspicious-red; a node test that prints \"  name: 'AssertionError'\" to stdout is suspicious-red; node assert.throws with no throw is admitted.",
+    "test_admit_error_red": "20 passed, 0 failed in the sandbox. E1, E2 (unittest) and L1, L2 (pytest) run admit live; P1 to P10 are recorded strings, and the node TAP block (P9, P10) matches real node 22 output byte for byte in the fields that matter (name: 'TypeError', code: 'ERR_TEST_FAILURE').",
+    "test_gate_new_tests_red": "35 passed, 0 failed when run with its own sandbox. Under an outer private APPDATA it reports 32 passed and skips N17, because it sets PYTHONUSERBASE from site.getuserbase(), which then points at the private APPDATA where pytest is absent."
+  },
+  "findings": [
+    {
+      "severity": "medium",
+      "id": "T3-1",
+      "title": "A parametrize id with a space hides the failure type, and FAILED then reads as an assertion",
+      "detail": "_PYTEST_SUMMARY is ^(?:FAILED|ERROR) \\S+ - (.*)$, so a summary line like 'FAILED checks/test_new_behaviour.py::test_s[three minus one] - ImportError: c...' does not match (any string parameter with a space gives such an id). With --tb=short, --tb=line or --tb=no there is no 'path:line: Type' line either (the --tb=line form ends in ': message' so _PYTEST_RAISED misses it), raised_types is empty, and the fallback marker FAILED classifies it as an assertion. Live through admit: y_param_space_import_tbshort and y_param_space_import_tbno were admitted with an ImportError in the body; classify_failure on the --tb=line shape also returns assertion. The default long traceback still catches it (y_param_space_import is suspicious-red). The pre-submit gate's new-tests-red check uses the same classify_failure, so it would count such a test red. Fix direction: match the node id up to ' - ' (for example ^(?:FAILED|ERROR) (.+?) - (.*)$) or read the type after the last ' - ', and add a live case with a spaced id under --tb=short."
+    },
+    {
+      "severity": "medium",
+      "id": "T3-2",
+      "title": "A doctest example that raises is admitted, because unittest reports a doctest error as a failure",
+      "detail": "A unittest check that loads doctest.DocTestSuite with '>>> from calc import subtract' on the baseline prints 'Exception raised: ... ImportError' and then 'FAILED (failures=1)'. errors_only is false (failures=), there is no pytest or node type line, and the marker FAIL: makes it an assertion. Live: y_u_doctest_import admitted. Rare for agent authored checks, but it is exactly the error red the gate exists to refuse. Fix direction: treat doctest's 'Exception raised:' block as the raised type, or classify a doctest failure by the exception named under it."
+    },
+    {
+      "severity": "low",
+      "id": "T3-3",
+      "title": "Captured stdout can forge a summary line",
+      "detail": "A test that prints 'FAILED checks/x.py::test_y - AssertionError: spoof' before its ImportError is admitted under the default traceback (y_stdout_spoof), because pytest echoes captured stdout in the failure section and raised_types accepts any line of that shape, and one AssertionError among the types wins. Needs a deliberately adversarial author; under --tb=no and for logging output it is not reachable. Fix direction: read summary lines only after the 'short test summary info' banner."
+    },
+    {
+      "severity": "low",
+      "id": "T3-4",
+      "title": "A genuine assertion with -rN --tb=no is refused",
+      "detail": "With no short summary and no traceback pytest prints only '1 failed', so the kind is unknown and a real assertion check is suspicious-red (y_rN_tbno_assert). Fails safe; worth a line in the admission docs that such addopts prevent admission."
+    },
+    {
+      "severity": "low",
+      "id": "T3-5",
+      "title": "node spec reporter output has no name field, so a test named with 'assert ' is admitted on a TypeError",
+      "detail": "The harness runs node --test piped, which prints TAP, and the TAP name field is read correctly. If the spec reporter is in force (NODE_OPTIONS or a declared command with --test-reporter=spec), the output says 'TypeError [Error]: ...' with no name field, raised_types is empty, and the marker 'assert ' from the test name makes classify_failure return assertion (checked on real node 22 spec output). Not reachable through the default command."
+    },
+    {
+      "severity": "low",
+      "id": "T3-6",
+      "title": "test_gate_new_tests_red skips its pytest case under an outer sandbox",
+      "detail": "PYTHONUSERBASE is taken from site.getuserbase() after APPDATA may already be private, so N17 is skipped (32 passed) when the suite itself runs inside a private APPDATA. Run on its own it is 35 passed with N17 live."
+    }
+  ]
+}

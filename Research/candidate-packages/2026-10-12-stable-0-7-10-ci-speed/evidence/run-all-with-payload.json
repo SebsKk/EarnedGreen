@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "what": "python -B awbp/tests/run_all.py on a fresh LF clone (core.autocrlf=false, core.eol=lf) of eg/ci-speed at 9f7d7f8 (test selection opt in) with the final 0.7.10 payload installed and committed in the scratch clone, Git Bash first on PATH, stdin /dev/null, run alone",
+  "total": "TOTAL 134 rows: 1 FAIL, 1 TIMEOUT, 7 SKIP, 125 PASS; suite checks 7649 passed, 0 failed; wall 907.2s",
+  "not_pass_rows": [
+    "FAIL           6.3s  12 problems            awbp knowledge check                   256 cards, 12 problems",
+    "TIMEOUT      901.8s  -                      test_review.py                         still running after 900s; process tree killed",
+    "SKIP         559.5s  579 passed, 0 failed   test_ci_templates.py                   semgrep not installed: the generated helper rule (sql_helper_rule.py) is checked for shape only; its matching is unverified until semgrep --test runs on it; sem",
+    "SKIP         155.9s  59 passed, 0 failed    test_red_on_base.py                    R7: pytest cannot run a test under this interpreter here, so the pytest case did not run (_pytest\\_io\\terminalwriter.py\", line 13, in <module>; R13: no director",
+    "SKIP          65.9s  287 passed, 0 failed   test_repo_setup.py                     this checkout's knowledge check has problems right now, so no bundle can be built from it",
+    "SKIP          42.6s  32 passed, 0 failed    test_gate_new_tests_red.py             N17: pytest cannot run under this interpreter here, so the pytest runner cases did not run",
+    "SKIP           6.7s  21 passed, 0 failed    test_bundle.py                         this checkout's knowledge check has problems right now, so no bundle can be built from it",
+    "SKIP           6.1s  0 passed, 0 failed     test_service.py                        this checkout's knowledge check has problems right now, so no bundle can be built from it",
+    "SKIP           0.9s  10 passed, 0 failed    test_org_platform_eol.py               C:\\Program Files\\Git\\usr\\bin\\bash.exe ignores CR (a CRLF copy runs), so the run check proves nothing on this host; it runs in WSL/Linux",
+    "FAIL  awbp knowledge check  (6.3s)",
+    "TIMEOUT  test_review.py  (901.8s)"
+  ],
+  "reading": {
+    "awbp knowledge check": "12 problems, all from the payload, expected before the post promotion card refresh: claims quoting changed files (tool-red-on-base, tool-promote-and-rollback, rule-eg-model-mapping-changes-gated), the 0.7.10 release notes not yet covered, generated files to rebuild; the three SKIP rows that need a clean knowledge check follow from it",
+    "test_review.py": "times out at 900 s on main too (release gate runs of main and of the candidate)",
+    "pytest SKIP rows (test_red_on_base R7, test_gate_new_tests_red N17)": "run_all's sandbox leaves pytest unable to start here; unchanged from 0.7.9",
+    "line endings": "with core.autocrlf=true (a CRLF clone of main) test_shared_workflow fails 2 checks and test_repo_setup exits 1; on an LF clone both pass: a clone setting, not the candidate"
+  },
+  "provider_calls": 0
+}

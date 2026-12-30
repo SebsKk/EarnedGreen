@@ -1,0 +1,52 @@
+[
+  {
+    "id": "stable-072-rej-01",
+    "bucket": "adaptive-modes-continuity",
+    "statement": "Include a corrected Runtime/adaptive-modes.json whose continuity condition says standard or critical (PLAN.md line 126).",
+    "applicability": "Runtime/adaptive-modes.json at Stable 0.7.1.",
+    "version_sensitive": true,
+    "candidate_guidance": "Not in the payload: nothing to correct.",
+    "sources": [
+      {
+        "title": "Runtime/adaptive-modes.json",
+        "url": "Runtime/adaptive-modes.json",
+        "tier": "first-hand",
+        "accessed_at": "2026-10-02"
+      },
+      {
+        "title": "awbp/adaptive_router.py route (conditional capabilities)",
+        "url": "awbp/adaptive_router.py",
+        "tier": "first-hand",
+        "accessed_at": "2026-10-02"
+      },
+      {
+        "title": "Runtime/releases/0.7.1 promotion record",
+        "url": "Runtime/releases/0.7.1/promotion-record.json",
+        "tier": "first-hand",
+        "accessed_at": "2026-10-02"
+      }
+    ],
+    "verdict": "rejected",
+    "confidence": "high",
+    "reason": "Release 0.7.1 already made this change: the live file's sha256 is 0DA22B3E7C1300BEA64F4250A390CA8115C92173864C3423E5A732EE349195E0, the 0.7.1 payload's after hash. Both continuity conditions read 'multi-session AND mode rank >= standard', and the continuity axis and session-boundary rule say 'routed standard or critical' and 'in lite, add neither'. awbp/adaptive_router.py route adds durable-checkpoints and session-handoff-state only when MODE_RANK[mode] >= 1 (standard 1, critical 2). A payload file equal to the live one would promote nothing (build_manifest.py refuses it)."
+  },
+  {
+    "id": "stable-072-rej-02",
+    "bucket": "gate-pass-finishes-wording",
+    "statement": "Rewrite Runtime/stable/release-notes/0.7.1.md item (3).",
+    "applicability": "Runtime/stable/release-notes/0.7.1.md.",
+    "version_sensitive": false,
+    "candidate_guidance": "Not proposed.",
+    "sources": [
+      {
+        "title": "Runtime/stable/release-notes/0.7.1.md",
+        "url": "Runtime/stable/release-notes/0.7.1.md",
+        "tier": "first-hand",
+        "accessed_at": "2026-10-02"
+      }
+    ],
+    "verdict": "rejected",
+    "confidence": "high",
+    "reason": "Release notes of earlier releases are history; the 0.7.2 notes carry the correction (EV-MANIFEST-SHAPE checks 0.7.1.md is byte-identical)."
+  }
+]

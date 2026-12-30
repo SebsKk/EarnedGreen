@@ -1,0 +1,55 @@
+{
+  "group": "B2-model-advice",
+  "issue_id": "#41 model selectors",
+  "decision": "owner: model selectors written into every context pack stay, but as ADVICE (automation off by default until measured); owner addition: a recommendation never names a stale model version",
+  "date": "2026-09-28",
+  "requirements": {
+    "R1": "automation_allowed defaults to false in every pack, and the pack says so in plain words",
+    "R2": "Claude slots carry the family alias (haiku, sonnet, opus, fable), never a version",
+    "R3": "a concrete version from Models/providers.json (OpenAI tiers) is written only while the catalogue has not expired",
+    "R4": "an expired catalogue yields the tier name only, with a note that the version must be looked up, never an old version",
+    "R5": "an unsatisfiable profile still disables automation",
+    "R6": "no reader of the resolved selectors breaks",
+    "R7": "test-first, seen failing, passing, proven to bite; every suite and the evals run"
+  },
+  "files_changed": {
+    "awbp/prepare_context.py": [
+      "imports re and datetime/timezone",
+      "new constants: PRIMARY_MODEL_PROVIDER, OTHER_MODEL_PROVIDERS ('openai-codex'), MODEL_ADVICE (plain-words sentence), UNMEASURED_SWITCHING, _MODEL_ID, _CURRENT_VERSION",
+      "resolve_models(routing, risk, *, allow_automation=False, now=None): automation_allowed is False unless a caller opts in, and even then an expired catalogue or any unresolved profile keeps it False; reasons listed in automation_blocked_by; adds schema_version 2, status 'advice', advice, catalog {generated_at, expires_at, expired}, other_providers {'openai-codex': {primary_profile, verifier_profile}}",
+      "new _recommend(): alias selector -> recommendation = alias, version null; capability selector -> recommendation = current version while the catalogue is fresh, else '<tier> tier' with a look-it-up note",
+      "new _selectors() and _current_version(): a version counts as current only when the selector has a current_version field or its note says 'currently <id>' or '<id> is recorded as the current'; follows aliases_of (cycle-guarded); never picks an id the note names as previous",
+      "prepare(): comment only at the enforcement['model_selection'] call"
+    ],
+    "awbp/tests/test_owner_model_advice.py": [
+      "new regression test, 189 checks; expected versions read independently from the catalogue notes (pinned only while generated_at is 2026-09-26T18:50:00+02:00); expiry driven by the now argument; full prepare() pack run with AWBP_ANCHOR_DIR in a temp folder, removed afterwards"
+    ]
+  },
+  "backward_compatibility": {
+    "kept_keys": "model_selection.provider, model_selection.resolved (Claude slots), and each slot's profile, selector, effort, catalog_expired; unresolved slots keep selector null plus unresolved",
+    "readers_checked": "grep over awbp/ and tools/ for model_selection, resolve_models, automation_allowed, catalog_expired, resolved: no reader of enforcement.json model_selection exists besides its writer; execution_strategy.resolve and tools/model-route.ps1 resolve independently and are untouched"
+  },
+  "evidence": {
+    "failing_first": "original code: 0 passed, 25 failed (TypeError on the new arguments; pack automation_allowed True; no advice, no recommendation, no OpenAI block)",
+    "passing": "189 passed, 0 failed",
+    "bite": {
+      "full revert to original": "0 passed, 25 failed",
+      "automation back on by default": "181 passed, 8 failed",
+      "version named even when catalogue expired": "151 passed, 38 failed",
+      "any id in the note counts as current (stale leak)": "186 passed, 3 failed",
+      "unresolved profile no longer blocks": "186 passed, 3 failed",
+      "file restored byte for byte": true
+    },
+    "all_suites": "38 suites under awbp/tests: all green except test_api_catalog 6 passed 2 failed (known baseline, pins a live repository)",
+    "evals": "Evals/run-evals.ps1: 12/12 passed (it wrote its usual reports Evals/reports/2026-09-28-115101-routing.json and 2026-09-28-115115-routing.json)"
+  },
+  "example_output": {
+    "fresh critical": "Claude opus + opus (aliases); openai-codex gpt-6-astra + gpt-6-astra (frontier-coding tier, current until 2026-10-03T18:50:00+02:00); automation_allowed false",
+    "expired standard": "Claude sonnet; openai-codex 'balanced tier', version null, note: look up the current model of the balanced tier; automation_blocked_by names the expiry"
+  },
+  "open_questions": [
+    "execution_strategy.py (not owned here) still writes automation_allowed True into .agentic/execution-strategy.json, which is also in the pack; #41 likely wants the same default there",
+    "resolve_capability_profile.resolve (eg_resolve_model, tools/model-route.ps1) still reports automation_allowed = not expired; not owned here",
+    "the next catalogue refresh could add a structured current_version field to each OpenAI selector so the version no longer depends on note wording; prepare_context already prefers it"
+  ]
+}

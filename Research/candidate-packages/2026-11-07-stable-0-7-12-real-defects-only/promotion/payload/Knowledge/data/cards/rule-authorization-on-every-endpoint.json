@@ -1,0 +1,250 @@
+{
+  "id": "rule-authorization-on-every-endpoint",
+  "type": "rule",
+  "title": "Deny by default and check tenant ownership on every endpoint",
+  "summary": "Adding or changing an API endpoint that serves client data: require authentication on every route unless the route carries a public route marker with its reason, check on the server that the object asked for by id belongs to the caller's tenant, and take tenant and role from the verified token only.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "The practice is the OWASP Authorization Cheat Sheet as admitted on the promoted sources page (Stable 0.7.4, SRC-36), with OWASP Top 10 2021 and 2025 A01 and the CWE Top 25 2025 ranks (SRC-29 to SRC-31); the route inventory and cross tenant tests are shipped templates (awbp/templates/security, items T2 and T4 of the review and security plan). That scanners rarely find a missing check is our judgement, not a measurement."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "adding, changing or reviewing an HTTP or websocket endpoint, router or dependency in a service that holds data of more than one client, user or tenant, especially a route that reads or writes an object by id",
+  "situations": [
+    "add a GET /matters/{matter_id} endpoint to the FastAPI backend for the new matters page",
+    "the new export route works in the demo but has no Depends(get_current_user) on it",
+    "the frontend sends tenant_id in the request body so the backend knows which client this is",
+    "a user changed the id in the URL and saw another client's invoice",
+    "make the health check and the login route reachable without a token",
+    "add an admin endpoint that lists every organisation's documents",
+    "the role check happens in the React app, so the API route does not repeat it",
+    "add a websocket route that streams alerts for a portfolio chosen by the client",
+    "a mounted sub application registers its own routes under /initech",
+    "review a pull request that adds six new routes to the claims router"
+  ],
+  "concerns": [
+    "security-boundary",
+    "privacy"
+  ],
+  "phases": [
+    "plan",
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Require the authentication dependency on every route; a route reachable without it says so next to itself with a public route marker and the reason (public_route(\"<reason>\") in FastAPI).",
+    "On every request that reads or writes an object by id, check on the server that the object belongs to the caller's tenant or user, for that object, and answer 403 or 404 when it does not.",
+    "Take the tenant, user and role from the verified token claims, never from a body field, query parameter or header the client sets.",
+    "In a FastAPI service, write the shipped route inventory and cross tenant tests with python -B <earned-green>/awbp/ci_templates.py --target <repo> --only T2,T4 (repo_setup also writes the public_route helper into the app package), then fill eg_security_config.py with the auth dependency names and the two test tenants, and mark each public route in code."
+  ],
+  "check": [
+    {
+      "text": "The route inventory test passes: every route carries one of the configured auth dependencies or a public route marker with a reason, no marker sits on a route that has an auth dependency, and no exception list entry names a route that is gone.",
+      "kind": "mechanical"
+    },
+    {
+      "text": "The cross tenant test passes (and its run shows no uncovered id route warning, or each is accepted in review): for each resource read or written by id, tenant B gets 403 or 404 and the owner does not, and an object created with tenant B's id in the body stays unreadable to B.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "The inventory reads the dependency tree only: authentication in middleware or inline in the endpoint body shows as missing and gets a public route marker with that reason; a dependency named like the auth dependency that checks nothing, and wrong roles, pass it. A repository set up before markers keeps its PUBLIC_ROUTES list, which passes with a deprecation warning until DEPRECATED_PUBLIC_LIST_FAILS is set. Only new problems fail (the ratchet, shipped in the templates on 2026-10-09 after Stable 0.7.7): a route without auth, an untyped body or an id route without a cross tenant case recorded in the repository's .earned-green/security-baseline.json (kind, key, ledger_id, owner, reason) passes; a new one fails; a recorded one that no longer occurs is a notice with \"fixed: remove this entry\" and fails nothing; every run prints how many are still open. Owner ruling 2026-10-09: an id route without a cross tenant case only warns by default (UNCOVERED_ID_ROUTES_FAIL = False in eg_security_config.py): the same comparison runs, new and fixed entries are a GitHub ::warning:: line and a pytest warning with counts, and the test passes; a malformed baseline still fails, and a route without auth still fails. Set the flag True to make uncovered id routes fail. The tests write the file from their findings when run with EG_SECURITY_BASELINE_WRITE=1 on a developer machine (refused under CI; =strict refuses unfilled entries), and fail while an entry has no ledger_id, owner or reason. A malformed file fails every check. Cross tenant leaks and forged tenant ids are never baselined.",
+    "The cross tenant test covers routes with an id in the path; list and search endpoints need cases written by hand.",
+    "That static scanners rarely find a missing authorization check is our judgement (a missing check has no sink for a scanner to match); no source on the sources page measures scanners on access control."
+  ],
+  "claims": [
+    {
+      "text": "The OWASP Authorization Cheat Sheet says deny by default and check access on every request for the object asked for.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "Deny access by default, and check access on every request for the specific object being accessed."
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "Broken Access Control is first in the OWASP Top 10 2021 edition.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "OWASP Top 10, 2021 edition: Broken Access Control first."
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "A01 in the OWASP Top 10 2025 edition is Broken Access Control.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "A01 Broken Access Control now lists CWE-918 SSRF"
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "In the CWE Top 25 2025, CWE-862 ranks 4th, CWE-863 17th, CWE-284 19th and CWE-639 24th.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "CWE-862 4, CWE-22 6, CWE-78 9, CWE-94 10, CWE-434 12, CWE-502 15, CWE-863 17, CWE-284 19, CWE-200 20, CWE-918 22, CWE-639 24"
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "CWE-639 rose from 30th in 2024.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "CWE-639 rose from 30th in 2024; CWE-284 was unranked in 2024."
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "The route inventory test fails on a route with none of the configured auth dependencies and no public route marker.",
+      "source": {
+        "path": "awbp/templates/security/test_route_auth_inventory.py",
+        "locator": "test_every_route_is_authenticated_or_public",
+        "quote": "{sorted(cfg.AUTH_DEPENDENCIES)} and no public route marker\") for r in classified[\"missing\"]]"
+      },
+      "section_hash": "71e9d98038d3c99a"
+    },
+    {
+      "text": "Each entry of an exception list (and of the deprecated public list) needs a real reason.",
+      "source": {
+        "path": "awbp/templates/security/test_route_auth_inventory.py",
+        "locator": "test_public_list_has_reasons_and_no_stale_entries",
+        "quote": "give a real reason, got {reason!r}"
+      },
+      "section_hash": "86c087e4aca939f6"
+    },
+    {
+      "text": "The cross tenant test expects 403 or 404 for tenant B on each request of each resource.",
+      "source": {
+        "path": "awbp/templates/security/test_cross_tenant.py",
+        "locator": "test_second_tenant_is_denied",
+        "quote": "as tenant B -> {resp.status_code}, expected 403 or 404"
+      },
+      "section_hash": "2ec6a383bba5c53d"
+    },
+    {
+      "text": "The forging case fails when an object created with tenant B's id in the body becomes readable by B.",
+      "source": {
+        "path": "awbp/templates/security/test_cross_tenant.py",
+        "locator": "test_forged_tenant_in_body_is_ignored",
+        "quote": "A sent tenant B's id in the body and B can now read "
+      },
+      "section_hash": "7b25dfd506f38679"
+    },
+    {
+      "text": "The template writer installs the route inventory test as T2.",
+      "source": {
+        "path": "awbp/ci_templates.py",
+        "locator": "catalogue",
+        "quote": "\"every FastAPI route has the auth dependency or a public_route marker with a reason; no untyped bodies\""
+      },
+      "section_hash": "b3087136c9fbd0c2"
+    },
+    {
+      "text": "A public route marker on a route that has an auth dependency is reported as redundant.",
+      "source": {
+        "path": "awbp/templates/security/eg_route_inventory.py",
+        "locator": "classify",
+        "quote": "redundant      a public route marker on a route that has an auth dependency"
+      },
+      "section_hash": "57e91a307468307e"
+    },
+    {
+      "text": "The deprecated public list fails once DEPRECATED_PUBLIC_LIST_FAILS is true, and only warns before.",
+      "source": {
+        "path": "awbp/templates/security/test_route_auth_inventory.py",
+        "locator": "test_deprecated_public_list",
+        "quote": "if getattr(cfg, \"DEPRECATED_PUBLIC_LIST_FAILS\", False):"
+      },
+      "section_hash": "bb85f10582ce8bae"
+    },
+    {
+      "text": "The route, body and cross tenant checks subtract the repository's security baseline.",
+      "source": {
+        "path": "awbp/templates/security/eg_route_inventory.py",
+        "locator": "BASELINE_REL",
+        "quote": "BASELINE_REL = \".earned-green/security-baseline.json\""
+      },
+      "section_hash": "af862f3af883677d"
+    },
+    {
+      "text": "A baseline entry that no longer occurs is a notice naming the entry, not a failure.",
+      "source": {
+        "path": "awbp/templates/security/eg_route_inventory.py",
+        "locator": "enforce_baseline",
+        "quote": "longer occurs is a notice naming the entry; prints the count of known problems still open. In write mode it"
+      },
+      "section_hash": "615d41ce91fe1dc3"
+    },
+    {
+      "text": "A malformed baseline fails the check.",
+      "source": {
+        "path": "awbp/templates/security/eg_route_inventory.py",
+        "locator": "enforce_baseline",
+        "quote": "the security baseline {path} is malformed, so no check can rely on it"
+      },
+      "section_hash": "615d41ce91fe1dc3"
+    },
+    {
+      "text": "The writer is refused under CI.",
+      "source": {
+        "path": "awbp/templates/security/eg_route_inventory.py",
+        "locator": "enforce_baseline",
+        "quote": "reviewed in a pull request, never in CI"
+      },
+      "section_hash": "615d41ce91fe1dc3"
+    },
+    {
+      "text": "An entry without ledger id, owner or reason fails.",
+      "source": {
+        "path": "awbp/templates/security/eg_route_inventory.py",
+        "locator": "load_baseline",
+        "quote": "entries a person must complete (ledger row, owner, reason)"
+      },
+      "section_hash": "3960ed5347c22e11"
+    },
+    {
+      "text": "With UNCOVERED_ID_ROUTES_FAIL False the uncovered id route check runs the ratchet in warn only mode.",
+      "source": {
+        "path": "awbp/templates/security/test_cross_tenant.py",
+        "locator": "test_every_id_route_has_a_cross_tenant_case",
+        "quote": "warn_only=not cfg.UNCOVERED_ID_ROUTES_FAIL"
+      },
+      "section_hash": "dc361249ce0295b1"
+    },
+    {
+      "text": "In warn only mode new and fixed entries are reported as a warning with counts and the test passes.",
+      "source": {
+        "path": "awbp/templates/security/eg_route_inventory.py",
+        "locator": "enforce_baseline",
+        "quote": "warning only by owner"
+      },
+      "section_hash": "615d41ce91fe1dc3"
+    },
+    {
+      "text": "The shipped config defaults UNCOVERED_ID_ROUTES_FAIL to False by owner ruling 2026-10-09.",
+      "source": {
+        "path": "awbp/templates/security/eg_security_config.py",
+        "locator": "UNCOVERED_ID_ROUTES_FAIL",
+        "quote": "UNCOVERED_ID_ROUTES_FAIL = False"
+      },
+      "section_hash": "3e27725ca0179230"
+    }
+  ],
+  "related": [
+    "finding-scanners-catch-a-minority",
+    "finding-correct-is-not-secure",
+    "rule-cache-and-shared-state-cases"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-authorization-on-every-endpoint"
+  ],
+  "tool": null,
+  "last_review": "2026-10-09",
+  "retire_when": "the framework or gateway denies every route by default and tenant isolation is enforced below the application (for example Postgres row level security tested once at the database layer), so a per route inventory and per endpoint tenant tests find nothing a keep review can count"
+}

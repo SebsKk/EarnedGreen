@@ -1,0 +1,15 @@
+{
+  "_status": "Example for <repo>/.claude/earned-green-hooks.json, read by the Earned Green hooks in Claude/hooks/. Commit it with the repository. stop.checks are FAST checks only (a few seconds, never a full suite): when Claude tries to finish after changing code files, the Stop hook runs them and, if one fails, tells Claude once what failed; the next attempt to finish always goes through. Each check is an argv list run without a shell from the repository root (or cwd), with timeout_seconds (default 10) and 30 s for all checks together; a check that times out or is not installed is ignored and only noted in the local hook log. enabled false, or EG_STOP_CHECKS=off in the environment, turns the Stop hook off. code_extensions replaces the default list of code file extensions. git.default_branch (a name or a list) is the branch the command hook protects; without it the hook asks git for origin's HEAD, else uses main and master. While an awbp task is live, an agent edit to this file asks the human first.",
+  "schema_version": 1,
+  "stop": {
+    "enabled": true,
+    "checks": [
+      { "name": "unit tests (fast subset)", "argv": ["python", "-m", "pytest", "-q", "-x", "tests/unit", "-m", "not slow"], "timeout_seconds": 10 },
+      { "name": "type check", "argv": ["npx", "tsc", "--noEmit", "-p", "frontend"], "timeout_seconds": 15 }
+    ],
+    "code_extensions": ["py", "ts", "tsx", "sql"]
+  },
+  "git": {
+    "default_branch": "main"
+  }
+}

@@ -1,0 +1,429 @@
+{
+  "id": "tool-oracle-plan-test-discovery",
+  "type": "tool",
+  "title": "How oracle_plan decides which files are the repo's own tests",
+  "summary": "About to trust oracle_plan's count of a repo's own tests, which vendored copies or unmatched spec files could skew: it counts git-tracked files matched by declared test configs, name shapes and test folders and prints near misses to read first; only tests green at the init baseline earn rank 4.",
+  "status": "superseded",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Rebuilt across releases 0.6.4 to 0.6.7 after silent under- and over-reports on real repositories (vendored node_modules tests and benchmark-run copies counted as own tests; monorepo packages dropped; *.spec.ts matched nothing). Release 0.6.7 cross-checked counts against git on four structurally different repositories (668 test files on a 4,925-commit JS monorepo, exact match with an independent count) and lists awbp/tests/test_test_discovery.py with 40 cases. Known limit stated in release 0.6.6: a vendored copy with a manifest, no .git and an unconventional directory name is counted. Superseded 2026-10-03 by tool-oracle-plan: merged in the keep review (review-2026-10-03)."
+  },
+  "tier": "reference",
+  "scope": "portable",
+  "applies_when": "oracle_plan's count of a repo's own tests could be silently too low or too high (vendored copies, monorepo packages, unmatched spec files): which files it counted as tests and the near misses to review",
+  "situations": [
+    "the plan says this monorepo has 3 tests, but I can see hundreds of spec files",
+    "vendored node_modules tests were counted as the repo's own test suite",
+    "*.spec.ts files under packages were not matched as tests",
+    "review near miss files that look like tests but matched no declared pattern",
+    "jest config declares a custom testMatch pattern; did the count pick it up",
+    "a benchmark run copy of the repo inside the tree inflated the test count",
+    "a data fixture under tests/ was counted as a test file",
+    "the test file count looks right, but none of those tests were green at baseline",
+    "the pytest files live in an integration-tests folder; check they were counted",
+    "a vendored copy of a library with its own tests sits in a third_party folder without .git"
+  ],
+  "concerns": [
+    "broken-instrument",
+    "unfamiliar-codebase"
+  ],
+  "phases": [
+    "orient",
+    "verify"
+  ],
+  "do": [
+    "Compare the count with how it is built: files git tracks (a directory walk only outside git); patterns declared in jest, vitest, playwright, pytest or mocha config (about 20 config files); built-in test name shapes matched by token, never substring; any source-code file (.py, .js, .ts, .go, .java and the other code suffixes oracle_plan lists) under a test folder (test, tests, __tests__, spec, specs, e2e, integration-tests, unit-tests, testing, acceptance); another file there, such as a data file, counts only when its name has a test shape or a declared pattern matches it.",
+    "Read the repo-tests evidence line: it names an example test file and the config files whose declared patterns were read.",
+    "Review the near-miss list (test-adjacent files that matched no pattern); more than five are summarised, and oracle_plan.py --out writes the full list.",
+    "Expect paths under a nested .git or a directory named for fixtures to be excluded on purpose; a nested package manifest no longer excludes anything (reversed in release 0.6.6 because it dropped monorepo suites)."
+  ],
+  "check": [
+    {
+      "text": "The test count used in the plan was compared with the evidence line and each near miss was reviewed.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "Beyond what the repo declares it is heuristic: jest extglob groups are loosened to a wildcard (over-matches slightly, never under-matches), and a vendored copy with a manifest, no .git and an unconventional directory name is still counted.",
+    "Files its test-name matcher recognises are kept out of host conventions both in oracle_plan's host evidence and in host_rules --discover (a theme-toggle spec file once was offered); a non-test file merely inside a tests/ folder is excluded by neither.",
+    "The file count is evidence, not the oracle: repo tests count toward a rank-4 verdict only for the tests green in the baseline run awbp init recorded; tests red at baseline are named, and with no baseline the row shows the tests as present but not counted (see tool-oracle-plan)."
+  ],
+  "claims": [
+    {
+      "text": "Release 0.6.7: test patterns declared in jest, vitest, playwright, pytest and mocha config are read, across 20 config files.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.7.md",
+        "locator": "Release 0.6.7",
+        "quote": "(1) READ WHAT THE REPOSITORY DECLARES. Test patterns are configuration, not folklore: jest/vitest testMatch and include, playwright testMatch and testDir, pytest python_files and testpaths, mocha spec, across 20 config files."
+      },
+      "section_hash": "11c3d9fc5d9adea6"
+    },
+    {
+      "text": "Near misses are printed, not filed.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.7.md",
+        "locator": "Release 0.6.7",
+        "quote": "(3) NEAR MISSES ARE PRINTED, NOT FILED. Anything test-adjacent that matched nothing is counted and named in the report."
+      },
+      "section_hash": "11c3d9fc5d9adea6"
+    },
+    {
+      "text": "The walk asks git first.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.6.md",
+        "locator": "Release 0.6.6",
+        "quote": "(3) THE WALK NOW ASKS GIT FIRST. `git ls-files` is the authoritative answer to what a repository's own material is"
+      },
+      "section_hash": "533b13b3d3d6c652"
+    },
+    {
+      "text": "Only a nested .git marks a nested repository.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.6.md",
+        "locator": "Release 0.6.6",
+        "quote": "`.git` is now the only nested-repository signal kept, because it is the only one that means what it says."
+      },
+      "section_hash": "533b13b3d3d6c652"
+    },
+    {
+      "text": "Counting vendored files hands out a rank-4 oracle that does not exist.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.4.md",
+        "locator": "Release 0.6.4",
+        "quote": "A detector that counts vendored or generated files hands out a rank-4 oracle that does not exist."
+      },
+      "section_hash": "c964eaa86ba18f78"
+    },
+    {
+      "text": "Repo tests count only against the baseline awbp init recorded.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "detect",
+        "quote": "Counted only against the baseline awbp init recorded (see read_baseline)."
+      },
+      "section_hash": "536d78eea31f58ed"
+    },
+    {
+      "text": "A file under a test folder counts by folder only when its suffix is a code suffix.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "find_tests",
+        "quote": "elif (path.suffix.lower() in CODE_SUFFIXES"
+      },
+      "section_hash": "0cc2be535f0d663f"
+    },
+    {
+      "text": "The code suffixes include .py, .js, .ts and .go.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "CODE_SUFFIXES",
+        "quote": "CODE_SUFFIXES = {\".py\", \".js\", \".jsx\", \".ts\", \".tsx\", \".mjs\", \".cjs\", \".go\", \".rb\","
+      },
+      "section_hash": "a2cffe2bc0e40b94"
+    },
+    {
+      "text": "The code suffixes include .java.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "CODE_SUFFIXES",
+        "quote": "\".rs\", \".java\", \".kt\", \".kts\", \".cs\", \".php\", \".swift\", \".dart\","
+      },
+      "section_hash": "a2cffe2bc0e40b94"
+    },
+    {
+      "text": "A file whose name has a test shape counts, whatever its suffix.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "find_tests",
+        "quote": "if TEST_FILE.match(path.name):"
+      },
+      "section_hash": "0cc2be535f0d663f"
+    },
+    {
+      "text": "A file a declared pattern matches counts, whatever its suffix.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "find_tests",
+        "quote": "elif patterns and _matches_declared(repo, path, patterns):"
+      },
+      "section_hash": "0cc2be535f0d663f"
+    },
+    {
+      "text": "Release 0.6.4: the first oracle_plan offered vendored node_modules test files as the repo's own tests on a JS project.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.4.md",
+        "locator": "Release 0.6.4",
+        "quote": "it offered `node_modules/.pnpm/core-js/...test.js` as 'the repo's own tests' on a JS project"
+      },
+      "section_hash": "c964eaa86ba18f78"
+    },
+    {
+      "text": "It also offered tests living inside benchmark run artifacts.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.4.md",
+        "locator": "Release 0.6.4",
+        "quote": "on THIS repo it offered migrations and tests living inside benchmark run artifacts"
+      },
+      "section_hash": "c964eaa86ba18f78"
+    },
+    {
+      "text": "Release 0.6.6: the nested-manifest rule silently dropped ten first-party monorepo suites.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.6.md",
+        "locator": "Release 0.6.6",
+        "quote": "so ten first-party suites were dropped silently"
+      },
+      "section_hash": "533b13b3d3d6c652"
+    },
+    {
+      "text": "Release 0.6.6: *.spec.ts matched no glob at all.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.6.md",
+        "locator": "Release 0.6.6",
+        "quote": "`*.spec.ts` MATCHED NO GLOB AT ALL"
+      },
+      "section_hash": "533b13b3d3d6c652"
+    },
+    {
+      "text": "Release 0.6.6 states the known limit: a vendored copy with a manifest, no .git and an unconventional directory name is counted.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.6.md",
+        "locator": "Release 0.6.6",
+        "quote": "a vendored copy with a manifest, no .git and an unconventional directory name is counted"
+      },
+      "section_hash": "533b13b3d3d6c652"
+    },
+    {
+      "text": "Release 0.6.6 names as monorepo blindness the rule that excluded any directory holding a package manifest.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.6.md",
+        "locator": "Release 0.6.6",
+        "quote": "(1) MONOREPO BLINDNESS, the worst of them. The nested-workspace rule excluded any directory holding a package manifest"
+      },
+      "section_hash": "533b13b3d3d6c652"
+    },
+    {
+      "text": "Release 0.6.7 cross-checked counts against git on four structurally different repositories: 668 on a 4,925-commit JS monorepo, an exact match against an independent count.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.7.md",
+        "locator": "Release 0.6.7",
+        "quote": "VERIFIED ON FOUR STRUCTURALLY DIFFERENT REPOSITORIES, counts cross-checked against git rather than asserted: a 4,925-commit JS monorepo with playwright (668, exact match against an independent count"
+      },
+      "section_hash": "11c3d9fc5d9adea6"
+    },
+    {
+      "text": "Release 0.6.7 lists awbp/tests/test_test_discovery.py with 40 cases.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.7.md",
+        "locator": "Release 0.6.7",
+        "quote": "Tests: awbp/tests/test_test_discovery.py, 40 cases"
+      },
+      "section_hash": "11c3d9fc5d9adea6"
+    },
+    {
+      "text": "Release 0.6.7: matching is by token, never substring.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.7.md",
+        "locator": "Release 0.6.7",
+        "quote": "Matching is by TOKEN, never substring"
+      },
+      "section_hash": "11c3d9fc5d9adea6"
+    },
+    {
+      "text": "Release 0.6.7: nested package manifests no longer exclude anything; only a nested .git does.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.7.md",
+        "locator": "Release 0.6.7",
+        "quote": "MONOREPO: nested package manifests no longer exclude anything; only a nested `.git` does."
+      },
+      "section_hash": "11c3d9fc5d9adea6"
+    },
+    {
+      "text": "The test folders are test, tests, __tests__, spec, specs, e2e,",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "TEST_DIR_NAMES",
+        "quote": "TEST_DIR_NAMES = {\"test\", \"tests\", \"__tests__\", \"spec\", \"specs\", \"e2e\","
+      },
+      "section_hash": "d95d11055b3465ab"
+    },
+    {
+      "text": "integration-tests, unit-tests, testing and acceptance.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "TEST_DIR_NAMES",
+        "quote": "\"integration-tests\", \"unit-tests\", \"testing\", \"acceptance\"}"
+      },
+      "section_hash": "d95d11055b3465ab"
+    },
+    {
+      "text": "The evidence line names the test file count and an example test file.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "_repo_tests_row",
+        "quote": "evidence = f\"{len(tests)} test files, e.g. {tests[0]}\""
+      },
+      "section_hash": "da8bae2155205b7d"
+    },
+    {
+      "text": "It names the config files whose declared patterns were read.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "_repo_tests_row",
+        "quote": "evidence += (f\"; patterns declared in {', '.join(scan['declared_in'])} \""
+      },
+      "section_hash": "da8bae2155205b7d"
+    },
+    {
+      "text": "The report prints at most five near misses.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "render",
+        "quote": "for miss in misses[:5]:"
+      },
+      "section_hash": "22494d3f14285fc7"
+    },
+    {
+      "text": "The rest are summarised, pointing to --out for the full list.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "render",
+        "quote": "more (--out for the full list)"
+      },
+      "section_hash": "22494d3f14285fc7"
+    },
+    {
+      "text": "A path under a directory whose name holds fixture is not the repo's own source.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "own_source",
+        "quote": "if any(\"fixture\" in part.lower() for part in parts[:-1]):"
+      },
+      "section_hash": "a1cb6915e15e4545"
+    },
+    {
+      "text": "A jest extglob group is loosened to a wildcard.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "_matches_declared",
+        "quote": "pattern = _EXTGLOB.sub(\"*\", pattern)"
+      },
+      "section_hash": "f68817427190bc68"
+    },
+    {
+      "text": "That over-matches slightly and never under-matches.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "_matches_declared",
+        "quote": "That over-matches slightly and never under-matches"
+      },
+      "section_hash": "f68817427190bc68"
+    },
+    {
+      "text": "host_rules --discover skips files the test matcher recognises.",
+      "source": {
+        "path": "awbp/host_rules.py",
+        "locator": "discover",
+        "quote": "if TEST_FILE.match(hit.name):"
+      },
+      "section_hash": "424d9b3baaeb082f"
+    },
+    {
+      "text": "Release 0.6.6: e2e/theme-toggle.spec.ts was once offered as design conventions.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.6.md",
+        "locator": "Release 0.6.6",
+        "quote": "(4) A TEST FILE OFFERED AS DESIGN CONVENTIONS: `e2e/theme-toggle.spec.ts` matched a startswith('theme') probe."
+      },
+      "section_hash": "533b13b3d3d6c652"
+    },
+    {
+      "text": "When the baseline was partly red, the repo-tests row says only the tests green at baseline count.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "_repo_tests_row",
+        "quote": "Only the tests green at baseline count"
+      },
+      "section_hash": "da8bae2155205b7d"
+    },
+    {
+      "text": "The repo-tests row counts as an oracle only in the counted baseline states.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "_repo_tests_row",
+        "quote": "\"counts_as_oracle\": state in _COUNTED_STATES,"
+      },
+      "section_hash": "da8bae2155205b7d"
+    },
+    {
+      "text": "The counted baseline states are green and partly-red.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "_COUNTED_STATES",
+        "quote": "_COUNTED_STATES = {\"green\", \"partly-red\"}"
+      },
+      "section_hash": "f2ef4a523cc00b25"
+    },
+    {
+      "text": "The row names the tests red at baseline.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "_repo_tests_row",
+        "quote": "\"red_at_baseline\": (baseline.get(\"failing\") or [])[:BASELINE_IDS_SHOWN],"
+      },
+      "section_hash": "da8bae2155205b7d"
+    },
+    {
+      "text": "With no baseline recorded by awbp init, the baseline state is not-recorded.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "read_baseline",
+        "quote": "return {\"state\": \"not-recorded\", \"why\": \"awbp init has not recorded a baseline run here\"}"
+      },
+      "section_hash": "b5cc9ca93aa07146"
+    },
+    {
+      "text": "The row is available unless the state is one of the unavailable states.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "_repo_tests_row",
+        "quote": "\"available\": state not in _UNAVAILABLE_STATES,"
+      },
+      "section_hash": "da8bae2155205b7d"
+    },
+    {
+      "text": "not-recorded is not an unavailable state.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "_UNAVAILABLE_STATES",
+        "quote": "_UNAVAILABLE_STATES = {\"all-red\", \"red-unknown\", \"not-run\"}"
+      },
+      "section_hash": "e10f126e8297fdd1"
+    }
+  ],
+  "related": [
+    "tool-oracle-plan",
+    "lesson-silent-under-counting",
+    "lesson-yardstick-can-be-wrong"
+  ],
+  "superseded_by": "tool-oracle-plan",
+  "covers": [
+    "mechanism-read-declared-test-config",
+    "mechanism-test-directory-rule",
+    "mechanism-near-misses-printed-not-filed",
+    "mechanism-git-ls-files-first",
+    "mechanism-nested-git-only-signal",
+    "mechanism-single-walk-regex-test-shapes",
+    "mechanism-ownership-rule-nested-manifest-fixtures",
+    "mechanism-host-candidates-exclude-tests",
+    "lesson-detector-counting-vendored-files"
+  ],
+  "tool": {
+    "cli": "python -B <earned-green>/awbp/oracle_plan.py --repo <repo>",
+    "mcp_tool": "eg_oracle_plan",
+    "read_only": true,
+    "platform": "any"
+  },
+  "placement": "harness",
+  "last_review": "2026-10-03"
+}

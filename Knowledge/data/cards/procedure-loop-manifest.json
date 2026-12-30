@@ -1,0 +1,164 @@
+{
+  "id": "procedure-loop-manifest",
+  "type": "procedure",
+  "title": "Enforce a loop manifest's budgets and kill switch with loop-checkpoint.ps1",
+  "summary": "An unattended loop could burn budget: Earned Green's tools/loop-checkpoint.ps1 enforces a loop manifest's budgets and kill switch. Call it on start, each progress and failure (with an observable-state fingerprint) and completion; -Action status exits 4 once the kill switch has tripped.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "The rule it serves is Core/knowledge-modules/loop-control.md (Stable): create a loop manifest before an autonomous loop and stop on completion, budget, no progress or repeated failure. tools/loop-checkpoint.ps1 is a PowerShell tool the Core module does not name; it writes a loop state file, and a regression test pins its exit 4 once the kill switch has tripped. Not measured."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "an agent loop, retry loop or unattended automation could keep going with no progress, burn time or money, or have no way to be stopped; hard limits and a kill switch enforced by Earned Green's loop-checkpoint.ps1",
+  "situations": [
+    "the overnight agent loop kept retrying the same failing step for six hours",
+    "set an iteration budget, a cost cap and a kill switch before starting an autonomous refactor loop",
+    "unattended scraper retry loop has no way to stop it except killing the machine",
+    "the agent loop made no progress for twenty iterations because the state never changed",
+    "cap the spend of a self improving prompt loop at a fixed dollar amount",
+    "a CI auto fix bot keeps pushing commits after the failure budget should have stopped it",
+    "the checkpoint call returned exit 4 and the loop needs to stop and escalate",
+    "max_seconds was left at zero and the loop stopped on its very first call",
+    "agent hit the token budget mid migration and nothing recorded why it stopped"
+  ],
+  "concerns": [
+    "long-running-work",
+    "cost-control"
+  ],
+  "phases": [
+    "plan",
+    "implement"
+  ],
+  "do": [
+    "powershell -ExecutionPolicy Bypass -File <earned-green>/tools/loop-checkpoint.ps1 -ManifestPath <manifest> -Action start|progress|failure|complete|status [-Fingerprint <state hash>] on Windows (pwsh -File on macOS, Linux and WSL); a loop manifest carries id, state_path, kill_file and budgets (max_iterations, max_failures, max_no_progress, max_seconds, max_cost).",
+    "Pass a fingerprint of the observable state on each progress and each failure call.",
+    "Treat exit 4 as stopped: stop iterating and escalate with the recorded reason."
+  ],
+  "check": [
+    {
+      "text": "The loop's state file shows either completion with evidence or a named stop reason.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "loop-checkpoint.ps1 writes the state file on start, progress, failure and complete; -Action status writes nothing (and exits 4 when the kill switch has tripped). It needs PowerShell: Windows PowerShell, or pwsh elsewhere.",
+    "It enforces budgets and the kill switch; it does not judge whether the work is right (the loop-control module states that these controls bound cost, risk and authority and are not a correctness claim)."
+  ],
+  "claims": [
+    {
+      "text": "Create a loop manifest first.",
+      "source": {
+        "path": "Core/knowledge-modules/loop-control.md",
+        "locator": "Loop Control",
+        "quote": "Before starting an autonomous loop, create a loop manifest containing:"
+      },
+      "section_hash": "7cfb1a5845670221"
+    },
+    {
+      "text": "When to stop.",
+      "source": {
+        "path": "Core/knowledge-modules/loop-control.md",
+        "locator": "Loop Control",
+        "quote": "Stop on completion, budget, no progress, repeated failure, required new authority or unsafe uncertainty."
+      },
+      "section_hash": "7cfb1a5845670221"
+    },
+    {
+      "text": "A regression test pins exit 4 from status once the kill switch has tripped.",
+      "source": {
+        "path": "awbp/tests/test_fix_report_only_tools.py",
+        "locator": "test_loop_status",
+        "quote": "check(\"status still reports a tripped kill switch (exit 4)\","
+      },
+      "section_hash": "05797bc5cb35ad0a"
+    },
+    {
+      "text": "Loop controls are not a correctness claim.",
+      "source": {
+        "path": "Core/knowledge-modules/loop-control.md",
+        "locator": "Loop Control",
+        "quote": "These controls bound cost, risk and authority; they are not a correctness claim."
+      },
+      "section_hash": "7cfb1a5845670221"
+    },
+    {
+      "text": "The test loop manifest carries an id.",
+      "source": {
+        "path": "awbp/tests/test_fix_report_only_tools.py",
+        "locator": "test_loop_status",
+        "quote": "manifest = {\"id\": \"t-loop\", \"objective\": \"x\","
+      },
+      "section_hash": "05797bc5cb35ad0a"
+    },
+    {
+      "text": "The test loop manifest's budgets include max_iterations, max_failures and max_no_progress.",
+      "source": {
+        "path": "awbp/tests/test_fix_report_only_tools.py",
+        "locator": "test_loop_status",
+        "quote": "\"budgets\": {\"max_iterations\": 10, \"max_failures\": 2, \"max_no_progress\": 2,"
+      },
+      "section_hash": "05797bc5cb35ad0a"
+    },
+    {
+      "text": "The test loop manifest's budgets also include max_seconds and max_cost.",
+      "source": {
+        "path": "awbp/tests/test_fix_report_only_tools.py",
+        "locator": "test_loop_status",
+        "quote": "\"max_seconds\": 600, \"max_cost\": 10},"
+      },
+      "section_hash": "05797bc5cb35ad0a"
+    },
+    {
+      "text": "The test loop manifest carries kill_file and state_path.",
+      "source": {
+        "path": "awbp/tests/test_fix_report_only_tools.py",
+        "locator": "test_loop_status",
+        "quote": "\"kill_file\": \"STOP\", \"state_path\": \"state.json\"}"
+      },
+      "section_hash": "05797bc5cb35ad0a"
+    },
+    {
+      "text": "The script is called with -ManifestPath and -Action, and a progress call passes -Fingerprint.",
+      "source": {
+        "path": "awbp/tests/test_fix_report_only_tools.py",
+        "locator": "test_loop_status",
+        "quote": "ps(script, \"-ManifestPath\", mpath, \"-Action\", \"progress\", \"-Fingerprint\", \"a\", cwd=root)"
+      },
+      "section_hash": "05797bc5cb35ad0a"
+    },
+    {
+      "text": "start, progress, failure and complete write the loop state file; -Action status no longer writes.",
+      "source": {
+        "path": "awbp/mcp_exclusions.json",
+        "locator": "excluded/44",
+        "quote": "start, progress, failure and complete write the loop state file. -Action status no longer writes"
+      },
+      "section_hash": "d42832ff8b10fb5c"
+    },
+    {
+      "text": "A regression test pins that status with a tripped kill switch writes nothing.",
+      "source": {
+        "path": "awbp/tests/test_fix_report_only_tools.py",
+        "locator": "test_loop_status",
+        "quote": "check(\"status with a tripped kill switch still writes nothing\", state.read_bytes() == saved)"
+      },
+      "section_hash": "05797bc5cb35ad0a"
+    }
+  ],
+  "related": [
+    "rule-bound-automation",
+    "rule-keep-state-resumable"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-ps1-loop-checkpoint"
+  ],
+  "tool": {
+    "cli": "powershell -ExecutionPolicy Bypass -File <earned-green>/tools/loop-checkpoint.ps1 -ManifestPath F -Action A",
+    "mcp_tool": null,
+    "read_only": false,
+    "platform": "windows"
+  },
+  "placement": "harness"
+}

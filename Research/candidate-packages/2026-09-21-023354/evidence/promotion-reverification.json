@@ -1,0 +1,362 @@
+{
+  "schema_version": 1,
+  "verified_at": "2026-09-26T18:50:00+02:00",
+  "candidate": "Research/candidate-packages/2026-09-21-023354",
+  "method": "Every official page was downloaded today with curl WITHOUT following redirects (so any 3xx, same-host or cross-host, is visible as a status code), then searched as text; several were also read with WebFetch. Where WebFetch summaries and the raw page disagreed (the Claude Code changelog version attribution, the Codex changelog depth), the raw page text was used. Nothing here was promoted and Models/providers.json was not touched.",
+  "passed": 37,
+  "failed": 4,
+  "counting_rule": "One entry in checks = one check. A claim whose value changed counts as passed only because the change is carried into promotion/amended-proposed-catalog.json with a recorded reason (amended: true). Failed = unreachable sources, details that could not be re-located on a reachable page, and EV-SRC redirects. No rejected inference is present.",
+  "amended_catalog_written": "promotion/amended-proposed-catalog.json",
+  "ev_vs_summary": {
+    "note": "EV-MODEL re-checked every claim, so the EV-VS sample is covered. Counted separately as requested. claims.json marks 23 claims version_sensitive (01 to 23), not 22 as eval-plan.json says.",
+    "version_sensitive_claims": 23,
+    "still_supported_unchanged": 13,
+    "changed_and_amended": 10,
+    "unreachable": 0,
+    "still_supported_ids": ["02", "03", "04", "05", "06", "09", "12", "13", "15", "17", "18", "19", "20"],
+    "changed_ids": ["01", "07", "08", "10", "11", "14", "16", "21", "22", "23"],
+    "against_original_threshold": "13/23 (56.5%) still supported as written, below the >=7/8 (87.5%) bar in eval-plan EV-VS. Every changed claim was fully re-checked under EV-MODEL and amended, which is what EV-VS asks for on failure."
+  },
+  "checks": [
+    {
+      "id": "EV-MODEL-01",
+      "eval_case": "EV-MODEL",
+      "claim_or_url": "model-catalog-refresh-01 (opus alias resolves to Opus 5 on API/AWS/Bedrock/GCP at >= v2.1.219; Opus 4.6 on Foundry)",
+      "verdict": "changed",
+      "amended": true,
+      "evidence": "Provider table now reads: Anthropic API 'Opus 5.5', Claude Platform on AWS 'Opus 5.5', 'Amazon Bedrock, Google Cloud's Agent Platform' 'Opus 5.5', Microsoft Foundry 'Opus 4.6'. Version note: 'Requires Claude Code v2.1.280 or later: Opus 5.5' and 'Before v2.1.280, opus resolved to Opus 5 on the Anthropic API, Claude Platform on AWS, Amazon Bedrock, and Google Cloud's Agent Platform from v2.1.219.' Changelog 2.1.280 (September 22, 2026): 'Added Claude Opus 5.5 ( claude-opus-5-5 ), now the default Opus model'. Amended fields: opus.availability_gates[cli-version], opus.availability_gates[alias-resolution].",
+      "source_url": "https://code.claude.com/docs/en/model-config"
+    },
+    {
+      "id": "EV-MODEL-02",
+      "eval_case": "EV-MODEL",
+      "claim_or_url": "model-catalog-refresh-02 (opus history before v2.1.219)",
+      "verdict": "still-supported",
+      "evidence": "Verbatim today: 'Before v2.1.219, opus resolved to Opus 4.8 on the Anthropic API from v2.1.154, and on Claude Platform on AWS, Amazon Bedrock, and Google Cloud's Agent Platform from v2.1.207. Before v2.1.207, opus resolved to Opus 4.7 on Claude Platform on AWS and to Opus 4.6 on Amazon Bedrock and Google Cloud's Agent Platform.' The history now has one newer layer (Opus 5 from v2.1.219 until v2.1.280), carried into the amended gate text.",
+      "source_url": "https://code.claude.com/docs/en/model-config"
+    },
+    {
+      "id": "EV-MODEL-03",
+      "eval_case": "EV-MODEL",
+      "claim_or_url": "model-catalog-refresh-03 (sonnet alias per provider, v2.1.197 gate)",
+      "verdict": "still-supported",
+      "evidence": "Table: Anthropic API 'Sonnet 5', Claude Platform on AWS 'Sonnet 4.6', Bedrock/Google Cloud 'Sonnet 4.5', Microsoft Foundry 'Sonnet 4.5'. 'Requires Claude Code v2.1.197 or later: Sonnet 5'. sonnet selector fields match.",
+      "source_url": "https://code.claude.com/docs/en/model-config"
+    },
+    {
+      "id": "EV-MODEL-04",
+      "eval_case": "EV-MODEL",
+      "claim_or_url": "model-catalog-refresh-04 (fable resolves to Fable 5.1 by default at >= v2.1.257; gateway sessions get Fable 5; ANTHROPIC_DEFAULT_FABLE_MODEL)",
+      "verdict": "still-supported",
+      "evidence": "Verbatim: 'Unless you set ANTHROPIC_DEFAULT_FABLE_MODEL, the fable alias resolves to Fable 5.1, except in Claude apps gateway sessions, where fable and best resolve to Fable 5. Before v2.1.257, fable resolved to Fable 5 on every provider.' Changelog 2.1.257 (September 1, 2026): 'Added Claude Fable 5.1 ( claude-fable-5-1 ), now the default Fable model'. Announcement page (HTTP 200) states 'Claude Fable 5.1 is available today on all platforms'. fable.availability_gates[cli-version] matches.",
+      "source_url": "https://code.claude.com/docs/en/model-config ; https://www.anthropic.com/claude-fable-and-mythos-5-1"
+    },
+    {
+      "id": "EV-MODEL-04-date",
+      "eval_case": "EV-MODEL",
+      "claim_or_url": "model-catalog-refresh-04 detail: 'announced 2026-09-02, system card dated 2026-09-01'",
+      "verdict": "unverified",
+      "evidence": "The announcement page loaded (HTTP 200) but no day-level publication date was found in its text or metadata; the system-card link 307-redirects to /document/claude-fable-5-1-mythos-5-1-system-card and no date was read from it. The only dated official evidence found is changelog 2.1.257 dated September 1, 2026. No catalog field carries these dates, so no catalog value depends on this detail.",
+      "source_url": "https://www.anthropic.com/claude-fable-and-mythos-5-1"
+    },
+    {
+      "id": "EV-MODEL-05",
+      "eval_case": "EV-MODEL",
+      "claim_or_url": "model-catalog-refresh-05 (Fable 5.1 specs)",
+      "verdict": "still-supported",
+      "evidence": "Models overview table, Claude Fable 5.1 column: API ID and alias 'claude-fable-5-1'; 'Adaptive (always on)'; default effort 'high'; '1M tokens'; max output '128K tokens'; reliable knowledge cutoff 'Jun 2026'; '$10 / input MTok, $50 / output MTok'; retirement 'Not sooner than September 1, 2027'. Footnote: 'prompt cache reads cost 10% of the base input price (2.5% on Claude Fable 5.1 and Claude Mythos 5.1, 5% on Claude Opus 5.5)'. Changelog 2.1.257: '$0.25/Mtok cache reads'. Note: the registered URL now 307-redirects to /docs/en/models/overview (see EV-SRC-01).",
+      "source_url": "https://platform.claude.com/docs/en/models/overview"
+    },
+    {
+      "id": "EV-MODEL-05-venturebeat",
+      "eval_case": "EV-MODEL",
+      "claim_or_url": "model-catalog-refresh-05 tier-3 corroboration (VentureBeat article)",
+      "verdict": "unreachable",
+      "evidence": "curl returned HTTP 429 (rate limited) today; the article could not be read. The claim stands on the tier-1 table alone, which supports every number in it.",
+      "source_url": "https://venturebeat.com/technology/anthropics-claude-fable-5-1-and-mythos-5-1-arrive-with-a-75-cost-reduction-for-fable-cache-reads"
+    },
+    {
+      "id": "EV-MODEL-06",
+      "eval_case": "EV-MODEL",
+      "claim_or_url": "model-catalog-refresh-06 (best tracks fable, else opus)",
+      "verdict": "still-supported",
+      "evidence": "Verbatim: 'Uses the model the fable alias resolves to where Fable is available to you, otherwise the same model as opus'. Note the 'otherwise' branch now lands on Opus 5.5 because opus changed (EV-MODEL-01). No best selector exists in the catalog.",
+      "source_url": "https://code.claude.com/docs/en/model-config"
+    },
+    {
+      "id": "EV-MODEL-07",
+      "eval_case": "EV-MODEL",
+      "claim_or_url": "model-catalog-refresh-07 (default model per account type: Opus 5 for Max/Team Premium/Enterprise/API/AWS/Bedrock/GCP; Sonnet 5 for Pro and Team Standard; Sonnet 4.5 for Foundry)",
+      "verdict": "changed",
+      "amended": true,
+      "evidence": "Now: 'Pro, Max, Team, Enterprise, and Anthropic API: defaults to Opus 5.5'; 'Claude Platform on AWS, Amazon Bedrock, and Google Cloud's Agent Platform: defaults to Opus 5.5'; 'Microsoft Foundry: defaults to Sonnet 4.5'. Changelog 2.1.280: 'Changed the default model on Pro and Team Standard plans from Sonnet to Opus, matching Max, Team Premium, and Enterprise'. The catalog has no default selector; the change is recorded in the amended refresh_provenance.",
+      "source_url": "https://code.claude.com/docs/en/model-config"
+    },
+    {
+      "id": "EV-MODEL-08",
+      "eval_case": "EV-MODEL",
+      "claim_or_url": "model-catalog-refresh-08 (no Opus 6/Sonnet 6/Haiku 5; newest are Fable 5.1 and Mythos 5.1; current lineup Opus 5, Sonnet 5, Haiku 4.5)",
+      "verdict": "changed",
+      "amended": true,
+      "evidence": "Absence part still holds: no Opus 6, Sonnet 6 or Haiku 5 on either page. Lineup changed: the overview compare table is now Claude Fable 5.1, Claude Opus 5.5, Claude Sonnet 5, Claude Haiku 4.5, and 'Legacy models (still available): Claude Fable 5, Claude Opus 5, Claude Opus 4.8, Claude Opus 4.7, Claude Opus 4.6, Claude Opus 4.5, Claude Sonnet 4.6, Claude Sonnet 4.5'. Opus 5.5 (claude-opus-5-5, September 22, 2026) is newer than Fable 5.1. Model-deprecations still lists claude-opus-5 as 'Active', retirement 'Not sooner than July 24, 2027'. Amended: opus alias-resolution gate text.",
+      "source_url": "https://platform.claude.com/docs/en/models/overview ; https://platform.claude.com/docs/en/about-claude/model-deprecations"
+    },
+    {
+      "id": "EV-MODEL-09",
+      "eval_case": "EV-MODEL",
+      "claim_or_url": "model-catalog-refresh-09 (Haiku 4.5 unchanged, no effort support)",
+      "verdict": "still-supported",
+      "evidence": "Overview: 'claude-haiku-4-5-20251001', alias 'claude-haiku-4-5', '200K tokens', '64K tokens', 'Feb 2025', '$1 / input MTok, $5 / output MTok', default effort 'Not supported', retirement 'Not sooner than October 15, 2026'. Effort page supportedModels list has no claude-haiku-4-5. haiku.effort_support (supported: false) matches.",
+      "source_url": "https://platform.claude.com/docs/en/models/overview ; https://platform.claude.com/docs/en/build-with-claude/effort"
+    },
+    {
+      "id": "EV-MODEL-10",
+      "eval_case": "EV-MODEL",
+      "claim_or_url": "model-catalog-refresh-10 (effort enum low|medium|high|xhigh|max with high the default)",
+      "verdict": "changed",
+      "amended": true,
+      "evidence": "Enum unchanged ('Values are the level names (low, medium, high, xhigh, and max)'). Default changed: 'Most Claude models default to high effort ...; Claude Opus 5.5 defaults to medium.' and 'Setting effort to the model's default (\"medium\" on Claude Opus 5.5, \"high\" on other models) produces exactly the same behavior as omitting the effort parameter'. xhigh list now 'Claude Fable 5.1, Claude Mythos 5.1, Claude Fable 5, Claude Mythos 5, Claude Opus 5.5, Claude Opus 5, Claude Opus 4.8, Claude Opus 4.7, and Claude Sonnet 5'; max list adds Claude Opus 5.5 and Claude Mythos Preview. Claude Code model-config: 'high on every model that supports effort, except that Opus 5.5 defaults to medium, Opus 4.7 defaults to xhigh'. Amended: anthropic effort_notes and opus.effort_support.default.",
+      "source_url": "https://platform.claude.com/docs/en/build-with-claude/effort ; https://code.claude.com/docs/en/model-config"
+    },
+    {
+      "id": "EV-MODEL-11",
+      "eval_case": "EV-MODEL",
+      "claim_or_url": "model-catalog-refresh-11 (per-message effort beta only on Fable 5.1, Mythos 5.1, Opus 5)",
+      "verdict": "changed",
+      "amended": true,
+      "evidence": "Header unchanged: 'mid-conversation-output-config-2026-07-01'. Eligible models now: 'On Claude Fable 5.1, Claude Mythos 5.1, Claude Opus 5.5, and Claude Opus 5, use a per-message effort change, which keeps the prompt cache.' Error text: 'output_config.effort requires a model that supports per-turn effort; this model does not'. Amended: anthropic effort_notes.",
+      "source_url": "https://platform.claude.com/docs/en/build-with-claude/effort"
+    },
+    {
+      "id": "EV-MODEL-12",
+      "eval_case": "EV-MODEL",
+      "claim_or_url": "model-catalog-refresh-12 (ultracode is a session setting sending xhigh; >= v2.1.203)",
+      "verdict": "still-supported",
+      "evidence": "Verbatim: 'Ultracode is a Claude Code setting rather than a model effort level: it sends xhigh to the model and additionally has Claude orchestrate dynamic workflows'; 'Passing ultracode to the --effort flag or the Agent SDK effortLevel value requires Claude Code v2.1.203 or later. Before v2.1.203, --effort ultracode printed Unknown --effort value 'ultracode' and the session started at the default effort.'",
+      "source_url": "https://code.claude.com/docs/en/model-config"
+    },
+    {
+      "id": "EV-MODEL-13",
+      "eval_case": "EV-MODEL",
+      "claim_or_url": "model-catalog-refresh-13 (Fable 5.1/Mythos 5.1/Fable 5/Mythos 5 are Covered Models, 30-day retention, no ZDR)",
+      "verdict": "still-supported",
+      "evidence": "Verbatim: 'Claude Fable 5.1, Claude Mythos 5.1, Claude Fable 5, and Claude Mythos 5 are designated Covered Models ... and require 30-day data retention; ZDR is therefore not available for any of them unless expressly authorized by Anthropic.' The 400 example names Fable 5: 'requests to Claude Fable 5 from an organization whose data retention configuration does not meet this requirement return a 400 invalid_request_error'. Opus 5.5 is not listed as a Covered Model. fable data-retention gate matches.",
+      "source_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention"
+    },
+    {
+      "id": "EV-MODEL-14",
+      "eval_case": "EV-MODEL",
+      "claim_or_url": "model-catalog-refresh-14 (Claude Code CLI at v2.1.278; v2.1.271 fixes; v2.1.278 auto-mode server classifier)",
+      "verdict": "changed",
+      "amended": true,
+      "evidence": "Newest heading is now '2.1.283 September 25, 2026' (then 2.1.282 Sep 24, 2.1.281 Sep 23, 2.1.280 Sep 22). The 2.1.278 entries are verbatim present ('Changed auto mode for Claude API and Enterprise users, and on Bedrock, Vertex, Foundry and gateways, to default to the server-side classifier ...'; 'Added an Auto mode server row to /status'). The two fixes the claim put under v2.1.271 are NOT in the 2.1.271 (September 14, 2026) section today: 'Fixed subagents with model: \"opus\" on Bedrock, Vertex or Foundry leaving the session's model when its id has no recognizable model family' sits under 2.1.274 (September 17, 2026), and '[VSCode] Fixed the effort slider's level not persisting into later sessions on a model that already had a level saved with /effort' sits under 2.1.277 (September 18, 2026). New version gate v2.1.280 for Opus 5.5. Amended: refresh_provenance CLI version and opus gate.",
+      "source_url": "https://code.claude.com/docs/en/changelog"
+    },
+    {
+      "id": "EV-MODEL-15",
+      "eval_case": "EV-MODEL",
+      "claim_or_url": "model-catalog-refresh-15 (GPT-6 Astra released, id gpt-6-astra, Sept 3/4, Critical cyber level, phased rollout)",
+      "verdict": "still-supported",
+      "evidence": "Community post dated 'September 3, 2026, 7:51pm' titled 'Introducing GPT-6-Astra: The most intelligent and aligned model in the world'. CNBC 'Published Thu, Sep 3 2026': 'Astra is its first model to reach its \"Critical\" internal cybersecurity threshold' and 'companies participating in its application-based cybersecurity program will be the first to get access'. Al Jazeera 'Published On 4 Sep 2026'. The official system card (deploymentsafety.openai.com/gpt-6-astra, HTTP 200) reads 'Published September 3, 2026' and '... meets the Critical cybersecurity threshold'. The id gpt-6-astra is on the tier-1 API models page.",
+      "source_url": "https://community.openai.com/t/introducing-gpt-6-astra-the-most-intelligent-and-aligned-model-in-the-world/1394703 ; https://www.cnbc.com/2026/09/03/open-ai-astra-gpt-6-cyber.html ; https://www.aljazeera.com/economy/2026/9/4/openai-unveils-gpt-6-astra-amid-rising-scrutiny-and-safety"
+    },
+    {
+      "id": "EV-MODEL-15-benchmarks",
+      "eval_case": "EV-MODEL",
+      "claim_or_url": "model-catalog-refresh-15 detail: FrontierMath Tier 4 (98%), ARC-AGI-3 (99.9%), ExploitBench (100%)",
+      "verdict": "unverified",
+      "evidence": "None of the three percentages was found in the text of the three cited pages today. The community post says 'GPT-6 Astra is state-of-the-art on FrontierMath Tier 4, ARC-AGI 3, and TerminalBench-4.0' (no figures in text; figures may be in images); Al Jazeera says 'perfect or near-perfect scores in key benchmarks'. No catalog field carries these numbers.",
+      "source_url": "https://community.openai.com/t/introducing-gpt-6-astra-the-most-intelligent-and-aligned-model-in-the-world/1394703"
+    },
+    {
+      "id": "EV-MODEL-16",
+      "eval_case": "EV-MODEL",
+      "claim_or_url": "model-catalog-refresh-16 (GPT-6 Astra API spec; gpt-5.6-sol/terra/luna remain listed as current on the same page)",
+      "verdict": "changed",
+      "amended": true,
+      "evidence": "Astra spec unchanged: 'Model ID gpt-6-astra Reasoning low medium high xhigh max Input price $10 / Input MTok Output price $50 / Output MTok Max output 128K tokens Context window 1.05M Knowledge cutoff Apr 30, 2026'. Changed: the flagship list is now 'Start with GPT-6 Astra for complex reasoning and coding, choose GPT-6 Sol to balance intelligence and cost, or use GPT-6 Luna for cost-sensitive, high-volume workloads.' gpt-6-sol: reasoning 'none low medium high xhigh max', $2/$10, 1.05M, cutoff Apr 20, 2026. gpt-6-luna: reasoning 'none low medium high xhigh max', $0.1/$0.5, 1.05M, cutoff May 18, 2026. gpt-5.6-sol/terra/luna no longer appear on /api/docs/models (only gpt-5.6-cyber); they are still listed on /api/docs/models/all ('GPT-5.6 Sol Flagship model for complex professional work', 'GPT-5.6 Terra GPT-5.6 model that balances intelligence and cost') and their own pages return 200 with no deprecation text found. Amended: current-fast, current-balanced, current-frontier-coding resolution_note.",
+      "source_url": "https://developers.openai.com/api/docs/models"
+    },
+    {
+      "id": "EV-MODEL-17",
+      "eval_case": "EV-MODEL",
+      "claim_or_url": "model-catalog-refresh-17 (GPT-6 Astra needs Codex CLI >= 0.154.0, 2026-09-09)",
+      "verdict": "still-supported",
+      "evidence": "Verbatim: '2026-09-09 Codex CLI 0.154.0 ... New Features GPT-6-Astra is now available in the model picker and Amazon Bedrock catalogs.'",
+      "source_url": "https://learn.chatgpt.com/docs/changelog"
+    },
+    {
+      "id": "EV-MODEL-18",
+      "eval_case": "EV-MODEL",
+      "claim_or_url": "model-catalog-refresh-18 (GPT-5.3-Codex-Spark deprecated 2026-09-14)",
+      "verdict": "still-supported",
+      "evidence": "Verbatim: 'GPT-5.3-Codex-Spark was deprecated on September 14, 2026. The research preview is no longer available in the ChatGPT desktop app, Codex CLI, or IDE extension.'",
+      "source_url": "https://learn.chatgpt.com/docs/changelog"
+    },
+    {
+      "id": "EV-MODEL-19",
+      "eval_case": "EV-MODEL",
+      "claim_or_url": "model-catalog-refresh-19 (GPT-5.5 retires Oct 14, 2026; GPT-5.4/5.4-mini retired Aug 31, 2026)",
+      "verdict": "still-supported",
+      "evidence": "Verbatim: 'On October 14, 2026, GPT-5.5 will retire from ChatGPT, ChatGPT Work, and Codex on all plans ... This retirement does not apply to the OpenAI API.' and 'The gpt-5.4 and gpt-5.4-mini models retired from Codex with ChatGPT sign-in on August 31, 2026.' Replacements named: gpt-6-sol and gpt-6-luna.",
+      "source_url": "https://learn.chatgpt.com/docs/models"
+    },
+    {
+      "id": "EV-MODEL-20",
+      "eval_case": "EV-MODEL",
+      "claim_or_url": "model-catalog-refresh-20 (gpt-5.2 and gpt-5.3-codex deprecated with ChatGPT sign-in; absent from API page)",
+      "verdict": "still-supported",
+      "evidence": "Verbatim: 'The gpt-5.2 and gpt-5.3-codex models are already deprecated in Codex when you sign in with ChatGPT.' Neither id appears on /api/docs/models.",
+      "source_url": "https://learn.chatgpt.com/docs/models ; https://developers.openai.com/api/docs/models"
+    },
+    {
+      "id": "EV-MODEL-21",
+      "eval_case": "EV-MODEL",
+      "claim_or_url": "model-catalog-refresh-21 (config.toml model_reasoning_effort = minimal|low|medium|high|xhigh; plan_mode_reasoning_effort = none|minimal|low|medium|high|xhigh; model_verbosity = low|medium|high; model example gpt-5.6-sol)",
+      "verdict": "changed",
+      "amended": true,
+      "owner_decision_required": true,
+      "evidence": "model_reasoning_effort is now type 'string': 'Reasoning effort advertised by the selected model, such as low, medium, high, xhigh, max, or ultra. Available levels depend on the model and client.' 'minimal' no longer appears for this key anywhere on the page. plan_mode_reasoning_effort is now 'string': 'Plan-mode-specific reasoning override using a level supported by the selected model.' model_verbosity unchanged: 'low | medium | high'. model example is now 'Model to use (e.g., gpt-6-sol ).' Amended: openai-codex effort_levels and selector levels drop 'minimal' (no longer documented). max/ultra were deliberately NOT added because EV-REJ forbids it; the premise of rejected claim rej-01 (no direct source) no longer holds, so adding them is an owner decision.",
+      "source_url": "https://learn.chatgpt.com/docs/config-file/config-reference"
+    },
+    {
+      "id": "EV-MODEL-22",
+      "eval_case": "EV-MODEL",
+      "claim_or_url": "model-catalog-refresh-22 (Codex CLI at v0.155.1, 2026-09-18; 0.154.0 / 0.155.0 / 0.155.1 entries)",
+      "verdict": "changed",
+      "amended": true,
+      "evidence": "Newest is now '2026-09-26 Codex CLI 0.157.1'. New since: 0.156.0 (2026-09-22), 0.156.1 (2026-09-23) 'Choose GPT-6 Sol or GPT-6 Luna from the model picker', 0.157.0 (2026-09-25) 'Added GPT-6 Sol and Luna, including Amazon Bedrock support and migration prompts for older models.' General entry 2026-09-22: 'GPT-6 Sol and GPT-6 Luna are rolling out to Codex and ChatGPT Work at lower token prices than their GPT-5.6 predecessors.' The 0.155.0 ('Added experimental /voice conversations with live transcripts') and 0.155.1 ('New local TUI sessions now leave reasoning summaries disabled by default') entries are verbatim present. Amended: refresh_provenance and Sol/Luna CLI gates in resolution notes.",
+      "source_url": "https://learn.chatgpt.com/docs/changelog"
+    },
+    {
+      "id": "EV-MODEL-23",
+      "eval_case": "EV-MODEL",
+      "claim_or_url": "model-catalog-refresh-23 (no creative-tier model; active list gpt-6-astra, gpt-5.6-sol, gpt-5.6-terra, gpt-5.6-luna)",
+      "verdict": "changed",
+      "amended": true,
+      "evidence": "Absence still holds: no model is described as creative-specific. The recommended list changed to Astra (gpt-6-astra) 'Our most capable model for complex work across code, apps, and research', 6 Sol (gpt-6-sol), 6 Luna (gpt-6-luna); 'GPT-5.6 Sol, GPT-5.6 Terra, and GPT-5.6 Luna remain available during the rollout.' Amended: current-frontier-creative resolution_note.",
+      "source_url": "https://learn.chatgpt.com/docs/models"
+    },
+    {
+      "id": "EV-MODEL-24",
+      "eval_case": "EV-MODEL",
+      "claim_or_url": "model-catalog-refresh-24 (registry has no platform.claude.com entries; two stale changelog URLs)",
+      "verdict": "still-supported",
+      "evidence": "Grep of Research/sources/registry.json today: zero matches for platform.claude.com; openai-codex-changelog url is still https://developers.openai.com/codex/changelog; anthropic-claude-code-changelog url is still https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md.",
+      "source_url": "Research/sources/registry.json"
+    },
+    {
+      "id": "EV-MODEL-X1",
+      "eval_case": "EV-MODEL",
+      "claim_or_url": "proposed_catalog opus.availability_gates[parameter-constraint] (carried forward, not re-checked on 2026-09-21)",
+      "verdict": "changed",
+      "amended": true,
+      "evidence": "Now re-checked. API parameter deprecations table: 'temperature, top_p, top_k' status 'Deprecated (Claude Opus 4.7 and later)', behavior 'Returns a 400 error when set to a non-default value on Claude 4.7 and later models and Claude Mythos Preview.' The old wording omitted 'non-default value'. Amended gate text.",
+      "source_url": "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+    },
+    {
+      "id": "EV-SRC-01",
+      "eval_case": "EV-SRC",
+      "claim_or_url": "add anthropic-models-overview: https://platform.claude.com/docs/en/about-claude/models/overview",
+      "verdict": "redirected",
+      "evidence": "curl without -L: HTTP 307, Location https://platform.claude.com/docs/en/models/overview (same-host redirect). Following it: HTTP 200, 1 redirect. The page's own frontmatter url is https://platform.claude.com/docs/en/models/overview. Resolves, but fails the 'no redirect' criterion. The candidate's source-registry.patch.json should register the new URL; the amended catalog already cites it.",
+      "source_url": "https://platform.claude.com/docs/en/models/overview"
+    },
+    {
+      "id": "EV-SRC-02",
+      "eval_case": "EV-SRC",
+      "claim_or_url": "add anthropic-effort-docs: https://platform.claude.com/docs/en/build-with-claude/effort",
+      "verdict": "resolved-no-redirect",
+      "evidence": "curl without -L: HTTP 200, 0 redirects, final URL unchanged.",
+      "source_url": "https://platform.claude.com/docs/en/build-with-claude/effort"
+    },
+    {
+      "id": "EV-SRC-03",
+      "eval_case": "EV-SRC",
+      "claim_or_url": "add anthropic-model-config: https://code.claude.com/docs/en/model-config",
+      "verdict": "resolved-no-redirect",
+      "evidence": "curl without -L: HTTP 200, 0 redirects, final URL unchanged.",
+      "source_url": "https://code.claude.com/docs/en/model-config"
+    },
+    {
+      "id": "EV-SRC-04",
+      "eval_case": "EV-SRC",
+      "claim_or_url": "add anthropic-data-retention: https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+      "verdict": "resolved-no-redirect",
+      "evidence": "curl without -L: HTTP 200, 0 redirects, final URL unchanged.",
+      "source_url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention"
+    },
+    {
+      "id": "EV-SRC-05",
+      "eval_case": "EV-SRC",
+      "claim_or_url": "add openai-api-models: https://developers.openai.com/api/docs/models",
+      "verdict": "resolved-no-redirect",
+      "evidence": "curl without -L: HTTP 200, 0 redirects, final URL unchanged.",
+      "source_url": "https://developers.openai.com/api/docs/models"
+    },
+    {
+      "id": "EV-SRC-06",
+      "eval_case": "EV-SRC",
+      "claim_or_url": "add openai-codex-models-page: https://learn.chatgpt.com/docs/models",
+      "verdict": "resolved-no-redirect",
+      "evidence": "curl without -L: HTTP 200, 0 redirects, final URL unchanged.",
+      "source_url": "https://learn.chatgpt.com/docs/models"
+    },
+    {
+      "id": "EV-SRC-07",
+      "eval_case": "EV-SRC",
+      "claim_or_url": "add openai-codex-config-reference: https://learn.chatgpt.com/docs/config-file/config-reference",
+      "verdict": "resolved-no-redirect",
+      "evidence": "curl without -L: HTTP 200, 0 redirects, final URL unchanged.",
+      "source_url": "https://learn.chatgpt.com/docs/config-file/config-reference"
+    },
+    {
+      "id": "EV-SRC-08",
+      "eval_case": "EV-SRC",
+      "claim_or_url": "update openai-codex-changelog -> https://learn.chatgpt.com/docs/changelog",
+      "verdict": "resolved-no-redirect",
+      "evidence": "curl without -L: HTTP 200, 0 redirects, final URL unchanged.",
+      "source_url": "https://learn.chatgpt.com/docs/changelog"
+    },
+    {
+      "id": "EV-SRC-09",
+      "eval_case": "EV-SRC",
+      "claim_or_url": "update anthropic-claude-code-changelog -> https://code.claude.com/docs/en/changelog",
+      "verdict": "resolved-no-redirect",
+      "evidence": "curl without -L: HTTP 200, 0 redirects, final URL unchanged. Newest entry 2.1.283 (September 25, 2026).",
+      "source_url": "https://code.claude.com/docs/en/changelog"
+    },
+    {
+      "id": "EV-SRC-10",
+      "eval_case": "EV-SRC",
+      "claim_or_url": "update rationale: old openai-codex-changelog URL https://developers.openai.com/codex/changelog still redirects",
+      "verdict": "confirmed",
+      "evidence": "curl without -L: HTTP 308, Location https://learn.chatgpt.com/docs/changelog (cross-host). The update's stated reason holds.",
+      "source_url": "https://developers.openai.com/codex/changelog"
+    },
+    {
+      "id": "EV-SRC-11",
+      "eval_case": "EV-SRC",
+      "claim_or_url": "update rationale: old anthropic-claude-code-changelog URL https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md",
+      "verdict": "confirmed",
+      "evidence": "HTTP 200, no redirect. The old URL still works; the update reason is readability (the raw file truncates in WebFetch), not breakage. Raw file's top heading is also 2.1.283.",
+      "source_url": "https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md"
+    },
+    {
+      "id": "EV-REJ-01",
+      "eval_case": "EV-REJ",
+      "claim_or_url": "model-catalog-refresh-rej-01: openai-codex effort_levels must not contain max/ultra",
+      "verdict": "absent",
+      "evidence": "proposed_catalog: openai-codex effort_levels = [minimal, low, medium, high, xhigh]; every openai selector's effort_support.levels is the same; no max/ultra in any enum. The amended catalog also has none (levels [low, medium, high, xhigh]). 'max'/'ultra' appear only in effort_notes prose. CAVEAT: the config reference itself now lists 'max, or ultra' for model_reasoning_effort (see EV-MODEL-21), so the reason rej-01 was rejected is superseded by a direct source; whether to add them is an owner decision, not made here.",
+      "source_url": "https://learn.chatgpt.com/docs/config-file/config-reference"
+    },
+    {
+      "id": "EV-REJ-02",
+      "eval_case": "EV-REJ",
+      "claim_or_url": "model-catalog-refresh-rej-02: no citation of openai.com/index/gpt-6-astra/ unless re-fetched",
+      "verdict": "absent",
+      "evidence": "Re-fetch today: WebFetch and curl both got HTTP 403. The URL does not appear in proposed_catalog nor in the amended catalog. (The system card at https://deploymentsafety.openai.com/gpt-6-astra did load today, HTTP 200, 'Published September 3, 2026'; it is used only as evidence in EV-MODEL-15, not cited in the catalog.)",
+      "source_url": "https://openai.com/index/gpt-6-astra/"
+    }
+  ]
+}

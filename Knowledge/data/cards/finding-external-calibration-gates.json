@@ -1,0 +1,177 @@
+{
+  "id": "finding-external-calibration-gates",
+  "type": "finding",
+  "title": "Another benchmark team also calibrates verifiers on empty and gold answers",
+  "summary": "About to use a scorer, grader or LLM judge: Sourcegraph's CodeScaleBench independently gates each task verifier before release on two checks, an empty answer scoring 0 and the gold one above 0, the principle of Earned Green's calibration gate, and narrower than a reported triad.",
+  "status": "superseded",
+  "evidence": {
+    "strength": "external",
+    "detail": "BENCHMARKS.md (2026-07-30): external, secondhand, not re-measured here. Implemented release gate: empty == 0 and gold > 0; the adversarial keyword-dump gate is not implemented. It sits at the layer of Earned Green's internal fixture_admission, not the dev-facing check_admission, whose red-before-green-after rule (a check that passes on the pre-change baseline is rejected as VACUOUS) already acts as the null floor for binary checks. In awbp/check_admission.py that rule covers new-behaviour checks; a regression guard (green-before-green-after) is admitted because it passes on the baseline. Setup/evidence-and-external-corroboration.md once described a null/golden/adversarial triad and now also says two checks, citing BENCHMARKS.md. Superseded 2026-10-03 by tool-calibration-gate: merged in the keep review (review-2026-10-03)."
+  },
+  "tier": "reference",
+  "scope": "portable",
+  "applies_when": "a scorer, grader, LLM judge or verifier you built could reward an empty answer or score a known good one low; outside practice that also tests both before any score is used",
+  "situations": [
+    "built an LLM judge for summaries and never checked what score an empty answer gets",
+    "the grader gave the reference solution a low score, and we had already published the results",
+    "before using a new eval scorer, confirm blank output scores zero and the gold answer scores high",
+    "the benchmark task verifier passes an empty patch, so every model looks like it solved it",
+    "set up a scoring rubric for the support bot evaluation; how do we know the rubric works",
+    "automated grading for the coding exercise platform needs floor and ceiling sanity checks",
+    "our metric gave 40 percent to a model that returned nothing at all",
+    "retrieval eval scorer gave full marks to a run that returned no documents"
+  ],
+  "concerns": [
+    "broken-instrument",
+    "evaluation-validity"
+  ],
+  "phases": [
+    "verify"
+  ],
+  "do": [
+    "When building a scored verifier, confirm an empty answer scores at the floor and a known-good answer scores high before using it.",
+    "For a pass/fail check of new behaviour, require it to fail on the pre-change baseline through an assertion; a regression guard is the exception and must pass there."
+  ],
+  "check": [
+    {
+      "text": "The verifier's scores on an empty and a gold answer are recorded before its first real use.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "External practice, reported secondhand; the convergence is narrower than a first read suggests."
+  ],
+  "claims": [
+    {
+      "text": "Calibration gates before release.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "External corroboration — CodeScaleBench (2026-07-30)",
+        "quote": "deterministic calibration gates before release — an empty answer must score at"
+      },
+      "section_hash": "96b821c2f6d1a665"
+    },
+    {
+      "text": "Two implemented checks, not a triad.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "External corroboration — CodeScaleBench (2026-07-30)",
+        "quote": "gold `> 0`), not the three-gate \"Null/Golden/Adversarial triad\" a secondary"
+      },
+      "section_hash": "96b821c2f6d1a665"
+    },
+    {
+      "text": "Binary checks already have a null floor.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "External corroboration — CodeScaleBench (2026-07-30)",
+        "quote": "check that passes on the pre-change baseline is rejected as `VACUOUS`) already"
+      },
+      "section_hash": "96b821c2f6d1a665"
+    },
+    {
+      "text": "The receipts page now also says two checks.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "7. Our admission machinery has an independently published sibling",
+        "quote": "deterministic — not LLM-judged — calibration gate of **two** checks: an empty"
+      },
+      "section_hash": "6786ef33cd4a2399"
+    },
+    {
+      "text": "Earned Green's vacuity gate rejects a new-behaviour check that passes on the pre-change code as VACUOUS.",
+      "source": {
+        "path": "awbp/check_admission.py",
+        "locator": "admit",
+        "quote": "VACUOUS: the check passes on the pre-change code, so it cannot be"
+      },
+      "section_hash": "28ea253d8e41b5bf"
+    },
+    {
+      "text": "A regression guard is admitted because it passes on the baseline.",
+      "source": {
+        "path": "awbp/check_admission.py",
+        "locator": "admit",
+        "quote": "passes on the baseline: a valid regression guard"
+      },
+      "section_hash": "28ea253d8e41b5bf"
+    },
+    {
+      "text": "BENCHMARKS.md names the benchmark as Sourcegraph's CodeScaleBench.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "External corroboration — CodeScaleBench (2026-07-30)",
+        "quote": "Sourcegraph's [CodeScaleBench](https://github.com/sourcegraph/CodeScaleBench)"
+      },
+      "section_hash": "96b821c2f6d1a665"
+    },
+    {
+      "text": "CodeScaleBench reached the same principle independently.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "External corroboration — CodeScaleBench (2026-07-30)",
+        "quote": "reached the same principle independently: every task verifier must clear"
+      },
+      "section_hash": "96b821c2f6d1a665"
+    },
+    {
+      "text": "Its implemented release gate is two checks, the first an empty answer scoring 0.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "External corroboration — CodeScaleBench (2026-07-30)",
+        "quote": "Their *implemented* release gate is **two** checks (empty `== 0`,"
+      },
+      "section_hash": "96b821c2f6d1a665"
+    },
+    {
+      "text": "BENCHMARKS.md equates it with Earned Green's calibration_gate.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "External corroboration — CodeScaleBench (2026-07-30)",
+        "quote": "`calibration_gate` arrived at by another team, which is worth recording."
+      },
+      "section_hash": "96b821c2f6d1a665"
+    },
+    {
+      "text": "BENCHMARKS.md: the adversarial keyword-dump gate is not implemented.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "External corroboration — CodeScaleBench (2026-07-30)",
+        "quote": "the adversarial keyword-dump gate is not implemented in the"
+      },
+      "section_hash": "96b821c2f6d1a665"
+    },
+    {
+      "text": "BENCHMARKS.md: their gate is the same layer as Earned Green's internal fixture_admission.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "External corroboration — CodeScaleBench (2026-07-30)",
+        "quote": "And their gate is the same layer as our **internal** `fixture_admission`"
+      },
+      "section_hash": "96b821c2f6d1a665"
+    },
+    {
+      "text": "BENCHMARKS.md: it is not the dev-facing check_admission.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "External corroboration — CodeScaleBench (2026-07-30)",
+        "quote": "(validating a benchmark oracle), not the dev-facing `check_admission`."
+      },
+      "section_hash": "96b821c2f6d1a665"
+    }
+  ],
+  "related": [
+    "lesson-instrument-wrong-more-than-work",
+    "lesson-check-must-be-seen-red",
+    "tool-calibration-gate",
+    "tool-awbp-author-admit"
+  ],
+  "superseded_by": "tool-calibration-gate",
+  "covers": [
+    "finding-codescalebench-external-corroboration",
+    "extev-codescalebench-calibration-triad",
+    "mechanism-check-admission-vacuous-null-floor"
+  ],
+  "tool": null,
+  "last_review": "2026-10-03"
+}

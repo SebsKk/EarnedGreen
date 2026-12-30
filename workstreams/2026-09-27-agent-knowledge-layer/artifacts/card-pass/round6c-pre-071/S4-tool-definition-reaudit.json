@@ -1,0 +1,40 @@
+{
+  "slice": "S4-tool-definition",
+  "method": "Read Knowledge/AUTHORING.md, the brief and the fixer log. knowledge check: no FAIL or WARN line names any slice card except the lead's generated-file lines (build pending). Read awbp.py cmd_evidence, _record_requirement, _requirement_items, _run_now, _record_run, _record_done, _record_approval, _record_verification, _evidence_list, build_parser metavar; pre_submit_gate.py _verify_command_entry, _requirement_row, _requirement_evidence, _ambiguities, _verification_runs, _lean_runs_missing, recorded_evidence_findings, _verification_loop, _scope_approval, _independent_verifier, _coverage, _requirement_proof, _annotate_coverage, validate; START-HERE.md steps 5, 6, 7 and If something breaks. Ran, from a sandbox in the system temp dir (HOME, USERPROFILE, TEMP, TMP, LOCALAPPDATA, APPDATA, AWBP_ANCHOR_DIR inside it; throwaway git repositories; python -B <earned-green>/awbp/awbp.py by absolute path; Windows PowerShell 5.1 and Git Bash; removed after): lite flow (done exit 2 before rows; requirement --command, run, done exit 0; list; gate PASS agent-recorded with change_unmeasured; code broken after done: gate FAIL re-execution failed (observed exit 1) while done still exits 0; task --finish exit 0 with WARNING); critical flow (capabilities include human-approval-boundaries and independent-verifier; gate FAIL naming scope-approval and independent-verification; approval and verification recorded; after ambiguity and documentation --path README.md, done 0 and gate PASS; enforcement.json completion_commands hold the ps1 and sh commands); advisory task (no run-pre-submit script, no enforcement.json; status and task --finish print not applicable); standard task (check RED symbol-sweep; evidence inspected --note 0, empty note 2; probe exit 1; author 0, adversary 0, support 2 undeclared); resolve_capability_profile.py for fast-low-risk and research-worker on both providers (low 0, medium 1; automation_allowed false); adaptive_router.py --task 'Fix the typo in the docs' 0 lite; spec_synthesis.py compile and validate (bare spec.json from the repository root fails with FileNotFoundError as the card says). Added an appended check with requirement_ref to the critical suite: the gate passed with reexecuted_commands 0 although evidence.json held a recorded requirement command.",
+  "cards": [
+    {
+      "id": "tool-pre-submit-gate",
+      "ok": false,
+      "problems": [
+        "summary (C7 overclaim, introduced this round by widening 'every recorded verification command' to 'every recorded command'): under harness-generated evidence, pre_submit_gate._requirement_proof skips the evidence row of any requirement a suite check covers ('if str(rid) in verified: ... continue'), and _requirement_evidence reads no rows when lean ('for req in [] if lean else ...'), so that row's recorded command is never re-run. Reproduced: critical task with a recorded row 'python3 -m unittest tests.test_a' plus an appended check with requirement_ref for the same requirement; gate PASS with reexecuted_commands 0 and requirement_proof.by_check naming the requirement."
+      ],
+      "advisory": [
+        "do[3] '(... both of which the gate re-runs)' has the same edge when a check also covers the requirement; it reads as the proof path, so it is not failed here, but the replacement below would cover it if carried over.",
+        "do[1] 'prints the commands that record a proof': under agent-recorded evidence the missing-row failure prints one command (--command), not the --not-applicable one too."
+      ],
+      "fix": "summary: \"Before claiming a harness task done, run the pre-submit gate its task pack provides (an advisory, read-only task has none): it re-runs any frozen suite, every recorded verification run and the recorded command of each evidence row it accepts as a requirement's proof, and refuses completion on a mismatch or unproven requirement, since an agent's green report is not evidence.\""
+    },
+    {"id": "tool-spec-synthesis", "ok": true, "problems": [], "advisory": [], "fix": ""},
+    {"id": "definition-awbp-no-model-calls", "ok": true, "problems": [], "advisory": [], "fix": ""},
+    {"id": "definition-earned-green", "ok": true, "problems": [], "advisory": [], "fix": ""},
+    {"id": "definition-eg-check-kinds", "ok": true, "problems": [], "advisory": [], "fix": ""},
+    {"id": "definition-eg-modes", "ok": true, "problems": [], "advisory": [], "fix": ""},
+    {"id": "definition-necessity-probe", "ok": true, "problems": [], "advisory": [], "fix": ""},
+    {"id": "definition-profile-fast-low-risk", "ok": true, "problems": [], "advisory": [], "fix": ""},
+    {"id": "definition-profile-research-worker", "ok": true, "problems": [], "advisory": [], "fix": ""}
+  ],
+  "summary": {
+    "n": 9,
+    "ok": ["tool-spec-synthesis", "definition-awbp-no-model-calls", "definition-earned-green", "definition-eg-check-kinds", "definition-eg-modes", "definition-necessity-probe", "definition-profile-fast-low-risk", "definition-profile-research-worker"],
+    "not_ok": ["tool-pre-submit-gate"],
+    "not_audited": [
+      "definition-profile-adversarial-review: reviewed without change by the fixer; outside the sample of unchanged cards audited",
+      "definition-profile-architecture-high-risk: same",
+      "definition-profile-balanced-daily: same",
+      "definition-profile-creative-design: same",
+      "definition-profile-deep-implementation: same",
+      "definition-profile-research-synthesizer: same",
+      "definition-vacuity-gate: same"
+    ]
+  }
+}

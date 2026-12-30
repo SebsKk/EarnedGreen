@@ -1,0 +1,158 @@
+{
+  "id": "rule-keep-a-workstream-log",
+  "type": "rule",
+  "title": "Keep one durable per-feature workstream log, updated as the work happens",
+  "summary": "Work that will outlast a trivial edit, span more than one repository or session, or be picked up later: keep one per-feature workstream current as it happens, with status, decisions, open questions, the exact files and contracts touched per repository, and its artifacts.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Core runtime rule 8, the workstream-logging policy and the session-handoff module of the stable Core."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "a feature, migration or process will outlast one edit, spread over several repositories or sessions, or be picked up later, and needs one running log of what was done, decided and touched per repository",
+  "situations": [
+    "this feature touches the backend, the frontend and the Airflow DAGs",
+    "another agent will continue this migration tomorrow",
+    "we lost track of which tables were changed in which repo",
+    "start a log for the new billing integration",
+    "nobody recorded why we chose the second API design",
+    "the work spans three sessions and context keeps getting lost",
+    "update the running notes before ending the session",
+    "which files did we touch in each repository for this feature",
+    "keep the analysis scripts and generated reports with the feature notes",
+    "one log per repo made it impossible to see the whole feature",
+    "the handover note did not say what is still left to do"
+  ],
+  "concerns": [
+    "context-loss"
+  ],
+  "phases": [
+    "implement",
+    "handoff"
+  ],
+  "do": [
+    "Give each feature, process or product its own workstream; one feature spanning several repositories gets one workstream, not one per repository.",
+    "Keep in it what is done, in progress and left, decisions and why, open questions, and the exact files, tables, functions and contracts touched per repository.",
+    "Keep the workstream's own scripts, generated data and reports with it. Design references (mocks, specs, wireframes) are the exception: keep them beside the code or tool that consumes them, and link to them from the workstream where they inform a decision instead of copying them in.",
+    "Update it whenever a meaningful step lands and before ending a session; the session handoff state lives in this workstream; before calling the work complete, make it show what shipped, what remains and a concrete next action.",
+    "Put it where, and in the structure, the repository specifies."
+  ],
+  "check": [
+    {
+      "text": "The workstream names a concrete next action and lists the files touched per repository.",
+      "kind": "mechanical"
+    },
+    {
+      "text": "The workstream reflects the last meaningful step and, at completion, what shipped and what remains.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "The policy requires that the workstream exists and stays current; its location and on-disk structure are the repository's to set."
+  ],
+  "claims": [
+    {
+      "text": "Core rule 8, keep state resumable, records each checkpoint in the workstream log the repository sets, pointing at the workstream-logging policy.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Stable Runtime Core",
+        "quote": "At meaningful checkpoints record decisions, evidence, blockers and one concrete next action, not hidden reasoning, in the workstream log the repository sets (`Core/policies/workstream-logging.md`)."
+      },
+      "section_hash": "a5dd9c64da442cdc"
+    },
+    {
+      "text": "When it applies.",
+      "source": {
+        "path": "Core/policies/workstream-logging.md",
+        "locator": "Workstream Logging",
+        "quote": "any work substantial enough to span more than a single trivial edit, to touch more than one repository, or to be resumed later or by another agent."
+      },
+      "section_hash": "503d98540c1847e6"
+    },
+    {
+      "text": "One workstream across repositories.",
+      "source": {
+        "path": "Core/policies/workstream-logging.md",
+        "locator": "Workstream Logging",
+        "quote": "a single feature usually spans several, and is recorded in ONE workstream, never fragmented per repo;"
+      },
+      "section_hash": "503d98540c1847e6"
+    },
+    {
+      "text": "When to update.",
+      "source": {
+        "path": "Core/policies/workstream-logging.md",
+        "locator": "Workstream Logging",
+        "quote": "Update the workstream before ending a work session and whenever a meaningful step lands"
+      },
+      "section_hash": "503d98540c1847e6"
+    },
+    {
+      "text": "Completion is blocked until it reflects the final state.",
+      "source": {
+        "path": "Core/policies/workstream-logging.md",
+        "locator": "Workstream Logging",
+        "quote": "Completion of substantive work is blocked until its workstream reflects the final state: what shipped, what remains, and a concrete resumable next action."
+      },
+      "section_hash": "503d98540c1847e6"
+    },
+    {
+      "text": "Location is set by the repository.",
+      "source": {
+        "path": "Core/policies/workstream-logging.md",
+        "locator": "Workstream Logging",
+        "quote": "WHERE it lives and its exact on-disk structure are specified by the repository"
+      },
+      "section_hash": "503d98540c1847e6"
+    },
+    {
+      "text": "Handoff state lives in the workstream.",
+      "source": {
+        "path": "Core/knowledge-modules/session-handoff.md",
+        "locator": "Session Handoff",
+        "quote": "Session-handoff is *what* to persist; the workstream is the durable record it lives in."
+      },
+      "section_hash": "8b63f639813d30d1"
+    },
+    {
+      "text": "Design references are a separate concern, linked from the log.",
+      "source": {
+        "path": "Core/policies/workstream-logging.md",
+        "locator": "Workstream Logging",
+        "quote": "Design references (mocks, specs) are a separate concern: they belong with the tool or component that consumes them, not in the workstream log, which is a journal; the log links to them where they inform a decision."
+      },
+      "section_hash": "503d98540c1847e6"
+    },
+    {
+      "text": "The workstream's artifacts list links design references rather than copying them.",
+      "source": {
+        "path": "Core/policies/workstream-logging.md",
+        "locator": "Workstream Logging",
+        "quote": "design references are linked from the log where they inform a decision, not copied into it."
+      },
+      "section_hash": "503d98540c1847e6"
+    }
+  ],
+  "related": [
+    "rule-keep-state-resumable",
+    "lesson-work-from-a-living-step-plan"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-runtime-maintain-workstream-log",
+    "rule-maintain-workstream-as-work-happens",
+    "rule-one-workstream-per-feature",
+    "rule-workstream-log-contents",
+    "rule-workstream-record-touched-per-repo",
+    "rule-one-workstream-across-repos",
+    "rule-workstream-artifacts-with-log",
+    "rule-update-workstream-before-session-end",
+    "policy-workstream-location-set-by-repo",
+    "rule-workstream-final-state-blocks-completion",
+    "rule-handoff-state-lives-in-workstream",
+    "rule-design-references-with-consumer"
+  ],
+  "tool": null,
+  "last_review": "2026-10-03"
+}

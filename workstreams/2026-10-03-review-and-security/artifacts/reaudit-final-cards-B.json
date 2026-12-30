@@ -1,0 +1,66 @@
+{
+ "audit": "reaudit-final-cards-B",
+ "date": "2026-10-04",
+ "auditor": "independent re-auditor (wrote none of these cards); read only apart from this file",
+ "method": "Knowledge/AUTHORING.md Independent re-audit and C1 to C14. knowledge check: 247 cards, 59 problems, all 'generated file out of date' (no broken, drift or WARN line names any of the six cards). Code read: awbp/repo_setup.py, awbp/ci_templates.py, awbp/templates/ci/eg-required.yml and eg-ci.yml, awbp/secret_scan.py, awbp/red_on_base.py, awbp/mcp_server.py (eg_repo_setup, k_repo_setup, k_status, default_scope), awbp/eg_service.py HOSTED_TOOLS, tools/init.ps1, Claude/templates/pre-push. Sandbox: HOME, USERPROFILE, TEMP, TMP, LOCALAPPDATA, APPDATA, AWBP_ANCHOR_DIR and GIT_CONFIG_GLOBAL under scratchpad/reFinalB; throwaway repos r1 to r5 there.",
+ "sandbox_runs": [
+  "repo_setup.py --target r1 (fresh git repo, pyproject naming fastapi): exit 0, 22 create 1 update, nothing written; --apply exit 0; plan again 23 same.",
+  "Edited Claude/hooks/run-hook.sh and .github/workflows/eg-ci.yml; changed eg-required.yml and recorded its new sha256 in the setup manifest (an older unedited Earned Green copy): plan shows both edited files as conflict with the 'edited since Earned Green wrote it' reason and hand_merge note, eg-required.yml as update, manifest update; --apply refreshed eg-required.yml and the manifest and kept both conflicts; plan again 21 same 2 conflict.",
+  "Edited .claude/settings.json: conflict with '; no Claude hook files are planned', no hook rows planned; --install-hooks exit 1, refused, nothing written.",
+  "Moved the edited hook and settings aside and ran again: both created from Earned Green's copy; --plan-json exit 0 (conflict rows carry hand_merge and sha256, content only for create and update); --no-hooks, --no-ci, --describe-json exit 0.",
+  "repo_setup.py --target <EarnedGreen checkout>: hooks, CI and manifest skipped with notes; the AGENTS.md pointer row is still planned (same).",
+  "tools/init.ps1 -TargetRepo r1 -WhatIf and -TargetRepo r2 (fresh) -WhatIf: exit 0, plan printed, nothing written. -PlanJson on r1 and r2: exit 0, plan_hash equal to repo_setup.py --plan-json (ff8160f5c013, 52002496daa4). Default run on r2 exit 0, second run 16 same; -NoHooks -NoCI -WhatIf 3 same; -Global -WhatIf exit 0, nothing written; settings edited: -InstallHooks exit 1 with AGENTS.md unchanged, without it exit 0 with the settings conflict kept. pwsh is not installed here, so the pwsh form was not run (the card says no run is recorded).",
+  "MCP stdio, started in the repos folder: tools/list 28 tools; AWBP_MCP_ALL_TOOLS=1 lists 37; awbp.py mcp --tools lists 37. eg_repo_setup with the --describe-json description of r1 returns plan_hash ff8160f5c013, equal to the CLI. A repo inside the root returns an UNTRUSTED CONTENT answer; one outside is refused as 'not a directory inside the allowed roots'; oracle_plan returns unknown tool.",
+  "ci_templates.py --target r3 --what-if: lists 10 files, writes nothing; --only T1 writes 2; an edited eg-ci.yml is 'kept', the unedited eg-required.yml 'same'; --target <EarnedGreen> exit 2.",
+  "secret_scan.py in r4: --diff HEAD~1 clean exit 0; planted connection string password: --staged, --files, --files cfg.py, --staged --root exit 1 with fingerprint only; allowlist entry with fingerprint and reason exit 0, without reason exit 1; email in tests/fixtures blocks, in notes.py warns (exit 0), --strict exit 1; bad --patterns exit 2; outside a git repo exit 2.",
+  "red_on_base.py in r5: --base main reports red and green files, exit 0; --title 'fix: ...' and --commits turn on bug fix mode; --require-red --fail-on-green exit 1; --labels bug with only a green test exit 1 (no-test-red-on-base); --working-tree picks up an uncommitted test; unknown ref exit 2.",
+  "Tests in the sandbox: test_repo_setup 166 passed, test_secret_scan 154 passed, test_red_on_base 47 passed; test_ci_templates 214 passed, 32 failed, every failure the pytest import of pygments, which lives in the real user site the sandboxed APPDATA hides (an environment effect, not a card or code finding)."
+ ],
+ "results": [
+  {
+   "card": "tool-repo-setup",
+   "verdict": "PASS",
+   "findings": [
+    {"severity": "low", "item": "C7", "text": "limits[1] 'In the Earned Green checkout itself nothing is installed': the hooks, pre-push, CI and manifest are skipped, but the pointer row for AGENTS.md is still planned (same here; it would be an update if the block were stale). 'no hooks or CI templates are installed' would be exact."},
+    {"severity": "low", "item": "code wording, not the card", "text": "_owned's default hand_merge for a hook file reads 'compare it with Earned Green's Earned Green hook file' (the `what` label already starts with Earned Green)."}
+   ]
+  },
+  {
+   "card": "tool-bootstrap-init",
+   "verdict": "PASS",
+   "findings": [
+    {"severity": "low", "item": "known, queued", "text": "tools/init.ps1 help text still says an existing different .claude/settings.json and an existing CI file are 'never overwritten' and has no setup manifest paragraph; the card states the current rule (refreshed while it hashes to its record), which the runs confirmed. Queued for the next Stable release."},
+    {"severity": "low", "item": "C4", "text": "The pwsh form in do[0] could not be run here (no pwsh installed); the card already says no run is recorded."},
+    {"severity": "low", "item": "C14", "text": "No retire_when (a current card, so O7 does not require it); add one at its next change."}
+   ]
+  },
+  {
+   "card": "tool-eg-ci-workflow",
+   "verdict": "PASS",
+   "findings": [
+    {"severity": "low", "item": "C7", "text": "do[1] groups earned-green-ref with earned-green-repository and EG_READ_TOKEN as what the three Earned Green steps need; earned-green-ref is optional (empty means the default branch). Only the repository and the token decide whether they run."},
+    {"severity": "low", "item": "C7", "text": "limits[2] 'secret_scan.py --diff on the change when the Earned Green checkout step ran': it also skips with a notice when the event has no base commit."}
+   ]
+  },
+  {
+   "card": "tool-secret-scan",
+   "verdict": "PASS",
+   "findings": [
+    {"severity": "low", "item": "C7", "text": "limits[0] says CI runs this scanner (--diff) when its Earned Green checkout step ran; the egsecrets step also skips with a notice when there is no base commit."}
+   ]
+  },
+  {
+   "card": "tool-red-on-base",
+   "verdict": "PASS",
+   "findings": []
+  },
+  {
+   "card": "tool-mcp-server",
+   "verdict": "FAIL",
+   "findings": [
+    {"severity": "medium", "item": "C5, C8, C3", "text": "Tool counts out of date: evidence.detail, do[2] and situations[3] say tools/list shows 27 tools outside the checkout and AWBP_MCP_ALL_TOOLS=1 lists 36; the server now lists 28 and 37 (eg_repo_setup added; run in this audit), and the card's own claims quote README '28 tools' and 'all 37', so the text contradicts its claims. The 'nine' hidden tools is still right."},
+    {"severity": "medium", "item": "C8", "text": "The knowledge tool set is now eleven with eg_repo_setup (kind knowledge; HOSTED_TOOLS has 11 entries): evidence.detail says awbp/eg_service.py 'serves the ten knowledge tools in HOSTED_TOOLS', check[0] expects the hosted client to list 'the ten eg_ knowledge tools', and do[2]'s list of knowledge tools (eg_status ... eg_search, then the capability tools) leaves out eg_repo_setup, which mcp --tools prints between them."}
+   ]
+  }
+ ]
+}

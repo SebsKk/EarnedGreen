@@ -1,0 +1,205 @@
+{
+  "id": "finding-regression-guards-envelope",
+  "type": "finding",
+  "title": "Pinning today's observable behaviour is a regression layer that deploys anywhere",
+  "summary": "A change could quietly alter what users or downstream jobs get, with no tests, history or reference: pin what today's code observably does on documented inputs (oracle_cli guards). Release 0.6.0 found these envelope guards cannot over-constrain, as the envelope is measured before it is pinned.",
+  "status": "current",
+  "evidence": {
+    "strength": "measured-positive",
+    "detail": "Release 0.6.0 notes, the regression-protection layer: before-state differentials plus envelope guards (oracle_cli guards) mined from the current code; envelope pins green on 11/11 real implementations, which shows the pins did not fire on them, not a detection rate. The only silent-defect measurement that separated the arms (medi-ny, silent_defect_rate 0.0 vs 0.25) was taken with the lean verification loop that release 0.4.0 promoted, before oracle_cli existed, and BENCHMARKS.md says it is not a measurement of today's oracle_cli guards command, so guards have no separate detection measurement (procedure-measure-silent-defect-rate). Release 0.6.2 keeps guards as the everywhere-deployable layer, while derived predicates need history."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "a change, refactor, migration or addition could quietly alter what users, reports or downstream jobs already get from a parser, API response, report or CLI output, even with no tests, history or reference to catch it",
+  "situations": [
+    "refactor the invoice parser without any existing tests and keep its output unchanged",
+    "the legacy CSV exporter has no tests and we are about to migrate it to a new library",
+    "snapshot what the API returns for 20 documented requests before changing the serializer",
+    "after upgrading the date library a downstream report changed and nobody caught it",
+    "the CLI output format might shift slightly when I swap the argument parser",
+    "pin current behaviour of the pricing function on sample inputs before the rewrite",
+    "migration to a new ORM may quietly change query results the dashboard depends on",
+    "golden file tests for the report generator so any unintended output change shows up",
+    "the capture produced different output on two runs because of timestamps in the response",
+    "a snapshot test went red after my change; is it a regression or the intended difference",
+    "the ML preprocessing step was refactored and features for some rows silently changed",
+    "characterisation tests for a legacy module nobody understands before touching it"
+  ],
+  "concerns": [
+    "regression-risk",
+    "no-ground-truth"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Write a capture: a small program that runs the code over 10 to 30 documented inputs and prints one JSON object mapping each input to what the code observably did.",
+    "Before changing anything, run python -B <earned-green>/awbp/oracle_cli.py guards --tree <repo> --output guards.json --capture \"{python}\" capture.py; it captures twice and reports unstable or crashing inputs as findings instead of pinning them.",
+    "After the change, run python -B <earned-green>/awbp/oracle_cli.py evaluate --pins guards.json --tree <repo>; exit 1 means a pinned behaviour changed, an input errored or the capture failed: read the printed red and errors lists.",
+    "Classify every red pin as a regression to fix or an intended change to confirm with the owner."
+  ],
+  "check": [
+    {
+      "text": "Guards were captured on the pre-change tree and evaluated on the post-change tree, with exit status recorded.",
+      "kind": "mechanical"
+    },
+    {
+      "text": "Each changed pin is classified as regression or intended, with the owner's confirmation for intended ones.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "Guards only preserve current behaviour, including current bugs; they say nothing about whether new behaviour is correct.",
+    "Green on 11 of 11 real implementations shows the pins did not fire on them; how many regressions guards catch has not been measured on its own."
+  ],
+  "claims": [
+    {
+      "text": "The regression-protection layer.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "(1) REGRESSION PROTECTION - mechanical and deployable: before-state differentials + envelope guards (oracle_cli guards) mined from the current code"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "Green on 11 of 11 real implementations; cannot over-constrain.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "envelope pins green on 11/11 real implementations; over-constraint structurally impossible because the envelope is measured then pinned"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "Release 0.6.2: predicates derive from history via oracle_cli derive, available where history provides a before/after; guards remain the everywhere-deployable layer.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "predicates derive from history via oracle_cli derive - available where history provides a before/after; guards remain the everywhere-deployable layer"
+      },
+      "section_hash": "06a531eafc7ccf8e"
+    },
+    {
+      "text": "Captures run twice; instability becomes a finding.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "Layer 2 — guards for code with NO history (`guards`)",
+        "quote": "Runs your capture twice. Instability and crashes surface as FINDINGS (somewhere"
+      },
+      "section_hash": "f5072506535f4cd5"
+    },
+    {
+      "text": "evaluate exits 0 when every pin is green and 1 otherwise.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "cmd_evaluate",
+        "quote": "raise SystemExit(0 if outcome[\"green\"] else 1)"
+      },
+      "section_hash": "d50d1e0f1419da75"
+    },
+    {
+      "text": "evaluate prints green and the red predicate ids.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "cmd_evaluate",
+        "quote": "print(json.dumps({\"green\": outcome[\"green\"], \"red\": outcome[\"red_predicate_ids\"],"
+      },
+      "section_hash": "d50d1e0f1419da75"
+    },
+    {
+      "text": "evaluate also prints the errors.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "cmd_evaluate",
+        "quote": "\"errors\": outcome[\"errors\"]}, ensure_ascii=False, indent=2))"
+      },
+      "section_hash": "d50d1e0f1419da75"
+    },
+    {
+      "text": "A pin whose input errored is not green.",
+      "source": {
+        "path": "awbp/diff_oracle.py",
+        "locator": "evaluate",
+        "quote": "return {\"green\": not red and all(row[\"verdict\"] == \"GREEN\" for row in rows),"
+      },
+      "section_hash": "d4435e05ce6c4296"
+    },
+    {
+      "text": "A failed capture command stops oracle_cli with an error message (exit 1).",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "capture",
+        "quote": "raise SystemExit(f\"capture command exited {completed.returncode} in {cwd}:"
+      },
+      "section_hash": "2acc7f15cced246d"
+    },
+    {
+      "text": "The medi-ny measurement: silent_defect_rate 0.0 vs 0.25.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "silent_defect_rate 0.0 vs 0.25 on the real medi-ny campaign"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "BENCHMARKS.md: the low-rate arm was the lean verification loop.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The parser rework — the envelope measurement",
+        "quote": "the standard-loop arm, the lean verification loop that release 0.4.0 promoted, 0.0 on 3 of 3"
+      },
+      "section_hash": "e4bca4341a31a756"
+    },
+    {
+      "text": "BENCHMARKS.md: the runs predate oracle_cli.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The parser rework — the envelope measurement",
+        "quote": "before `oracle_cli` existed. The number is evidence"
+      },
+      "section_hash": "e4bca4341a31a756"
+    },
+    {
+      "text": "BENCHMARKS.md: the number is evidence for the regime, not a measurement of today's guards command.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The parser rework — the envelope measurement",
+        "quote": "for the regime (a frozen suite re-executed against the agent's claim of done), not a measurement"
+      },
+      "section_hash": "e4bca4341a31a756"
+    },
+    {
+      "text": "BENCHMARKS.md: the command it is not a measurement of is today's oracle_cli guards, and it stands on one campaign.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The parser rework — the envelope measurement",
+        "quote": "of today's `oracle_cli guards` command, and it stands on this one campaign."
+      },
+      "section_hash": "e4bca4341a31a756"
+    },
+    {
+      "text": "BENCHMARKS.md: the parser rework is the one campaign where silent_defect_rate separated the arms.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The parser rework — the envelope measurement",
+        "quote": "The one campaign where `silent_defect_rate` separated the arms."
+      },
+      "section_hash": "e4bca4341a31a756"
+    }
+  ],
+  "related": [
+    "procedure-measure-silent-defect-rate",
+    "finding-diff-derived-predicates-narrow",
+    "tool-oracle-cli-guards"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "finding-regression-protection-envelope-guards",
+    "finding-envelope-pins-green-11-of-11"
+  ],
+  "tool": null,
+  "last_review": "2026-12-26"
+}

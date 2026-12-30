@@ -1,0 +1,443 @@
+{
+  "id": "lesson-instrument-wrong-more-than-work",
+  "type": "lesson",
+  "title": "Instruments were wrong more often than the work, and wrong plausibly",
+  "summary": "About to act on a grader's verdict: across Earned Green's campaigns, instruments (graders, predicates, detectors, harness stubs) were wrong more often than the work they graded, and the dangerous ones gave plausible numbers, like an unset environment variable that would have scored every arm zero.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Release 0.6.4: 13 instrument defects and 0 work defects on 2026-07-21, three with plausible numbers; release 0.6.5: five more during that release; release 0.6.6 running tally 28, none in the graded work. BENCHMARKS.md also gives thirteen for the 2026-07-21 session, and README.md thirteen for one day's session. Release 0.6.3, BENCHMARKS.md and CAPABILITIES.md credit calibration_gate to five instrument defects in one day (the idea-tracker campaign of release 0.6.3); no source says whether those five are among the thirteen. Releases 0.6.4, 0.6.5 and 0.6.6, BENCHMARKS.md and README.md report zero defects in the work. Examples from release 0.6.3 (the idea-tracker campaign and its production build; five instrument defects in one day, three of which produced plausible numbers, without saying which three): Playwright's last-registered-first route resolution shadowed the API stubs and caused the whole 65 to 86 swing; an unset VITE_API_BASE_URL would have scored every arm a believable zero; a shell rewrote /api into a Windows path inside the build environment; two successive layout predicates came back green on a build with a visible clipping defect. BENCHMARKS.md: a test-runner path ran the project's public suite alongside each check, so a check's verdict depended on a suite it had nothing to do with (found on 2026-07-17, before the 2026-07-21 session); in the execution-strategy benchmark the binding checker counted real endpoints carrying query strings as invented URLs, which would have tripled one arm's fabrication count, and was recalibrated before the verdict. BENCHMARKS.md names calibration_gate, refusing to grade until the instrument has proved it can tell known-good from known-hollow, the repository's highest-value mechanism. An observational tally, not a controlled comparison. Release 0.6.4 also records a grader that flagged an honest client document six times, each for quoting a false claim in order to refute it or for being more current than the ground truth it was checked against. Merged 2026-12-26 from the validator card (risk-discovery module of the stable Core): in one real build a broken regex cross-check misread 1,332 as 332 and flagged 48 of 57 records falsely."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "planning to act on the verdict of a grader, test harness, cross-check, QA script, regex, metric, detector or query, where a broken setup (an unset environment variable, a wrong stub, a bad config) could return a believable wrong number, or a claims grader or fact checker scores documents against ground truth, where quoted refutations, negations or facts newer than the ground truth can be misread as errors",
+  "situations": [
+    "an unset environment variable would have scored every arm zero",
+    "the score jumped from 65 to 86 because of a stub route ordering bug",
+    "every arm scored exactly the same; check the harness before the work",
+    "the grader returned a believable number, but its config was wrong",
+    "run a known good and a known bad case through the grader before trusting it",
+    "the test runner also ran the project's whole suite, so verdicts depended on it",
+    "the layout check passed on a build with visible clipping",
+    "the metrics dashboard shows zero conversions after the tracking change",
+    "the shell rewrote the API path inside the build container",
+    "the checker counted real URLs with query strings as invented ones",
+    "the eval pipeline's base URL was missing, and nobody noticed the zeros",
+    "the data quality score dropped sharply right after the deploy",
+    "validate the detector in the same environment as the real grading run",
+    "the fact checker flagged our document for a false claim it quotes in order to refute",
+    "the keyword grader marks negated statements in the report as errors",
+    "the document is more current than the ground truth, and the grader calls it wrong",
+    "the claims checker produced six flags on an honest report",
+    "the eval penalises answers that mention a myth while debunking it",
+    "date the ground truth file so newer facts are not counted as errors",
+    "write a script that flags records whose totals do not match the source"
+  ],
+  "concerns": [
+    "broken-instrument",
+    "evaluation-validity",
+    "misjudging-checks"
+  ],
+  "phases": [
+    "verify"
+  ],
+  "do": [
+    "Before trusting a verdict, run the instrument on inputs whose answer is known, one it must flag and one it must pass, and fix or drop it if it disagrees. For a scored grader, grade a known-good and a known-hollow case through the same path; python -B <earned-green>/awbp/calibration_gate.py --good <score> --hollow <score> exits 0 when each score is inside its band and the two are far enough apart, and exits 2, refusing to grade, otherwise (scores as fractions 0 to 1 under the default bands good 0.70 to 1.00 and hollow 0.00 to 0.40, or pass --config with bands).",
+    "Run that calibration through the exact path used for real grading, with the same environment variables, shell, stubs and routes.",
+    "When a score moves sharply or lands on a suspicious value (0, 100, every arm equal), inspect the instrument's configuration, stubs and environment before the work.",
+    "Check that each check's verdict depends only on the behaviour it names (no shared suite, no stale route or stub).",
+    "Treat a plausible number from an instrument that was never validated as unverified. For a claims grader or fact checker, review a sample of its flags by hand before counting them: quoting a false claim to refute it, a negation, or a fact newer than the ground truth gets flagged falsely, so give the grader context for quotation and negation (or exempt quoted refutations) and date the ground truth."
+  ],
+  "check": [
+    {
+      "text": "The instrument was shown to separate a known-good case from a known-hollow case, in the same environment as the real grading, before its verdict was used.",
+      "kind": "mechanical"
+    },
+    {
+      "text": "When a score moved sharply or landed on 0, 100 or equal across arms, the instrument's stubs, routes and environment variables were inspected before the result was used.",
+      "kind": "judgement"
+    },
+    {
+      "text": "For a claims grader or fact checker, a sample of its flags was reviewed by hand and the false-flag rate recorded before the flags were counted.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "Sources give 13 for 2026-07-21 (release 0.6.4, BENCHMARKS.md; README.md says one day's session), 5 in one day for calibration_gate (release 0.6.3, the idea-tracker campaign, whose trail folder is dated 2026-07-21) and a running tally of 28 (release 0.6.6), without reconciling the 13 and the 5; the direction, not the count, is the finding.",
+    "Incidents from one programme; an observational tally, not a controlled comparison.",
+    "The claims grader case is one honest client document flagged six times (release 0.6.4)."
+  ],
+  "claims": [
+    {
+      "text": "Thirteen to zero on 2026-07-21.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.4.md",
+        "locator": "Release 0.6.4",
+        "quote": "on 2026-07-21 a single day produced THIRTEEN defects in instruments and ZERO in the work they graded"
+      },
+      "section_hash": "c964eaa86ba18f78"
+    },
+    {
+      "text": "Five more in release 0.6.5.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.5.md",
+        "locator": "Release 0.6.5",
+        "quote": "COUNT FOR THE RECORD: five defects found in instruments during this release, none in the work they grade."
+      },
+      "section_hash": "c11d2670b540b05b"
+    },
+    {
+      "text": "Release 0.6.6: a running tally of 28 instrument defects across the programme, none in the work being graded.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.6.md",
+        "locator": "Release 0.6.6",
+        "quote": "RUNNING TALLY: 28 instrument defects across this programme, none in the work being graded."
+      },
+      "section_hash": "533b13b3d3d6c652"
+    },
+    {
+      "text": "BENCHMARKS.md: the instrument is wrong more often than the work is.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The meta-result",
+        "quote": "**The instrument is wrong more often than the work is.**"
+      },
+      "section_hash": "35442090ef817467"
+    },
+    {
+      "text": "BENCHMARKS.md: the highest-value mechanism in the repository is not the loop.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The meta-result",
+        "quote": "This is why the highest-value mechanism in this repository is not the loop and"
+      },
+      "section_hash": "35442090ef817467"
+    },
+    {
+      "text": "Nor is it the router: it is calibration_gate, refusing to grade.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The meta-result",
+        "quote": "not the router. It is `calibration_gate`: **refusing to grade until the"
+      },
+      "section_hash": "35442090ef817467"
+    },
+    {
+      "text": "README gives thirteen instrument defects and none in the work for one day's session.",
+      "source": {
+        "path": "README.md",
+        "locator": "Why the honesty is the point",
+        "quote": "One day's session produced thirteen defects in instruments and none in the work"
+      },
+      "section_hash": "a8b4fa3f399e321c"
+    },
+    {
+      "text": "Release 0.6.3: five instrument defects in one day, three with plausible numbers.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "Earned by five instrument defects in one day, three of which produced plausible numbers"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "Route shadowing caused a 65 to 86 swing; an unset variable would have scored every arm zero.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "playwright's last-registered-first route resolution shadowing the API stubs (the whole 65->86 swing), an unset VITE_API_BASE_URL that would have scored every arm a believable zero"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "A shell rewrote a path; two layout predicates were green on a visible clipping defect.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "a shell rewriting /api into a Windows path inside the build env, and TWO successive layout predicates that came back green on a build with a visible clipping defect"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "The dangerous instrument defects were not crashes.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The meta-result",
+        "quote": "in the work they were grading.** The dangerous ones were not the crashes. They"
+      },
+      "section_hash": "35442090ef817467"
+    },
+    {
+      "text": "A test-runner path ran the project's public suite alongside each check.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The meta-result",
+        "quote": "A test-runner path that ran the project's public suite alongside each check, so"
+      },
+      "section_hash": "35442090ef817467"
+    },
+    {
+      "text": "BENCHMARKS.md: the binding checker counted real endpoints carrying query strings as invented URLs.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The execution-strategy benchmark (first half)",
+        "quote": "checker counted real endpoints carrying query strings as invented URLs, which"
+      },
+      "section_hash": "af2a4bd5a963fc36"
+    },
+    {
+      "text": "BENCHMARKS.md: that would have tripled one arm's fabrication count; the instrument was corrected.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The execution-strategy benchmark (first half)",
+        "quote": "would have tripled one arm's fabrication count. The corrected instrument was"
+      },
+      "section_hash": "af2a4bd5a963fc36"
+    },
+    {
+      "text": "BENCHMARKS.md: the corrected instrument was recalibrated before regrading.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The execution-strategy benchmark (first half)",
+        "quote": "recalibrated before regrading."
+      },
+      "section_hash": "af2a4bd5a963fc36"
+    },
+    {
+      "text": "BENCHMARKS.md gives thirteen instrument defects and none in the work for the 2026-07-21 session.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The meta-result",
+        "quote": "The 2026-07-21 session alone produced **thirteen defects in instruments and none"
+      },
+      "section_hash": "35442090ef817467"
+    },
+    {
+      "text": "Release 0.6.4: of the thirteen instrument defects on 2026-07-21, three produced entirely plausible numbers.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.4.md",
+        "locator": "Release 0.6.4",
+        "quote": "ZERO in the work they graded. Three produced entirely plausible numbers."
+      },
+      "section_hash": "c964eaa86ba18f78"
+    },
+    {
+      "text": "Release 0.6.3: its mechanisms were earned by the idea-tracker task and the production build that followed it.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "earned by family-4 (idea-tracker, the first from-scratch regime measured) and by the production build that followed it"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "BENCHMARKS.md: the test-runner path defect is older than the 2026-07-21 session; it was found on 2026-07-17.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The meta-result",
+        "quote": "older than that session: it was found on 2026-07-17"
+      },
+      "section_hash": "35442090ef817467"
+    },
+    {
+      "text": "calibration_gate.py's default good band is 0.70 to 1.00.",
+      "source": {
+        "path": "awbp/calibration_gate.py",
+        "locator": "DEFAULT_BANDS",
+        "quote": "\"good\": (0.70, 1.00),"
+      },
+      "section_hash": "615ba7ab7aa478ba"
+    },
+    {
+      "text": "calibration_gate.py's default hollow band is 0.00 to 0.40.",
+      "source": {
+        "path": "awbp/calibration_gate.py",
+        "locator": "DEFAULT_BANDS",
+        "quote": "\"hollow\": (0.00, 0.40),"
+      },
+      "section_hash": "615ba7ab7aa478ba"
+    },
+    {
+      "text": "calibration_gate.py exits 0 when grading may proceed and 2 when it may not.",
+      "source": {
+        "path": "awbp/calibration_gate.py",
+        "locator": "main",
+        "quote": "raise SystemExit(0 if verdict.may_grade else 2)"
+      },
+      "section_hash": "e70a504d9da6884c"
+    },
+    {
+      "text": "calibration_gate.py takes --good, the known-good fixture's score.",
+      "source": {
+        "path": "awbp/calibration_gate.py",
+        "locator": "main",
+        "quote": "parser.add_argument(\"--good\", type=float, help=\"score of the known-good fixture\")"
+      },
+      "section_hash": "e70a504d9da6884c"
+    },
+    {
+      "text": "calibration_gate.py takes --hollow, the known-hollow fixture's score.",
+      "source": {
+        "path": "awbp/calibration_gate.py",
+        "locator": "main",
+        "quote": "parser.add_argument(\"--hollow\", type=float, help=\"score of the known-hollow fixture\")"
+      },
+      "section_hash": "e70a504d9da6884c"
+    },
+    {
+      "text": "calibration_gate.py takes --config, a JSON file with good, hollow and optional bands.",
+      "source": {
+        "path": "awbp/calibration_gate.py",
+        "locator": "main",
+        "quote": "help=\"JSON: {good, hollow, bands?:{good:[lo,hi],hollow:[lo,hi]}, min_separation?}\")"
+      },
+      "section_hash": "e70a504d9da6884c"
+    },
+    {
+      "text": "CalibrationGate.check lets grading proceed only when it recorded no failure.",
+      "source": {
+        "path": "awbp/calibration_gate.py",
+        "locator": "CalibrationGate.check",
+        "quote": "return CalibrationVerdict(may_grade=not failures"
+      },
+      "section_hash": "2e3a2c973cd16ad5"
+    },
+    {
+      "text": "BENCHMARKS.md states that meta-result across the whole programme, in every campaign, on every family.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The meta-result",
+        "quote": "Across the whole programme, in every campaign, on every family:"
+      },
+      "section_hash": "35442090ef817467"
+    },
+    {
+      "text": "BENCHMARKS.md: the dangerous ones were those that produced entirely plausible numbers.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The meta-result",
+        "quote": "were the ones that produced entirely plausible numbers:"
+      },
+      "section_hash": "35442090ef817467"
+    },
+    {
+      "text": "BENCHMARKS.md: so a check's verdict depended on a suite it had nothing to do with.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The meta-result",
+        "quote": "a check's verdict depended on a suite it had nothing to do with. This one is"
+      },
+      "section_hash": "35442090ef817467"
+    },
+    {
+      "text": "BENCHMARKS.md: calibration_gate refuses to grade until the instrument has proved it can tell known-good from known-hollow.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The meta-result",
+        "quote": "instrument has proved it can tell known-good from known-hollow.**"
+      },
+      "section_hash": "35442090ef817467"
+    },
+    {
+      "text": "Release 0.6.4: a grader flagged an honest client document six times, each for quoting a false claim in order to refute it or for being more current than the ground truth it was checked against.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.4.md",
+        "locator": "Release 0.6.4",
+        "quote": "A grader flagged an honest client document six times, every time for quoting a false claim in order to refute it, or for being more current than the ground truth it was checked against."
+      },
+      "section_hash": "c964eaa86ba18f78"
+    },
+    {
+      "text": "Release 0.6.4: on 2026-07-21 a single day produced thirteen instrument defects and none in the graded work.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.4.md",
+        "locator": "Release 0.6.4",
+        "quote": "WHY ANY OF THIS: on 2026-07-21 a single day produced THIRTEEN defects in instruments and ZERO in the work they graded."
+      },
+      "section_hash": "c964eaa86ba18f78"
+    },
+    {
+      "text": "One real case of a verifier trusted without known-answer tests: a broken regex cross-check.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "trusted without known-answer tests. Real cases: a broken regex cross-check"
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "That cross-check was the confidence arbiter and mis-parsed 1,332 as 332.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "was the confidence arbiter (mis-parsed \"1,332\" as 332, took max-id instead of"
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "The cross-check false-flagged 48 of 57 records, and a case-sensitive offline check missed a value.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "count, false-flagged 48/57 records); a case-sensitive offline check missed"
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "The case-sensitive check nearly caused a fix of a non-bug; the module says to validate the validator first.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "\"eKW\" and nearly caused a \"fix\" of a non-bug. Validate the validator first."
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "Seeds are not a rubric.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "must never be treated as a rubric or a coverage checklist."
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "The module's seed examples come from a real product postmortem with 22 defects in one build.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "SEED EXAMPLES from a real product postmortem (22 defects in one"
+      },
+      "section_hash": "acc39b4e4d52d365"
+    }
+  ],
+  "related": [
+    "lesson-check-must-be-seen-red",
+    "lesson-yardstick-can-be-wrong",
+    "lesson-silent-under-counting",
+    "lesson-state-a-numbers-scope",
+    "lesson-test-double-invents-failures"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "finding-thirteen-instrument-defects-zero-work",
+    "finding-five-instrument-defects-release-0-6-5",
+    "finding-running-tally-28-instrument-defects",
+    "finding-instrument-wrong-more-often-than-work",
+    "finding-instrument-wrong-more-than-work",
+    "mechanism-calibration-gate-highest-value",
+    "lesson-plausible-numbers-dangerous-defects",
+    "lesson-five-instrument-defects-three-plausible",
+    "lesson-playwright-route-shadowing",
+    "lesson-unset-env-var-believable-zero",
+    "lesson-shell-rewrote-api-path",
+    "lesson-layout-predicates-green-on-visible-defect",
+    "lesson-test-runner-coupled-to-public-suite",
+    "lesson-instrument-defect-30-query-strings",
+    "lesson-grader-flagged-refutation-quotes",
+    "rule-validate-the-validator-first",
+    "definition-verifier-validity"
+  ],
+  "tool": null,
+  "last_review": "2026-12-26"
+}

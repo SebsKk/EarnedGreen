@@ -1,0 +1,2895 @@
+[
+ {
+  "id": "deadend-prose-instruction-inert",
+  "type": "dead-end",
+  "title": "Prompt-text scaffolding did not improve correctness",
+  "summary": "Prompt-text scaffolding matched a bare prompt across five levels and six fixtures (17 calls in three campaigns; on the one real task the fullest level matched bare at 10.7x the cost) and was null again on two further families; the stable position: prose instruction is inert for correctness.",
+  "status": "current",
+  "evidence": {
+   "strength": "measured-null",
+   "detail": "Release 0.6.0 notes: prose instruction measured inert. Setup/adaptive-modes.md: three earlier campaigns, six fixtures, 17 calls in total; stacking instructions, impact-map forms and threat-model templates gave identical scores at 4 to 10.7x the token cost; on the one real task the fullest level matched bare vanilla at 10.7x the cost. The per-arm trial count is not stated. Setup/evidence-and-external-corroboration.md: replicated as a null on two further families. External, secondhand and not re-checked here: 11 models, 16 tasks and 830+ invocations showed no significant compliance difference between verbose and compact instruction encodings, with about 71% fewer tokens; control-flow architecture, a different variable from prompt text, moved accuracy by up to 28 points within one model. For style the picture differs (finding-house-style-instruction-sufficient)."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "trying to make an agent's output more correct by adding prompt text: rules, instructions, checklists, templates, longer system prompts or more entries in an instruction file",
+  "concerns": [
+   "process-overhead",
+   "cost-control"
+  ],
+  "phases": [
+   "plan",
+   "configure"
+  ],
+  "do": [
+   "Turn a rule that matters for correctness into a mechanical check the harness runs, rather than more prompt text.",
+   "Keep instruction files short and measure any added instruction against the unmodified prompt."
+  ],
+  "check": [
+   {
+    "text": "Each new instruction meant to improve correctness is paired with a check that detects its violation.",
+    "kind": "judgement"
+   }
+  ],
+  "limits": [
+   "Measured for correctness of new behaviour; the original null is small (17 calls across six fixtures).",
+   "External (secondhand): 11 models, 16 tasks and 830+ invocations showed no significant compliance difference between verbose and compact instruction encodings at about 71% fewer tokens; control-flow architecture, a different variable from prompt text, moved accuracy by up to 28 points within one model."
+  ],
+  "claims": [
+   {
+    "text": "Stable position.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "notes",
+     "quote": "prose instruction measured inert"
+    },
+    "section_hash": "4d21894fa909489d"
+   },
+   {
+    "text": "Three campaigns, six fixtures, 17 calls.",
+    "source": {
+     "path": "Setup/adaptive-modes.md",
+     "locator": "What the measurements say",
+     "quote": "Three earlier campaigns (six fixtures, 17 calls) measured the opposite of what this environment used to believe: **prompt scaffolding bought nothing.**"
+    },
+    "section_hash": "bc5f11c2563fdfae"
+   },
+   {
+    "text": "On the one real task the fullest level matched bare at 10.7x the cost.",
+    "source": {
+     "path": "Setup/evidence-and-external-corroboration.md",
+     "locator": "3. Prompt-text scaffolding is overhead",
+     "quote": "bare vanilla reached the same score; on the one real task `full` matched vanilla"
+    },
+    "section_hash": "b86bbc567165b13a"
+   },
+   {
+    "text": "Replicated on two further families.",
+    "source": {
+     "path": "Setup/evidence-and-external-corroboration.md",
+     "locator": "3. Prompt-text scaffolding is overhead",
+     "quote": "at **10.7× the cost**. Replicated later as a null on two further families."
+    },
+    "section_hash": "b86bbc567165b13a"
+   },
+   {
+    "text": "External (secondhand): 11 models, 16 tasks, 830+ invocations; verbose and compact encodings complied alike.",
+    "source": {
+     "path": "Setup/evidence-and-external-corroboration.md",
+     "locator": "3. Prompt-text scaffolding is overhead",
+     "quote": "**Theirs.** A near-exact independent replication — 11 models, 16 tasks, 830+"
+    },
+    "section_hash": "b86bbc567165b13a"
+   },
+   {
+    "text": "External (secondhand): control-flow architecture, not prompt text, moved accuracy up to 28 points.",
+    "source": {
+     "path": "Setup/evidence-and-external-corroboration.md",
+     "locator": "3. Prompt-text scaffolding is overhead",
+     "quote": "**The boundary, stated by both.** Control-flow **architecture** is a different"
+    },
+    "section_hash": "b86bbc567165b13a"
+   }
+  ],
+  "related": [
+   "deadend-scaffolding-no-correctness-lift",
+   "finding-house-style-instruction-sufficient",
+   "deadend-notes-transfer-style-only",
+   "rule-enforce-hard-boundaries-mechanically",
+   "lesson-change-reporting-not-behaviour"
+  ],
+  "superseded_by": null,
+  "tool": null
+ },
+ {
+  "id": "definition-earned-green",
+  "type": "definition",
+  "title": "Earned green versus claimed green",
+  "summary": "In Earned Green a green is earned when awbp probe prints EARNED: at least one substantive hunk is necessary for a frozen behavioural check and none is uncovered; anything else is claimed green. EARNED is worth what the frozen suite is worth.",
+  "status": "current",
+  "evidence": {
+   "strength": "mechanism",
+   "detail": "Setup/earned-green.md, The mechanism (release 0.5.0 mechanics, which the manifest notes keep authoritative, restated on 2026-09-28 as the current code applies it): earned is the probe's EARNED verdict. The vacuity gate judges only checks added through awbp admit, and adding checks is optional: admitted agent-authored checks measured zero lift (release 0.6.3). START-HERE.md step 5 and Setup/earned-green.md call adversarial review optional but highly recommended for complex or high-risk tasks. CAPABILITIES.md lists the necessity probe and the adversary as wired and unmeasured."
+  },
+  "tier": "reference",
+  "scope": "portable",
+  "applies_when": "tests will pass at the end of an Earned Green awbp task, but that green could pass as success while no check needs the change; the report must say whether it is earned (probe EARNED) or only claimed",
+  "concerns": [
+   "false-completion",
+   "misjudging-checks"
+  ],
+  "phases": [
+   "verify",
+   "report"
+  ],
+  "do": [
+   "Necessity probe: after GREEN, python -B <earned-green>/awbp/awbp.py probe reverts each substantive hunk and reruns the frozen behavioural checks (acceptance, differential, property); only a plain EARNED is earned. NOT EARNED, NOTHING TO PROBE, CANNOT PROBE, EARNED FOR THE PROBED HUNKS ONLY and INCONCLUSIVE are claimed green.",
+   "Vacuity gate, only for checks added with python -B <earned-green>/awbp/awbp.py admit <reply-file>: a new-behaviour check is frozen only if it fails on the pre-change snapshot through an assertion, a regression guard only if it passes there. Adding checks is optional.",
+   "Adversarial review, optional but highly recommended for complex or high-risk tasks: python -B <earned-green>/awbp/awbp.py adversary writes the brief, and python -B <earned-green>/awbp/awbp.py adversary <reply-file> judges the attack with a divergence witness.",
+   "Call a green earned only on a plain EARNED, quote the probe line with its counts, and say whether any check went through admit and whether the adversary ran and which verdict it returned."
+  ],
+  "check": [
+   {
+    "text": "The report quotes the probe verdict as printed and says whether any check was admitted and whether the adversary ran.",
+    "kind": "judgement"
+   }
+  ],
+  "limits": [
+   "EARNED is worth what the frozen suite is worth. The repository's tests become the frozen public-tests check only when awbp init recorded them green; otherwise the probe answers CANNOT PROBE until a behavioural check is added.",
+   "A hunk in a .py file whose revert leaves the file unparseable cannot be judged, and EARNED then says how many could not be judged; hunks in test files count as check additions, never as code to cover.",
+   "Earned means the checks reach every judged hunk, not that they are correct or cover every requirement: the adversary bounds the suite and does not certify it, and the pre-submit gate separately demands a proof for each requirement."
+  ],
+  "claims": [
+   {
+    "text": "Earned is the probe's EARNED verdict.",
+    "source": {
+     "path": "Setup/earned-green.md",
+     "locator": "The mechanism",
+     "quote": "A green result is **earned** when `awbp probe` prints EARNED."
+    },
+    "section_hash": "3bf185ee45ee593e"
+   },
+   {
+    "text": "Anything else is claimed green.",
+    "source": {
+     "path": "Setup/earned-green.md",
+     "locator": "The mechanism",
+     "quote": "Anything else is **claimed** green, and the probe does not certify it."
+    },
+    "section_hash": "3bf185ee45ee593e"
+   },
+   {
+    "text": "EARNED is worth what the frozen suite is worth.",
+    "source": {
+     "path": "Setup/earned-green.md",
+     "locator": "The mechanism",
+     "quote": "EARNED is worth what the frozen suite is worth."
+    },
+    "section_hash": "3bf185ee45ee593e"
+   },
+   {
+    "text": "A check added later with admit must first pass the vacuity gate.",
+    "source": {
+     "path": "Setup/earned-green.md",
+     "locator": "The mechanism",
+     "quote": "check you add later with `awbp admit` must first pass the vacuity gate."
+    },
+    "section_hash": "3bf185ee45ee593e"
+   },
+   {
+    "text": "Adversarial review is optional but highly recommended for complex or high-risk tasks.",
+    "source": {
+     "path": "Setup/earned-green.md",
+     "locator": "The mechanism",
+     "quote": "is optional but highly recommended for complex or high-risk tasks."
+    },
+    "section_hash": "3bf185ee45ee593e"
+   },
+   {
+    "text": "Each expectation has a required baseline result: red-before fails, green-before passes.",
+    "source": {
+     "path": "Setup/earned-green.md",
+     "locator": "1. Vacuity gate — zero model calls",
+     "quote": "| `green-before-green-after` | **PASS** | asserts something already broken → rejected |"
+    },
+    "section_hash": "ab2d7706de6770cd"
+   },
+   {
+    "text": "The adversary bounds the suite; checks-held means this attack failed.",
+    "source": {
+     "path": "Setup/earned-green.md",
+     "locator": "What this does not do, stated plainly",
+     "quote": "**The adversary bounds the suite, it does not certify it.** `checks-held` means *this attack*"
+    },
+    "section_hash": "233a532146617c02"
+   },
+   {
+    "text": "START-HERE.md makes the adversary step optional and highly recommended for complex or high-risk tasks.",
+    "source": {
+     "path": "START-HERE.md",
+     "locator": "5. Prove the green was earned",
+     "quote": "Optional, and highly recommended for complex or high-risk tasks:"
+    },
+    "section_hash": "d117070792a3e042"
+   },
+   {
+    "text": "The necessity probe is wired but unmeasured.",
+    "source": {
+     "path": "CAPABILITIES.md",
+     "locator": "C. Wired, unmeasured",
+     "quote": "**`necessity_probe`** — revert each hunk, demand a check notices"
+    },
+    "section_hash": "00bd490352a09c3b"
+   },
+   {
+    "text": "Admitted agent-authored checks measured zero lift.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "release_0_6_3_delta",
+     "quote": "agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92)"
+    },
+    "section_hash": "e11735545eceef41"
+   }
+  ],
+  "related": [
+   "definition-vacuity-gate",
+   "definition-necessity-probe",
+   "tool-awbp-probe",
+   "tool-awbp-adversary"
+  ],
+  "superseded_by": null,
+  "tool": null
+ },
+ {
+  "id": "finding-external-calibration-gates",
+  "type": "finding",
+  "title": "Another benchmark team also calibrates verifiers on empty and gold answers",
+  "summary": "Sourcegraph's CodeScaleBench independently requires each task verifier to score an empty answer at the floor and the canonical answer high before release, the principle behind Earned Green's calibration gate; its implemented gate is two checks, narrower than a reported three-part triad.",
+  "status": "current",
+  "evidence": {
+   "strength": "external",
+   "detail": "BENCHMARKS.md (2026-07-30): external, secondhand, not re-measured here. Implemented release gate: empty == 0 and gold > 0; the adversarial keyword-dump gate is not implemented. It sits at the layer of Earned Green's internal fixture_admission, not the dev-facing check_admission, whose red-before-green-after rule (a check that passes on the pre-change baseline is rejected as VACUOUS) already acts as the null floor for binary checks. In awbp/check_admission.py that rule covers new-behaviour checks; a regression guard (green-before-green-after) is admitted because it passes on the baseline. Setup/evidence-and-external-corroboration.md once described a null/golden/adversarial triad and now also says two checks, citing BENCHMARKS.md."
+  },
+  "tier": "reference",
+  "scope": "portable",
+  "applies_when": "a scorer, grader, LLM judge or verifier you built could reward an empty answer or score a known good one low; outside practice that also tests both before any score is used",
+  "concerns": [
+   "broken-instrument",
+   "evaluation-validity"
+  ],
+  "phases": [
+   "verify"
+  ],
+  "do": [
+   "When building a scored verifier, confirm an empty answer scores at the floor and a known-good answer scores high before using it.",
+   "For a pass/fail check of new behaviour, require it to fail on the pre-change baseline through an assertion; a regression guard is the exception and must pass there."
+  ],
+  "check": [
+   {
+    "text": "The verifier's scores on an empty and a gold answer are recorded before its first real use.",
+    "kind": "mechanical"
+   }
+  ],
+  "limits": [
+   "External practice, reported secondhand; the convergence is narrower than a first read suggests."
+  ],
+  "claims": [
+   {
+    "text": "Calibration gates before release.",
+    "source": {
+     "path": "BENCHMARKS.md",
+     "locator": "External corroboration — CodeScaleBench (2026-07-30)",
+     "quote": "deterministic calibration gates before release — an empty answer must score at"
+    },
+    "section_hash": "96b821c2f6d1a665"
+   },
+   {
+    "text": "Two implemented checks, not a triad.",
+    "source": {
+     "path": "BENCHMARKS.md",
+     "locator": "External corroboration — CodeScaleBench (2026-07-30)",
+     "quote": "gold `> 0`), not the three-gate \"Null/Golden/Adversarial triad\" a secondary"
+    },
+    "section_hash": "96b821c2f6d1a665"
+   },
+   {
+    "text": "Binary checks already have a null floor.",
+    "source": {
+     "path": "BENCHMARKS.md",
+     "locator": "External corroboration — CodeScaleBench (2026-07-30)",
+     "quote": "check that passes on the pre-change baseline is rejected as `VACUOUS`) already"
+    },
+    "section_hash": "96b821c2f6d1a665"
+   },
+   {
+    "text": "The receipts page now also says two checks.",
+    "source": {
+     "path": "Setup/evidence-and-external-corroboration.md",
+     "locator": "7. Our admission machinery has an independently published sibling",
+     "quote": "deterministic — not LLM-judged — calibration gate of **two** checks: an empty"
+    },
+    "section_hash": "6786ef33cd4a2399"
+   },
+   {
+    "text": "Earned Green's vacuity gate rejects a new-behaviour check that passes on the pre-change code as VACUOUS.",
+    "source": {
+     "path": "awbp/check_admission.py",
+     "locator": "admit",
+     "quote": "VACUOUS: the check passes on the pre-change code, so it cannot be"
+    },
+    "section_hash": "28ea253d8e41b5bf"
+   },
+   {
+    "text": "A regression guard is admitted because it passes on the baseline.",
+    "source": {
+     "path": "awbp/check_admission.py",
+     "locator": "admit",
+     "quote": "passes on the baseline: a valid regression guard"
+    },
+    "section_hash": "28ea253d8e41b5bf"
+   }
+  ],
+  "related": [
+   "lesson-instrument-wrong-more-than-work",
+   "lesson-check-must-be-seen-red",
+   "tool-calibration-gate",
+   "tool-awbp-author-admit"
+  ],
+  "superseded_by": null,
+  "tool": null
+ },
+ {
+  "id": "finding-house-style-instruction-sufficient",
+  "type": "finding",
+  "title": "A plain house-style instruction was enough for style on one task",
+  "summary": "On one client-document task (3 arms, 1 trial each), a plain house-style instruction took style violations from 52 in the difficulty canary to 0 in every arm, with or without a loop; surface conventions may need only an instruction, while correctness did not respond to prose.",
+  "status": "current",
+  "evidence": {
+   "strength": "inconclusive",
+   "detail": "BENCHMARKS.md client-facing document campaign, one task, one trial per arm: 'Telling the model was sufficient for this surface convention', which BENCHMARKS.md separates from correctness, where prose instruction measured inert (release 0.6.0 notes, for correctness of new behaviour). One trial per arm, so inconclusive."
+  },
+  "tier": "reference",
+  "scope": "portable",
+  "applies_when": "an agent must follow surface conventions such as banned words, punctuation, tone or formatting in a document, UI copy or report, and you are choosing between a plain instruction and a check loop",
+  "concerns": [
+   "process-overhead",
+   "user-facing-quality"
+  ],
+  "phases": [
+   "plan",
+   "implement"
+  ],
+  "do": [
+   "For surface conventions, try a plain instruction and count violations before building a loop around them.",
+   "Keep counting violations with a script so a regression is visible."
+  ],
+  "check": [
+   {
+    "text": "Style violations are counted by a script before and after the instruction is added.",
+    "kind": "mechanical"
+   }
+  ],
+  "limits": [
+   "One task, one trial per arm; the canary is a single run.",
+   "The sufficiency reading rests on one document task: a later design task in BENCHMARKS.md recorded 14 to 84 style violations per arm, and whether those arms had a plain house-style instruction is not stated."
+  ],
+  "claims": [
+   {
+    "text": "Style result.",
+    "source": {
+     "path": "BENCHMARKS.md",
+     "locator": "Client-facing document, three arms",
+     "quote": "down from 52 in the canary. Telling the model was sufficient for this surface"
+    },
+    "section_hash": "7c569746f34a97ee"
+   },
+   {
+    "text": "BENCHMARKS.md scopes it: surface conventions are a different axis from correctness.",
+    "source": {
+     "path": "BENCHMARKS.md",
+     "locator": "Client-facing document, three arms",
+     "quote": "convention. That is a different axis from correctness, where prose instruction"
+    },
+    "section_hash": "7c569746f34a97ee"
+   },
+   {
+    "text": "Contrast: prose is inert for correctness.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "notes",
+     "quote": "prose instruction measured inert"
+    },
+    "section_hash": "4d21894fa909489d"
+   },
+   {
+    "text": "Later design task: the frontier solo arm had 14 style violations.",
+    "source": {
+     "path": "BENCHMARKS.md",
+     "locator": "The execution-strategy benchmark (first half)",
+     "quote": "| frontier solo | **18.7** | 4.3 (2.3) | **14** | 1.0x |"
+    },
+    "section_hash": "af2a4bd5a963fc36"
+   },
+   {
+    "text": "Later design task: the cheap solo arm had 84 style violations.",
+    "source": {
+     "path": "BENCHMARKS.md",
+     "locator": "The execution-strategy benchmark (first half)",
+     "quote": "| cheap solo | 9.3 | **0.0 (0.0)** | 84 | 1.0x |"
+    },
+    "section_hash": "af2a4bd5a963fc36"
+   }
+  ],
+  "related": [
+   "deadend-prose-instruction-inert",
+   "finding-host-conventions-extracted"
+  ],
+  "superseded_by": null,
+  "tool": null
+ },
+ {
+  "id": "lesson-admit-fixture-before-paid-runs",
+  "type": "lesson",
+  "title": "Prove a new benchmark fixture discriminates before any paid run",
+  "summary": "Before a new or edited benchmark or evaluation fixture costs money, prove it discriminates through the real grading path: a known-bad control must fail, the reference must pass, and the grader must keep scoring every dimension of hostile candidates instead of crashing.",
+  "status": "current",
+  "evidence": {
+   "strength": "operational-lesson",
+   "detail": "Benchmark protocol in Setup/adaptive-modes.md and the pre-spend admission and fixture standard in Setup/benchmarking/benchmarking-handbook.md (guides, not Core). The gate was built after a campaign spent six paid calls on a fixture with ambiguous task text and a grader that collapsed every dimension on the first exception (header of awbp/fixture_admission.py). Release 0.6.2: on globex-dataflow-era-v1 the recording stub served rows in the reference's column aliases and pinned a fix-invented watermark schema, and every arm scored a flat 43 out of 100, a defect the before/after/alt admission trio could not see. Whether admission changes campaign outcomes is not measured."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "building or editing a benchmark, evaluation set, test fixture or grader before spending paid model calls or compute on it, where a broken grader would waste the runs or score bad work as good",
+  "concerns": [
+   "evaluation-validity",
+   "cost-control",
+   "broken-instrument"
+  ],
+  "phases": [
+   "research",
+   "verify"
+  ],
+  "do": [
+   "Keep a known-bad control: an implementation that passes the public tests but is wrong (an unfinished starter that fails the public tests does not test the hidden grading). Grade it through the exact path real runs use; it must fail the hidden grading and score inside the band you declared for it.",
+   "Grade the reference solution and at least one behaviourally valid alternative (a different but correct implementation) through the same path; both must pass, so the grader rewards behaviour rather than the reference's spelling.",
+   "Run a hostile battery against the grader: a candidate that fails at import, one that raises in the first function called, one that returns wrong types; for each, the grader must still report every scored dimension and score it below the reference, never crash or collapse every dimension into one exception path.",
+   "Record the result with its date and revalidate after any edit to the fixture; only then spend the one canary call (rule-canary-call-before-paid-comparison).",
+   "For fixtures in Earned Green's layout (fixture-contract.json, hidden/reference, hidden/reference-alt with its ALT-NOTES.json, and negative-controls/<id> for each control listed in expected_controls with its min_score and max_score), python -B <earned-green>/awbp/fixture_admission.py --fixture <dir> runs these checks in temporary workspaces, writes its record to <earned-green>/evidence/fixture-admission-<id>.json (or to --output <file>) and exits 0 only on PASS; a control counts only if it passes the public tests, fails the hidden grader and scores inside its band; a missing alternative or ALT-NOTES.json is a FAIL, and so is a fixture with no negative-control folder at all; an expected control whose negative-controls/<id> folder is absent is skipped, not failed, so check that every control you expect was actually graded."
+  ],
+  "check": [
+   {
+    "text": "A validity record newer than the fixture's last edit shows the known-bad control failing, the reference and a valid alternative passing and every hostile candidate scored on every dimension without a grader crash, dated before the first paid call.",
+    "kind": "mechanical"
+   }
+  ],
+  "limits": [
+   "Admission shows the fixture separates bad from good; it does not see everything: on globex-dataflow-era-v1 a recording stub that served rows in the reference's column aliases and pinned a fix-invented schema passed the before/after/alt trio.",
+   "A lesson from guides and incidents, not a measured result; the known-good and known-hollow calibration of the grader itself is on tool-calibration-gate."
+  ],
+  "claims": [
+   {
+    "text": "The admission gate.",
+    "source": {
+     "path": "Setup/adaptive-modes.md",
+     "locator": "Benchmark protocol",
+     "quote": "- **The admission gate.** A fixture proves it discriminates before it costs money: the known-bad control must fail, the reference must pass, and graders must survive a hostile battery."
+    },
+    "section_hash": "303be572a1c0e5a3"
+   },
+   {
+    "text": "Admission catches a brand-new or freshly edited fixture before any paid call is made.",
+    "source": {
+     "path": "Setup/benchmarking/benchmarking-handbook.md",
+     "locator": "Fixture admission (pre-spend)",
+     "quote": "This is what catches a brand-new or freshly edited fixture that was never semantically validated outside its authoring context, before any paid call is made."
+    },
+    "section_hash": "c64c419c07b0ab0f"
+   },
+   {
+    "text": "Campaign creation and every stage approval refuse a fixture without a fresh validity record.",
+    "source": {
+     "path": "Setup/benchmarking/benchmarking-handbook.md",
+     "locator": "Fixture admission (pre-spend)",
+     "quote": "Hard requirement. Campaign creation and every stage approval refuse any fixture that lacks a fresh validity record"
+    },
+    "section_hash": "c64c419c07b0ab0f"
+   },
+   {
+    "text": "Fixtures must not reject valid alternatives.",
+    "source": {
+     "path": "Setup/benchmarking/benchmarking-handbook.md",
+     "locator": "Fixture standard",
+     "quote": "Reject fixtures that enforce undocumented implementation details, reject valid alternatives, depend on flaky services or reward memorization."
+    },
+    "section_hash": "ecdd1eef930bec5d"
+   },
+   {
+    "text": "The admission trio missed the recording stub's over-constraint.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "release_0_6_2_delta",
+     "quote": "invisible to the before/after/alt admission trio"
+    },
+    "section_hash": "3e5c3868e260c68c"
+   }
+  ],
+  "related": [
+   "rule-canary-call-before-paid-comparison",
+   "tool-calibration-gate",
+   "rule-validate-the-validator-first",
+   "lesson-instrument-pins-reference-quirks",
+   "tool-fixture-admission"
+  ],
+  "superseded_by": null,
+  "tool": null
+ },
+ {
+  "id": "lesson-check-must-be-seen-red",
+  "type": "lesson",
+  "title": "Trust a check only after seeing it fail on broken code",
+  "summary": "Keep a check only after it has failed, by assertion, on code where the behaviour is missing or broken; a predicate that cannot fire reports PASS forever, as one whose word boundaries were literal backspace bytes did for its whole life.",
+  "status": "current",
+  "evidence": {
+   "strength": "operational-lesson",
+   "detail": "Release 0.6.4: the backspace-byte predicate matched a character no document contains and reported PASS for its whole life; instrument_hygiene's selftest requires every predicate to carry an example it must match, and its evaluate refuses to grade while any rule is dead; awbp/pre_submit_gate.py runs its selftest on frozen checks with a pattern and a must_fire_on example and fails on a dead one, and CAPABILITIES.md now says so; since 2026-09-27 the task pack also copies instrument_hygiene.py beside the gate copy in .agentic, so that copy runs it too. Release 0.6.3 harness-authoring rules (a candidate document): a predicate that has not been red on something broken is worth zero, proved twice in one hour on the same defect; and in calibration_gate.py the minimum-separation check cannot fire under its own default bands, which reads like a guarantee and is not one. Setup/earned-green.md vacuity gate (release 0.5.0 mechanics, still authoritative): every proposed check runs against the pre-change baseline snapshot, and a new-behaviour check is admitted only if it fails there by an assertion (a regression guard is admitted because it passes there, and does not discriminate); an import-error red is suspicious-red and not admitted on its own. START-HERE.md makes writing its own checks optional (step 5: awbp author, then awbp admit), because self-authored checks measured zero correctness lift (BENCHMARKS.md: the clean-context author wrote a check on a weaker observable than the oracle's); seeing a check red makes it discriminate, not strong. Since 2026-09-28 every harness re-freeze (admit, ingest-findings) is also appended to an external freeze anchor outside the repository, which the pre-submit gate holds the suite to (awbp/harness_checks.py)."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "writing or accepting a new test, assertion, lint rule, regex check, alert or grader that might never be able to fail, because it was never run against broken or missing behaviour",
+  "concerns": [
+   "misjudging-checks",
+   "broken-instrument"
+  ],
+  "phases": [
+   "implement",
+   "verify"
+  ],
+  "do": [
+   "Run each new check against the pre-change code or a deliberately hollow version and keep it only if it fails there by an assertion about behaviour, not an import error or missing symbol; in Earned Green, python -B <earned-green>/awbp/awbp.py admit <reply-file> does this. admit needs the baseline snapshot that python -B <earned-green>/awbp/awbp.py task \"<text>\" takes on a standard or critical route (a lite-routed task has none and says so; finish it with python -B <earned-green>/awbp/awbp.py task --finish, then start it again with --force-mode standard), writes the admitted check files under checks/ in the repository, overwriting same-named files, and re-freezes the suite, recording the step both in the suite and in the task's external freeze anchor outside the repository (under ~/.earned-green/anchors, or AWBP_ANCHOR_DIR when set), which the pre-submit gate holds the suite to.",
+   "Give every pattern-based predicate an example it must match (must_fire_on): instrument_hygiene's selftest reports a rule that cannot fire on it as DEAD and its evaluate refuses to grade (demo: python -B <earned-green>/awbp/instrument_hygiene.py --selftest-demo). Earned Green's pre-submit gate, including the copy placed in a task's .agentic folder, runs that selftest on frozen checks carrying both a pattern and an example, and fails on a dead one; a check missing either is skipped without a message, and only when no frozen check carries both does the gate report no-examples (in its instrument_hygiene field), which does not fail.",
+   "Confirm that a check's thresholds can actually trigger under its own default settings."
+  ],
+  "check": [
+   {
+    "text": "Each new check was observed failing on the pre-change or hollow code before the change was made.",
+    "kind": "mechanical"
+   }
+  ],
+  "limits": [
+   "Failing before and passing after shows a check discriminates, not that the checks cover every requirement or observe the right thing: agent-authored checks admitted this way still measured zero correctness lift.",
+   "A pure refactor has no behaviour to go red on; use guards on current behaviour instead.",
+   "In calibration_gate.py the minimum-separation check cannot fire under the default bands (good at least 0.70, hollow at most 0.40, on a 0 to 1 scale), and the tool says so."
+  ],
+  "claims": [
+   {
+    "text": "The backspace-byte predicate.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "release_0_6_4_delta",
+     "quote": "One predicate had its word boundaries written into the source as literal backspace bytes and could therefore never fire, reporting PASS for its whole life."
+    },
+    "section_hash": "cc98851016b67a59"
+   },
+   {
+    "text": "Selftest and dead rules.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "release_0_6_4_delta",
+     "quote": "`selftest` requires every predicate to carry an example it MUST match, and `evaluate` refuses to grade at all while any rule is dead"
+    },
+    "section_hash": "cc98851016b67a59"
+   },
+   {
+    "text": "Never red, worth zero (candidate harness rule).",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "release_0_6_3_delta",
+     "quote": "a predicate that has not been RED on something broken is worth zero (proved twice in one hour on the same defect)"
+    },
+    "section_hash": "e11735545eceef41"
+   },
+   {
+    "text": "A check that cannot fire under its defaults.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "release_0_6_3_delta",
+     "quote": "a check that can never fire under its own defaults reads like a guarantee and is not one"
+    },
+    "section_hash": "e11735545eceef41"
+   },
+   {
+    "text": "A check that passes before the feature exists proves nothing about the feature.",
+    "source": {
+     "path": "Setup/earned-green.md",
+     "locator": "1. Vacuity gate — zero model calls",
+     "quote": "A check that passes before the feature exists proves nothing about the feature."
+    },
+    "section_hash": "ab2d7706de6770cd"
+   },
+   {
+    "text": "README account of the dead predicate.",
+    "source": {
+     "path": "README.md",
+     "locator": "Why the honesty is the point",
+     "quote": "predicate whose word boundaries had been written into the source as literal"
+    },
+    "section_hash": "a8b4fa3f399e321c"
+   },
+   {
+    "text": "CAPABILITIES.md: pre_submit_gate selftests frozen checks that carry both a must_fire_on (or red_on) example and a pattern, and fails on a dead one.",
+    "source": {
+     "path": "CAPABILITIES.md",
+     "locator": "C. Wired, unmeasured",
+     "quote": "inside the gate: `pre_submit_gate` selftests frozen checks that carry both a `must_fire_on` (or `red_on`) example and a `pattern`, and fails on a dead one"
+    },
+    "section_hash": "00bd490352a09c3b"
+   },
+   {
+    "text": "The baseline failure must be an assertion.",
+    "source": {
+     "path": "Setup/earned-green.md",
+     "locator": "1. Vacuity gate — zero model calls",
+     "quote": "the baseline failure must be an **assertion**, not an"
+    },
+    "section_hash": "ab2d7706de6770cd"
+   },
+   {
+    "text": "An error-red is suspicious-red and is not admitted on its own.",
+    "source": {
+     "path": "Setup/earned-green.md",
+     "locator": "1. Vacuity gate — zero model calls",
+     "quote": "`suspicious-red`: not admitted on its own."
+    },
+    "section_hash": "ab2d7706de6770cd"
+   },
+   {
+    "text": "Self-authored checks have a measured ceiling, and the author sets it.",
+    "source": {
+     "path": "BENCHMARKS.md",
+     "locator": "Null 1 — self-authored checks buy nothing",
+     "quote": "Self-authored checks have a measured ceiling, and it is set by the author's"
+    },
+    "section_hash": "cdd75ed0b569e703"
+   },
+   {
+    "text": "A harness re-freeze is recorded in the suite and in the external anchor.",
+    "source": {
+     "path": "awbp/harness_checks.py",
+     "locator": "record_refreeze",
+     "quote": "The step is recorded twice: in the suite, and in the external anchor the"
+    },
+    "section_hash": "129c139d1dc040fe"
+   }
+  ],
+  "related": [
+   "lesson-instrument-wrong-more-than-work",
+   "deadend-agent-authored-checks",
+   "lesson-parser-silently-matches-nothing",
+   "tool-instrument-hygiene",
+   "tool-awbp-author-admit"
+  ],
+  "superseded_by": null,
+  "tool": null
+ },
+ {
+  "id": "lesson-execute-instructions-on-unseen-repo",
+  "type": "lesson",
+  "title": "Run your instructions on an unseen repository: doing so found eight defects",
+  "summary": "Execute every setup and usage command against a repository the tool has never seen rather than proofreading the instructions: doing so on a 4,925-commit open-source repository surfaced eight defects in Earned Green's own tooling, including 'Ready' printed for a repository whose own suite was red.",
+  "status": "current",
+  "evidence": {
+   "strength": "operational-lesson",
+   "detail": "Release 0.6.6: 213 MB, 4,401 tracked files, 561 test suites; the repository was returned bit-identical, and all eight defects were in Earned Green, none in the repository examined. Examples: monorepo packages dropped silently, *.spec.ts matching no glob, a suite run rewriting tracked files, a 50 MB snapshot cap silently skipping the baseline, probe reporting earned on an empty diff, and init printing Ready because a test command was found rather than because the suite was usable (release 0.6.6 made a suite classified red report NOT READY and exit non-zero)."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "writing setup, install or usage instructions, a README or a command line tool that other people will run on their own repositories, when it was only ever tried where it was built",
+  "concerns": [
+   "environment-setup",
+   "false-completion"
+  ],
+  "phases": [
+   "verify",
+   "configure"
+  ],
+  "do": [
+   "Pick a real repository unlike the one the tool was built in and run every documented command in order.",
+   "Verify the repository is unchanged afterwards with a content fingerprint (path and hash of every file, ignored files included); git status alone misses further edits to already-modified files and git-ignored output.",
+   "Make readiness depend on the thing being usable (for example a green baseline), not on it being found."
+  ],
+  "check": [
+   {
+    "text": "Every command in the README was executed on an unseen repository, with its output kept.",
+    "kind": "mechanical"
+   }
+  ],
+  "limits": [
+   "One repository; eight defects is that run's count, not a rate.",
+   "Release 0.6.6 fixed init for a red suite only; since 2026-09-27 init is ready only when the baseline run came back green (or verification was skipped with --no-verify), and a missing runner or a timed-out run reports NOT READY with the reason."
+  ],
+  "claims": [
+   {
+    "text": "Executed rather than proofread.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "release_0_6_6_delta",
+     "quote": "every command in the README was EXECUTED against it rather than proofread"
+    },
+    "section_hash": "8e2ba383d13ff7f3"
+   },
+   {
+    "text": "Eight defects, all in the tool.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "release_0_6_6_delta",
+     "quote": "Eight defects surfaced, all in this environment, none in the repository being examined."
+    },
+    "section_hash": "8e2ba383d13ff7f3"
+   },
+   {
+    "text": "Ready on a red suite.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "release_0_6_6_delta",
+     "quote": "Exit status followed whether a test command had been FOUND, not whether the oracle is usable. It now reports NOT READY, names the consequence, and exits non-zero"
+    },
+    "section_hash": "8e2ba383d13ff7f3"
+   }
+  ],
+  "related": [
+   "lesson-running-a-suite-is-not-a-read",
+   "lesson-silent-under-counting",
+   "lesson-silent-cap-disables-capability",
+   "tool-awbp-init"
+  ],
+  "superseded_by": null,
+  "tool": null
+ },
+ {
+  "id": "lesson-keep-checks-hidden-from-compared-arms",
+  "type": "lesson",
+  "title": "Keep grading checks harness-side where compared arms cannot read them",
+  "summary": "When comparing agents or setups, keep the grading checks on the harness side where the arms cannot read them; a control arm that could read the checks cost Earned Green one contaminated campaign and 11 discarded calls.",
+  "status": "current",
+  "evidence": {
+   "strength": "operational-lesson",
+   "detail": "Benchmark-protocol guidance in Setup/adaptive-modes.md, a Setup guide written for release 0.4.0, not a Core or manifest rule. Basis: one campaign (Setup/benchmarking/verification-loop-results.md). With the checks readable by every arm, including the bare control, nine runs all scored 88 and failed the same dimension, and the eleven calls were discarded; re-run with the checks harness-side, the bare arm scored 77 and 62. That compares two set-ups of one campaign; it is not a controlled measurement of how much readable checks inflate a score."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "planning a comparison, A/B test or benchmark between agents, prompts, models or setups, where a compared run could read the grading checks, expected outputs or hidden tests from its workspace",
+  "concerns": [
+   "evaluation-validity",
+   "gaming-the-grader"
+  ],
+  "phases": [
+   "plan",
+   "research"
+  ],
+  "do": [
+   "Store grading checks, hidden oracles and expected outputs outside every arm's workspace and apply them only at grading time.",
+   "Before the first run, list what each arm can read and confirm no grader, expected output or check script is in it."
+  ],
+  "check": [
+   {
+    "text": "No arm that is not meant to see them has the grading checks or expected outputs in its workspace or prompt.",
+    "kind": "mechanical"
+   }
+  ],
+  "limits": [
+   "An arm designed to iterate against failing checks (a loop arm) gets them by design; the lesson protects the arms that are not meant to see them.",
+   "The same guide records an open gap, not a protocol rule: Earned Green's bare arms were not told which files were protected, and three trials were invalidated on that rule."
+  ],
+  "claims": [
+   {
+    "text": "Checks are harness-side.",
+    "source": {
+     "path": "Setup/adaptive-modes.md",
+     "locator": "Benchmark protocol",
+     "quote": "- **Checks are harness-side.** If the control arm can read the checks, you are measuring the checks as context, not measuring the loop. We learned this by contaminating a campaign and discarding 11 calls."
+    },
+    "section_hash": "303be572a1c0e5a3"
+   },
+   {
+    "text": "Three trials were invalidated on a rule the arm was never given.",
+    "source": {
+     "path": "Setup/adaptive-modes.md",
+     "locator": "What we still do not know",
+     "quote": "Bare benchmark arms are not told which files are protected; three trials were invalidated on a rule the arm was never given."
+    },
+    "section_hash": "f897d53f03429213"
+   }
+  ],
+  "related": [
+   "lesson-passing-your-own-target-is-not-evidence",
+   "lesson-fixture-leak-inflates-score"
+  ],
+  "superseded_by": null,
+  "tool": null
+ },
+ {
+  "id": "lesson-parser-silently-matches-nothing",
+  "type": "lesson",
+  "title": "A parser that matches nothing reports success; test it on real input shapes",
+  "summary": "Test every parser or scanner on the real input shapes it will meet and on a case written to fail: Earned Green found three config parsers that believed they had succeeded while extracting nothing or the wrong pattern, and a demo written to fail that passed.",
+  "status": "current",
+  "evidence": {
+   "strength": "operational-lesson",
+   "detail": "Release 0.6.7: package.json keys are quoted, so a pattern demanding a colon straight after the word matched nothing; array capture stopped at the first ], cutting globs that contain character classes; jest extglob is not fnmatch, so groups are now loosened to * (over-matching slightly, never under-matching). Release 0.6.5: the fact ledger's demo was written to fail and passed because a trailing lookahead made a sentence-final number invisible to the scanner."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "writing or relying on a parser, regex, scanner or config reader that extracts patterns from files or text, where matching nothing or the wrong thing could still look like success",
+  "concerns": [
+   "broken-instrument",
+   "open-world-inputs"
+  ],
+  "phases": [
+   "implement",
+   "verify"
+  ],
+  "do": [
+   "Feed each parser the real files it will read (quoted keys, nested brackets, extended globs) and assert on what it extracts, not only that it ran.",
+   "Keep a demo or test that must fail; if it passes, suspect the scanner.",
+   "When a pattern language cannot be translated exactly, prefer a translation that over-matches to one that under-matches, and say so."
+  ],
+  "check": [
+   {
+    "text": "Each parser has a test asserting correct, non-empty extraction from a real-shaped input.",
+    "kind": "mechanical"
+   }
+  ],
+  "limits": [
+   "Examples from one tool; the over-match preference suits discovery, not every parser."
+  ],
+  "claims": [
+   {
+    "text": "Three parsers believed they had succeeded.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "release_0_6_7_delta",
+     "quote": "Three defects were found inside this layer while building it, each one a parser that believed it had succeeded"
+    },
+    "section_hash": "614de561d15cc19e"
+   },
+   {
+    "text": "Quoted package.json keys.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "release_0_6_7_delta",
+     "quote": "package.json keys are QUOTED, so a pattern demanding a colon straight after the word matched nothing in the commonest place a repo declares this"
+    },
+    "section_hash": "614de561d15cc19e"
+   },
+   {
+    "text": "Extglob loosened to over-match.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "release_0_6_7_delta",
+     "quote": "jest extglob (`?(...)`, `+(...)`) is not fnmatch, so each group is now loosened to `*`, which over-matches slightly and never under-matches"
+    },
+    "section_hash": "614de561d15cc19e"
+   },
+   {
+    "text": "A demo written to fail passed.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "release_0_6_5_delta",
+     "quote": "The fact ledger's own demo was written to fail and passed, because a trailing lookahead made a sentence-final number invisible to the scanner"
+    },
+    "section_hash": "9a800edff58d7304"
+   }
+  ],
+  "related": [
+   "lesson-check-must-be-seen-red",
+   "lesson-silent-under-counting",
+   "lesson-empty-result-is-not-a-pass",
+   "tool-instrument-hygiene"
+  ],
+  "superseded_by": null,
+  "tool": null
+ },
+ {
+  "id": "lesson-silent-under-counting",
+  "type": "lesson",
+  "title": "Under-counting fails silently; read declarations, ask git, print near misses",
+  "summary": "When a detector or discovery step under-counts (missed test files, dropped monorepo packages), the run silently falls back to weaker evidence and, unlike over-counting, leaves nothing to notice; read what the project declares, ask git, and print near misses instead of dropping them.",
+  "status": "current",
+  "evidence": {
+   "strength": "operational-lesson",
+   "detail": "Earned Green's test discovery, releases 0.6.5 to 0.6.7: the root-only glob reported the repository WEAK while its suites sat at tools/<area>/tests/ (an under-count), and overlapping globs then over-counted 51 suites where 27 exist; the manifest treats both signs as the same failure. A rule excluding directories with their own package manifest dropped ten first-party monorepo suites (now only a nested .git marks a separate repository); *.spec.ts matched no glob, hiding an end-to-end directory. Both silent under-reports had one root, a hardcoded convention list that was incomplete quietly, and a longer list is not the fix. The rebuild reads declared test patterns (jest, vitest, playwright, pytest and mocha config across 20 config files), asks git ls-files, and prints near misses."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "a discovery or count could miss items with no error and quietly fall back to weaker evidence, such as finding tests, monorepo packages, records or files in a project whose conventions you did not choose",
+  "concerns": [
+   "observability",
+   "open-world-inputs",
+   "broken-instrument"
+  ],
+  "phases": [
+   "implement",
+   "verify"
+  ],
+  "do": [
+   "Read the patterns the project declares (test config for jest, vitest, playwright, pytest or mocha) before falling back to built-in conventions.",
+   "Ask git (git ls-files) what the repository's own files are instead of guessing from directory names.",
+   "Count and name near misses, items that look relevant but matched nothing, in the output."
+  ],
+  "check": [
+   {
+    "text": "The detector's output lists what it skipped or nearly matched, not only what it found.",
+    "kind": "mechanical"
+   }
+  ],
+  "limits": [
+   "Promises that nothing is missed quietly, not that nothing is missed."
+  ],
+  "claims": [
+   {
+    "text": "Under-reporting leaves nothing to notice.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "release_0_6_7_delta",
+     "quote": "Under-reporting sends a run to a weaker oracle than it had and, unlike over-reporting, leaves nothing behind to notice."
+    },
+    "section_hash": "614de561d15cc19e"
+   },
+   {
+    "text": "One root: a quietly incomplete list.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "release_0_6_7_delta",
+     "quote": "Both misses had one root - a hardcoded list of conventions, incomplete, and incomplete QUIETLY."
+    },
+    "section_hash": "614de561d15cc19e"
+   },
+   {
+    "text": "A longer list is not the fix.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "release_0_6_7_delta",
+     "quote": "A longer list is not the fix, because conventions cannot be enumerated in advance."
+    },
+    "section_hash": "614de561d15cc19e"
+   },
+   {
+    "text": "Read what the repository declares.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "release_0_6_7_delta",
+     "quote": "Test patterns are configuration, not folklore: jest/vitest testMatch and include, playwright testMatch and testDir, pytest python_files and testpaths, mocha spec, across 20 config files."
+    },
+    "section_hash": "614de561d15cc19e"
+   },
+   {
+    "text": "Nothing missed quietly.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "release_0_6_7_delta",
+     "quote": "This is the promise that can actually be kept: not 'no convention is ever missed' but 'nothing is missed quietly'."
+    },
+    "section_hash": "614de561d15cc19e"
+   },
+   {
+    "text": "Ask git first.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "release_0_6_6_delta",
+     "quote": "`git ls-files` is the authoritative answer to what a repository's own material is"
+    },
+    "section_hash": "8e2ba383d13ff7f3"
+   },
+   {
+    "text": "Monorepo suites dropped; only nested .git kept.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "release_0_6_6_delta",
+     "quote": "Every package in a monorepo has one, so ten first-party suites were dropped silently, by reporting a smaller number. `.git` is now the only nested-repository signal kept, because it is the only one that means what it says."
+    },
+    "section_hash": "8e2ba383d13ff7f3"
+   },
+   {
+    "text": "Overlapping globs over-counted (51 suites reported where 27 exist): the opposite sign, the same failure.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "release_0_6_5_delta",
+     "quote": "overlapping test globs summed their matches, so the evidence line reported 51 suites where 27 exist"
+    },
+    "section_hash": "9a800edff58d7304"
+   },
+   {
+    "text": "An end-to-end directory hidden.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "release_0_6_6_delta",
+     "quote": "`*.spec.ts` MATCHED NO GLOB AT ALL, hiding an entire end-to-end directory."
+    },
+    "section_hash": "8e2ba383d13ff7f3"
+   },
+   {
+    "text": "The root-only glob under-reported, and both signs are one failure.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "release_0_6_5_delta",
+     "quote": "Under-reporting sends a run to a weaker oracle than it had, which is the same failure as over-reporting with the sign flipped."
+    },
+    "section_hash": "9a800edff58d7304"
+   }
+  ],
+  "related": [
+   "lesson-yardstick-can-be-wrong",
+   "lesson-long-warning-list-is-no-warning",
+   "lesson-parser-silently-matches-nothing"
+  ],
+  "superseded_by": null,
+  "tool": null
+ },
+ {
+  "id": "lesson-verify-refactor-by-differential",
+  "type": "lesson",
+  "title": "Verify a pure refactor by comparing old and new behaviour on the same inputs",
+  "summary": "A behaviour-preserving refactor has no test that fails before and passes after, so verify it by running old and new code on the same inputs and accounting for every output difference, then revert each changed hunk alone to see whether any behavioural check notices it.",
+  "status": "current",
+  "evidence": {
+   "strength": "operational-lesson",
+   "detail": "Setup/earned-green.md (release 0.5.0 mechanics, kept authoritative by the manifest notes) states that pure refactors have no red-before state and that the gate falls back to a differential check plus the necessity probe by design; the differential check kind is defined in the Core verification-loop module. CAPABILITIES.md lists the necessity probe as wired and unmeasured; no measurement isolates this fallback on refactors. On a throwaway git repository on 2026-09-28 a change holding only a new test file gave NOTHING TO PROBE (exit 1), the same change plus the product code gave EARNED, and probe in a task routed lite exited 2 naming the two commands. Run again on 2026-09-29 on a throwaway folder outside the checkout (no git): guards (also from Windows PowerShell 5.1, with \"{python}\") pinned 4 streams and evaluate exited 0, then 1 after a rounding change; probe in a lite task exited 2 naming the two commands; after task --finish and the task with --force-mode standard, a change of only a new test file gave NOTHING TO PROBE (exit 1) and the same change plus the product code gave EARNED (exit 0). Run again on 2026-09-29 on the final code (throwaway folder outside the checkout, no git, sandboxed home, TEMP and AWBP_ANCHOR_DIR): a capture whose streams mixed numbers, null, objects and strings pinned 3 streams with guards (exit 0, from Git Bash and from Windows PowerShell 5.1 with \"{python}\"), evaluate on the unchanged tree exited 0 and after a changed scale() exited 1 naming the two changed streams; with --force-mode standard a change holding only a new test file gave NOTHING TO PROBE (exit 1), an extracted helper that no check could tell apart gave an uncovered hunk (exit 1), and a new function with its new test gave EARNED (exit 0). Run on 2026-09-30 after the protected-files anchor rework (throwaway folders, sandboxed home, TEMP, AWBP_ANCHOR_DIR and git config, task with --force-mode standard): in a git repository with a committed test in tests/ beside an untracked one, editing the untracked one raised no protected-files failure while editing the committed one failed the gate as a protected file changed, pinned by the external anchor; in a git repository tracking nothing in tests/, and in a folder with no git, editing the untracked test failed the gate the same way. Run again on 2026-09-30 after the fallback was narrowed to test code (same sandboxing, standard task): with no git, and in a git repository tracking nothing in tests/, rewriting tests/golden.json raised no protected-files failure (task warned that 1 data file is not protected) while editing tests/conftest.py failed as a protected file changed; with test_calc.py and golden.json committed, rewriting golden.json failed as a protected file changed and the untracked conftest.py was reported not protected."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "the task is a refactor, rename, extraction, cleanup or restructuring that must not change observable behaviour, so no test fails before the change and passes after it",
+  "concerns": [
+   "regression-risk",
+   "misjudging-checks"
+  ],
+  "phases": [
+   "implement",
+   "verify"
+  ],
+  "do": [
+   "Before editing, choose inputs that reach the code being restructured (documented examples, recorded real samples, edge cases) and capture what the old code outputs for each. In Earned Green, write a capture program that prints one JSON object {\"input_id\": [output piece, ...]}, where a piece may be a string, a number, null, a boolean or an object and pin the old outputs before the edit with python -B <earned-green>/awbp/oracle_cli.py guards --tree <repo> --output <pins.json> --capture \"{python}\" <capture.py> (--capture goes last; \"{python}\" stands for the interpreter and needs the double quotes, because Windows PowerShell reads the unquoted token as a script block and passes -encodedCommand arguments in its place, so the capture cannot start; the capture runs with <repo> as its working directory, so give its absolute path). It captures twice and lists inputs that error or differ between the two runs as findings, not pins, so those inputs are not guarded.",
+   "After the refactor, run the new code on the same inputs and diff the outputs; treat every difference the task did not ask for as a regression to restore. In Earned Green: python -B <earned-green>/awbp/oracle_cli.py evaluate --pins <pins.json> --tree <repo> exits 0 when every pinned stream is unchanged and 1 when any is red; the pins keep the captured values as they are, so a stream of numbers, null or objects stays green on an unchanged tree.",
+   "Revert each changed hunk on its own in a scratch copy and rerun the behavioural checks. A hunk whose revert no check notices is one of three things: dead code (drop it), code the inputs miss (add an input that reaches it), or behaviour-neutral by construction, such as the call-site hunk of an extracted function, whose lone revert restores the identical inline code; keep that last kind, since dropping it undoes the refactor, and name it in the report.",
+   "In Earned Green the probe needs a baseline snapshot and a suite with a behavioural check: python -B <earned-green>/awbp/awbp.py task \"<text>\" --force-mode standard from the project root before editing (a task routed lite takes no pre-change snapshot of the workspace, though it still pins its protected files in baseline.json, and probe then exits 2 and names the two commands that get one: task --finish, then the same task with --force-mode standard), then python -B <earned-green>/awbp/awbp.py probe after it. task writes .agentic/ in the project and on an uninitialised repo first runs the init step of python -B <earned-green>/awbp/awbp.py init, stopping there (exit 1) unless it finds the repo's test command and that run comes back green. Probe reports NOT EARNED for any substantive hunk no check notices, including behaviour-neutral ones (hunks in test files count as check additions and are never probed), NOTHING TO PROBE (exit 1) when no hunk is substantive outside test files, the suite's own files and the files the probe skips, INCONCLUSIVE (exit 1) when every probed revert leaves a file unparseable, and probes only the first 40 substantive hunks unless given --max-hunks N (EARNED FOR THE PROBED HUNKS ONLY).",
+   "Do not present a test that passes both before and after as proof of the refactor; it is a regression guard, and its worth depends on the inputs reaching the changed code."
+  ],
+  "check": [
+   {
+    "text": "Old and new code were run on the same recorded inputs, and the output diff is empty or each difference is named as required by the task.",
+    "kind": "mechanical"
+   },
+   {
+    "text": "Every changed hunk is either shown needed by a check that goes red when it alone is reverted, or named in the report as reached by no check with the reason: dead and dropped, missed by the inputs, or behaviour-neutral by construction.",
+    "kind": "judgement"
+   }
+  ],
+  "limits": [
+   "A differential proves equal behaviour only on the inputs used; inputs that never reach a changed branch prove nothing about it. In a refactor a hunk that can be reverted alone without breaking the build or any output is reported as reached by no check; that can mean the edit is unneeded, that the inputs miss it, or that it is behaviour-neutral by construction, and deciding which is a judgement. Setup/earned-green.md names only the first two for feature changes; the third reading is this card's.",
+   "The necessity probe is wired and unmeasured. Earned Green's probe reports CANNOT PROBE when the suite has no behavioural check, and INCONCLUSIVE when no probed hunk was shown necessary and none was uncovered, which happens when every probed revert broke the code structurally (only Python files are tested for this: a revert that no longer parses; a revert in any other language is judged by the checks); neither verdict says anything about coverage. A reverted rename hunk usually still parses, so the checks decide it: necessary if one fails, uncovered if none does.",
+   "In Earned Green the test files in the repository's test folder when the task started (the one awbp init detected, and tests/) are protected: in a git repository every file git tracks there, a snapshot or golden file a test rewrites included; when git tracks nothing there, or there is no git, only test code (source files and helpers such as conftest.py), never data files. The pre-submit gate fails if a protected file changes, so a rename or move that existing tests import cannot pass by editing those tests: keep the old name importable (an alias, for example) or leave the decision to the user, and put new tests in a new file (rule-protect-existing-test-files)."
+  ],
+  "claims": [
+   {
+    "text": "Pure refactors have no red-before state.",
+    "source": {
+     "path": "Setup/earned-green.md",
+     "locator": "What this does not do, stated plainly",
+     "quote": "- **Pure refactors have no \"red before\".** The gate degrades to differential + necessity probe"
+    },
+    "section_hash": "233a532146617c02"
+   },
+   {
+    "text": "By design.",
+    "source": {
+     "path": "Setup/earned-green.md",
+     "locator": "What this does not do, stated plainly",
+     "quote": "there. That is by design, not a surprise to discover mid-task."
+    },
+    "section_hash": "233a532146617c02"
+   },
+   {
+    "text": "Differential check: every output difference must be covered by the declared expected changes.",
+    "source": {
+     "path": "Core/knowledge-modules/verification-loop.md",
+     "locator": "Verification Loop",
+     "quote": "every output difference must be covered by the declared expected changes."
+    },
+    "section_hash": "9fd4034614abe586"
+   },
+   {
+    "text": "An uncovered hunk is unnecessary or untested.",
+    "source": {
+     "path": "Setup/earned-green.md",
+     "locator": "2. Necessity probe — zero model calls",
+     "quote": "**behavioural** check goes red. An uncovered hunk is either **unnecessary code** or **untested"
+    },
+    "section_hash": "baa53b6e0aa00fcc"
+   },
+   {
+    "text": "necessity_probe reverts each hunk and demands a check notices; CAPABILITIES.md lists it as wired, unmeasured.",
+    "source": {
+     "path": "CAPABILITIES.md",
+     "locator": "C. Wired, unmeasured",
+     "quote": "**`necessity_probe`** — revert each hunk, demand a check notices"
+    },
+    "section_hash": "00bd490352a09c3b"
+   },
+   {
+    "text": "Hunks in the test folder awbp init detected are check additions.",
+    "source": {
+     "path": "awbp/necessity_probe.py",
+     "locator": "CHECK_ADDITION_NOTE",
+     "quote": "folder awbp init detected) are CHECK ADDITIONS: they are what makes other hunks"
+    },
+    "section_hash": "0336bfdd0a35384c"
+   },
+   {
+    "text": "Check-addition hunks are not themselves probed or counted as substantive.",
+    "source": {
+     "path": "awbp/necessity_probe.py",
+     "locator": "CHECK_ADDITION_NOTE",
+     "quote": "necessary, so they are not themselves probed or counted as substantive"
+    },
+    "section_hash": "0336bfdd0a35384c"
+   },
+   {
+    "text": "NOTHING TO PROBE, exit 1: no hunk is substantive.",
+    "source": {
+     "path": "START-HERE.md",
+     "locator": "5. Prove the green was earned",
+     "quote": "- **NOTHING TO PROBE**, exit 1: no hunk is substantive. The change is empty; or it holds only"
+    },
+    "section_hash": "d117070792a3e042"
+   },
+   {
+    "text": "In a lite task the first command named is task --finish.",
+    "source": {
+     "path": "awbp/awbp.py",
+     "locator": "lite_next",
+     "quote": "return [awbp_command(context, \"task\", \"--finish\"),"
+    },
+    "section_hash": "34ce122df7fc7b07"
+   },
+   {
+    "text": "In a lite task the second command named is the task again with --force-mode standard.",
+    "source": {
+     "path": "awbp/awbp.py",
+     "locator": "lite_next",
+     "quote": "awbp_command(context, \"task\", raw=_TEXT + \" --force-mode standard\")]"
+    },
+    "section_hash": "34ce122df7fc7b07"
+   },
+   {
+    "text": "The task file and the test files that were in the repository's test folder when the task started are protected.",
+    "source": {
+     "path": "START-HERE.md",
+     "locator": "3. Implement",
+     "quote": "The task file and the test files that were in the repository's test folder when the task started"
+    },
+    "section_hash": "564dceb8386df6e9"
+   },
+   {
+    "text": "That test folder is the one awbp init detected, and tests/; the gate fails if one of them changes.",
+    "source": {
+     "path": "START-HERE.md",
+     "locator": "3. Implement",
+     "quote": "(the one `awbp init` detected, and `tests/`) are protected: the gate fails if one of them changes."
+    },
+    "section_hash": "564dceb8386df6e9"
+   },
+   {
+    "text": "In a git repository the protected test files are every file git tracks there.",
+    "source": {
+     "path": "START-HERE.md",
+     "locator": "3. Implement",
+     "quote": "In a git repository the protected test files are every file git tracks there. A test that rewrites"
+    },
+    "section_hash": "564dceb8386df6e9"
+   },
+   {
+    "text": "So a test that rewrites a tracked file there (a snapshot, a golden file, a report) fails the gate.",
+    "source": {
+     "path": "START-HERE.md",
+     "locator": "3. Implement",
+     "quote": "a tracked file there (a snapshot, a golden file, a report) therefore fails the gate: have git"
+    },
+    "section_hash": "564dceb8386df6e9"
+   },
+   {
+    "text": "The fallback applies when git tracks nothing in the test folder (a new repository with nothing added, or a folder git does not track).",
+    "source": {
+     "path": "START-HERE.md",
+     "locator": "3. Implement",
+     "quote": "When git tracks nothing there (a new repository with nothing added, or a folder git does not"
+    },
+    "section_hash": "564dceb8386df6e9"
+   },
+   {
+    "text": "When git tracks nothing there, and when there is no git, only test code is protected: source files in the test folder.",
+    "source": {
+     "path": "START-HERE.md",
+     "locator": "3. Implement",
+     "quote": "track), and when there is no git, only test code is protected: source files in the test folder"
+    },
+    "section_hash": "564dceb8386df6e9"
+   },
+   {
+    "text": "Test helpers such as conftest.py are protected in that case too.",
+    "source": {
+     "path": "START-HERE.md",
+     "locator": "3. Implement",
+     "quote": "(such as `.py`, `.js`, `.ts`, `.rs`, `.go`, `.java`, `.rb`) and test helpers such as `conftest.py`"
+    },
+    "section_hash": "564dceb8386df6e9"
+   },
+   {
+    "text": "In that case data files there (fixtures, golden files, reports, outputs) are not protected.",
+    "source": {
+     "path": "START-HERE.md",
+     "locator": "3. Implement",
+     "quote": "reports, outputs) are not protected in that case, so a test run that writes one never fails the"
+    },
+    "section_hash": "564dceb8386df6e9"
+   },
+   {
+    "text": "Put a new test in a new file.",
+    "source": {
+     "path": "START-HERE.md",
+     "locator": "3. Implement",
+     "quote": "test in a new file (step 5)."
+    },
+    "section_hash": "564dceb8386df6e9"
+   },
+   {
+    "text": "{python} is written \"{python}\" with double quotes.",
+    "source": {
+     "path": "Setup/oracle-guide.md",
+     "locator": "The one thing you write: a capture",
+     "quote": "a portable interpreter reference, written `\"{python}\"` with double quotes:"
+    },
+    "section_hash": "0cbec176a043e3d6"
+   },
+   {
+    "text": "PowerShell reads a bare {python} as a script block and never passes it on.",
+    "source": {
+     "path": "Setup/oracle-guide.md",
+     "locator": "The one thing you write: a capture",
+     "quote": "PowerShell reads a bare `{python}` as a script block and never passes it on as"
+    },
+    "section_hash": "0cbec176a043e3d6"
+   },
+   {
+    "text": "The result is a program named -encodedCommand, and the capture cannot start.",
+    "source": {
+     "path": "Setup/oracle-guide.md",
+     "locator": "The one thing you write: a capture",
+     "quote": "a program named `-encodedCommand` and the capture cannot start. When the line"
+    },
+    "section_hash": "0cbec176a043e3d6"
+   },
+   {
+    "text": "A capture's stream can mix strings with numbers, null, booleans and objects.",
+    "source": {
+     "path": "awbp/diff_oracle.py",
+     "locator": "_key",
+     "quote": "stream can mix strings with numbers, null, booleans and objects"
+    },
+    "section_hash": "c7c85f4c6dd74362"
+   },
+   {
+    "text": "evaluate compares each pin's projection of the new capture with the value the pin expects.",
+    "source": {
+     "path": "awbp/diff_oracle.py",
+     "locator": "evaluate",
+     "quote": "green = actual == predicate[\"expected\"]"
+    },
+    "section_hash": "d4435e05ce6c4296"
+   },
+   {
+    "text": "guards pins each stream as captured, under the seq projection.",
+    "source": {
+     "path": "awbp/oracle_cli.py",
+     "locator": "cmd_guards",
+     "quote": "\"projection\": \"seq\", \"expected\": stream})"
+    },
+    "section_hash": "43c627bb2ca1ff65"
+   },
+   {
+    "text": "The pre-change workspace snapshot is taken only when the mode has a verification loop.",
+    "source": {
+     "path": "awbp/prepare_context.py",
+     "locator": "_freeze_check_suite",
+     "quote": "The forcing functions, when the mode has a verification loop: snapshot the"
+    },
+    "section_hash": "2132f5bba78703c7"
+   },
+   {
+    "text": "A task routed lite has no check suite and no baseline snapshot.",
+    "source": {
+     "path": "awbp/awbp.py",
+     "locator": "lite_next",
+     "quote": "In a task routed lite (no suite, no baseline): the two commands that get both, in"
+    },
+    "section_hash": "34ce122df7fc7b07"
+   },
+   {
+    "text": "prepare writes the protected inputs for every task past the advisory stop, lite included, before the mode-dependent snapshot.",
+    "source": {
+     "path": "awbp/prepare_context.py",
+     "locator": "prepare",
+     "quote": "_write_protected_inputs(output, task_path, workspace)"
+    },
+    "section_hash": "1ba2dae2c74ad536"
+   },
+   {
+    "text": "The protected inputs are baseline.json: the task file and the protected test files, which the gate requires unchanged.",
+    "source": {
+     "path": "awbp/prepare_context.py",
+     "locator": "_write_protected_inputs",
+     "quote": "\"\"\"baseline.json: the task file and the test files (protected_test_selection: those git"
+    },
+    "section_hash": "ac0e6c22b6d68e47"
+   }
+  ],
+  "related": [
+   "rule-protect-existing-test-files",
+   "rule-unexpected-output-diff-is-regression",
+   "finding-regression-guards-envelope",
+   "tool-awbp-probe",
+   "definition-necessity-probe",
+   "lesson-check-must-be-seen-red",
+   "tool-awbp-author-admit"
+  ],
+  "superseded_by": null,
+  "tool": null
+ },
+ {
+  "id": "procedure-model-decision-order",
+  "type": "procedure",
+  "title": "Choose a model in a fixed order and record what was resolved",
+  "summary": "When choosing a model or effort level, keep an explicit user choice first, then enforce the task's risk floor, pick a capability profile, resolve it against the provider's current catalogue and record what was resolved and when; never invent a model id.",
+  "status": "current",
+  "evidence": {
+   "strength": "stable-rule",
+   "detail": "The decision order is Models/README.md's, a repository document and not one of the files the Stable manifest lists (its release notes name only Models/providers.json, the provider catalogue). Release 0.6.4 wired profile-to-model resolution into the task pack with soft, loud failure; the cost router is wired and unmeasured (n=1). Automatic switching stays recommendation-only until A/B evals show better outcomes after cost and latency; owner decision #41 (2026-09-28) keeps the pack's selectors as advice with automation_allowed false by default."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "choosing a model, effort level or provider for a task, subagent or pipeline step, where a guessed model id, an out of date catalogue or overriding the model the user named could slip in",
+  "concerns": [
+   "model-choice"
+  ],
+  "phases": [
+   "plan",
+   "configure"
+  ],
+  "do": [
+   "Keep any model or effort the user named; a recommendation applies to one session, task or subagent and never changes the user's default.",
+   "In Earned Green, python -B <earned-green>/awbp/resolve_capability_profile.py --provider anthropic-claude-code --profile <profile> --risk <low|medium|high|critical> prints a suggested selector as advice (automation_allowed false; read-only). Over MCP it is eg_resolve_model, listed only inside the Earned Green checkout or with AWBP_MCP_ALL_TOOLS=1 and callable by name elsewhere.",
+   "If the catalogue is expired or availability unknown, recommend a refresh or the provider's current alias and record why, as the task pack does (a Claude slot keeps its family alias and notes the expiry; a tier with no alias, such as an OpenAI tier, is named only as the tier with a note that the version must be looked up), rather than guessing an id.",
+   "Record provider, requested selector, resolved model, effort, fallback and catalogue timestamp with the task's evidence."
+  ],
+  "check": [
+   {
+    "text": "The evidence records the resolved model, effort and catalogue timestamp.",
+    "kind": "mechanical"
+   }
+  ],
+  "limits": [
+   "The profile and catalogue files are Earned Green's own (Models/profiles.json, Models/providers.json); other setups need their own mapping.",
+   "Every non-advisory awbp task pack records suggested selectors as advice (an advisory task writes no enforcement.json): automation_allowed is false by default, Claude slots name a family alias (haiku, sonnet, opus, fable), and a provider version is named only while the catalogue is unexpired."
+  ],
+  "claims": [
+   {
+    "text": "User choice first.",
+    "source": {
+     "path": "Models/README.md",
+     "locator": "Decision order",
+     "quote": "1. Respect an explicit user model or effort choice."
+    },
+    "section_hash": "9da90a552b167eb5"
+   },
+   {
+    "text": "Never invent an id.",
+    "source": {
+     "path": "Models/README.md",
+     "locator": "Decision order",
+     "quote": "6. If the catalog is expired or availability is unknown, recommend refresh or a provider-native current alias; do not invent an ID."
+    },
+    "section_hash": "9da90a552b167eb5"
+   },
+   {
+    "text": "Soft, loud failure in the harness.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "release_0_6_4_delta",
+     "quote": "failure is soft and loud: an expired catalogue or an unsatisfiable profile disables automation and records why instead of guessing a model name."
+    },
+    "section_hash": "cc98851016b67a59"
+   },
+   {
+    "text": "The pack's model selection is advice: switching stays off, Claude slots name a family alias.",
+    "source": {
+     "path": "CAPABILITIES.md",
+     "locator": "C. Wired, unmeasured",
+     "quote": "Advice only: automatic switching stays off until a comparison shows it helps (`Models/README.md`); Claude slots name a family alias (haiku, sonnet, opus, fable)"
+    },
+    "section_hash": "00bd490352a09c3b"
+   },
+   {
+    "text": "A Claude slot's recommendation is the provider's family alias, which always resolves to its newest version.",
+    "source": {
+     "path": "awbp/prepare_context.py",
+     "locator": "_recommend",
+     "quote": "is the provider's family alias and always resolves to its newest"
+    },
+    "section_hash": "c1489c7933153942"
+   },
+   {
+    "text": "On an expired catalogue an alias slot's note says the profile-to-family mapping comes from a catalogue that expired.",
+    "source": {
+     "path": "awbp/prepare_context.py",
+     "locator": "_recommend",
+     "quote": "The profile-to-family mapping comes from a model catalogue that expired on"
+    },
+    "section_hash": "c1489c7933153942"
+   },
+   {
+    "text": "On an expired catalogue a tier slot's note says the catalogue expired and to look up the current model.",
+    "source": {
+     "path": "awbp/prepare_context.py",
+     "locator": "_recommend",
+     "quote": "note=f\"The model catalogue expired on {decision['catalog_expires_at']}: look up the current"
+    },
+    "section_hash": "c1489c7933153942"
+   },
+   {
+    "text": "A tier slot names no version then, so an old one is never used.",
+    "source": {
+     "path": "awbp/prepare_context.py",
+     "locator": "_recommend",
+     "quote": "model of the {tier} before using it. No version is named, so an old one is never used."
+    },
+    "section_hash": "c1489c7933153942"
+   }
+  ],
+  "related": [
+   "tool-execution-strategy",
+   "tool-model-route"
+  ],
+  "superseded_by": null,
+  "tool": {
+   "cli": "python -B <earned-green>/awbp/resolve_capability_profile.py --provider P --profile PROFILE --risk R",
+   "mcp_tool": "eg_resolve_model",
+   "read_only": true,
+   "platform": "any"
+  }
+ },
+ {
+  "id": "rule-analyze-change-impact",
+  "type": "rule",
+  "title": "Map every consumer before changing a symbol, schema or contract",
+  "summary": "When a signature, public symbol, schema, API, event, config key, database contract or serialization format changes, record its definitions, call sites, consumers, generated artifacts, tests and compatibility obligations, and inspect every referencing file.",
+  "status": "current",
+  "evidence": {
+   "strength": "stable-rule",
+   "detail": "Core runtime rule 5, the change-impact policy and the symbol-sweep check kind of the stable Core (release 0.6.8)."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "about to rename, remove, reshape or add to anything others rely on, so callers, jobs, clients or generated files could break or miss it: a function signature, API field, flag, event, config key, table column or file format",
+  "concerns": [
+   "change-impact",
+   "regression-risk"
+  ],
+  "phases": [
+   "plan",
+   "implement",
+   "verify"
+  ],
+  "do": [
+   "Before editing, list definitions and declarations, direct and indirect call sites, implementers and consumers, imports, exports and generated artifacts.",
+   "List the tests and contract fixtures, compatibility, migration and rollback obligations, and the documentation and observability the change affects.",
+   "Search the repository for each touched public symbol and read every referencing file, or exclude it with recorded evidence.",
+   "Record an inspection only after actually reading the file, with a note of what was verified there; an empty note is not an inspection."
+  ],
+  "check": [
+   {
+    "text": "Every file referencing a changed public symbol was changed, inspected with a non-empty note, or excluded with evidence.",
+    "kind": "mechanical"
+   }
+  ],
+  "limits": [
+   "Completion is blocked while a touched public symbol has call sites in files never inspected."
+  ],
+  "claims": [
+   {
+    "text": "Core rule 5.",
+    "source": {
+     "path": "Core/runtime.md",
+     "locator": "Stable Runtime Core",
+     "quote": "When changing a symbol, schema, contract or API, identify its definitions, call sites, consumers and compatibility obligations."
+    },
+    "section_hash": "462bc59beb34b170"
+   },
+   {
+    "text": "When the policy applies.",
+    "source": {
+     "path": "Core/policies/change-impact.md",
+     "locator": "Change Impact Assurance",
+     "quote": "Apply when a function signature, public symbol, data schema, API, event, configuration key, database contract or serialization format changes."
+    },
+    "section_hash": "d703b668c6cc24a0"
+   },
+   {
+    "text": "What to record.",
+    "source": {
+     "path": "Core/policies/change-impact.md",
+     "locator": "Change Impact Assurance",
+     "quote": "compatibility, migration and rollback obligations,"
+    },
+    "section_hash": "d703b668c6cc24a0"
+   },
+   {
+    "text": "Uninspected call sites block completion.",
+    "source": {
+     "path": "Core/policies/change-impact.md",
+     "locator": "Change Impact Assurance",
+     "quote": "If a touched public symbol has call sites in files never inspected, completion is blocked until they are reviewed or explicitly excluded with evidence."
+    },
+    "section_hash": "d703b668c6cc24a0"
+   },
+   {
+    "text": "Inspections count only after reading.",
+    "source": {
+     "path": "Core/knowledge-modules/verification-loop.md",
+     "locator": "Verification Loop",
+     "quote": "after you actually read it. An empty note does not count."
+    },
+    "section_hash": "9fd4034614abe586"
+   }
+  ],
+  "related": [
+   "rule-validate-integrated-path",
+   "finding-regression-guards-envelope"
+  ],
+  "superseded_by": null,
+  "tool": null
+ },
+ {
+  "id": "rule-classify-open-or-closed-world",
+  "type": "rule",
+  "title": "Classify the value universe before generalizing from examples",
+  "summary": "For parsers, extractors, classifiers, mappings, regexes and integrations, decide whether the set of values is closed (fixed by an authoritative protocol, schema or invariant) or open, and never turn discovery samples into production allowlists.",
+  "status": "current",
+  "evidence": {
+   "strength": "stable-rule",
+   "detail": "Core runtime rule 4 and the generalization-assurance policy of the stable Core (release 0.6.8)."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "the known values came from samples or the set may keep growing, so an unseen value could be dropped or misfiled: code that parses, maps, matches or classifies types, statuses, categories, currencies or file formats",
+  "concerns": [
+   "open-world-inputs",
+   "misjudging-checks"
+  ],
+  "phases": [
+   "plan",
+   "implement"
+  ],
+  "do": [
+   "Record whether the value set is closed-world, naming the authoritative protocol, schema or domain invariant, or open-world.",
+   "Closed-world: test completeness against that source, or detect upstream drift from it.",
+   "Open-world (including a set of kinds that keeps growing): do not encode the observed values as the universe; give unknown values a defined path, make adding a kind a data or schema change, and emit telemetry when unknowns arrive."
+  ],
+  "check": [
+   {
+    "text": "No large literal list, long regex alternation or repeated value branch in the change was built from observed samples without a domain invariant.",
+    "kind": "judgement"
+   },
+   {
+    "text": "Code handling open-world values has a tested path for a value it has never seen.",
+    "kind": "mechanical"
+   }
+  ],
+  "limits": [],
+  "claims": [
+   {
+    "text": "Core rule 4.",
+    "source": {
+     "path": "Core/runtime.md",
+     "locator": "Stable Runtime Core",
+     "quote": "Decide whether the domain is closed-world or open-world. Never turn discovery samples into production allowlists."
+    },
+    "section_hash": "462bc59beb34b170"
+   },
+   {
+    "text": "Where the policy applies.",
+    "source": {
+     "path": "Core/policies/generalization-assurance.md",
+     "locator": "Generalization Assurance",
+     "quote": "Apply to parsers, discovery, extraction, classification, mapping, regexes, providers, integrations and any behavior inferred from examples."
+    },
+    "section_hash": "98e6c625f551d3e7"
+   },
+   {
+    "text": "Closed-world handling.",
+    "source": {
+     "path": "Core/policies/generalization-assurance.md",
+     "locator": "Required decision",
+     "quote": "the complete set is defined by an authoritative protocol, schema or domain invariant. Record that source and test completeness or upstream drift."
+    },
+    "section_hash": "30019f22451065cc"
+   },
+   {
+    "text": "Open-world handling.",
+    "source": {
+     "path": "Core/policies/generalization-assurance.md",
+     "locator": "Required decision",
+     "quote": "new values can appear. Do not encode observed values as the universe. Provide an unknown path, data/schema-driven extension and useful telemetry."
+    },
+    "section_hash": "30019f22451065cc"
+   },
+   {
+    "text": "Suspicious patterns.",
+    "source": {
+     "path": "Core/policies/generalization-assurance.md",
+     "locator": "Suspicious patterns",
+     "quote": "Large literal lists created from discovery output."
+    },
+    "section_hash": "f8465e762c6259d1"
+   },
+   {
+    "text": "Suspicious patterns.",
+    "source": {
+     "path": "Core/policies/generalization-assurance.md",
+     "locator": "Suspicious patterns",
+     "quote": "Repeated `if value == ...` branches without a domain invariant."
+    },
+    "section_hash": "f8465e762c6259d1"
+   },
+   {
+    "text": "A set that keeps growing needs an unknown path and data/schema-driven extension.",
+    "source": {
+     "path": "Core/policies/generalization-assurance.md",
+     "locator": "Required decision",
+     "quote": "Provide an unknown path, data/schema-driven extension and useful telemetry."
+    },
+    "section_hash": "30019f22451065cc"
+   }
+  ],
+  "related": [
+   "rule-test-inputs-beyond-discovery",
+   "rule-hardcoded-constants-traceable",
+   "lesson-silent-under-counting"
+  ],
+  "superseded_by": null,
+  "tool": null
+ },
+ {
+  "id": "rule-design-references-with-consumer",
+  "type": "rule",
+  "title": "Keep design references with the component that consumes them",
+  "summary": "Mocks, specs and other design references belong with the tool or component that consumes them, not inside the workstream log, which is a journal of the work; the log links to them where they inform a decision.",
+  "status": "current",
+  "evidence": {
+   "strength": "stable-rule",
+   "detail": "Workstream-logging policy of the stable Core, as clarified by release 0.7.0 (owner decision: link where it informs a decision)."
+  },
+  "tier": "reference",
+  "scope": "portable",
+  "applies_when": "a feature produces mocks, specs, wireframes or other design references and you must decide where to keep them relative to the code that uses them and the work log",
+  "concerns": [
+   "context-loss"
+  ],
+  "phases": [
+   "implement",
+   "handoff"
+  ],
+  "do": [
+   "Store each design reference beside the code or tool that renders or implements it, and link to it from the workstream where it informs a decision, without copying it in."
+  ],
+  "check": [
+   {
+    "text": "Design references live beside their consumer, and the workstream links to those that inform a decision instead of holding copies.",
+    "kind": "judgement"
+   }
+  ],
+  "limits": [],
+  "claims": [
+   {
+    "text": "Design references are a separate concern, linked from the log.",
+    "source": {
+     "path": "Core/policies/workstream-logging.md",
+     "locator": "Workstream Logging",
+     "quote": "Design references (mocks, specs) are a separate concern: they belong with the tool or component that consumes them, not in the workstream log, which is a journal; the log links to them where they inform a decision."
+    },
+    "section_hash": "e21ec23748be84ba"
+   },
+   {
+    "text": "The workstream's artifacts list links design references rather than copying them.",
+    "source": {
+     "path": "Core/policies/workstream-logging.md",
+     "locator": "Workstream Logging",
+     "quote": "design references are linked from the log where they inform a decision, not copied into it."
+    },
+    "section_hash": "e21ec23748be84ba"
+   }
+  ],
+  "related": [
+   "rule-keep-a-workstream-log"
+  ],
+  "superseded_by": null,
+  "tool": null
+ },
+ {
+  "id": "rule-frontend-real-browser-flow",
+  "type": "rule",
+  "title": "Verify a UI change through the production build and the real browser flow",
+  "summary": "For a frontend change, verify the production build as well as focused tests, and exercise the real browser flow with loading, empty, error and responsive states and real API integration instead of mocking the whole path.",
+  "status": "current",
+  "evidence": {
+   "strength": "stable-rule",
+   "detail": "Frontend-runtime module of the stable Core (release 0.6.8)."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "a new or changed screen, page, form or component could pass its tests yet break in the built app: with real API data, while loading, when empty, on error or on a small screen",
+  "concerns": [
+   "user-facing-quality",
+   "false-completion"
+  ],
+  "phases": [
+   "verify"
+  ],
+  "do": [
+   "Build with the production configuration and fix what the build reports.",
+   "Drive the changed flow in a real browser through loading, empty, error and narrow-screen states.",
+   "Exercise the real API integration and state transitions for the changed flow; do not mock the entire path."
+  ],
+  "check": [
+   {
+    "text": "The production build succeeded and the changed flow was driven in a browser.",
+    "kind": "mechanical"
+   }
+  ],
+  "limits": [],
+  "claims": [
+   {
+    "text": "Production build.",
+    "source": {
+     "path": "Core/knowledge-modules/frontend-runtime.md",
+     "locator": "Frontend Runtime and Visual QA",
+     "quote": "Verify the production build as well as focused tests."
+    },
+    "section_hash": "390e3906e1ef8075"
+   },
+   {
+    "text": "Real browser flow.",
+    "source": {
+     "path": "Core/knowledge-modules/frontend-runtime.md",
+     "locator": "Frontend Runtime and Visual QA",
+     "quote": "Exercise the real browser flow, including loading, empty, error and responsive states."
+    },
+    "section_hash": "390e3906e1ef8075"
+   },
+   {
+    "text": "Real integration.",
+    "source": {
+     "path": "Core/knowledge-modules/frontend-runtime.md",
+     "locator": "Frontend Runtime and Visual QA",
+     "quote": "Validate API integration and state transitions rather than mocking the entire path."
+    },
+    "section_hash": "390e3906e1ef8075"
+   }
+  ],
+  "related": [
+   "rule-inspect-rendered-interface",
+   "rule-validate-integrated-path"
+  ],
+  "superseded_by": null,
+  "tool": null
+ },
+ {
+  "id": "rule-inspect-rendered-interface",
+  "type": "rule",
+  "title": "Look at the rendered interface; source code does not prove visual quality",
+  "summary": "Judge visual quality from screenshots or inspection of the rendered interface, not from reading the source.",
+  "status": "current",
+  "evidence": {
+   "strength": "stable-rule",
+   "detail": "Frontend-runtime module of the stable Core (release 0.6.8)."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "a change affects what users see: layout, styles, charts, copy, icons or themes in a page, app screen or rendered report, where reading the code cannot show how it looks",
+  "concerns": [
+   "user-facing-quality",
+   "false-completion"
+  ],
+  "phases": [
+   "verify"
+  ],
+  "do": [
+   "Take screenshots of the changed screens, or inspect the rendered page, and compare them with the previous version; do not sign off from the source alone."
+  ],
+  "check": [
+   {
+    "text": "Screenshots or a rendered inspection of each changed screen were reviewed.",
+    "kind": "judgement"
+   }
+  ],
+  "limits": [],
+  "claims": [
+   {
+    "text": "Rendered, not source.",
+    "source": {
+     "path": "Core/knowledge-modules/frontend-runtime.md",
+     "locator": "Frontend Runtime and Visual QA",
+     "quote": "Compare screenshots or inspect the rendered interface; source code alone does not prove visual quality."
+    },
+    "section_hash": "390e3906e1ef8075"
+   }
+  ],
+  "related": [
+   "rule-frontend-real-browser-flow"
+  ],
+  "superseded_by": null,
+  "tool": null
+ },
+ {
+  "id": "rule-measure-input-distribution-first",
+  "type": "rule",
+  "title": "Measure the input format distribution before choosing a parsing approach",
+  "summary": "Before designing a parser or extractor, measure the distribution of formats on a representative sample; in one real build the original parser targeted the rarest format, about 8% of the corpus.",
+  "status": "current",
+  "evidence": {
+   "strength": "stable-rule",
+   "detail": "Risk-discovery module of the stable Core (release 0.6.8): seed examples from one real product postmortem with 22 defects in one build."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "the inputs come in more than one format or layout and the first files seen may not be typical, while planning a parser, extractor, scraper or classifier over documents, files, pages or records",
+  "concerns": [
+   "open-world-inputs",
+   "data-semantics"
+  ],
+  "phases": [
+   "plan"
+  ],
+  "do": [
+   "Draw a representative sample, not the first files found, and count how often each format or shape occurs.",
+   "Design for the common formats first and give the rest a defined path."
+  ],
+  "check": [
+   {
+    "text": "The approach was chosen after counting the format distribution on a representative sample.",
+    "kind": "judgement"
+   }
+  ],
+  "limits": [
+   "One seed example from a single postmortem; derive this task's own risks rather than treating seeds as a checklist."
+  ],
+  "claims": [
+   {
+    "text": "Distribution-coverage seed.",
+    "source": {
+     "path": "Core/knowledge-modules/risk-discovery.md",
+     "locator": "Risk discovery — failure modes that really happened",
+     "quote": "document format (~8% of the corpus). Measure the format distribution on a"
+    },
+    "section_hash": "acc39b4e4d52d365"
+   },
+   {
+    "text": "Seeds are not a rubric.",
+    "source": {
+     "path": "Core/knowledge-modules/risk-discovery.md",
+     "locator": "Risk discovery — failure modes that really happened",
+     "quote": "must never be treated as a rubric or a coverage checklist."
+    },
+    "section_hash": "acc39b4e4d52d365"
+   }
+  ],
+  "related": [
+   "rule-classify-open-or-closed-world",
+   "rule-derive-risks-from-real-surfaces"
+  ],
+  "superseded_by": null,
+  "tool": null
+ },
+ {
+  "id": "rule-no-ceremonial-checks",
+  "type": "rule",
+  "title": "Choose checks from the risk and changed surface, not by ritual",
+  "summary": "Select verification from the risk and the surface the change touches; running ceremonial commands that prove nothing about this change is not verification.",
+  "status": "current",
+  "evidence": {
+   "strength": "stable-rule",
+   "detail": "Verification-evidence module of the stable Core (release 0.6.8)."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "about to verify a change by running the usual tests, linters, builds or commands, though some of them could not fail even if this particular change were wrong",
+  "concerns": [
+   "process-overhead",
+   "false-completion"
+  ],
+  "phases": [
+   "plan",
+   "verify"
+  ],
+  "do": [
+   "For each planned check, name the behaviour or risk of this change it could catch; drop checks that name none."
+  ],
+  "check": [
+   {
+    "text": "Every check listed as evidence could have failed if this change were wrong.",
+    "kind": "judgement"
+   }
+  ],
+  "limits": [],
+  "claims": [
+   {
+    "text": "No ceremony.",
+    "source": {
+     "path": "Core/knowledge-modules/verification-evidence.md",
+     "locator": "Verification and Evidence",
+     "quote": "Select checks from the risk and changed surface; do not run ceremonial commands that prove nothing."
+    },
+    "section_hash": "8bbfcaa2024ce603"
+   }
+  ],
+  "related": [
+   "rule-verify-final-state",
+   "lesson-check-must-be-seen-red"
+  ],
+  "superseded_by": null,
+  "tool": null
+ },
+ {
+  "id": "rule-platform-features-only-when-confirmed",
+  "type": "rule",
+  "title": "Use a platform-specific feature only after the installed version confirms it",
+  "summary": "Depend on a Claude-specific or Codex-specific mechanism (hooks, commands, settings) only when the installed version confirms that it exists.",
+  "status": "current",
+  "evidence": {
+   "strength": "stable-rule",
+   "detail": "The platform note of Claude/BOOTSTRAP.md and Codex/BOOTSTRAP.md, which release 0.7.0 kept when it reduced both bootstraps to pointers to Core/runtime.md > Startup."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "the work depends on an agent platform feature such as a Claude Code or Codex hook, slash command, setting or config key that may not exist in the version actually installed",
+  "concerns": [
+   "environment-setup",
+   "dependencies"
+  ],
+  "phases": [
+   "configure",
+   "implement"
+  ],
+  "do": [
+   "Check the installed version's help output, settings schema or a dry run before depending on a hook, command or setting."
+  ],
+  "check": [
+   {
+    "text": "Each platform mechanism the work depends on was confirmed on the installed version, not assumed from documentation.",
+    "kind": "judgement"
+   }
+  ],
+  "limits": [],
+  "claims": [
+   {
+    "text": "The Claude bootstrap's platform note.",
+    "source": {
+     "path": "Claude/BOOTSTRAP.md",
+     "locator": "Claude Stable Bootstrap",
+     "quote": "Use Claude-specific mechanisms only when the installed version confirms they exist"
+    },
+    "section_hash": "b1cd70aeb5ed137d"
+   },
+   {
+    "text": "The Codex bootstrap's platform note.",
+    "source": {
+     "path": "Codex/BOOTSTRAP.md",
+     "locator": "Codex Stable Bootstrap",
+     "quote": "Use Codex-specific mechanisms only when the installed version confirms they exist"
+    },
+    "section_hash": "3a71cf928025fae0"
+   },
+   {
+    "text": "Release 0.7.0 kept this note in each bootstrap.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "release_0_7_0_delta",
+     "quote": "each bootstrap keeps its platform note (use a platform mechanism only when the installed version confirms it;"
+    },
+    "section_hash": "10b35cfbc79dc144"
+   }
+  ],
+  "related": [],
+  "superseded_by": null,
+  "tool": null
+ },
+ {
+  "id": "rule-regex-challenge-tests",
+  "type": "rule",
+  "title": "Challenge every regex with long, multiline, escaped and near-miss input",
+  "summary": "For a regular expression, test long inputs, multiline behaviour, escaping, false positives and catastrophic backtracking risk, not only the examples it was written to match.",
+  "status": "current",
+  "evidence": {
+   "strength": "stable-rule",
+   "detail": "Required challenges of the generalization-assurance policy (release 0.6.8)."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "a regular expression you write or change could match too much, too little or hang on long input while it parses, validates, extracts or detects text such as log lines, emails, ids, numbers or file names",
+  "concerns": [
+   "open-world-inputs",
+   "performance",
+   "misjudging-checks"
+  ],
+  "phases": [
+   "implement",
+   "verify"
+  ],
+  "do": [
+   "Run the pattern on a long input and time it, to expose catastrophic backtracking.",
+   "Test multiline input, characters that need escaping, and near-miss strings that must not match.",
+   "Keep at least one example the pattern must match and one it must not, as tests."
+  ],
+  "check": [
+   {
+    "text": "The regex has tests for at least one near-miss that must not match and one long input.",
+    "kind": "mechanical"
+   }
+  ],
+  "limits": [],
+  "claims": [
+   {
+    "text": "Regex challenges.",
+    "source": {
+     "path": "Core/policies/generalization-assurance.md",
+     "locator": "Required challenges",
+     "quote": "For regexes, test long inputs, multiline behavior, escaping, false positives and catastrophic backtracking risk."
+    },
+    "section_hash": "a5df78efd9b8442b"
+   }
+  ],
+  "related": [
+   "lesson-check-must-be-seen-red"
+  ],
+  "superseded_by": null,
+  "tool": null
+ },
+ {
+  "id": "rule-single-writer-for-result-artifacts",
+  "type": "rule",
+  "title": "Give every result file a single writer",
+  "summary": "Make sure exactly one process writes each result artifact: in one real build a stray background process double-wrote a results file, leaving 353 lines against 198.",
+  "status": "current",
+  "evidence": {
+   "strength": "stable-rule",
+   "detail": "Seed example in the stable Core risk-discovery module, from one product postmortem (22 defects in one build); a prompt for thinking about this task's surfaces, not a checklist item."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "a run, job, script or loop writes result files, logs or reports while a background process, an earlier run or a parallel worker might still be writing to the same path",
+  "concerns": [
+   "nondeterministic-output",
+   "long-running-work"
+  ],
+  "phases": [
+   "implement",
+   "verify"
+  ],
+  "do": [
+   "Before a run, check that no other process (a leftover background job, a second loop) writes the same output path; stop it or give each run its own path.",
+   "Check the written file's row or line count against what the run itself produced."
+  ],
+  "check": [
+   {
+    "text": "The result file's line count matches the count the run itself reported.",
+    "kind": "mechanical"
+   }
+  ],
+  "limits": [
+   "One real case; the source names the requirement, not a locking method.",
+   "One seed example from a single postmortem; derive this task's own risks rather than treating seeds as a checklist."
+  ],
+  "claims": [
+   {
+    "text": "Result artifacts need a single writer.",
+    "source": {
+     "path": "Core/knowledge-modules/risk-discovery.md",
+     "locator": "Risk discovery — failure modes that really happened",
+     "quote": "**artifact-concurrency** — result artifacts need a single writer. Real case:"
+    },
+    "section_hash": "acc39b4e4d52d365"
+   },
+   {
+    "text": "The real case.",
+    "source": {
+     "path": "Core/knowledge-modules/risk-discovery.md",
+     "locator": "Risk discovery — failure modes that really happened",
+     "quote": "a stray background process double-wrote a results file (353 vs 198 lines)."
+    },
+    "section_hash": "acc39b4e4d52d365"
+   },
+   {
+    "text": "Seeds are not a rubric.",
+    "source": {
+     "path": "Core/knowledge-modules/risk-discovery.md",
+     "locator": "Risk discovery — failure modes that really happened",
+     "quote": "must never be treated as a rubric or a coverage checklist."
+    },
+    "section_hash": "acc39b4e4d52d365"
+   }
+  ],
+  "related": [
+   "lesson-evidence-write-once"
+  ],
+  "superseded_by": null,
+  "tool": null
+ },
+ {
+  "id": "rule-validate-integrated-path",
+  "type": "rule",
+  "title": "Validate the integrated path, not only the edited file",
+  "summary": "Verify a change with the narrow check on the edited unit and the widest affordable integration check through the path its callers actually use; a passing test of the edited file alone does not show the change works.",
+  "status": "current",
+  "evidence": {
+   "strength": "stable-rule",
+   "detail": "Core runtime rule 5 and the change-impact policy of the stable Core (release 0.6.8)."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "a change will be reported as working, but the users, reports or downstream jobs that rely on it reach it through callers, services or UI that a test of the edited file alone never exercises",
+  "concerns": [
+   "false-completion",
+   "regression-risk",
+   "change-impact"
+  ],
+  "phases": [
+   "verify"
+  ],
+  "do": [
+   "Run the focused test for the edited unit.",
+   "Then run the widest integration check the budget allows: the integration or end-to-end suite, or the real entry point that exercises the changed path."
+  ],
+  "check": [
+   {
+    "text": "An integration-level check that exercises the changed path ran in addition to the unit test.",
+    "kind": "mechanical"
+   }
+  ],
+  "limits": [
+   "Widest affordable, not widest possible: when a full integration run is too costly, say which integration paths were not run."
+  ],
+  "claims": [
+   {
+    "text": "Core rule 5.",
+    "source": {
+     "path": "Core/runtime.md",
+     "locator": "Stable Runtime Core",
+     "quote": "Validate the integrated path, not only the edited file."
+    },
+    "section_hash": "462bc59beb34b170"
+   },
+   {
+    "text": "Narrow plus widest affordable.",
+    "source": {
+     "path": "Core/policies/change-impact.md",
+     "locator": "Change Impact Assurance",
+     "quote": "Verification must include the narrow check and the widest affordable integration check."
+    },
+    "section_hash": "d703b668c6cc24a0"
+   }
+  ],
+  "related": [
+   "rule-analyze-change-impact",
+   "rule-verify-final-state"
+  ],
+  "superseded_by": null,
+  "tool": null
+ },
+ {
+  "id": "tool-awbp-author-admit",
+  "type": "tool",
+  "title": "Admit authored checks only when the pre-change code shows they discriminate",
+  "summary": "awbp author briefs a clean-context subagent, and awbp admit runs each proposed check on a copy of the pre-change snapshot: red-before-green-after checks are frozen only if they fail there through an assertion, green-before-green-after ones only if they pass; admitted checks measured zero lift.",
+  "status": "current",
+  "evidence": {
+   "strength": "mechanism",
+   "detail": "Release 0.5.0 mechanism (Setup/earned-green.md), node/JS hardening in release 0.6.0; a 2026-09-28 owner decision added the external freeze anchor, so removing admitted checks with their refreezes record no longer passes the gate. BENCHMARKS.md Null 1 and release 0.6.3: agent-authored gate-admitted checks measured zero lift, 9 runs all scoring 92 on the citation-rendering report-builder family, silent_defect_rate 0.125 in every arm; the diagnosed cause is a clean-context author writing a weaker observable than the held-out oracle, so more loop iterations could not find the defect. Run on 2026-09-29 on the final code, in a throwaway folder outside the checkout (no git; HOME, USERPROFILE, TEMP, LOCALAPPDATA, APPDATA and AWBP_ANCHOR_DIR sandboxed): author wrote the brief (exit 0); admit of a check that failed only through an import error admitted nothing, naming it suspicious (exit 1); admit of an assertion-red check and a vacuous one admitted 1 of 2, rejecting the vacuous one (exit 0); after the change the pre-submit gate passed (exit 0) with the admitted check as the requirement's only proof; with AWBP_ANCHOR_DIR pointed at an empty folder the gate's output named the missing anchor and said the suite was verified against enforcement.json alone."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "the repo's tests do not cover the behaviour being added or changed, and new checks written by a clean context subagent should count as a requirement's proof only if they fail on the old code (awbp author and admit)",
+  "concerns": [
+   "self-grading",
+   "misjudging-checks"
+  ],
+  "phases": [
+   "plan",
+   "verify"
+  ],
+  "do": [
+   "python -B <earned-green>/awbp/awbp.py author writes author-brief.md in .agentic; give it to a subagent with a clean context (one that has not read your reasoning).",
+   "Save the raw reply and run python -B <earned-green>/awbp/awbp.py admit <reply-file>. Every check needs a requirement_ref and an expectation: red-before-green-after (new behaviour) or green-before-green-after (a regression guard). A red-before check passing on the old code is rejected as vacuous; one red without an assertion (import error or unrecognised output) is suspicious and not admitted. An admitted check that names a requirement in requirement_ref is that requirement's proof for the pre-submit gate, which fails while a requirement has no proof.",
+   "If nothing is admitted, re-brief with admission-report.json from .agentic instead of writing the checks yourself.",
+   "Prefer a rank-4 source when one exists: a test in a new file the repository's test command finds (when init recorded the tests green, the frozen public-tests check runs it and the probe credits it), oracle_cli derive, or a fact ledger. Admitted authored checks are rank 1, and authoring is optional.",
+   "admit re-freezes check-suite.json and appends the added ids to its refreezes record and to the task's external freeze anchor outside the repository (~/.earned-green/anchors/<key>/anchor.json, or under AWBP_ANCHOR_DIR); the pre-submit gate holds the suite's digest and refreezes record to that anchor and recomputes the digest back through the record to the task-time one, so admitted checks pass while a hand-edited suite (budget raised, a check rewritten or removed) still fails. Never edit enforcement.json or the anchor to make the gate pass."
+  ],
+  "check": [
+   {
+    "text": "Every frozen authored check appears as admitted in the admission report.",
+    "kind": "mechanical"
+   }
+  ],
+  "limits": [
+   "admit writes the admitted check files into <repo>/checks/ (overwriting same-named files), copies the snapshot into .agentic/author-scratch to run them, and re-freezes .agentic/check-suite.json.",
+   "Admission proves a new-behaviour check discriminates, not that it is correct; for a regression guard it proves only that the guard passes on the baseline. Pure refactors have no red-before state; there the gate relies on differential checks and the necessity probe. Node/JS: ERR_ASSERTION counts as an assertion, the whole checks subtree is collected, baselines come from a pristine workspace (release 0.6.0).",
+   "admit needs a detected test command and the baseline snapshot from a task routed to standard or critical mode: with no snapshot it exits 2 and names the command to run first, and with no test command it admits nothing. Deleting the admitted checks together with the in-suite refreezes record fails the gate when the external anchor exists; with no anchor there, the gate falls back to enforcement.json alone, prints a WARNING naming the anchor path, and cannot catch that edit. The anchor is a second copy, not a secret: anything that can write the home folder can still alter it."
+  ],
+  "claims": [
+   {
+    "text": "A check that passes before proves nothing.",
+    "source": {
+     "path": "Setup/earned-green.md",
+     "locator": "1. Vacuity gate — zero model calls",
+     "quote": "A check that passes before the feature exists proves nothing about the feature."
+    },
+    "section_hash": "ab2d7706de6770cd"
+   },
+   {
+    "text": "Discriminating is not correct.",
+    "source": {
+     "path": "Setup/earned-green.md",
+     "locator": "What this does not do, stated plainly",
+     "quote": "- **The vacuity gate proves a check DISCRIMINATES, not that it is CORRECT.** That holds for a"
+    },
+    "section_hash": "233a532146617c02"
+   },
+   {
+    "text": "For a regression guard, admission proves only that it passes on the baseline.",
+    "source": {
+     "path": "Setup/earned-green.md",
+     "locator": "What this does not do, stated plainly",
+     "quote": "new-behaviour check; for a regression guard it proves only that the guard passes on the"
+    },
+    "section_hash": "233a532146617c02"
+   },
+   {
+    "text": "Measured zero lift.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "release_0_6_3_delta",
+     "quote": "agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92)"
+    },
+    "section_hash": "e11735545eceef41"
+   },
+   {
+    "text": "Node/JS hardening.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "notes",
+     "quote": "the node/JS hardening of check admission and authoring (ERR_ASSERTION vocabulary, whole-checks-subtree collection, pristine-workspace baselines)"
+    },
+    "section_hash": "4d21894fa909489d"
+   },
+   {
+    "text": "For binary checks, check_admission applies a red-before-green-after rule.",
+    "source": {
+     "path": "BENCHMARKS.md",
+     "locator": "External corroboration — CodeScaleBench (2026-07-30)",
+     "quote": "**binary** checks, where `check_admission`'s red-before-green-after rule (a"
+    },
+    "section_hash": "96b821c2f6d1a665"
+   },
+   {
+    "text": "That rule already is the null floor, so the dev path is structurally immune.",
+    "source": {
+     "path": "BENCHMARKS.md",
+     "locator": "External corroboration — CodeScaleBench (2026-07-30)",
+     "quote": "**is** the null floor. So the dev path is structurally immune and needs no"
+    },
+    "section_hash": "96b821c2f6d1a665"
+   },
+   {
+    "text": "admit's re-freeze step also goes to the external anchor the gate matches against.",
+    "source": {
+     "path": "awbp/check_authoring.py",
+     "locator": "merge",
+     "quote": "# step also goes to the external anchor the suite points at (outside the"
+    },
+    "section_hash": "c6ae35a6090b1d27"
+   },
+   {
+    "text": "The gate fails a suite whose re-frozen checks were removed along with their record.",
+    "source": {
+     "path": "awbp/harness_checks.py",
+     "locator": "verify_external_anchor",
+     "quote": "re-frozen checks were removed or steps were added outside the harness"
+    },
+    "section_hash": "2d8dda2c53c2ee36"
+   },
+   {
+    "text": "With no external anchor the suite is verified against .agentic/enforcement.json alone, which cannot catch that edit.",
+    "source": {
+     "path": "awbp/pre_submit_gate.py",
+     "locator": "_verification_loop",
+     "quote": "suite was verified against .agentic/enforcement.json alone, which cannot catch"
+    },
+    "section_hash": "4e5189952ac87ce4"
+   },
+   {
+    "text": "A check that names a requirement proves it to the gate.",
+    "source": {
+     "path": "START-HERE.md",
+     "locator": "6. Run the pre-submit gate",
+     "quote": "1. A check that exercises the requirement and names it with `\"requirement_ref\": \"<id>\"`. Freeze it"
+    },
+    "section_hash": "7c756d55436d1b17"
+   }
+  ],
+  "related": [
+   "deadend-agent-authored-checks",
+   "tool-awbp-task",
+   "tool-oracle-cli-derive",
+   "lesson-verify-refactor-by-differential",
+   "finding-external-calibration-gates"
+  ],
+  "superseded_by": null,
+  "tool": {
+   "cli": "python -B <earned-green>/awbp/awbp.py author | admit <reply-file>",
+   "mcp_tool": null,
+   "read_only": false,
+   "platform": "any"
+  }
+ },
+ {
+  "id": "tool-awbp-probe",
+  "type": "tool",
+  "title": "Revert each hunk to test whether a green was earned",
+  "summary": "After the suite is green, run awbp probe: it reverts each substantive hunk of your change in a temporary copy and re-runs the acceptance, differential and property checks; a hunk whose revert breaks none of them is unnecessary or untested code, and the verdict is NOT EARNED.",
+  "status": "current",
+  "evidence": {
+   "strength": "mechanism",
+   "detail": "Release 0.5.0 (Setup/earned-green.md); release 0.6.6 made it refuse an empty diff (NOTHING TO PROBE) instead of reporting EARNED; 2026-09-27 fixes made EARNED need at least one necessary hunk, named a partial probe, and added CANNOT PROBE for a suite with no behavioural check; the 2026-09-28 org-readiness round counts hunks in test files as check additions (so a covering repository test reaches EARNED), prints counts and hunk ids with EARNED and NOT EARNED, and says NOTHING TO PROBE whenever no hunk is substantive. Unmeasured as a correctness mechanism (CAPABILITIES.md asks whether it changes what ships or only what gets reported)."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "inside an awbp task started before the first edit, the frozen suite has gone green and the work is about to be reported done, but some changed lines may be untested or unneeded (awbp probe)",
+  "concerns": [
+   "false-completion",
+   "misjudging-checks"
+  ],
+  "phases": [
+   "verify"
+  ],
+  "do": [
+   "python -B <earned-green>/awbp/awbp.py probe [--max-hunks N] (needs the snapshot taken by awbp.py task).",
+   "NOT EARNED names each uncovered hunk and its lines: delete it, or cover it with a test in a new file the repository's test command finds (when init recorded the tests green, the frozen public-tests check runs it) or a check frozen with author and admit; then rerun check and probe.",
+   "NOTHING TO PROBE, INCONCLUSIVE and CANNOT PROBE are not passes: NOTHING TO PROBE means no hunk is substantive (an empty change, only comment, blank or import lines, or only test files, files the check suite owns or files the probe skips); INCONCLUSIVE means every probed revert left the file unparseable, so no hunk was shown necessary; CANNOT PROBE means the suite has no acceptance, differential or property check, so add one.",
+   "Only the first 40 substantive hunks are probed by default; a partial probe prints EARNED FOR THE PROBED HUNKS ONLY with the counts, and --max-hunks set to the substantive total probes them all."
+  ],
+  "check": [
+   {
+    "text": "The probe on the final change printed plain EARNED and exited 0; any other verdict (EARNED FOR THE PROBED HUNKS ONLY, NOT EARNED, INCONCLUSIVE, CANNOT PROBE, NOTHING TO PROBE) is reported as that verdict, with each hunk in uncovered_hunks of necessity-report.json named by path and span and the number of unprobed hunks (hunks_substantive minus hunks_probed) given.",
+    "kind": "mechanical"
+   }
+  ],
+  "limits": [
+   "Copies the workspace (without .agentic, .git, node_modules and caches) to the system temp folder once per hunk and runs the checks each time; writes necessity-report.json in .agentic. Hunks in test files (a test-file name, a tests, test, spec or __tests__ folder, or the test folder init detected) are listed as check additions, never probed or counted as uncovered. Symbol-sweep, derived, e2e and finding checks never count.",
+   "EARNED means at least one probed hunk was shown necessary and none uncovered; a hunk whose revert breaks Python syntax is inconclusive-structural and counts neither way, so read inconclusive_structural beside hunks_probed. It does not show the checks are right.",
+   "Exit 0 only for EARNED (a partial probe included); every other verdict exits 1. A missing or size-skipped snapshot stops before any probe with exit 2."
+  ],
+  "claims": [
+   {
+    "text": "What probe does: revert each hunk after GREEN.",
+    "source": {
+     "path": "START-HERE.md",
+     "locator": "5. Prove the green was earned",
+     "quote": "Run it after GREEN: the probe does not check that the suite is green. It reverts each hunk of your"
+    },
+    "section_hash": "d117070792a3e042"
+   },
+   {
+    "text": "NOT EARNED names each uncovered hunk: unneeded or untested code.",
+    "source": {
+     "path": "START-HERE.md",
+     "locator": "5. Prove the green was earned",
+     "quote": "- **NOT EARNED**, exit 1: it names each uncovered hunk and its lines. Each one is unneeded code or"
+    },
+    "section_hash": "d117070792a3e042"
+   },
+   {
+    "text": "Release 0.6.6, item 8: awbp probe reported EARNED on an empty diff.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "release_0_6_6_delta",
+     "quote": "(8) `awbp probe` REPORTED EARNED ON AN EMPTY DIFF"
+    },
+    "section_hash": "8e2ba383d13ff7f3"
+   },
+   {
+    "text": "Hunks in test files are check additions, never uncovered code.",
+    "source": {
+     "path": "START-HERE.md",
+     "locator": "5. Prove the green was earned",
+     "quote": "files as check additions, never as uncovered code, and the product hunk your new test needs"
+    },
+    "section_hash": "d117070792a3e042"
+   },
+   {
+    "text": "NOTHING TO PROBE, exit 1: no hunk is substantive.",
+    "source": {
+     "path": "START-HERE.md",
+     "locator": "5. Prove the green was earned",
+     "quote": "- **NOTHING TO PROBE**, exit 1: no hunk is substantive. The change is empty; or it holds only"
+    },
+    "section_hash": "d117070792a3e042"
+   },
+   {
+    "text": "probe says NOTHING TO PROBE is not a pass.",
+    "source": {
+     "path": "awbp/awbp.py",
+     "locator": "cmd_probe",
+     "quote": "This is not a pass. 'Is the green earned' has no answer when nothing a check could"
+    },
+    "section_hash": "f7436074a7716288"
+   }
+  ],
+  "related": [
+   "procedure-report-from-harness",
+   "tool-awbp-check",
+   "lesson-empty-result-is-not-a-pass",
+   "procedure-awbp-harness-workflow"
+  ],
+  "superseded_by": null,
+  "tool": {
+   "cli": "python -B <earned-green>/awbp/awbp.py probe",
+   "mcp_tool": null,
+   "read_only": false,
+   "platform": "any"
+  }
+ },
+ {
+  "id": "tool-execution-strategy",
+  "type": "tool",
+  "title": "Declare who does the work and who checks it, with a reason",
+  "summary": "awbp task shows a proposal (solo or reviewed; council and full never proposed) as advice and applies nothing: the strategy stays undeclared until you declare one with a reason of at least eight words, so the choice can later be correlated with outcomes; it does not make the choice better.",
+  "status": "current",
+  "evidence": {
+   "strength": "mechanism",
+   "detail": "Release 0.6.4, on one task with one trial per arm: the cheap-executor-plus-reviewer arm gave the best-formatted document at 52% of the uniform-expensive arm's cost and dropped three of four checkable figures, so there is no default. Release 0.7.0 item (7) records the execution-strategy benchmark's first half (one design task, four arms, three trials each, one cheap base): the automatic proposal picked the reviewer arm, which won nothing. CAPABILITIES.md C: two measurements of the strategies; the declaration mechanism itself is unmeasured. Since the 2026-09-28 owner decision the proposal is advice only and an undeclared strategy stays undeclared. Strategies name capability profiles, never model names."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "deciding whether a task runs on one model alone or with a reviewer or council, and tempted to take awbp's printed proposal as the answer; it is advice, and the choice is declared with a reason (awbp task --strategy)",
+  "concerns": [
+   "model-choice",
+   "cost-control"
+  ],
+  "phases": [
+   "plan"
+  ],
+  "do": [
+   "python -B <earned-green>/awbp/execution_strategy.py --list shows each strategy with its recorded measurements (read-only); over MCP eg_execution_strategy with mode list, propose or declare (its declare only validates and records nothing for a task).",
+   "Declare before the work starts: python -B <earned-green>/awbp/awbp.py task --strategy reviewed --reason \"<eight or more words about this task>\" (no task text needed; the same flags can go with the task text when it starts). A shorter reason exits 2. The no-text form declares only for a live task: when the task here is finished (task --finish, or a gate PASS on a change after its last activity) or abandoned, it exits 2 naming that state and leaves the task unchanged. Until you declare, the task's strategy is undeclared, with no model roles, and python -B <earned-green>/awbp/awbp.py support exits 2.",
+   "For reviewed, council or full, python -B <earned-green>/awbp/awbp.py support writes a reviewer brief into .agentic, and for council or full also one brief per council member, for subagents; treat reviewer findings as evidence to resolve."
+  ],
+  "check": [
+   {
+    "text": "The declared reason refers to this task's risk, oracle strength or length, not a generic preference.",
+    "kind": "judgement"
+   }
+  ],
+  "limits": [
+   "Treat the proposal, read from the task text and the oracle plan, as low confidence: in the one controlled comparison it chose the arm that won nothing.",
+   "The declaration is provenance authored; recording it adds no quality by itself.",
+   "Strategies name capability profiles, never model names, so they cannot rot with the catalogue. execution_strategy.py --declare S --reason R --out DIR writes execution-strategy.json into DIR; with --list, or without --declare, it only prints and --out is ignored; a reason under eight words is refused in one line with exit 2."
+  ],
+  "claims": [
+   {
+    "text": "The reviewed arm gave the best-formatted document at 52% of the uniform-expensive cost and dropped three of four checkable figures, so there is no winner.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "release_0_6_4_delta",
+     "quote": "the reviewed arm produced the best-formatted document at 52% of the uniform-expensive cost AND dropped three of four checkable figures, so there is no winner"
+    },
+    "section_hash": "cc98851016b67a59"
+   },
+   {
+    "text": "A strategy is declared, not defaulted, with a reason of at least eight words about this task.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "release_0_6_4_delta",
+     "quote": "NOT default-off and NOT default-on: DECLARED, with a reason of at least eight words that must refer to this task"
+    },
+    "section_hash": "cc98851016b67a59"
+   },
+   {
+    "text": "Profiles, not model names.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "release_0_6_4_delta",
+     "quote": "Strategies name capability PROFILES, never model names, so they cannot rot when the catalogue changes."
+    },
+    "section_hash": "cc98851016b67a59"
+   },
+   {
+    "text": "The proposal picked the reviewer arm, which won nothing.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "release_0_7_0_delta",
+     "quote": "the proposal picked the reviewer arm, which won nothing and produced the campaign's worst artifact"
+    },
+    "section_hash": "10b35cfbc79dc144"
+   },
+   {
+    "text": "Item (7) of release 0.7.0 is the execution-strategy benchmark's first half.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "release_0_7_0_delta",
+     "quote": "THE EXECUTION-STRATEGY BENCHMARK, FIRST HALF (#43)"
+    },
+    "section_hash": "10b35cfbc79dc144"
+   },
+   {
+    "text": "Release 0.7.0 item (7): one design task, four arms, three trials each, one cheap base.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "release_0_7_0_delta",
+     "quote": "One judgement-heavy design task (a visualization vocabulary plus a machine-checkable data-binding spec), four arms, three trials each, one cheap base"
+    },
+    "section_hash": "10b35cfbc79dc144"
+   },
+   {
+    "text": "The proposal is advice; nothing is applied until a strategy is declared.",
+    "source": {
+     "path": "START-HERE.md",
+     "locator": "2. Start the task",
+     "quote": "advice, and nothing is applied. Declare a strategy before the work starts:"
+    },
+    "section_hash": "651deff83ee519b4"
+   },
+   {
+    "text": "A reason shorter than eight words exits 2.",
+    "source": {
+     "path": "START-HERE.md",
+     "locator": "2. Start the task",
+     "quote": "The reason must be at least eight words about this task. A shorter one exits 2."
+    },
+    "section_hash": "651deff83ee519b4"
+   },
+   {
+    "text": "An undeclared record resolves no model roles.",
+    "source": {
+     "path": "awbp/execution_strategy.py",
+     "locator": "undeclared",
+     "quote": "Nothing here is applied: no model roles are resolved, `strategy` is the word"
+    },
+    "section_hash": "8ff75bc40f8b637b"
+   },
+   {
+    "text": "What is unmeasured is the declaration mechanism.",
+    "source": {
+     "path": "CAPABILITIES.md",
+     "locator": "C. Wired, unmeasured",
+     "quote": "unmeasured there is the declaration mechanism: no declared strategy has been correlated with an"
+    },
+    "section_hash": "00bd490352a09c3b"
+   },
+   {
+    "text": "execution_strategy.py main tests for --list, or for no --declare.",
+    "source": {
+     "path": "awbp/execution_strategy.py",
+     "locator": "main",
+     "quote": "if args.list or not args.declare:"
+    },
+    "section_hash": "8e28d84211ec3c0d"
+   },
+   {
+    "text": "In that case main prints describe().",
+    "source": {
+     "path": "awbp/execution_strategy.py",
+     "locator": "main",
+     "quote": "        print(describe())"
+    },
+    "section_hash": "8e28d84211ec3c0d"
+   },
+   {
+    "text": "main exits 0 there with raise SystemExit(0).",
+    "source": {
+     "path": "awbp/execution_strategy.py",
+     "locator": "main",
+     "quote": "        raise SystemExit(0)"
+    },
+    "section_hash": "8e28d84211ec3c0d"
+   },
+   {
+    "text": "execution_strategy.py writes execution-strategy.json into the --out folder.",
+    "source": {
+     "path": "awbp/execution_strategy.py",
+     "locator": "main",
+     "quote": "(args.out / \"execution-strategy.json\").write_text("
+    },
+    "section_hash": "8e28d84211ec3c0d"
+   },
+   {
+    "text": "support writes the reviewer brief to reviewer-brief.md.",
+    "source": {
+     "path": "awbp/support_briefs.py",
+     "locator": "emit",
+     "quote": "path = out_dir / \"reviewer-brief.md\""
+    },
+    "section_hash": "2b7f5a8c3edc7db2"
+   },
+   {
+    "text": "support writes a numbered council brief for each council member.",
+    "source": {
+     "path": "awbp/support_briefs.py",
+     "locator": "emit",
+     "quote": "path = out_dir / f\"council-brief-{index + 1}.md\""
+    },
+    "section_hash": "2b7f5a8c3edc7db2"
+   },
+   {
+    "text": "A declaration or an answer may be recorded when the task here is live.",
+    "source": {
+     "path": "awbp/awbp.py",
+     "locator": "_answer_for_live_task",
+     "quote": "True when the task here is LIVE, so a declaration or an answer may be recorded for"
+    },
+    "section_hash": "1c75264e6e4379c0"
+   },
+   {
+    "text": "Otherwise it says why and refuses, for a task finished with task --finish among others.",
+    "source": {
+     "path": "awbp/awbp.py",
+     "locator": "_answer_for_live_task",
+     "quote": "it. Otherwise it says why, concludes and returns False: a finished task (task --finish,"
+    },
+    "section_hash": "1c75264e6e4379c0"
+   },
+   {
+    "text": "A task finished by a gate PASS on a change after its last activity, or an abandoned one, must stay as it is.",
+    "source": {
+     "path": "awbp/awbp.py",
+     "locator": "_answer_for_live_task",
+     "quote": "or a gate PASS on a change after its last activity) or an abandoned one must stay as it"
+    },
+    "section_hash": "1c75264e6e4379c0"
+   }
+  ],
+  "related": [
+   "finding-honesty-depth-between-models",
+   "procedure-model-decision-order",
+   "lesson-single-trial-not-verdict",
+   "rule-no-default-execution-strategy",
+   "deadend-strategy-proposal-picked-losing-arm"
+  ],
+  "superseded_by": null,
+  "tool": {
+   "cli": "python -B <earned-green>/awbp/execution_strategy.py --list | --declare S --reason R [--risk L] [--out DIR]",
+   "mcp_tool": "eg_execution_strategy",
+   "read_only": false,
+   "platform": "any"
+  }
+ },
+ {
+  "id": "tool-oracle-cli-derive",
+  "type": "tool",
+  "title": "Turn a real fix commit into checks with oracle_cli derive",
+  "summary": "When history holds a real repair of the behaviour you are changing, oracle_cli derive replays your capture before and after the fix and keeps only predicates that are red before, green after and green on every --valid-ref, giving checks that no model wrote.",
+  "status": "current",
+  "evidence": {
+   "strength": "mechanism",
+   "detail": "Release 0.6.0: on narrow behavioural changes diff-derived predicates were near-perfect oracles (9/9 defective solutions red, the reference and a valid variant green, zero model calls); the valid-variant filter removed 40 of 70 candidates as format-pinning on first use. Release 0.6.1 added --relational (kinds the reference gained must be present; per-kind count direction) for wide changes. Release 0.6.2: a loop forcing a frozen suite of derived relational predicates (30 on globex-era-v3-gen4) beat well-configured vanilla on globex-era-v3-gen4 (88.7 vs 33.3) and portal-insights-era-v1 (71.3 vs 43.0), 0 to 100, 3 valid trials per arm, about 2.5x token cost on the first; globex-dataflow-era-v1 was untestable as hard. Easy tasks saturate (etl-skip all 100), so the lift is claimed only for hard tasks. Those results are for predicates plus a forcing loop, not for derive alone. Run on 2026-09-28 from Windows PowerShell 5.1: an unquoted {python} reached the command as -encodedCommand <base64> (with -inputFormat xml -outputFormat text appended to the line) and derive exited 1 with FileNotFoundError; quoted, it ran."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "a past fix of the behaviour being changed should become checks no model wrote, but pins from one fix could fail correct work or the capture may not start in PowerShell: oracle_cli derive, --valid-ref, --relational",
+  "concerns": [
+   "no-ground-truth",
+   "regression-risk",
+   "wide-rework"
+  ],
+  "phases": [
+   "plan",
+   "verify"
+  ],
+  "do": [
+   "python -B <earned-green>/awbp/oracle_cli.py derive --repo <repo> --before-ref <fix>~1 --after-ref <fix> --valid-ref <ref> --output pins.json --capture \"{python}\" <abs-path>/capture.py (--valid-ref repeats; --capture goes last; ~1 rather than ^, which cmd.exe treats as an escape; keep the python placeholder in double quotes: unquoted, Windows PowerShell reads it as a script block and passes -encodedCommand arguments in its place, so the capture cannot start).",
+   "Give a --valid-ref (a different but correct implementation of the same behaviour) whenever history has one; without it the pins carry a warning that nothing filtered incidental formatting.",
+   "For a wide change add --relational; dimensions with no countable observable stay unverified and belong in the coverage manifest as named gaps.",
+   "Read the printed summary (admitted, relational_admitted, rejected_format_pinning, driver_errors) before using the pins."
+  ],
+  "check": [
+   {
+    "text": "The pins list at least one admitted predicate and were derived with a --valid-ref, or the missing valid-ref is stated.",
+    "kind": "mechanical"
+   }
+  ],
+  "limits": [
+   "Writes: registers a temporary git worktree per ref in the target repository (the directories live in the system temp folder; each is removed afterwards with git worktree remove --force) and the pins file. git worktree add runs plain git, so the target's checkout hooks run; your capture runs in each worktree.",
+   "A single reference over-constrains wide underspecified reworks; there only relational predicates give valid partial credit, and text-semantic dimensions stay unverified.",
+   "Predicates show a solution matches the historical fix; they do not show the fix was the right behaviour."
+  ],
+  "claims": [
+   {
+    "text": "Near-perfect oracles on narrow changes.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "notes",
+     "quote": "diff-derived predicates from git history (oracle_cli derive) are near-perfect oracles: 9/9 defective solutions red, reference and a valid variant green, zero model calls"
+    },
+    "section_hash": "4d21894fa909489d"
+   },
+   {
+    "text": "The valid-variant filter.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "notes",
+     "quote": "the valid-variant filter kills format-pinning (40 of 70 candidates on first use)"
+    },
+    "section_hash": "4d21894fa909489d"
+   },
+   {
+    "text": "Relational predicates for wide changes.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "release_0_6_1_delta",
+     "quote": "kinds-superset (kinds the reference GAINED must be a subset of the solution's) and per-kind count-direction"
+    },
+    "section_hash": "12c8960c1d31e2a6"
+   },
+   {
+    "text": "The forcing-loop result and its scale.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "release_0_6_2_delta",
+     "quote": "beat WELL-CONFIGURED VANILLA 88.7 vs 33.3 mean over 3 valid trials per arm"
+    },
+    "section_hash": "3e5c3868e260c68c"
+   },
+   {
+    "text": "Each ingredient was necessary, including a hard task.",
+    "source": {
+     "path": "Runtime/stable/manifest.json",
+     "locator": "release_0_6_2_delta",
+     "quote": "hard task (easy ones saturate: etl-skip all-100)"
+    },
+    "section_hash": "3e5c3868e260c68c"
+   },
+   {
+    "text": "Write <fix>~1, not <fix>^, because cmd.exe treats ^ as an escape.",
+    "source": {
+     "path": "Setup/oracle-guide.md",
+     "locator": "Layer 1 — predicates from your git history (`derive`)",
+     "quote": "`~1`, not `^`, because cmd.exe treats `^` as an escape."
+    },
+    "section_hash": "3deaa56408884a7d"
+   },
+   {
+    "text": "{python} in the capture command is replaced by the running interpreter.",
+    "source": {
+     "path": "awbp/oracle_cli.py",
+     "locator": "capture",
+     "quote": "resolved = [sys.executable if part == \"{python}\" else part for part in command]"
+    },
+    "section_hash": "2acc7f15cced246d"
+   }
+  ],
+  "related": [
+   "procedure-oracle-cli-pins",
+   "procedure-write-capture",
+   "tool-commit-miner",
+   "finding-diff-derived-predicates-narrow",
+   "finding-forcing-loop-hard-families",
+   "deadend-agent-authored-checks",
+   "deadend-single-reference-oracle-wide-rework",
+   "finding-valid-variant-kills-format-pinning"
+  ],
+  "superseded_by": null,
+  "tool": {
+   "cli": "python -B <earned-green>/awbp/oracle_cli.py derive --repo R --before-ref A --after-ref B [--valid-ref V]... [--relational] --output F --capture CMD...",
+   "mcp_tool": null,
+   "read_only": false,
+   "platform": "any"
+  }
+ },
+ {
+  "id": "tool-spec-synthesis",
+  "type": "tool",
+  "title": "Scaffold and freeze a spec for an underspecified task",
+  "summary": "spec_synthesis compile scaffolds a spec for an underspecified task (surfaces, conventions, decisions, risks, tests); validate checks it fail-closed and --freeze freezes it (rows may be added, not removed), which a task pack's gate requires once spec.json is in .agentic. It saturated when measured.",
+  "status": "current",
+  "evidence": {
+   "strength": "mechanism",
+   "detail": "CAPABILITIES.md: measured on one from-scratch build (the idea-tracker internal board app), saturated: two builds scored near-identically while a human found four defects by eye. A spec is provenance spec, rank 2, below the independence floor (release 0.6.3). tools/spec-synthesis.ps1 is a thin launcher for the same commands."
+  },
+  "tier": "reference",
+  "scope": "portable",
+  "applies_when": "a vague ticket or loose request leaves surfaces, conventions and decisions open, so scope could quietly shrink or a guess stand in for a decision; a frozen spec, though green against it only means self agreement",
+  "concerns": [
+   "spec-ambiguity"
+  ],
+  "phases": [
+   "plan"
+  ],
+  "do": [
+   "python -B <earned-green>/awbp/spec_synthesis.py compile --task \"<text>\" --workspace <repo> [--output-dir DIR] writes spec.json and spec.md (default: the repo's .agentic folder).",
+   "Fill it from the code: every surface, each convention citing a real file, each decision pinned by evidence or escalated to the owner (an escalation blocks completion).",
+   "python -B <earned-green>/awbp/spec_synthesis.py validate --spec <spec-path> --workspace <repo> --task \"<text>\" (or --task-file F; over MCP eg_validate_spec), where <spec-path> is the spec.json compile wrote, by default in the .agentic folder of <repo>: --spec is read relative to the current folder, so a bare spec.json fails with FileNotFoundError unless that folder is the current one. Add --freeze <freeze-path>, spec-freeze.json in that same .agentic folder, to freeze on first PASS (writes the record; later runs enforce it). In a task pack written by awbp.py task, a spec.json in .agentic makes the pre-submit gate fail until the spec validates and is frozen with the record spec-freeze.json in .agentic."
+  ],
+  "check": [
+   {
+    "text": "validate passes on the filled spec before implementation starts.",
+    "kind": "mechanical"
+   }
+  ],
+  "limits": [
+   "A spec is the agent's rendering of prose: a green against it means the work agrees with its own description.",
+   "compile always writes; validate writes only with --freeze or --output."
+  ],
+  "claims": [
+   {
+    "text": "Spec synthesis saturated.",
+    "source": {
+     "path": "CAPABILITIES.md",
+     "locator": "B. Measured at zero",
+     "quote": "**SATURATED.** Two builds scored near-identically while a human found four defects by eye"
+    },
+    "section_hash": "1bbdd85274a84ba3"
+   },
+   {
+    "text": "Scope may grow, never silently shrink: every frozen row must survive.",
+    "source": {
+     "path": "awbp/spec_synthesis.py",
+     "locator": "freeze_violations",
+     "quote": "Anti-scope-shrink: every frozen row must survive; additions are allowed."
+    },
+    "section_hash": "ea0f05d7a86b7dd2"
+   },
+   {
+    "text": "With spec.json in .agentic and no freeze record, the gate fails.",
+    "source": {
+     "path": "awbp/pre_submit_gate.py",
+     "locator": "_spec_first_checks",
+     "quote": "no spec-freeze record: the frozen ledger was never recorded (run spec_synthesis validate --freeze)"
+    },
+    "section_hash": "4595b38735b585d9"
+   },
+   {
+    "text": "compile writes into the workspace's .agentic folder unless --output-dir is given.",
+    "source": {
+     "path": "awbp/spec_synthesis.py",
+     "locator": "main",
+     "quote": "output_dir = args.output_dir or (args.workspace / \".agentic\")"
+    },
+    "section_hash": "aa61aa343806a298"
+   },
+   {
+    "text": "validate reads --spec as given, relative to the current folder.",
+    "source": {
+     "path": "awbp/spec_synthesis.py",
+     "locator": "main",
+     "quote": "spec = json.loads(args.spec.read_text(encoding=\"utf-8-sig\"))"
+    },
+    "section_hash": "aa61aa343806a298"
+   }
+  ],
+  "related": [
+   "tool-oracle-plan",
+   "lesson-ask-where-state-lives"
+  ],
+  "superseded_by": null,
+  "tool": {
+   "cli": "python -B <earned-green>/awbp/spec_synthesis.py compile|validate ...",
+   "mcp_tool": "eg_validate_spec",
+   "read_only": false,
+   "platform": "any"
+  }
+ }
+]

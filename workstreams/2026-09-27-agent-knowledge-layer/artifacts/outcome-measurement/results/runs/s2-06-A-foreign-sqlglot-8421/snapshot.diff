@@ -1,0 +1,50 @@
+ M sqlglot/optimizer/simplify.py
+ M tests/fixtures/optimizer/simplify.sql
+?? .agentic/BENCHMARK_PROMPT.txt
+
+ sqlglot/optimizer/simplify.py         | 11 ++++++++++-
+ tests/fixtures/optimizer/simplify.sql | 12 ++++++++++++
+ 2 files changed, 22 insertions(+), 1 deletion(-)
+
+diff --git a/sqlglot/optimizer/simplify.py b/sqlglot/optimizer/simplify.py
+index 84553d1..503e2ad 100644
+--- a/sqlglot/optimizer/simplify.py
++++ b/sqlglot/optimizer/simplify.py
+@@ -841,7 +841,16 @@ class Simplifier:
+                 if complement_subquery_predicate:
+                     right = complement_subquery_predicate(this=right.this)
+ 
+-                return self.COMPLEMENT_COMPARISONS[this.__class__](this=this.this, expression=right)
++                complement = self.COMPLEMENT_COMPARISONS[this.__class__](
++                    this=this.this, expression=right
++                )
++                parent = expression.parent
++                if (
++                    isinstance(parent, (exp.Predicate, exp.Neg, exp.BitwiseNot))
++                    or (isinstance(parent, exp.Binary) and not isinstance(parent, exp.Connector))
++                ):
++                    return exp.paren(complement, copy=False)
++                return complement
+             if isinstance(this, exp.Paren):
+                 condition = this.unnest()
+                 if isinstance(condition, exp.And):
+diff --git a/tests/fixtures/optimizer/simplify.sql b/tests/fixtures/optimizer/simplify.sql
+index b68f659..bb6de25 100644
+--- a/tests/fixtures/optimizer/simplify.sql
++++ b/tests/fixtures/optimizer/simplify.sql
+@@ -1865,3 +1865,15 @@ SELECT 100;
+ # dialect: snowflake
+ SELECT * FROM o ASOF JOIN e MATCH_CONDITION (o.observed_date >= e.metric_date) ON o.id = e.id;
+ SELECT * FROM o ASOF JOIN e MATCH_CONDITION (o.observed_date >= e.metric_date) ON e.id = o.id;
++
++SELECT c = NOT (a = b) FROM t;
++SELECT c = (a <> b) FROM t;
++
++SELECT 1 - NOT (b = b) FROM t;
++SELECT 1 - (b <> b) FROM t;
++
++SELECT 2 || NOT (b = 2) FROM t;
++SELECT 2 || (b <> 2) FROM t;
++
++SELECT x AND NOT (a = b) FROM t;
++SELECT a <> b AND x FROM t;

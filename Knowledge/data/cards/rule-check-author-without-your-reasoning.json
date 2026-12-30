@@ -1,0 +1,99 @@
+{
+  "id": "rule-check-author-without-your-reasoning",
+  "type": "rule",
+  "title": "Have checks written by an author who has not read your reasoning",
+  "summary": "Have acceptance checks written by an author who has not read your reasoning, such as a clean-context subagent given only the brief: an author who has read it inherits your idea of what done means.",
+  "status": "superseded",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Earned Green's opt-in author command (awbp/awbp.py) and awbp/check_authoring.py state the reason; it is not a promoted Core rule, START-HERE.md has no authoring step before implementing (its step 5 offers the author command only as an optional extra check), and independence is not measured on its own. Release 0.6.3 measured clean-context authored, gate-admitted checks at zero lift (9 runs, all 92 on a 0 to 100 scale). Keep review 2026-10-03: awbp author is deprecated (it prints so first) and admit is opt in."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "choosing who writes the acceptance checks for work you are doing",
+  "concerns": [
+    "self-grading",
+    "misjudging-checks"
+  ],
+  "phases": [
+    "plan",
+    "verify"
+  ],
+  "do": [
+    "Give the check author the requirements and the pre-change state, not your plan or reasoning; in Earned Green, python <earned-green>/awbp/awbp.py author still writes that brief for a fresh subagent this release, but it is deprecated: write the check as a test that fails on the old code instead, then admit it."
+  ],
+  "check": [
+    {
+      "text": "The check author's context held the brief only, not the implementer's reasoning or plan.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "Independence was not measured on its own; in the release 0.6.3 measurement the clean-context author checked a weaker observable than the held-out oracle, and its admitted checks bought no lift (9 runs, all 92 on a 0 to 100 scale)."
+  ],
+  "claims": [
+    {
+      "text": "The check-authoring brief tells its author that it will not implement the task.",
+      "source": {
+        "path": "awbp/check_authoring.py",
+        "locator": "build_brief",
+        "quote": "You are authoring the check suite for a task you will not implement."
+      },
+      "section_hash": "b0171560d6a21800"
+    },
+    {
+      "text": "An author that has read your reasoning inherits your assumptions about what done means.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_author",
+        "quote": "that has read your reasoning inherits your assumptions about what 'done' means."
+      },
+      "section_hash": "9bcec23928a06515"
+    },
+    {
+      "text": "Admitted agent-authored checks measured zero lift.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92)"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "The diagnosed cause: weaker observables.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "B. Measured at zero",
+        "quote": "The cause is diagnosed: a clean-context author writes weaker observables than the held-out oracle."
+      },
+      "section_hash": "1bbdd85274a84ba3"
+    },
+    {
+      "text": "awbp author is deprecated: self-authored checks measured no correctness lift.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "AUTHOR_DEPRECATED",
+        "quote": "AUTHOR_DEPRECATED = (\"awbp author is deprecated: self-authored checks measured no correctness lift (BENCHMARKS.md, \""
+      },
+      "section_hash": "4597925662a88bb6"
+    },
+    {
+      "text": "Instead: write the check as a test that fails on the old code, then admit it.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "AUTHOR_DEPRECATED",
+        "quote": "\"Null 1). Instead write the check as a test that fails on the old code, then admit it: {admit}\")"
+      },
+      "section_hash": "4597925662a88bb6"
+    }
+  ],
+  "related": [
+    "tool-awbp-author-admit",
+    "deadend-agent-authored-checks",
+    "rule-independent-grader-for-judgement"
+  ],
+  "superseded_by": "deadend-agent-authored-checks",
+  "covers": [],
+  "tool": null,
+  "last_review": "2026-10-03"
+}

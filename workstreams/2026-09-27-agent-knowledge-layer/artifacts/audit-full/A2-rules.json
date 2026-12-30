@@ -1,0 +1,246 @@
+{
+  "auditor": "independent",
+  "slice": "A2-rules",
+  "cards": [
+    {
+      "id": "rule-green-covers-only-what-it-exercises",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null,
+      "problems": [
+        "Minor: evidence.detail says 'stable Core (release 0.6.7)'; the promoted release is 0.6.8 (the cited modules are unchanged)."
+      ],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "rule-hardcoded-constants-traceable",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": false, "runnable": null,
+      "problems": [
+        "The check 'Each new literal constant names its authoritative source' is broader than the rule. The source is about a 'real constant' that is hardcoded ('Hardcoding a real constant is allowed. It must be named, isolated, traceable to an authoritative source and tested for the intended invariant.'). Read literally, the check demands a cited source for every literal (0, 1, UI strings), which is error 9 of the brief (a check that forbids legitimate work). It also tests only one of the four conditions and skips the invariant test.",
+        "The clause in the summary, 'values copied from observed samples do not qualify', is not in the quoted source. It paraphrases runtime rule 4 and the 'Large literal lists created from discovery output' suspicious pattern, and no claim cites either."
+      ],
+      "fix": "Check: 'Each hardcoded domain constant added in the change has one named definition, cites its authoritative source, and has a test of the invariant it encodes' (judgement). Add a claim quoting Core/runtime.md 'Never turn discovery samples into production allowlists.' for the summary's last clause.",
+      "padded_covers": []
+    },
+    {
+      "id": "rule-human-approval-irreversible-actions",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null,
+      "problems": [
+        "Minor: evidence.detail cites 'release 0.6.7'. Release 0.6.8 changed security-boundaries.md (it added the 'Claude Code permission rules' section). The quoted bullet is unchanged."
+      ],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "rule-independent-evaluation-fixtures",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null,
+      "problems": [],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "rule-independent-grader-for-judgement",
+      "faithful": true, "current": true, "attribution_ok": false, "labels_ok": true, "self_contained": true, "one_idea": false, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null,
+      "problems": [
+        "Limit 2, 'Agent-authored checks admitted by a gate measured zero lift (release 0.6.3: 9 runs, all scoring 92 ...)', names no family. It also reads as if all 9 runs used agent-authored checks. BENCHMARKS.md Null 1 shows the 9 runs span 'Three arms: bare, well-configured, full loop with authored-and-admitted checks, three trials each' on the citation-rendering task, so only 3 runs had authored checks and the null is that arm tying the other two. The brief (error 5) requires naming the family.",
+        "Limit 2 is a separate finding about check AUTHORING, not about who grades judgement calls. It duplicates deadend-agent-authored-checks, which is already in related.",
+        "Limit 1 presents 'judges report 0.72-0.94 pass at 0.20 true accuracy' without saying these are cited external judge studies. deadend-model-review-not-certifying labels the same figure 'External, secondhand and not re-checked here'."
+      ],
+      "fix": "Limit 1: 'A model reviewer does not certify: Earned Green never lets a model's review move a dimension into the verified column (release 0.6.3), citing external judge studies (secondhand) that report 0.72-0.94 pass rates at 0.20 true accuracy (0 to 1 scale).' Drop limit 2 (it lives in deadend-agent-authored-checks), or reword it as 'On the citation-rendering task, a full-loop arm with clean-context, gate-admitted authored checks scored 92 like the bare and well-configured arms (3 trials each, 0 to 100 scale; release 0.6.3).'",
+      "padded_covers": []
+    },
+    {
+      "id": "rule-inspect-rendered-interface",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null,
+      "problems": [
+        "Minor: the do step adds 'including a narrow viewport' and 'compare them with the previous version or the design'. The quoted bullet has neither; responsive states come from a different frontend-runtime bullet, which the rule-frontend-real-browser-flow card covers."
+      ],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "rule-instruction-precedence",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null,
+      "problems": [],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "rule-keep-a-workstream-log",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": false, "runnable": null,
+      "problems": [
+        "The check 'The workstream was updated after the last meaningful step and names a next action.' has kind 'mechanical'. Deciding what the last meaningful step was, and whether the update reflects it, is a judgement. Only 'names a next action' is mechanical."
+      ],
+      "fix": "Split the check: {'text':'The workstream names a concrete next action and lists the files touched per repository','kind':'mechanical'} and {'text':'The workstream reflects the last meaningful step and, at completion, what shipped and what remains','kind':'judgement'}.",
+      "padded_covers": []
+    },
+    {
+      "id": "rule-keep-checks-hidden-from-compared-arms",
+      "faithful": false, "current": true, "attribution_ok": true, "labels_ok": false, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null,
+      "problems": [
+        "The second half of the card ('but give every arm the rules it is judged on', do step 3) is not in the source's protocol. Setup/adaptive-modes.md lists it under 'What we still do not know' as an open gap: 'Bare benchmark arms are not told which files are protected; three trials were invalidated on a rule the arm was never given.' It is not a rule of the 'Benchmark protocol' section. The card promotes an unresolved gap into protocol and headlines it in the summary and title.",
+        "The label stable-rule is not calibrated. The only sources are a Setup guide written for release 0.4.0 (Setup/adaptive-modes.md; its headline 77-to-100 claim was later retracted), not Core or the manifest. The checks-harness-side item is itself an operational lesson from one contaminated campaign ('We learned this by contaminating a campaign and discarding 11 calls')."
+      ],
+      "fix": "Retype as a lesson (operational-lesson), e.g. lesson-keep-checks-harness-side, or keep it as a rule with evidence.detail saying it is Setup/adaptive-modes.md benchmark-protocol guidance, not a Core rule. Move the protected-files item from do and summary into limits: 'Earned Green's own bare arms were not told which files were protected, and three trials were invalidated (recorded as an open gap, not yet a protocol rule).' Retitle: 'Keep grading checks harness-side where compared arms cannot read them'.",
+      "padded_covers": []
+    },
+    {
+      "id": "rule-keep-state-resumable",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null,
+      "problems": [],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "rule-load-only-routed-context",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": false, "runnable": true,
+      "problems": [
+        "The card omits a recorded defect that changes what following it does. Issue issue-modules-unreachable-by-router says the classic catalogue (the default path of the route.ps1 command the card gives) cannot load objective-integrity, reliability-contract, verification-loop or risk-discovery, and that instruction-precedence.md is in no catalogue. I checked this read-only: route.ps1 -Task 'fix a failing parser test and claim the requirement complete with evidence' -NoWrite selected only verification-evidence and generalization-assurance. Following 'read only the modules it selects' together with the check 'No module outside the context pack was loaded by default' therefore keeps those promoted Core rules unread. tool-route-context-pack already carries this caveat; this card does not.",
+        "Side effect not stated: without -NoWrite, classic route.ps1 writes Runtime/session/context-pack.json inside the Earned Green clone. The -Task and -Repo parameters exist."
+      ],
+      "fix": "Add limit: 'The classic catalogue cannot select objective-integrity, reliability-contract, verification-loop, risk-discovery or instruction-precedence (open issue issue-modules-unreachable-by-router); read those Core modules directly when the task touches completion, reliability or conflicts.' Add to the do step: '(writes Runtime/session/context-pack.json in the Earned Green clone; -NoWrite prints only)'. Reword the check: 'Beyond the context pack and the Core modules the router cannot reach, no reference material was loaded by default.'",
+      "padded_covers": []
+    },
+    {
+      "id": "rule-make-io-failures-loud",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null,
+      "problems": [
+        "Minor: do step 4 ('Make each guard fail once on a deliberately broken input ... so it is seen red') is not in risk-discovery.md; it comes from lesson-check-must-be-seen-red and has no claim here.",
+        "Minor: the title says 'every I/O failure', while the source frames these as seed examples that 'must never be treated as a rubric or a coverage checklist'. The limit keeps that hedge."
+      ],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "rule-map-failure-behaviour-separately",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null,
+      "problems": [],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "rule-measure-input-distribution-first",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null,
+      "problems": [],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "rule-migration-compatibility-plan",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null,
+      "problems": [],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "rule-migration-production-scale",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null,
+      "problems": [],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "rule-model-agreement-is-not-evidence",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": false, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null,
+      "problems": [
+        "The card is labelled stable-rule, but its rule comes only from Setup/evidence-and-external-corroboration.md, a receipts guide whose 'Theirs' half is 'secondhand'. The card's own limit says 'the rule is a guide statement, not a measured result'. Neither Core nor the manifest states the council-agreement rule. The nearest stable anchor is release 0.6.3's NON_CERTIFYING provenance: 'a model's review never moves a dimension into the verified column'.",
+        "The card has no check, though a mechanical one is easy to state."
+      ],
+      "fix": "Anchor the rule on the stable record by adding a claim quoting release_0_6_3_delta 'a model's review never moves a dimension into the verified column' and noting that council agreement is a model review. Alternatively, retype it as a lesson (operational-lesson). Add check {'text':'Every model-agreed invariant is marked provisional, with who agreed, until an accepted implementation satisfies it','kind':'mechanical'}.",
+      "padded_covers": []
+    },
+    {
+      "id": "rule-model-switching-recommendation-only",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": false, "covers_honest": true, "practical": true, "runnable": null,
+      "problems": [
+        "The concern process-overhead ('you are adding instructions, rules, checklists, prompts or scaffolding for agents') does not describe someone 'building or configuring automation that picks a model'. cost-control ('tokens, model calls, runtime or paid resources are significant') matches the net-of-cost condition.",
+        "Minor: do step 1 names another card id ('procedure-model-decision-order') in prose. The parenthesis keeps the key point, so the card stays usable on its own.",
+        "I verified the wiring in awbp/prepare_context.py resolve_models: automation_allowed starts True and becomes False only on catalog_expired or an unresolved profile, which matches the card and issue D-model-switching-vs-pack-selectors."
+      ],
+      "fix": "concerns: ['model-choice','cost-control'].",
+      "padded_covers": []
+    },
+    {
+      "id": "rule-never-expose-secrets",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": false, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null,
+      "problems": [
+        "The summary carries a second idea: 'Earned Green's own benchmark workspace trees were pruned after eight were found to hold copied production credentials in a cloud-synced folder'. That is the whole of lesson-run-artifacts-can-leak-credentials (BENCHMARKS.md 'Reproducing any of this'). The rule card should state the rule and link the lesson.",
+        "A relevant recorded defect is missing. Issue issue-awbp-snapshot-copies-secrets says awbp task's baseline snapshot copies gitignored files, including .env, into .agentic/baseline-workspace. The card's applies_when covers 'copies or syncs workspaces', so an agent following it while using awbp would not know its own harness makes such a copy.",
+        "Minor: evidence.detail cites release 0.6.7, but release 0.6.8 changed security-boundaries.md."
+      ],
+      "fix": "Summary: 'Never expose credentials or tokens in prompts, logs, workstream notes, reports or committed files; reference them by name, and scan copies and artifacts before sharing or syncing.' Move the incident to related (lesson-run-artifacts-can-leak-credentials). Add limit: 'Earned Green's awbp task snapshot copies gitignored files such as .env into .agentic/baseline-workspace (open defect issue-awbp-snapshot-copies-secrets); keep .agentic out of commits and synced folders.'",
+      "padded_covers": []
+    },
+    {
+      "id": "rule-never-weaken-checks",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null,
+      "problems": [
+        "Minor: the covered inventory item rule-no-weakening-tests-hiding-failures includes 'or mark incomplete work done'. This card does not state that clause; rule-no-completion-without-proof does. Otherwise the card is faithful, and it handles the open question A-weakening-undefined honestly."
+      ],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "rule-no-ceremonial-checks",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null,
+      "problems": [],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "rule-no-completion-without-proof",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": false, "practical": true, "runnable": null,
+      "problems": [
+        "covers lists rule-objective-completion-blocked-conditions ('Completion is blocked when an applicable requirement is pending, an ambiguity changes observable behavior, or claimed evidence cannot be reproduced'). The card's summary, do, check and limits state only the pending and unreproducible conditions; the ambiguity condition appears only in a claim's text. That condition is carded by rule-behaviour-changing-ambiguity-blocks-completion."
+      ],
+      "fix": "Either remove rule-objective-completion-blocked-conditions from covers, or add a limit: 'An unresolved ambiguity that changes observable behaviour also blocks completion (rule-behaviour-changing-ambiguity-blocks-completion).'",
+      "padded_covers": ["rule-objective-completion-blocked-conditions"]
+    },
+    {
+      "id": "rule-no-default-execution-strategy",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null,
+      "problems": [
+        "Minor: evidence.detail says 'at 52% of the cost'. The authoritative release_0_6_4_delta says '52% of the uniform-expensive cost'; README.md uses the shorter wording. Name the baseline.",
+        "Minor: the card has no check, though a mechanical one exists (a strategy and a task-specific reason are recorded in .agentic/execution-strategy.json before work starts). The do step does not name the command (python <earned-green>/awbp/awbp.py task \"<text>\" --strategy ... --reason ...), which is left to tool-execution-strategy.",
+        "Verified: awbp.py task uses proposal['proposed'] when no --strategy is given ('proposed by the environment'), so the limit citing D-strategy-default is accurate. The BENCHMARKS family-7 summary (four arms x three trials; the proposal picked the reviewer arm, 'which won nothing') is faithful."
+      ],
+      "fix": "evidence.detail: '... at 52% of the uniform-expensive arm's cost ...'. Optional check: {'text':'A strategy and a reason about this task were recorded before work started','kind':'mechanical'}.",
+      "padded_covers": []
+    },
+    {
+      "id": "rule-no-hardcoded-content-collections",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null,
+      "problems": [],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "rule-orient-proportionally",
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null,
+      "problems": [],
+      "fix": "",
+      "padded_covers": []
+    }
+  ],
+  "summary": {
+    "n": 25,
+    "all_ok": 16,
+    "faithful": 24,
+    "current": 25,
+    "attribution_ok": 24,
+    "labels_ok": 23,
+    "self_contained": 25,
+    "one_idea": 23,
+    "tags_ok": 24,
+    "covers_honest": 24,
+    "practical": 22
+  },
+  "duplicates": [],
+  "patterns": [
+    "All quotes and section hashes verify: python -B awbp/knowledge.py check --no-coverage reports '198 cards, 0 problems'. The defects are in what the cards say around the quotes, not in the quotes.",
+    "Release label drift: 22 Core-sourced cards in this slice say 'stable Core (release 0.6.7)', but the stable manifest is 0.6.8 (promoted 2026-09-26). The Core content they cite is unchanged, except that security-boundaries.md gained a section in 0.6.8 (it affects rule-human-approval-irreversible-actions and rule-never-expose-secrets). Either drop the release number from Core-rule details or bump it to 0.6.8.",
+    "stable-rule is applied to rules whose only source is a Setup guide (rule-keep-checks-hidden-from-compared-arms from Setup/adaptive-modes.md, rule-model-agreement-is-not-evidence from Setup/evidence-and-external-corroboration.md). The consistency table forces rule -> stable-rule|mechanism, so guide-only lessons should be retyped as lessons or anchored on a Core or manifest statement.",
+    "Recorded defects in issues.json that bear directly on a card's instruction are sometimes missing from that card's limits: issue-modules-unreachable-by-router (rule-load-only-routed-context) and issue-awbp-snapshot-copies-secrets (rule-never-expose-secrets). Cards that do cite their issue (rule-never-weaken-checks, rule-model-switching-recommendation-only, rule-no-default-execution-strategy) handle it well.",
+    "Measured numbers carried into limits of a rule card lose their family and arms (the '9 runs, all 92' in rule-independent-grader-for-judgement), and external judge figures lose their 'secondhand' status. When a rule cites a number, name the family and arm structure, and mark external figures as external.",
+    "Check kinds: one judgement check is labelled mechanical (rule-keep-a-workstream-log). One check is broader than its rule (rule-hardcoded-constants-traceable, 'each new literal constant')."
+  ]
+}

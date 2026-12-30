@@ -1,0 +1,87 @@
+{
+  "id": "lesson-judge-on-real-data",
+  "type": "lesson",
+  "title": "Judge a system on real data; made up cases only find faults",
+  "summary": "About to say a model step or pipeline works because it passed made up cases, or to use what the live product answers as the correct answers: a company stage that did well on made up news scored far below that on four days of real news. Judge on real inputs with separately checked answers.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Strength basis: owner rulings of 2026-12-24 and one incident on a company product."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "building a test set or reporting quality for a classifier, extraction, ranking or AI feature, where the examples were invented or the expected answers were copied from the current system",
+  "situations": [
+    "the classifier passes all forty synthetic examples, call it ready",
+    "use the answers of the live model as the expected answers in the test set",
+    "generate test articles with a model to measure recall",
+    "the demo set is at 95 percent, report it to the client",
+    "no labelled production data yet, so score on invented cases",
+    "the new version disagrees with production, count that as errors"
+  ],
+  "concerns": [
+    "evaluation-validity",
+    "no-ground-truth",
+    "honest-reporting"
+  ],
+  "phases": [
+    "plan",
+    "verify",
+    "report"
+  ],
+  "do": [
+    "Take the cases that decide from real recent inputs, and report that result first.",
+    "Use made up cases to find faults of the mechanism and rare situations, and label their results as that.",
+    "Get the correct answers from a source other than the system under test, such as a person or evidence in the document. Where the new and live versions disagree, look at the case; do not count the live answer as right.",
+    "Follow the data rules for client data when building the set."
+  ],
+  "check": [
+    {
+      "text": "The headline quality number comes from real inputs, and the report says where the correct answers came from.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "Owner rulings and one incident from one product, not a controlled measurement.",
+    "This is about measuring quality. For a pure refactor or upgrade the old output is the right baseline and a difference is a regression until explained (rule-unexpected-output-diff-is-regression)."
+  ],
+  "claims": [
+    {
+      "text": "Owner ruling: results on made up cases do not count as progress; they only find faults of the mechanism.",
+      "source": {
+        "path": "Setup/working-lessons.md",
+        "locator": "Changing and comparing",
+        "quote": "results on made up cases do not count as progress; they only find faults of the mechanism."
+      },
+      "section_hash": "05e099136ea4d57b"
+    },
+    {
+      "text": "The first full run on four days of real news scored far below the made up sets.",
+      "source": {
+        "path": "Setup/working-lessons.md",
+        "locator": "Changing and comparing",
+        "quote": "The first full run on four days of real news scored far below the made up sets."
+      },
+      "section_hash": "05e099136ea4d57b"
+    },
+    {
+      "text": "Owner ruling: what the product answers today is never the correct answer in a test set.",
+      "source": {
+        "path": "Setup/working-lessons.md",
+        "locator": "Changing and comparing",
+        "quote": "what the product answers today is never the correct answer in a test set."
+      },
+      "section_hash": "05e099136ea4d57b"
+    }
+  ],
+  "related": [
+    "rule-independent-evaluation-fixtures",
+    "lesson-yardstick-can-be-wrong",
+    "rule-unexpected-output-diff-is-regression"
+  ],
+  "superseded_by": null,
+  "covers": [],
+  "tool": null,
+  "last_review": "2026-12-26",
+  "retire_when": "Our evaluation tool requires a real data set with an independent source of answers before it reports a quality number"
+}

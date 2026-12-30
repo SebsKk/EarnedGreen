@@ -1,0 +1,225 @@
+{
+  "id": "procedure-clone-to-ready-setup",
+  "type": "procedure",
+  "title": "Set up a fresh Windows clone of Earned Green",
+  "summary": "To develop Earned Green itself or run its benchmarks on Windows, run setup.ps1 -InstallCodex -GlobalPointers (it writes the user's global pointers, not the repository's), then -LoginCodex, then setup.ps1 alone.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Setup/README.md > Clone-to-ready and Setup/bootstrap/setup.ps1 as of 2026-09-29: re-running setup is idempotent; core_ready (exit 0) is true exactly when none of four rows is FAIL: command:git, command:python (3.11 or newer), repo-pointers (tools/init.ps1 exited 0) and infrastructure-gate (tools/release-gate.ps1 -Mode infrastructure passed every check except wsl-isolation and knowledge-check; -SkipSelfTest leaves it out). WSL, Codex in WSL and its login are optional and reported as PASS, WARN or INFO. Not measured."
+  },
+  "tier": "reference",
+  "scope": "earned-green-internal",
+  "applies_when": "installing Earned Green on a new Windows machine",
+  "concerns": [
+    "environment-setup"
+  ],
+  "phases": [
+    "configure"
+  ],
+  "do": [
+    "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/setup.ps1 -InstallCodex -GlobalPointers; then powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/setup.ps1 -LoginCodex (interactive); then powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/setup.ps1 with no options. Run setup again only when preflight reports setup_required. Add -Distro <name> to choose the WSL distribution: setup runs the WSL isolation proof for it, and a distribution that is not usable is reported as a command:wsl WARN."
+  ],
+  "check": [
+    {
+      "text": "Setup exits 0 and its setup-status.json (under Evals/local) records core_ready true; preflight then reports local-setup PASS.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "-InstallCodex installs the current official Codex npm release and a compatible Node LTS only inside the WSL user's ~/.local, and login is a separate interactive step. When it finds no usable WSL distribution, or Codex is still missing after the installer, setup reports codex-install WARN in optional_failed; that never decides core_ready.",
+    "With -GlobalPointers, setup's pointer step writes the global pointers only, not the repository's. Setup writes machine-local provider and isolation status only under the ignored Evals/local/, and records core_ready in Evals/local/setup-status.json.",
+    "core_ready needs only git on PATH, Python 3.11 or newer, tools/init.ps1 exiting 0 and the infrastructure gate minus its wsl-isolation and knowledge-check checks; the knowledge data check is setup's own knowledge-check row, PASS or WARN, and never decides core_ready. A failed WSL isolation proof is setup's own wsl-isolation WARN row, listed in optional_failed, and benchmark_ready needs no failed optional capability; tools/release-gate.ps1 still fails on it, run on its own and as -Mode promotion, which tools/promote-candidate.ps1 runs for a promotion. When setup.ps1 -LoginCodex finds no Codex CLI to log in with, or the login does not complete, it reports codex-login WARN in optional_failed. The last step, setup.ps1 with no options, is the run whose exit and core_ready count; when it fails only on awbp-tests, run it again."
+  ],
+  "claims": [
+    {
+      "text": "Authentication is separate; setup is idempotent.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "Authentication is deliberately a separate interactive step. Re-running setup is idempotent"
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "Setup is for developing Earned Green and running its benchmarks.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "This prepares a Windows machine to develop Earned Green itself and to run its benchmarks."
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "WSL, Codex in WSL and its login are optional: setup reports them as PASS, WARN or INFO and never lets them decide whether the core setup is ready.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "WSL, Codex in WSL and its login are optional: setup reports them as PASS, WARN or INFO and never lets them decide whether the core setup"
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "What decides core_ready: four rows, and no other row can be FAIL.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "What decides `core_ready` (in `Evals/local/setup-status.json`; setup exits 0 when it is true and 1 when not): it is true exactly when none of these four rows is FAIL, and no other row can be FAIL."
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "The infrastructure gate counts every check except wsl-isolation and knowledge-check.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "- `infrastructure-gate`: `tools/release-gate.ps1 -Mode infrastructure` passed every check except `wsl-isolation` and `knowledge-check`. `-SkipSelfTest` leaves the gate out."
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "The release gate, run on its own and as -Mode promotion for a promotion, still fails when the isolation proof fails.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "The release gate itself is unchanged: run on its own, and as `-Mode promotion` for a promotion, it still fails when the proof fails."
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "A promotion runs the release gate as -Mode promotion.",
+      "source": {
+        "path": "tools/promote-candidate.ps1",
+        "locator": "Invoke-ReleaseGate",
+        "quote": "$gateArgs = @('-Mode', 'promotion', '-OutputPath', $gateReportPath)"
+      },
+      "section_hash": "bf9a1675a3699ff8"
+    },
+    {
+      "text": "The repo-pointers row is tools/init.ps1 exiting 0; it writes the repository's pointers, or with -GlobalPointers the global ones only.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "- `repo-pointers`: `tools/init.ps1` exited 0 (the repository's pointers, or with `-GlobalPointers` the global ones only)."
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "Run setup.ps1 only when preflight reports setup_required.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Startup",
+        "quote": "Run `setup.ps1` only when preflight reports `setup_required`"
+      },
+      "section_hash": "d0fe0d33228ce912"
+    },
+    {
+      "text": "The first setup command installs the current official Codex npm release and a compatible Node LTS only inside the WSL user's ~/.local.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "The first command installs the current official Codex npm release and a compatible Node LTS only inside the WSL user's `~/.local`"
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "codex-install and codex-login are WARN rows in optional_failed: -InstallCodex found no usable WSL distribution or Codex was still missing after the installer; -LoginCodex found no Codex CLI to log in with or the login did not complete.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "`codex-install` (`-InstallCodex` found no usable WSL distribution, or Codex was still missing after the installer), `codex-login` (`-LoginCodex` found no Codex CLI to log in with, or the login did not complete)"
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "Setup writes machine-local provider and isolation status only under the ignored Evals/local/.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "writes machine-local provider/isolation status only under ignored `Evals/local/`"
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "The command:git row: git is on PATH.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "- `command:git`: git is on PATH."
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "The command:python row: a Python 3.11 or newer.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "- `command:python`: a Python 3.11 or newer"
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "The knowledge data check is setup's own knowledge-check row, PASS or WARN, and never decides core_ready.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "is reported in setup's own `knowledge-check` row, PASS or WARN, and never decides `core_ready`"
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "A failed WSL isolation proof is setup's own wsl-isolation WARN row and is listed in optional_failed.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "reports it in its own `wsl-isolation` row: WARN when it fails, and then also listed in `optional_failed`"
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "benchmark_ready also needs the Codex login and no failed optional capability.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "`benchmark_ready` also needs the Codex login and no failed optional capability."
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "When WSL is usable, setup runs the isolation proof itself, for -Distro when given.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "The WSL isolation proof is optional too. When WSL is usable, setup runs it itself (for `-Distro` when given)"
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "command:wsl is a WARN row in optional_failed when -Distro names a distribution that is not usable.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "`command:wsl` (`-Distro` names a distribution that is not usable)"
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "optional_failed lists every optional capability that was requested and failed, each with a WARN row.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "`optional_failed` lists every optional capability that was requested and failed, each with a WARN row"
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    }
+  ],
+  "related": [
+    "tool-eg-preflight",
+    "procedure-benchmark-environment"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "procedure-clone-to-ready-setup"
+  ],
+  "tool": null
+}

@@ -1,0 +1,120 @@
+{
+  "id": "rule-new-dependency-must-exist",
+  "type": "rule",
+  "title": "Confirm a new dependency exists and is the intended package before installing it",
+  "summary": "About to add a package to a manifest or lockfile, often one a model suggested: confirm in the registry that the name exists, is the package meant and not a near spelling of a popular one, before installing. Generated code names packages that do not exist, and the same fake names repeat.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Rests on the promoted sources page: Spracklen et al., USENIX Security 2025 (n = 2.23 million generated package names from 576,000 code samples; 19.7 percent did not exist; 43 percent of hallucinated names repeated in all 10 queries; checked) and OWASP Top 10 2025 A03 (checked). Mechanical side: awbp/dependency_names.py (plan item G11) looks up each package a change adds; it found nothing on 30 days of 21 company repositories (132 packages), so its catch rate is unmeasured."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "a change adds a new direct dependency to package.json, requirements, pyproject or a lockfile, or code imports a package the repository does not have yet",
+  "situations": [
+    "the generated code imports a package I have never heard of",
+    "pip install fails because the suggested package does not exist",
+    "add the library the model recommended for PDF parsing",
+    "the package name is one letter off a popular one",
+    "a new package with no history has the name the code expects",
+    "install whatever the import error asks for",
+    "review a pull request that adds three new npm packages"
+  ],
+  "concerns": [
+    "dependencies",
+    "security-boundary"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Run python -B <earned-green>/awbp/dependency_names.py --diff <base-ref> from the repository: a new package its registry does not have blocks, a package first published under 7 days ago or a name one or two edits from a popular package or an existing dependency warns, and a registry it could not ask prints NOT CHECKED, never a pass.",
+    "For each new direct dependency confirm by hand what the check cannot: its project link and maintainers match the package meant.",
+    "Record in the change why the dependency is needed and why an existing one does not serve.",
+    "Treat a name that does not exist as a mistake in the code to fix, never as a package to find on another index."
+  ],
+  "check": [
+    {
+      "text": "dependency_names.py --diff on the change exits 0 and prints no NOT CHECKED row, or each warning was looked at.",
+      "kind": "mechanical"
+    },
+    {
+      "text": "Every new name in the manifest diff matches the intended project.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "The check reads direct dependencies in requirements*.txt, pyproject.toml and package.json only (no lockfiles, setup.py or transitive packages); its seven days count from a project's first release, not the version's, and whether a name is the project meant stays a judgement."
+  ],
+  "claims": [
+    {
+      "text": "Spracklen et al. (USENIX Security 2025) found 19.7 percent of 2.23 million package names generated from 576,000 code samples did not exist (checked).",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "4. Application security: what models get wrong",
+        "quote": "19.7 percent of 2.23 million generated package names (from 576,000 code samples) did not exist"
+      },
+      "section_hash": "55bf903a9b56f0cf"
+    },
+    {
+      "text": "43 percent of the hallucinated names repeated in all 10 queries, so the same fake names come back (checked).",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "4. Application security: what models get wrong",
+        "quote": "43 percent of hallucinated names repeated in all 10 queries"
+      },
+      "section_hash": "55bf903a9b56f0cf"
+    },
+    {
+      "text": "OWASP Top 10 2025 lists Software Supply Chain Failures as A03 (checked).",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "A03 is Software Supply Chain Failures"
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "A package the change makes resolve from the public registry must exist there; a missing one blocks.",
+      "source": {
+        "path": "awbp/dependency_names.py",
+        "locator": "RULE",
+        "quote": "must exist there (missing blocks)"
+      },
+      "section_hash": "1be96da53731e9d2"
+    },
+    {
+      "text": "A registry that could not be asked is NOT CHECKED, a warning and never a pass.",
+      "source": {
+        "path": "awbp/dependency_names.py",
+        "locator": "RULE",
+        "quote": "NOT CHECKED, a warning, never a pass"
+      },
+      "section_hash": "1be96da53731e9d2"
+    },
+    {
+      "text": "The pre-submit gate fails a change that adds a package missing from its registry as dependency-not-in-registry.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_dependency_names",
+        "quote": "failures = [{\"id\": \"dependency-not-in-registry\", \"reason\": ("
+      },
+      "section_hash": "e634a1c9fa6f2ecb"
+    }
+  ],
+  "related": [
+    "rule-install-from-lock-with-hashes",
+    "rule-dependency-cooldown",
+    "rule-known-vulnerable-dependency-fails",
+    "tool-eg-ci-steps"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-dependency-name-exists",
+    "rule-no-typosquat-install"
+  ],
+  "tool": null,
+  "last_review": "2026-10-05",
+  "retire_when": "package registries or GitHub dependency review block unknown and newly registered names for all company repositories, and a keep review finds the by hand project check adds nothing over them"
+}

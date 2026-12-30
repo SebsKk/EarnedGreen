@@ -1,0 +1,218 @@
+{
+  "slice": "A4-tools",
+  "auditor": "independent re-auditor",
+  "method": "All 18 changed cards (A4-tools.json 'changed'; no 'created') re-read in full. Every claim (53) re-located with awbp/knowledge.py located_section and section_hash recomputed: all quotes found, all hashes current; validate_card clean on all 18. Code checked against the fixed behaviour in defect-status.json: awbp.py (cmd_init/task/admit/check/probe/adversary/status/facts, parser), check_adversary.py, necessity_probe.py, check_authoring.py, harness_checks.py (verify_refreeze, record_refreeze, _workspace_selection, snapshot_baseline, run_suite, verify_suite_integrity, _check_derived), verification_loop.py, prepare_context.py, project_detect.py, pre_submit_gate.py, calibration_gate.py, coverage_manifest.py, commit_miner.py, fact_ledger.py, facts_store.py, execution_strategy.py, api_catalog.py, mcp_capabilities.py/mcp_server.py (every eg_ name exists), tools/init.ps1, tools/agentic.ps1, tools/doctor.ps1. Runs only in a private scratch copy of awbp/: 'python awbp.py demo' (no -B), 'python demo.py --json' (no -B), 'python awbp.py status'.",
+  "cards": [
+    {
+      "id": "tool-agentic-dispatcher",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Resolved: evidence.detail now says release 0.6.8; do step says init.ps1 -WhatIf names target files, not the block text (init.ps1 is SupportsShouldProcess; ShouldProcess wraps only the WriteAllText).",
+        "Minor: the init.ps1 preview is written 'powershell -File tools/init.ps1 ...' without -ExecutionPolicy Bypass, unlike every agentic.ps1 command on the same line; under a Restricted policy that one call is refused."
+      ],
+      "fix": "Optional: 'powershell -ExecutionPolicy Bypass -File tools/init.ps1 -TargetRepo <repo> -WhatIf'."
+    },
+    {
+      "id": "tool-api-catalog",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Resolved: stem matching (_module_files keys on path.stem) and the router|app|api decorator regex are now stated.",
+        "Minor: 'Routes decorated directly on the app are read only when the service mounts no routers': the code reads them when no mounted ENDPOINT was found and the file contains 'FastAPI(' (routers mounted but yielding nothing also trigger it)."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-awbp-adversary",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Resolved, verified in check_adversary._review: attack_ws = _copy(baseline_dir, scratch/'adversary') plus _install_checks; suite = attackable(suite) keeps only necessity_probe._BEHAVIOURAL_KINDS {acceptance, differential, property}; run_suite on an empty check list returns green, so a suite with none of them is green on any attack; witness runs on _copy(candidate_dir, scratch/'candidate') only after the suite is green; place_secrets/remove_placed put .env in for the runs and take it out; parse errors give inconclusive. Lite path: cmd_adversary uses lite_hint, which names --force-mode standard. Bare ISSUES.md gone.",
+        "Minor: the summary still says the subagent must 'pass every frozen check'; only the three behavioural kinds face the attack (limit 2 states this correctly)."
+      ],
+      "fix": "Optional: summary 'pass every behavioural check (acceptance, differential, property) with a wrong implementation'."
+    },
+    {
+      "id": "tool-awbp-author-admit",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Resolved, verified: check_authoring.merge calls harness_checks.record_refreeze (appends {from,to,by,added}); pre_submit_gate calls verify_refreeze against enforcement.json check_suite_freeze_sha256; runnable() raises 'no test command was detected'; cmd_admit requires the baseline (lite_hint names --force-mode standard); the delete-both limit matches defect-status. materialize writes under checks/; admission runs on a copytree of the snapshot in author-scratch."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-awbp-check",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Resolved, verified: exit 3 only from verify_suite_integrity on the suite JSON; _verify_check_files turns an edited script into a FAIL ('check script was modified after freeze'), exit 1; cmd_check prints UNEXPECTED EXIT for codes other than 0-3; ingest_findings uses record_refreeze; prepare_context copies diff_oracle.py so layer diff runs, and relation_oracle exists nowhere in awbp, so layer relation fails closed; an uncaught exception exits 1 and prints RED.",
+        "Unrecorded tool defect (from reading the code, not run): .agentic/loop-state.json is never reset. verification_loop.step appends to it, and neither awbp task nor prepare_context deletes it, so the iteration count and no-progress fingerprints carry over from an earlier task in the same repository. A second task can be STOPPED (exit 2) after fewer than 5 of its own runs, and the card's STOPPED advice ('stop and escalate; do not raise the budget') then escalates a false stop.",
+        "Minor: awbp check also exits 2 when there is no suite (context.require raises SystemExit(2) with 'Missing: check-suite.json' or the lite hint), so exit 2 does not always mean STOPPED."
+      ],
+      "fix": "Record the loop-state defect in issues.json. Until it is fixed, add to the STOPPED step: 'on a repository that ran an earlier task, check iteration in loop-feedback.json: the count lives in .agentic/loop-state.json and a new awbp task does not reset it'."
+    },
+    {
+      "id": "tool-awbp-demo",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": false, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Resolved: evidence.detail cites README.md only (README lines 7-25 and 182 support the 7 of 7, no install/key/network, under a second and 30-line fixture).",
+        "Stale after today's bytecode fix (defect-status 'issue-report-only-tools-write (bytecode part)'): limit 2 says 'without -B Python writes __pycache__ under <earned-green>/awbp and awbp/demo'. awbp.py now sets sys.dont_write_bytecode, and a run of 'python awbp.py demo' WITHOUT -B in a scratch copy wrote no __pycache__ at all; only 'python demo.py' without -B still writes them, and only under awbp/demo."
+      ],
+      "fix": "Limit 2: 'It executes shipped fixture code in-process; awbp.py demo writes nothing. demo.py run directly without -B writes __pycache__ under awbp/demo.'"
+    },
+    {
+      "id": "tool-awbp-init",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Resolved, verified in project_detect.main: exit 0 only for green is True or --no-verify; 'baseline run   NOT RUN (<reason>)' for ran False; _names_the_runner restricts 'No module named X' to the -m module; cmd_init NOT READY branch for a run without a verdict; cmd_task stops (return 1) when the auto-init exits non-zero and project.json is written either way. The check no longer quotes a literal string that never appears.",
+        "Minor: do step 2 says 'apply the printed fix and rerun init' for every NOT RUN; a fix line is printed only for a missing runner of a known kind (project['fix']); a timeout prints none."
+      ],
+      "fix": "Optional: '... means the tests never ran: install the runner (the printed fix, when one is given) or make the suite finish within 300 seconds, then rerun init.'"
+    },
+    {
+      "id": "tool-awbp-probe",
+      "resolved": false,
+      "regression": [
+        "The new check adds 'or each ... unprobed hunk is named in the report'; necessity-report.json never names unprobed hunks (probe() builds rows only for substantive[:max_hunks]; the rest are only counted via hunks_substantive and truncated), so that part cannot be checked mechanically."
+      ],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": false, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": false, "runnable": true,
+      "problems": [
+        "Resolved: EARNED = bool(necessary) and not uncovered is stated; behavioural kinds named; INCONCLUSIVE, CANNOT PROBE, EARNED FOR THE PROBED HUNKS ONLY and --max-hunks (awbp.py parser, default 40) match cmd_probe; exit 0 only when earned.",
+        "Not resolved (vacuous check): 'printed EARNED ..., or each uncovered or unprobed hunk is named in the report' is still satisfied when the verdict is INCONCLUSIVE, CANNOT PROBE or NOTHING TO PROBE, because those verdicts have no uncovered and no unprobed hunk to name. The do step says they are not passes, but the only mechanical check lets them through.",
+        "Minor: limit 3 'every other verdict exits 1'; a missing or skipped snapshot exits 2 (context.require)."
+      ],
+      "fix": "Check (mechanical): 'The probe on the final change printed plain EARNED and exited 0; any other verdict (EARNED FOR THE PROBED HUNKS ONLY, NOT EARNED, INCONCLUSIVE, CANNOT PROBE, NOTHING TO PROBE) is reported as that verdict, with each uncovered hunk from necessity-report.json named and the count of unprobed hunks given.'"
+    },
+    {
+      "id": "tool-awbp-status",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Resolved: the reset step keeps project.json and facts.jsonl (facts_store.store_for = .agentic/facts.jsonl); the limit names what deleting all of .agentic loses; the check is judgement. Verified: 'python awbp.py status' in an uninitialised folder prints 'not initialised - run:  awbp init' and exits 1, and writes no __pycache__.",
+        "Minor inconsistency: do step 2 ends 'everything the environment created lives in that folder' (START-HERE wording), which limit 3 and the summary contradict (admit writes check files under checks/)."
+      ],
+      "fix": "Do step 2: drop 'everything the environment created lives in that folder', or add 'except the check files admit wrote under checks/'."
+    },
+    {
+      "id": "tool-awbp-task",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Resolved, verified: _workspace_selection drops .env files (templates kept) and git-ignored files; prepare returns early for advisory and writes no suite unless verification-loop is enabled; cmd_task prints 'Prepared WITHOUT a check suite' with the lite hint; --force-mode lite|standard|critical in the parser and AWBP_FORCE_MODE read in prepare_context.main (an unknown value is a parser.error, exit 2); the cap fact is applied when --max-baseline-bytes is not given; auto-init stops unless green.",
+        "Unrecorded tool defect (from reading the code, not run): nothing clears .agentic between tasks. After an earlier standard task, a new task routed lite or advisory leaves the old check-suite.json and baseline-workspace in place, so cmd_task prints 'Prepared. Next:' instead of 'Prepared WITHOUT a check suite', and both the do step 2 test ('confirm check-suite.json exists') and the mechanical check ('a frozen check-suite.json and a baseline snapshot exist in .agentic') pass on the previous task's files. Same root cause as the loop-state carry-over noted on tool-awbp-check.",
+        "Minor: limit 1 'never .env files'; .env.example, .env.sample, .env.template and .env.dist are kept."
+      ],
+      "fix": "Record the stale-.agentic defect in issues.json. Until it is fixed, make the check 'check-suite.json and baseline-record.json in .agentic were written by this task run (timestamps after the task command)'."
+    },
+    {
+      "id": "tool-bootstrap-init",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Resolved, verified in tools/init.ps1: -WhatIf only skips the WriteAllText behind ShouldProcess; prefix TrimEnd, suffix TrimStart, CRLF joins, UTF8Encoding(false).",
+        "Minor: the do command omits -ExecutionPolicy Bypass (see tool-agentic-dispatcher)."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-calibration-gate",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Resolved, verified: prepare_context copies calibration_gate.py into .agentic for every non-advisory task (before the loop_enabled branch); pre_submit_gate reads HERE/calibration.json, reports status not-registered without it, and appends a 'calibration.json present but unusable' failure on an exception; CLI --good/--hollow/--config/--output, exit 0 or 2; the check is split into mechanical and judgement."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-commit-miner",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Resolved, verified: --output writes the whole result (all candidates) and only the printed list is cut to --top; commits_scanned = len(commits) from the parsed log; the closing line prints it."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-coverage-manifest",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Resolved, verified: build() raises 'duplicate dimension ids', 'check without an id' and unknown provenance; no duplicate-check-id test exists; main exits 1 only on dangling_claims; PROVENANCE_RANK and INDEPENDENCE_FLOOR = 3 as listed; check 1 is judgement."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-eg-doctor",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Resolved, verified in tools/doctor.ps1: knowledge-layer row (runs python -B awbp/awbp.py knowledge check; a failing check is WARN) and legacy-contract-size row exist; 'if ($fail -gt 0) { exit 2 }' else exit 0."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-execution-strategy",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Resolved, verified: propose returns solo or reviewed and its council_note says council and full are never proposed automatically; REQUIRED_REASON_WORDS = 8; --list/--declare/--reason/--risk/--out; --out writes execution-strategy.json (stated in limits)."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-fact-ledger",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Resolved, verified: audit returns 'clean' (main exits on result['clean']); _UNINTERESTING = 0-10 and 100; register takes assumptions=; derive_all refuses unlabelled facts only when more than one layer is registered. The check is split into mechanical (audit clean) and judgement (layer and scope), and the value-only and query-filter limits are stated."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-facts-store",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Resolved, verified: awbp.py line 207-208 prints '(awbp facts --report)' while the facts subparser defines only --close; facts_store.py's own CLI does take --store and --report, as the do step says. Knowledge/ISSUES.md exists and lists issue-awbp-facts-store-writers; harness_checks.snapshot_baseline is the only automatic record() caller in awbp."
+      ],
+      "fix": ""
+    }
+  ],
+  "disagreement_rulings": [],
+  "unrecorded_tool_defects": [
+    {
+      "title": "awbp task never clears .agentic state from an earlier task",
+      "detail": "verification_loop.step appends to .agentic/loop-state.json and no code deletes it, so a new task inherits the old iteration count and no-progress fingerprints and can be STOPPED early. A new task routed lite or advisory leaves the previous check-suite.json and baseline-workspace, so awbp task prints 'Prepared. Next:' and checks for the files' existence pass on stale files. Found by reading awbp/awbp.py cmd_task, awbp/prepare_context.py prepare and awbp/verification_loop.py step; not executed.",
+      "cards": ["tool-awbp-check", "tool-awbp-task", "tool-awbp-status"]
+    }
+  ],
+  "summary": {
+    "n": 18,
+    "all_ok": 16,
+    "resolved": 17,
+    "regressions": 1,
+    "quotes_verified": "53 of 53 found at their locators, all section_hash current",
+    "not_all_ok": ["tool-awbp-probe (check still vacuous for INCONCLUSIVE, CANNOT PROBE and NOTHING TO PROBE; claims the report names unprobed hunks, which it does not)", "tool-awbp-demo (limit on __pycache__ is stale for awbp.py demo after the bytecode fix; verified by a scratch run)"]
+  }
+}

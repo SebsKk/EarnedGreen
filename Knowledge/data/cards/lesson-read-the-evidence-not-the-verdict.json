@@ -1,0 +1,145 @@
+{
+  "id": "lesson-read-the-evidence-not-the-verdict",
+  "type": "lesson",
+  "title": "Read what a detector counted, not only its verdict",
+  "summary": "A detector or scan says a repository has tests, conventions or data to rely on: read the items it counted, not just its verdict. Earned Green's oracle detector offered node_modules test files and copies of another repository in run artifacts as the repo's own tests; its evidence showed it.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Release 0.6.4: oracle_plan offered node_modules/.pnpm/core-js/...test.js as the repository's own tests on a JS project, and on Earned Green itself offered tests living inside benchmark run artifacts; a detector that counts vendored or generated files hands out a rank-4 oracle that does not exist. Release 0.6.5: oracle_plan's ownership rule keeps any directory named for fixtures out of the repository's own source, because in Earned Green those also hold deliberately broken copies of other repositories whose passing tests would be the most misleading rank-4 oracle; that release also found overlapping test globs whose evidence line reported 51 suites where 27 exist. Release 0.6.6: e2e/theme-toggle.spec.ts matched a startswith('theme') probe and was offered as design conventions; oracle_plan's host candidates now exclude anything its test matcher recognises, and host_rules discovery applies the same matcher."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "a tool, detector or scan reports that a repository has tests, conventions or data sources you will rely on, where vendored, generated or copied files such as node_modules could count as its own",
+  "situations": [
+    "the detector says the repository has good test coverage; check what it counted",
+    "node_modules test files were counted as the project's own tests",
+    "the tool reported 51 test suites where only 27 exist",
+    "the scan found conventions in a vendored copy of another library",
+    "print the files behind the detector's verdict before relying on it",
+    "exclude build output and fixtures from the project's own test count",
+    "the dependency scanner reported no vulnerabilities, but which files did it read",
+    "an end to end test file was offered as a design conventions file",
+    "the data source discovery counted a copy of another repo under fixtures",
+    "the coverage tool counts generated code and inflates the number",
+    "orient on an unfamiliar codebase using the tool's summary of its tests"
+  ],
+  "concerns": [
+    "broken-instrument",
+    "unfamiliar-codebase"
+  ],
+  "phases": [
+    "orient",
+    "verify"
+  ],
+  "do": [
+    "Print and skim the files or rows a detector used before accepting its verdict.",
+    "Exclude vendored, generated and fixture directories (node_modules, build output, copies of other repositories) from anything counted as the project's own material."
+  ],
+  "check": [
+    {
+      "text": "The report shows a sample of the items behind each detector verdict.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "Incidents from one tool; the exclusion list is illustrative.",
+    "Since release 0.6.6 oracle_plan keeps files its test matcher recognises out of its host evidence, and host_rules discovery (host_rules --discover and the eg_host_rules MCP tool) applies the same test-file name matcher; neither excludes a file only because it sits in a tests/ directory."
+  ],
+  "claims": [
+    {
+      "text": "Found by reading evidence.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.4.md",
+        "locator": "Release 0.6.4",
+        "quote": "Two detector defects were found and fixed by reading its evidence rather than its verdict"
+      },
+      "section_hash": "c964eaa86ba18f78"
+    },
+    {
+      "text": "Vendored files make a phantom oracle.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.4.md",
+        "locator": "Release 0.6.4",
+        "quote": "A detector that counts vendored or generated files hands out a rank-4 oracle that does not exist."
+      },
+      "section_hash": "c964eaa86ba18f78"
+    },
+    {
+      "text": "Release 0.6.5: a path under a directory named for fixtures is not the repository's own source; here such directories also hold deliberately broken copies of other repositories whose passing tests would be a misleading rank-4 oracle.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.5.md",
+        "locator": "Release 0.6.5",
+        "quote": "a path is not this repo's own source if any directory between the root and it holds a project manifest (nested workspace), or if any DIRECTORY segment is named for fixtures (test inputs in every ecosystem that has the convention, and here also deliberately-broken copies of other repos whose PASSING tests would be the most misleading rank-4 oracle this tool could offer)"
+      },
+      "section_hash": "c11d2670b540b05b"
+    },
+    {
+      "text": "Overlapping test globs made the detector's evidence line report 51 suites where 27 exist.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.5.md",
+        "locator": "Release 0.6.5",
+        "quote": "overlapping test globs summed their matches, so the evidence line reported 51 suites where 27 exist"
+      },
+      "section_hash": "c11d2670b540b05b"
+    },
+    {
+      "text": "A test file offered as design conventions.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.6.md",
+        "locator": "Release 0.6.6",
+        "quote": "(4) A TEST FILE OFFERED AS DESIGN CONVENTIONS: `e2e/theme-toggle.spec.ts` matched a startswith('theme') probe. Host candidates now exclude anything the test matcher recognises."
+      },
+      "section_hash": "533b13b3d3d6c652"
+    },
+    {
+      "text": "oracle_plan, new in release 0.6.4, detects which oracle sources a repository can supply.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.4.md",
+        "locator": "Release 0.6.4",
+        "quote": "WHERE DOES THE ORACLE COME FROM (oracle_plan.py, new; asked BEFORE the mode). It detects which oracle sources this repo can actually supply"
+      },
+      "section_hash": "c964eaa86ba18f78"
+    },
+    {
+      "text": "The detector offered node_modules/.pnpm/core-js/...test.js as the repo's own tests on a JS project, and on Earned Green itself offered tests inside benchmark run artifacts, which are copies of a different repository's workspace.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.4.md",
+        "locator": "Release 0.6.4",
+        "quote": "it offered `node_modules/.pnpm/core-js/...test.js` as 'the repo's own tests' on a JS project, and on THIS repo it offered migrations and tests living inside benchmark run artifacts, which are copies of a different repo's workspace"
+      },
+      "section_hash": "c964eaa86ba18f78"
+    },
+    {
+      "text": "host_rules discovery skips test files with the same matcher oracle_plan's host detector uses.",
+      "source": {
+        "path": "awbp/host_rules.py",
+        "locator": "discover",
+        "quote": "Test files are skipped with the same matcher oracle_plan's host detector uses"
+      },
+      "section_hash": "424d9b3baaeb082f"
+    },
+    {
+      "text": "The eg_host_rules MCP tool finds host files through host_rules.discover.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "h_host_rules",
+        "quote": "hits = host_rules.discover(repo)"
+      },
+      "section_hash": "8b7d269f8a28b92e"
+    }
+  ],
+  "related": [
+    "lesson-silent-under-counting",
+    "lesson-instrument-wrong-more-than-work",
+    "tool-oracle-plan",
+    "tool-host-rules"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "lesson-read-evidence-not-verdict",
+    "lesson-detector-counting-vendored-files",
+    "mechanism-host-candidates-exclude-tests"
+  ],
+  "tool": null
+}

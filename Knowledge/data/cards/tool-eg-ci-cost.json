@@ -1,0 +1,130 @@
+{
+  "id": "tool-eg-ci-cost",
+  "type": "tool",
+  "title": "Keep Earned Green CI cheap: test what a change can break, never twice",
+  "summary": "Release 0.7.12.1: changes run only the tests they can affect; merged code that already passed is not tested again; every test runs on weekday nights and by hand, and that run maps which modules read which data files, so a changed SQL or prompt file selects tests.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Measured before the release (13 October to 12 November 2026): GlobexBackend ran 573 eg runs, 4 minutes of each the full suite; all 25 of its recent pushes to master were merges of pull requests that had already passed; test selection was off in every repository; with it on, 9 of 15 recent pull requests would still run every test because a .sql or prompt file changed. The release's behaviour is checked by awbp/tests/test_ci_cost.py, which runs the workflow's own step scripts against a stand in for the artifacts API."
+  },
+  "tier": "reference",
+  "scope": "portable",
+  "applies_when": "a repository runs Earned Green's eg-required workflow and its CI minutes matter, or a caller workflow is set up or edited",
+  "situations": [
+    "CI costs too much: the full test suite runs on every pull request and again on every merge",
+    "why did a push to the default branch skip the tests",
+    "why did a change to a .sql or prompt file run every test",
+    "set up the nightly full test run for a repository",
+    "a pull request ran only some tests: is that safe",
+    "a direct push to master: which tests does it run",
+    "the eg workflow does not start after moving the Earned Green pin"
+  ],
+  "concerns": [
+    "cost-control",
+    "regression-risk"
+  ],
+  "phases": [
+    "configure"
+  ],
+  "do": [
+    "Keep the caller's triggers as the template has them: pull_request, push to the default branch, merge_group, workflow_dispatch and the weekday night schedule. Without push a direct commit is unchecked until night; without schedule nothing ever runs every test.",
+    "Grant the eg job contents: read, issues: write and actions: read. Without actions: read the run does not start.",
+    "Start a full run by hand (Actions > eg > Run workflow) before a release; a scheduled or hand started run always runs every test."
+  ],
+  "check": [
+    {
+      "text": "A push that merges a pull request which passed shows the seven expensive checks as SKIPPED (already checked green with the same code (run N)) in its Verdict.",
+      "kind": "mechanical"
+    },
+    {
+      "text": "The Test selection step of a pull request says mode files or none with its reason, and the nightly run says a full run and uploads the eg-readmap artifact.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Selection follows Python imports and, through the read map, the data files a module read during the last full run. Whatever it is unsure of (configuration, a data file that did not exist at the map's commit, no map yet) runs every test, and a failing or empty selected run falls back to every test. What selection still misses, the next full run finds and reports to the channel.",
+    "Already checked means the same tree, the same base tree and the same Earned Green ref; when the default branch moved after the pull request's last run, the push is checked as a direct push.",
+    "Child processes are not traced: a test that starts one is selected whenever a data file changes, and one a fixture starts makes a data change run every test. A full run judges secrets, dependencies and SAST against its own commit, so findings already on the default branch are not reported there; they were judged when their change came in."
+  ],
+  "claims": [
+    {
+      "text": "Release 0.7.12.1: a push to the default branch whose code already passed (same tree, base tree and Earned Green ref) skips the checks and names the run that passed.",
+      "source": {
+        "path": "awbp/tests/test_ci_cost.py",
+        "locator": "select_scenarios",
+        "quote": "a push to the default branch whose code already passed skips the checks and names the run"
+      },
+      "section_hash": "6094712b4e47808c"
+    },
+    {
+      "text": "Release 0.7.12.1: a direct push with new code runs only the tests it can affect, not the full suite.",
+      "source": {
+        "path": "awbp/tests/test_ci_cost.py",
+        "locator": "select_scenarios",
+        "quote": "a direct push with new code selects instead of running everything, and records itself"
+      },
+      "section_hash": "6094712b4e47808c"
+    },
+    {
+      "text": "Release 0.7.12.1: a scheduled run runs every test and records which modules read which data files (the read map).",
+      "source": {
+        "path": "awbp/tests/test_ci_cost.py",
+        "locator": "select_scenarios",
+        "quote": "a scheduled run with no full record runs every test, captures the read map and records eg-full"
+      },
+      "section_hash": "6094712b4e47808c"
+    },
+    {
+      "text": "Release 0.7.12.1: when the artifacts API fails, a push checks everything again instead of skipping.",
+      "source": {
+        "path": "awbp/tests/test_ci_cost.py",
+        "locator": "select_scenarios",
+        "quote": "when the API fails, a push checks everything again instead of skipping"
+      },
+      "section_hash": "6094712b4e47808c"
+    },
+    {
+      "text": "Release 0.7.12.1: test selection is on by default.",
+      "source": {
+        "path": "awbp/tests/test_ci_cost.py",
+        "locator": "structure",
+        "quote": "test selection is on by default"
+      },
+      "section_hash": "bb48e70305fb7ae7"
+    },
+    {
+      "text": "Release 0.7.12.2: a full run's base is its own commit, so its diff aware scans judge nothing new and the base comparison does not run; it exists to run every test.",
+      "source": {
+        "path": "awbp/tests/test_ci_cost.py",
+        "locator": "full_run_base",
+        "quote": "the base comparison (R2) never runs on a full run"
+      },
+      "section_hash": "f5f3b6c8b7aaf05d"
+    },
+    {
+      "text": "Release 0.7.12.3: a file whose only dynamic imports are importlib.import_module calls, recorded by the full run and unchanged since, is followed through the read map instead of always running its tests.",
+      "source": {
+        "path": "awbp/tests/test_test_select.py",
+        "locator": "SCENARIOS",
+        "quote": "read map: an import_module loader's recorded imports are followed, its tests no longer always run"
+      },
+      "section_hash": "de5553b4fe19e259"
+    }
+  ],
+  "related": [
+    "tool-eg-ci-workflow",
+    "tool-eg-ci-steps",
+    "tool-eg-ci-change-scoped-checks"
+  ],
+  "superseded_by": null,
+  "covers": [],
+  "tool": {
+    "cli": "python -B <earned-green>/awbp/test_select.py --base SHA --root DIR --out FILE [--event EVENT] [--read-map FILE]",
+    "mcp_tool": null,
+    "read_only": true,
+    "platform": "any"
+  },
+  "last_review": "2026-11-12",
+  "retire_when": "GitHub or another CI layer selects tests and skips already checked code for every repository, or the repositories' suites become cheap enough that running every test on every change costs less than the bookkeeping."
+}

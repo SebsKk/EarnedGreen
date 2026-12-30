@@ -1,0 +1,235 @@
+{
+ "note": "Tool behaviour after the 2026-09-27 defect fixes. A card that states a defect listed here as fixed must now describe the fixed behaviour (verify against the code); open items stay stated.",
+ "defects": [
+  {
+   "issue_id": "issue-awbp-refreeze-breaks-gate",
+   "status": "fixed",
+   "group": "F1-task-pack",
+   "now": "check_authoring.merge and verification_loop.ingest_findings now re-freeze through harness_checks.record_refreeze, which appends {from,to,by,added} to suite['refreezes']. pre_submit_gate calls harness_checks.verify_refreeze instead of a plain digest compare: the record is not trusted, the gate recomputes the digest from the suite with the added checks removed step by step and it must land exactly on enforcement.json's check_suite_freeze_sha256. Admit/ingest pass; a hand-edited suite (budget raised, original or admitted check rewritten, admitted check removed with the record kept) fails with the original message plus a reason. Also closes a pre-existing hole: removing every admitted check restored the original digest and the old gate accepted it. Limit: deleting the admitted checks AND the refreezes record is indistinguishable from a never-admitted suite, because awbp admit (awbp.py, not owned) does not write enforcement.json.",
+   "files": [
+    "awbp/harness_checks.py",
+    "awbp/check_authoring.py",
+    "awbp/verification_loop.py",
+    "awbp/pre_submit_gate.py"
+   ],
+   "test": "awbp/tests/test_fix_refreeze_gate.py"
+  },
+  {
+   "issue_id": "issue-awbp-lite-task-no-suite",
+   "status": "fixed",
+   "group": "F1-task-pack",
+   "now": "prepare() returns check_suite: true|false and, when no suite was written, a no_check_suite notice; prepare_context main prints it to stderr (stdout stays pure JSON): 'NO CHECK SUITE and NO BASELINE SNAPSHOT: mode lite has no verification loop ... To get a suite, re-run with AWBP_FORCE_MODE=standard'. The existing --force-mode override is now reachable through awbp task via the AWBP_FORCE_MODE environment variable (read in main only, validated; an unknown value exits 2). PARTIAL: awbp.py still prints 'Prepared. Next: awbp author' after the notice and has no --force-mode flag; that needs awbp.py (not owned).",
+   "files": [
+    "awbp/prepare_context.py"
+   ],
+   "test": "awbp/tests/test_fix_lite_task_no_suite.py"
+  },
+  {
+   "issue_id": "issue-awbp-derived-check-fails-in-pack",
+   "status": "fixed",
+   "group": "F1-task-pack",
+   "now": "prepare_context now copies calibration_gate.py, instrument_hygiene.py, facts_store.py and diff_oracle.py (all stdlib-only) into .agentic beside the gate, so the copies' lazy imports resolve. In a pack: calibration.json is evaluated (not 'No module named'), a dead predicate fails the gate via instrument_hygiene, and a derived diff-layer check runs green through .agentic/verification_loop.py. Not changed: layer 'relation' still fails closed because relation_oracle exists nowhere in awbp/.",
+   "files": [
+    "awbp/prepare_context.py"
+   ],
+   "test": "awbp/tests/test_fix_pack_imports.py"
+  },
+  {
+   "issue_id": "issue-awbp-snapshot-copies-secrets",
+   "status": "fixed",
+   "group": "F1-task-pack",
+   "now": "harness_checks._workspace_files (used by snapshot_baseline and the symbol sweep) now drops .env/.env.* files (templates like .env.example kept) always, and in a git work tree drops files git check-ignore reports as ignored (untracked non-ignored files kept). If git is absent, the workspace is not a work tree, or the workspace itself sits in an ignored folder of an outer repo, no git filter is applied. The record gains 'selection' saying which rule applied; the size-cap remedy and the recorded fact no longer say 'tracked source'. Not changed (not owned): awbp.py still prints 'MB of tracked source'; necessity_probe.py and check_adversary.py make their own copytree of the workspace that can still include .env; awbp/mcp_exclusions.json wording.",
+   "files": [
+    "awbp/harness_checks.py"
+   ],
+   "test": "awbp/tests/test_fix_snapshot_secrets.py"
+  },
+  {
+   "issue_id": "issue-awbp-lite-task-no-suite",
+   "status": "partial-see-followups",
+   "group": "F1-task-pack",
+   "now": "Partially fixed. awbp.py (not owned) still prints 'Prepared. Next: awbp author' after the no-suite notice, has no --force-mode flag (AWBP_FORCE_MODE env works through it), and awbp check/probe still say 'Run awbp task' for a lite task."
+  },
+  {
+   "issue_id": "issue-awbp-refreeze-breaks-gate",
+   "status": "partial-see-followups",
+   "group": "F1-task-pack",
+   "now": "Fixed for the gate. Not fixed: README.md still says nothing is written outside .agentic while admit materializes checks into <repo>/checks/ (README and awbp.py not owned)."
+  },
+  {
+   "issue_id": "issue-awbp-init-ready-on-unrun-suite",
+   "status": "fixed",
+   "group": "F2-cli-reporting",
+   "now": "project_detect.main now exits 0 only when the baseline run came back green (run.green is True), or when no run was requested (--no-verify); before it exited 0 whenever green was not False, which let through runner-missing and timed-out runs where green is absent. init() records a PROBLEM for a run with no verdict (timeout), and the summary prints 'baseline run   NOT RUN (<reason>)' instead of 'RED (exit None)'. verify_test_command counts 'No module named X' as a missing runner only when X is the module the command runs with -m (python -m pytest without pytest still is); an import failing inside the suite is now a red run, not 'the unittest runner is not installed'. awbp.cmd_init has a new branch for a suite that did not run to a verdict (NOT READY with the reason and the fix hint) instead of falling into 'No test command could be identified'. Reintroduced by restoring 'run.get(\"green\") is not False': 5 checks fail again. Side effect: 'awbp task' on an uninitialised repo whose suite has a missing runner or times out now stops at the auto-init (exit 1), as it already did for a red suite; running 'awbp init' first writes project.json and task proceeds.",
+   "files": [
+    "awbp/project_detect.py",
+    "awbp/awbp.py"
+   ],
+   "test": "awbp/tests/test_fix_init_ready_unrun.py"
+  },
+  {
+   "issue_id": "issue-probe-truncation-silent",
+   "status": "fixed",
+   "group": "F2-cli-reporting",
+   "now": "awbp.cmd_probe: a truncated probe that would have been EARNED now prints 'EARNED FOR THE PROBED HUNKS ONLY - 40 of 43 substantive hunks were probed ...' followed by 'Only the first 40 of 43 substantive hunks were probed; the other 3 were NOT probed and are unproven. Probe them all:  awbp probe --max-hunks 43'. The same note is added to NOT EARNED and INCONCLUSIVE when truncated. New optional flag 'awbp probe --max-hunks N' (default 40, as before) passed through to necessity_probe.py. Exit code and necessity-report.json are unchanged (earned still speaks for the probed hunks, as the card says). Reintroduced by disabling the truncated branch: 3 checks fail again.",
+   "files": [
+    "awbp/awbp.py"
+   ],
+   "test": "awbp/tests/test_fix_probe_truncation.py"
+  },
+  {
+   "issue_id": "issue-awbp-commit-miner-scanned-count",
+   "status": "fixed",
+   "group": "F2-cli-reporting",
+   "now": "commit_miner.mine: commits_scanned is now len(parse_log(raw)), the number of commits git log returned, instead of the --limit argument. The test replaces _git with a fixed git log transcript, so no git command runs. Reintroduced by restoring 'commits_scanned: limit': 4 checks fail again.",
+   "files": [
+    "awbp/commit_miner.py"
+   ],
+   "test": "awbp/tests/test_fix_commit_miner_scanned.py"
+  },
+  {
+   "issue_id": "card-audit-2026-09-27-probe-earned-without-necessary-and-not-earned-on-unprobeable-suite",
+   "status": "fixed",
+   "group": "F2-cli-reporting",
+   "now": "Both parts confirmed by hand. (1) A change 'a = 0/1/c = 0' -> 'a = (/1/)' gives two hunks whose reverts both fail to compile (inconclusive-structural), and the probe returned earned=True with necessary=0; awbp printed EARNED and exited 0. necessity_probe.probe now requires at least one necessary hunk: earned = bool(necessary) and not uncovered. awbp.cmd_probe prints 'INCONCLUSIVE - no hunk was shown necessary: all N probed reverts left the file unparseable ...' (exit 1) instead of NOT EARNED's 'covered by no check'. (2) A suite with only a symbol-sweep check made the probe refuse ('the suite has no behavioural check'), and awbp printed 'NOT EARNED - some hunks are covered by no check'; awbp now prints 'CANNOT PROBE - the suite has no behavioural check, so necessity cannot be measured at all.' and says an acceptance, differential or property check is needed (exit stays 1). Controls in the test: a necessary hunk is still EARNED/exit 0 and an uncovered hunk still NOT EARNED/exit 1. Reintroduced separately: restoring 'earned: not uncovered' fails 4 checks; disabling the CANNOT PROBE branch fails 1 check.",
+   "files": [
+    "awbp/necessity_probe.py",
+    "awbp/awbp.py"
+   ],
+   "test": "awbp/tests/test_fix_probe_verdicts.py"
+  },
+  {
+   "issue_id": "card-audit-2026-09-27-check-unknown-exit-labelled-integrity-failure",
+   "status": "fixed",
+   "group": "F2-cli-reporting",
+   "now": "awbp.cmd_check: only exit 3 (the code verification_loop.py documents as integrity failure) prints 'Suite integrity failure - the frozen checks were modified.'; any other code prints 'UNEXPECTED EXIT <n> - the check step crashed or exited with a code it does not define. This is NOT a proven integrity failure; read the output above.' Exit code is passed through unchanged. Reintroduced by collapsing the branch back: 4 checks fail again. Note: an uncaught Python exception in the loop exits 1 and is still reported as RED; that is outside this defect.",
+   "files": [
+    "awbp/awbp.py"
+   ],
+   "test": "awbp/tests/test_fix_check_exit_codes.py"
+  },
+  {
+   "issue_id": "issue-awbp-oracle-plan-data-marker",
+   "status": "fixed",
+   "group": "F3-detectors",
+   "now": "oracle_plan.detect: .env / alembic.ini / docker-compose.yml / migrations / *schema*.sql are now HINTS. With hints only, the data row is still reported but available=false, evidence 'store hinted, NOT shown reachable: ...', so it can never make the plan STRONG. New _data_reached() supplies the only evidence that makes data available (rank 4): a fact_ledger summary JSON (name contains 'ledger' or 'fact', provenance 'data', at least one fact with ok=true, <=5MB) or a SQLite database file (.db/.sqlite/.sqlite3) verified by its header, among the repo's own files, bounded to 64 candidates and the deadline. Reintroduced as available=bool(reached or data_markers): 7 passed, 4 failed.",
+   "files": [
+    "awbp/oracle_plan.py"
+   ],
+   "test": "awbp/tests/test_fix_oracle_plan_data_marker.py"
+  },
+  {
+   "issue_id": "card-audit: oracle_plan fix-commit substring match (no issue id; found by the card audit, named in the F3 brief)",
+   "status": "fixed",
+   "group": "F3-detectors",
+   "now": "oracle_plan: the substring test any(w in c.lower() ...) is replaced by a module-level FIX_SUBJECT regex matching whole words with their inflections: fix/fixes/fixed/fixing, bugfix, hotfix, bug/bugs, correct/corrects/corrected/correcting/correction(s), repair(s/ed/ing), regress(es/ed/ing/ion/ions), case-insensitive, word-bounded. Conventional 'fix:' and 'fix(api):' still count; prefix, suffix, debug, debugger, fixture, incorrectly, autocorrect no longer do. The test stubs safe_git.capture for 'log' so it isolates the matcher. Reintroduced the old substring test: 2 passed, 10 failed.",
+   "files": [
+    "awbp/oracle_plan.py"
+   ],
+   "test": "awbp/tests/test_fix_fix_commit_words.py"
+  },
+  {
+   "issue_id": "issue-awbp-host-rules-offers-test-files",
+   "status": "fixed",
+   "group": "F3-detectors",
+   "now": "host_rules.discover now skips any hit whose name matches oracle_plan.TEST_FILE, imported from oracle_plan (from oracle_plan import TEST_FILE) so both detectors share one definition of a test file. This covers --discover and the eg_host_rules MCP tool, which calls host_rules.discover via mcp_worker. Only the TEST_FILE name matcher is applied, exactly as oracle_plan's host detector does; files merely sitting in a tests/ directory are not excluded by either. Removing the two-line skip: 4 passed, 4 failed.",
+   "files": [
+    "awbp/host_rules.py"
+   ],
+   "test": "awbp/tests/test_fix_host_rules_test_files.py"
+  },
+  {
+   "issue_id": "issue-awbp-oracle-plan-data-marker (repo-tests part)",
+   "status": "partial-see-followups",
+   "group": "F3-detectors",
+   "now": "The issue also notes repo-tests is marked available whenever test files exist, even if the suite is red, and suggests the verdict consult awbp init's baseline result. That needs awbp.py (not owned) and an owner decision, and it was not in the F3 brief; left as is."
+  },
+  {
+   "issue_id": "issue-route-forcemode-legacy-names",
+   "status": "fixed",
+   "group": "F4-scripts",
+   "now": "tools/route.ps1: the -ForceMode ValidateSet now lists lite, standard, critical (awbp/adaptive_router.py MODE_RANK, the choices prepare_or_route.py --force-mode accepts) instead of the legacy vanilla/mode-1-lean/mode-2-routed/mode-3-assured/full. A legacy name is now refused by route.ps1 up front instead of by argparse downstream. The classic-path guard (-ForceMode only valid with -Adaptive) is unchanged.",
+   "files": [
+    "tools/route.ps1"
+   ],
+   "test": "awbp/tests/test_fix_route_forcemode.py"
+  },
+  {
+   "issue_id": "issue-report-only-tools-write",
+   "status": "fixed",
+   "group": "F4-scripts",
+   "now": "awbp/vault_hygiene.py: a bare CLI run now prints the headline summary and writes nothing; the dated JSON + Markdown reports are written only with an explicit output option: --output-dir DIR (unchanged flag, now opt-in) or the new --write-report (writes to the old default folder, research-outputs/hygiene or the candidate evidence/). The summary keys report_json/report_markdown are kept and are null when nothing was written. Docstring updated. tools/vault-hygiene.ps1 passes arguments through unchanged; only its comment was corrected. tools/loop-checkpoint.ps1: -Action status no longer creates or rewrites the state file and no longer bumps updated_at; it still prints the state, still reports a stop condition that has tripped (e.g. kill switch) and still exits 4 on stopped. start/progress/failure/complete persist exactly as before. Bite checked separately for each file (vault: 2 fails; loop: 4 fails). Out of scope and not touched: the harness_checks/awbp.py check __pycache__ deletion named in the same issue (harness_checks.py is not in this group's files).",
+   "files": [
+    "awbp/vault_hygiene.py",
+    "tools/vault-hygiene.ps1",
+    "tools/loop-checkpoint.ps1"
+   ],
+   "test": "awbp/tests/test_fix_report_only_tools.py"
+  },
+  {
+   "issue_id": "issue-setup-globalpointers-skips-repo-pointers",
+   "status": "fixed",
+   "group": "F4-scripts",
+   "now": "Setup/bootstrap/setup.ps1: with -GlobalPointers the repo-pointers check message now reads 'global pointers refreshed (~/.claude/CLAUDE.md, ~/.codex/AGENTS.md); repository pointers not touched', which is what init.ps1 -Global actually does (matches card procedure-clone-to-ready-setup). The default message 'repository pointers refreshed' and the check id 'repo-pointers' are unchanged. Behaviour unchanged. Tested only in a sandbox: a copy of setup.ps1 with a stub tools/init.ps1 that just logs its arguments, a stub Evals/test-wsl-isolation.ps1, a stub wsl.bat first on PATH, fake HOME/USERPROFILE/HOMEDRIVE/HOMEPATH and -SkipSelfTest; the real setup.ps1 was never run and no real pointer file was touched.",
+   "files": [
+    "Setup/bootstrap/setup.ps1"
+   ],
+   "test": "awbp/tests/test_fix_setup_globalpointers.py"
+  },
+  {
+   "issue_id": "issue-diff-oracle-cli-driver",
+   "status": "fixed",
+   "group": "F4-scripts",
+   "now": "awbp/diff_oracle.py: new DRIVER_MISSING message naming the missing diff_oracle_driver.mjs and the entry points that work (derive(), derive_relational(), evaluate(), driven by awbp/oracle_cli.py). main() checks for the driver right after argument parsing (so --help still works), prints the message to stderr and exits 2 before writing the corpus file. capture() raises RuntimeError(DRIVER_MISSING) before shelling to node, so harness_checks (which catches RuntimeError and fails closed) keeps its contract with a readable reason. derive/derive_relational/evaluate unchanged. Test runs a temp copy of the module so it holds even if a driver is added later.",
+   "files": [
+    "awbp/diff_oracle.py"
+   ],
+   "test": "awbp/tests/test_fix_diff_oracle_cli.py"
+  },
+  {
+   "issue_id": "issue-report-only-tools-write",
+   "status": "partial-see-followups",
+   "group": "F4-scripts",
+   "now": "Partial by scope: the same issue also names awbp.py check / harness_checks.run_suite deleting __pycache__ and read-only tools writing __pycache__ without -B. Those live in awbp/harness_checks.py and awbp/awbp.py, which this group does not own; not touched. Follow-up outside my files: Claude/commands/weekly-hygiene.md says 'Equivalent direct call: python awbp/vault_hygiene.py', which now prints the summary only; its primary command already passes --output-dir, so it still writes the report. The cards tool-vault-hygiene and tool-route-context-pack (Knowledge/, read-only) still describe the old behaviour."
+  },
+  {
+   "issue_id": "issue-awbp-lite-task-no-suite (awbp.py part)",
+   "status": "fixed",
+   "group": "lead",
+   "now": "awbp task has --force-mode lite|standard|critical; a lite-routed task ends with 'Prepared WITHOUT a check suite: this task was routed lite ... re-run awbp task \"<text>\" --force-mode standard'; awbp check and awbp probe after a lite task say the same instead of 'Run awbp task'.",
+   "test": "awbp/tests/test_fix_awbp_lite_messages.py"
+  },
+  {
+   "issue_id": "issue-awbp-snapshot-copies-secrets (consumers)",
+   "status": "fixed",
+   "group": "lead",
+   "now": "necessity_probe.changed_files uses the snapshot's own file selection (git-ignored and .env files are not treated as changes); differential checks place the workspace's .env files beside the baseline run only for that run and remove them; awbp adversary never keeps .env in .agentic/adversary-scratch (placed for the runs, removed after).",
+   "test": "awbp/tests/test_fix_snapshot_consumers.py"
+  },
+  {
+   "issue_id": "issue-report-only-tools-write (bytecode part)",
+   "status": "fixed",
+   "group": "lead",
+   "now": "awbp.py, oracle_plan.py and commit_miner.py set sys.dont_write_bytecode, so their read-only commands write no __pycache__ even without -B. awbp check / harness_checks.run_suite still delete __pycache__ and .pyc in the workspace by design (stale bytecode would mask source changes); that write is intended and must stay stated on the cards.",
+   "test": "awbp/tests/test_fix_no_bytecode.py"
+  },
+  {
+   "issue_id": "issue-awbp-refreeze-breaks-gate (README part)",
+   "status": "fixed",
+   "group": "lead",
+   "now": "README.md now says admitted checks are written under checks/ in the repository."
+  },
+  {
+   "issue_id": "issue-modules-unreachable-by-router",
+   "status": "open-candidate-awaiting-owner",
+   "group": "F5",
+   "now": "Candidate Research/candidate-packages/2026-09-27-router-reachability (release 0.6.9) is prepared and dry-run clean; the live Router is unchanged until the owner promotes it. Cards must still describe the live (unfixed) behaviour."
+  },
+  {
+   "issue_id": "issue-awbp-oracle-plan-data-marker (repo-tests part)",
+   "status": "open-owner-decision",
+   "group": "F3",
+   "now": "repo-tests is still marked available whenever test files exist, even if the suite is red; owner decision."
+  }
+ ]
+}

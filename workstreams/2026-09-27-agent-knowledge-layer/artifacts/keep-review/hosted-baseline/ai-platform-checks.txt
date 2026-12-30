@@ -1,0 +1,100 @@
+AI platform checks for the earned-green registry entry, recorded 2026-10-03 10:19:48
+cwd for every command: <repo>/backend; interpreter: the repo's own backend/.venv python 3.11 (has requirements.txt), with -B so no bytecode is written into the repo
+Env for every command: TEST_POSTGRES_DSN, OPENAI_API_KEY, ANTHROPIC_API_KEY, AGENT_HUB_EMBEDDINGS, AGENT_HUB_SUGGESTIONS removed; TEMP pointed at <scratch>/tmp.
+
+====================================================================================================
+CHECK   Admission, whole registry (CI form without a base)
+COMMAND <repo>\backend\.venv\Scripts\python.exe -B -m app.space.admission
+EXIT    0   (0.4s)
+OUTPUT:
+## Agent Hub admission
+
+**Passed**: 0 blocking, 0 to check. Tools: ai-meter, earned-green, evaluations.
+
+Rules are described in backend/app/space/registry/ADMISSION.md.
+
+====================================================================================================
+CHECK   Admission with change checks against origin/master (local refs only, read only git: merge-base, diff, ls-files)
+COMMAND <repo>\backend\.venv\Scripts\python.exe -B -m app.space.admission --base origin/master
+EXIT    0   (0.6s)
+OUTPUT:
+## Agent Hub admission
+
+**Passed**: 0 blocking, 0 to check. Tools: ai-meter, earned-green, evaluations.
+
+Rules are described in backend/app/space/registry/ADMISSION.md.
+
+====================================================================================================
+CHECK   Search eval, keyword mode only (the --full embedding mode is paid and was NOT run)
+COMMAND <repo>\backend\.venv\Scripts\python.exe -B -m app.space.searcheval
+EXIT    0   (0.4s)
+OUTPUT:
+Top 3 accuracy 90% on 48 questions (floor 85%), MRR 0.80; 6 out of scope questions, 0 returned results.
+  MISS  'is the new prompt better than the old one': expected one of ['/tool/evaluations', '/tool/evaluations/docs?s=when-to-use-it', '/tool/evaluations/docs?s=what-it-is'], got ['/tool/ai-meter/docs?s=how-to-use-it', '/tool/evaluations/docs?s=how-to-use-it', '/connector/evaluations-mcp']
+  MISS  'how do I start a comparison step by step': expected one of ['/tool/evaluations/docs?s=how-to-use-it'], got ['/tool/ai-meter/docs?s=how-to-use-it', '/connector/evaluations-mcp']
+  MISS  'what does it need to run on the server': expected one of ['/tool/evaluations/requirements?s=dependencies', '/tool/evaluations/docs?d=operations&s=deployment-boundary'], got ['/tool/ai-meter/docs?d=new-repo&s=5-tests', '/connector/ai-meter-prices', '/connector/gemini']
+  MISS  'where is the evidence stored': expected one of ['/tool/evaluations/docs?d=operations&s=durable-state', '/tool/evaluations/requirements?s=dependencies'], got ['/tool/evaluations/docs?d=operations&s=evidence-and-prompt-governance', '/tool/ai-meter/docs?s=where-the-calls-are-stored', '/tool/evaluations']
+  MISS  'what must pass before release': expected one of ['/tool/evaluations/docs?d=operations&s=release-gate'], got ['/tool/earned-green/docs?s=when-to-use-it', '/tool/evaluations/guidelines?s=freeze-before-running', '/tool/evaluations/docs?s=when-to-use-it']
+
+====================================================================================================
+CHECK   Search eval restricted to Earned Green questions (scratch snippet calling searcheval.evaluate, keyword mode)
+COMMAND <repo>\backend\.venv\Scripts\python.exe -B -c <inline snippet, see run_ai_checks.py>
+EXIT    0   (0.5s)
+OUTPUT:
+search-eval questions expecting earned-green pages: 5 of 54
+per tool question counts: {'ai-meter': 7, 'earned-green': 5, 'evaluations': 29}
+earned-green only: top3 100%, MRR 1.000, misses 0
+  Q 'what should my agent check before calling the work done' -> ['/tool/earned-green', '/tool/earned-green/docs?s=when-to-use-it', '/tool/earned-green/docs?s=what-it-is']
+  Q 'best practices for coding agents' -> ['/tool/earned-green', '/connector/evaluations-mcp', '/tool/earned-green/docs?s=what-it-is']
+  Q 'review my plan against our rules before building' -> ['/tool/earned-green', '/tool/evaluations/guidelines?s=freeze-before-running', '/tool/earned-green/docs?s=when-to-use-it']
+  Q 'lessons learned from past agent failures' -> ['/tool/earned-green/docs?s=what-it-is', '/connector/evaluations-mcp']
+  Q 'how do I make sure tests passing actually means the change works' -> ['/tool/earned-green/docs?s=when-to-use-it', '/connector/evaluations-mcp']
+
+====================================================================================================
+CHECK   Admission unit tests (tests/test_admission.py, includes the real registry admission and R12 json-tools checks)
+COMMAND <repo>\backend\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider --basetemp <scratch>\pytest-tmp\admission tests/test_admission.py
+EXIT    0   (29.8s)
+OUTPUT:
+...................................................                      [100%]
+51 passed in 29.13s
+
+====================================================================================================
+CHECK   Registry and search unit tests (tests/test_space.py, fake embedders and fake model calls only)
+COMMAND <repo>\backend\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider --basetemp <scratch>\pytest-tmp\space tests/test_space.py
+EXIT    0   (3.8s)
+OUTPUT:
+...........................                                              [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  <repo>\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv\Lib\site-packages\starlette\testclient.py:53
+  <repo>\backend\.venv\Lib\site-packages\starlette\testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+27 passed, 2 warnings in 2.72s
+
+====================================================================================================
+CHECK   Space MCP gateway test with a fictional eg_ json-tools service (local pgserver Postgres in <scratch>/tmp, local node engine fixture with EVALUATIONS_ALLOW_LIVE=false; loopback only)
+COMMAND <repo>\backend\.venv\Scripts\python.exe -B -m pytest -q -p no:cacheprovider --basetemp <scratch>\pytest-tmp\portal tests/test_portal_integration.py::test_one_space_connection_serves_every_tool_behind_one_sign_in
+EXIT    0   (29.8s)
+OUTPUT:
+.                                                                        [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  <repo>\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+.venv\Lib\site-packages\starlette\testclient.py:53
+  <repo>\backend\.venv\Lib\site-packages\starlette\testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1 passed, 2 warnings in 27.08s
+
+====================================================================================================
+NOT RUN
+- python -m app.space.searcheval --full: uses OpenAI embeddings (paid, about 40 calls). Not run by rule.
+- .github/workflows/agent-hub-server.yml live-check: runs on the production server over SSH. Not run.

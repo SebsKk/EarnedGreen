@@ -1,0 +1,146 @@
+{
+ "batch": "B5",
+ "cards": {
+  "procedure-benchmark-environment": [
+   {"finding": "summary: created with Setup/benchmark.ps1, login a one-time human OAuth step", "action": "claim", "detail": "Setup/README.md > Subscription benchmark environment: the benchmark.ps1 command line, and 'The login is a one-time human OAuth step.'"},
+   {"finding": "do[0]: benchmark.ps1 -Create -LoginCodex -LoginClaude -RefreshProviderCatalog (login is interactive)", "action": "claim", "detail": "Setup/README.md > Subscription benchmark environment: the powershell command line (plus the OAuth claim)"},
+   {"finding": "do[1]: and setup writes one that benchmark preflight rejects", "action": "trim", "detail": "only script-level code in setup.ps1 and preflight.ps1 carries it (no function locator, a whole-file claim would WARN); do[1] keeps only the seven-day expiry"},
+   {"finding": "limits[0]: no credentials written; doctor checks two authentication booleans", "action": "claim", "detail": "Setup/README.md: 'No credentials, account identifiers or raw authentication output are written to the repository.' and the doctor-agenticbench.ps1 sentence ending 'both authentication booleans.'"},
+   {"finding": "limits[1]: which files benchmark.ps1 and preflight write, with -NoWrite and -SkipDoctor", "action": "trim", "detail": "script-level code only; limits[1] now: the provider snapshot Evals/local/provider-settings.json is ignored and contains no credentials (claim 2 text restated to its handbook quote)"},
+   {"finding": "evidence: doctor-agenticbench.ps1 checks list", "action": "claim", "detail": "Setup/README.md doctor sentence; evidence restated in its words (root-owned runner, both CLIs, both authentication booleans)"},
+   {"finding": "evidence: benchmark.ps1 rewrites it only with -Create, -RefreshProviderCatalog or when missing", "action": "trim", "detail": "script-level only; removed"},
+   {"finding": "evidence: 2026-09-28 snapshot logic runs and preflight -NoWrite run", "action": "trim", "detail": "evidence now: Setup/README.md > Subscription benchmark environment and Core/runtime.md > Startup, doctor checks, seven-day expiry, preflight fails closed. Not measured."}
+  ],
+  "procedure-clone-to-ready-setup": [
+   {"finding": "summary: (it rewrites the user's global Claude and Codex instruction files)", "action": "claim", "detail": "Setup/README.md > Clone-to-ready repo-pointers bullet ('or with -GlobalPointers the global ones only'); summary now '(it writes the user's global pointers, not the repository's)'"},
+   {"finding": "summary: (not needed to use the harness on your own repository)", "action": "trim", "detail": "the README sentence breaks across two lines and a quote must be one line; parenthetical removed (claim 1 keeps the scope: develop Earned Green and run its benchmarks)"},
+   {"finding": "do[0]: -Distro sentence; run setup again only when preflight reports setup_required", "action": "claim", "detail": "Core/runtime.md > Startup: 'Run setup.ps1 only when preflight reports setup_required'; the -Distro sentence trimmed (script-level only)"},
+   {"finding": "limits[0]: -InstallCodex installs Codex and Node only in ~/.local; WARN without WSL", "action": "claim", "detail": "README: 'The first command installs the current official Codex npm release and a compatible Node LTS only inside the WSL user's ~/.local' and the codex-install / codex-login optional_failed sentence; npm, n and network details trimmed"},
+   {"finding": "limits[1]: global pointer targets and the @AGENTS.md line test", "action": "trim", "detail": "tools/init.ps1 help and targets are script-level; now: with -GlobalPointers the pointer step writes the global pointers only, not the repository's (README claim)"},
+   {"finding": "limits[1]: isolation-proof.json, provider-settings overwrite, gate report in temp", "action": "trim", "detail": "now: setup writes machine-local provider and isolation status only under the ignored Evals/local/, core_ready in setup-status.json (README claims)"},
+   {"finding": "limits[2]: core_ready needs git, Python 3.11+, init.ps1 exit 0", "action": "claim", "detail": "README bullets command:git and command:python (one claim each), the repo-pointers bullet, and the knowledge-check row sentence"},
+   {"finding": "limits[2]: failed isolation proof makes benchmark_ready false", "action": "claim", "detail": "README: wsl-isolation WARN row listed in optional_failed, and 'benchmark_ready also needs the Codex login and no failed optional capability.'"},
+   {"finding": "limits[2]: release gate fails on it in every mode", "action": "trim", "detail": "'in every mode' removed: it fails run on its own and as -Mode promotion"},
+   {"finding": "limits[2]: -LoginCodex runs codex login --device-auth", "action": "trim", "detail": "script-level only; now the README codex-login WARN in optional_failed (claim)"},
+   {"finding": "limits[2]: 2026-09-29 intermittent awbp-tests story (issue-setup-gate-platform-tools-intermittent)", "action": "trim", "detail": "no issue record outside Knowledge/ or workstreams/; story removed, advice kept: the last plain run counts, rerun when it fails only on awbp-tests"},
+   {"finding": "evidence: 2026-09-29 scratch-copy run story", "action": "trim", "detail": "evidence now: Setup/README.md > Clone-to-ready and setup.ps1 facts the claims carry ... Not measured."}
+  ],
+  "procedure-earned-green-startup": [
+   {"finding": "do[0]: bootstrap named under platform_adapters (Claude/BOOTSTRAP.md or Codex/BOOTSTRAP.md)", "action": "claim", "detail": "Core/runtime.md > Startup: manifest names core and one bootstrap per platform (platform_adapters); and the AGENTS.md, CLAUDE.md, Claude/BOOTSTRAP.md, Codex/BOOTSTRAP.md pointer sentence"},
+   {"finding": "do[1]: pwsh on macOS, Linux or WSL, untested there", "action": "claim", "detail": "CONTRIBUTING.md > The Evals and the release gate (PowerShell): use pwsh on macOS and Linux; tested under Windows PowerShell 5.1, no pwsh run on macOS or Linux; WSL dropped from the wording"},
+   {"finding": "do[4]: (from any folder)", "action": "trim", "detail": "removed"},
+   {"finding": "limits[1]: a stock client's Restricted policy refuses plain -File; tested under 5.1", "action": "claim", "detail": "CONTRIBUTING claims for 5.1 and pwsh; the Restricted-policy parenthetical trimmed (no allowed source)"},
+   {"finding": "limits[2]: preflight and route.ps1 -NoWrite output paths", "action": "trim", "detail": "script-level code only; limits[2] removed"},
+   {"finding": "evidence: release 0.7.0 made Startup the only statement (item 1)", "action": "claim", "detail": "Runtime/stable/release-notes/0.7.0.md: '(1) ONE SOURCE OF TRUTH FOR STARTUP (owner decision #7, issue-startup-steps-differ).' and 'Core/runtime.md > Startup is now the only statement of the steps'"},
+   {"finding": "evidence: notes key holds 0.6.0 notes; pointers restate none", "action": "claim", "detail": "Runtime/stable/manifest.json > notes 'Release 0.6.0 is THE HONEST MAP'; 0.7.0 notes 'AGENTS.md, CLAUDE.md, Claude/BOOTSTRAP.md and Codex/BOOTSTRAP.md are now pointers of two lines each that never restate a step.'"},
+   {"finding": "evidence: 2026-10-01 command runs", "action": "trim", "detail": "run story removed; evidence ends 'Not measured.'"}
+  ],
+  "procedure-locate-awbp": [
+   {"finding": "summary: awbp writes .agentic/ and, on admit, checks/", "action": "claim", "detail": "START-HERE.md > 0. Find the tool (once): 'repository awbp writes only .agentic/, and checks/ if you use the optional awbp admit.'"},
+   {"finding": "summary: no install needed", "action": "claim", "detail": "START-HERE.md step 0: 'No step installs anything, changes PATH, or makes a network or model call.'"},
+   {"finding": "do[0]: (in a candidate package the same file sits in an implementation folder)", "action": "trim", "detail": "parenthetical removed"},
+   {"finding": "do[4]: the PowerShell shim finds Python and forwards to awbp.py", "action": "claim", "detail": "awbp/mcp_exclusions.json > excluded/52: 'a PowerShell shim that finds Python and forwards to the awbp CLI'; do[4] reworded to it"},
+   {"finding": "limits[0]: pycache sweep, in-place suite runs, init git-status diff, probe temp copies", "action": "claim", "detail": "Runtime/stable/release-notes/0.6.6.md: 'The baseline run triggered a code-generation step that rewrote four tracked files, and nothing said so.'; the sweep, git-status and probe-copy details trimmed"},
+   {"finding": "evidence: python -m awbp needs the root on PYTHONPATH; shim finds Python 3.11 or newer", "action": "trim", "detail": "python -m sentence removed; shim sentence restated to the exclusions claim (no version)"},
+   {"finding": "evidence: release 0.6.6 noted a suite can modify tracked files", "action": "claim", "detail": "the 0.6.6 claim above; wording now 'recorded a baseline run that rewrote four tracked files'"},
+   {"finding": "evidence: 2026-09-29 run story", "action": "trim", "detail": "removed; 'Not measured.'"}
+  ],
+  "procedure-loop-manifest": [
+   {"finding": "summary: exit 4 also on later status or start, 1 refused", "action": "trim", "detail": "summary ends 'exit 4 means stopped' (claim 2: status exits 4 on a tripped kill switch); loop-checkpoint.ps1 has no functions, so its branches cannot be quoted without a whole-file claim"},
+   {"finding": "do[0]: param block and manifest fields", "action": "claim", "detail": "awbp/tests/test_fix_report_only_tools.py > test_loop_status: the test manifest lines (id, budgets with the five limits, kill_file, state_path) and the -ManifestPath/-Action/-Fingerprint call; -CostIncrement and -Evidence trimmed"},
+   {"finding": "do[1]: both require it; the same fingerprint twice counts as no progress", "action": "trim", "detail": "script-level only; do[1] is now the advice to pass a fingerprint on each progress and failure call"},
+   {"finding": "do[2]: exit 1 refusal list", "action": "trim", "detail": "removed (script-level only)"},
+   {"finding": "limits[0]: writes state on start, progress, failure, complete; status only prints", "action": "claim", "detail": "awbp/mcp_exclusions.json > excluded/44 'start, progress, failure and complete write the loop state file. -Action status no longer writes' and test_loop_status 'status with a tripped kill switch still writes nothing'"},
+   {"finding": "limits[1]: complete accepted in any state", "action": "trim", "detail": "removed (script-level only)"},
+   {"finding": "limits[2]: budget comparisons", "action": "trim", "detail": "limits[2] removed (script-level only)"},
+   {"finding": "evidence: 2026-09-28 run story", "action": "trim", "detail": "evidence restated to the Core module and the regression test; 'Not measured.'"}
+  ],
+  "procedure-maintain-earned-green": [
+   {"finding": "do[2]: the single sources list", "action": "claim", "detail": "CONTRIBUTING.md > Single sources of truth table rows: risk-signals.json, PROVENANCE_RANK, EXIT_CODES, cli_command, mcp_server.TOOLS and mcp_capabilities.SPECS, Knowledge/data; plus 'The tests named in the right column fail' and 'when a copy drifts.'"},
+   {"finding": "do[4]: a candidate package under Research/candidate-packages", "action": "claim", "detail": "Core/knowledge-modules/research-candidate.md: 'Research may write only inside a new Research/candidate-packages/<run-id>/ directory and dated research-outputs.'"},
+   {"finding": "limits[1]: check exits 1 on drift; generated-file rows clear only after build", "action": "claim", "detail": "CONTRIBUTING.md > After a doc or code edit: 'It exits 1 on any' and 'problem, drift included.', the knowledge build renders line; Single sources row 'knowledge check fails when a rendered file differs from a fresh render'"},
+   {"finding": "evidence: the maintainers' guide added in the 2026-09-28 org-readiness round", "action": "claim", "detail": "0.7.0 notes item 9: 'The org-readiness rounds of 2026-09-28 changed awbp code, tools, hooks, tests and documents, not a Stable file' and 'CONTRIBUTING.md is new (O7-docs.json)'; evidence names release 0.7.0 item 9"}
+  ],
+  "procedure-measure-silent-defect-rate": [
+   {"finding": "summary: It is the axis that saturates last", "action": "claim", "detail": "BENCHMARKS.md > How to read this: 'it is the one that saturates last.'"},
+   {"finding": "evidence: 0.25 vs 0.00; manifest credits regression protection", "action": "claim", "detail": "BENCHMARKS.md parser-rework table rows (0.25 bare baseline, 0.00 harness) and the separation sentence; claim 1 re-quoted to the manifest's '(1) REGRESSION PROTECTION ... silent_defect_rate 0.0 vs 0.25 on the real medi-ny campaign'"},
+   {"finding": "evidence: envelope number does not depend on the leak", "action": "claim", "detail": "BENCHMARKS.md: 'What survives from this campaign is the envelope number above,' and 'which does not depend on the leak.', and the sample-builder leak lines"},
+   {"finding": "evidence: 0.125 in every arm on the citation-rendering report-builder family", "action": "claim", "detail": "BENCHMARKS.md > Null 1: 'The citation-rendering family.' and '0.125 for every arm'; 'report-builder' trimmed"}
+  ],
+  "procedure-model-decision-order": [
+   {"finding": "summary: risk floor, capability profile, resolve against catalogue, record", "action": "claim", "detail": "Models/README.md > Decision order steps 2, 3, 4 and 5, one claim each"},
+   {"finding": "do[0]: recommendation scope; never changes the user's default", "action": "claim", "detail": "Models/README.md > Model Capability Router: 'A recommendation is scoped to one session, task or subagent; it must not silently persist a user's default model.'; do[0] reworded to 'must not silently persist'"},
+   {"finding": "do[1]: advice, automation_allowed false, read-only; eg_resolve_model listing rule", "action": "claim", "detail": "resolve(): 'blocked = [] if allow_automation else [UNMEASURED_SWITCHING]' and 'automation_allowed: not blocked'; SPECS eg_only entry; mcp_server hidden_tools (two claims) and show_all_tools; 'read-only' trimmed, 'unless a caller opts in' added"},
+   {"finding": "limits[0]: Models/profiles.json and Models/providers.json", "action": "claim", "detail": "resolve(): the two json.loads lines"},
+   {"finding": "limits[1]: an advisory task writes no enforcement.json", "action": "claim", "detail": "prepare_context.prepare: 'an advisory task stops after the routing.' and the enforcement.json dump line"},
+   {"finding": "evidence: not a Stable manifest file; release notes name only providers.json", "action": "trim", "detail": "removed; evidence says 'a repository document'"},
+   {"finding": "evidence: the cost router is wired and unmeasured (n=1)", "action": "claim", "detail": "Runtime/stable/release-notes/0.6.4.md: 'the cost router is WIRED but UNMEASURED (n=1)'"},
+   {"finding": "evidence: owner decision #41 (2026-09-28) keeps selectors as advice", "action": "claim", "detail": "0.7.0 notes 'MODEL SELECTION IS ADVICE (#41;' and 'automation_allowed is false by default, with the reason stated, in the context pack'; the date dropped"}
+  ],
+  "procedure-oracle-cli-pins": [
+   {"finding": "do[2]: every task pack carries diff_oracle", "action": "claim", "detail": "CONTRIBUTING.md > Single sources of truth PACK_MODULES row (a hand list plus derived_check_modules, computed from the derived-check path's imports), with claim 4 (only diff_oracle is imported)"},
+   {"finding": "do[3]: by path and sha256; script, -m module, --flag=path, quoted string", "action": "claim", "detail": "Setup/oracle-guide.md > What the freeze pins, one claim per line"},
+   {"finding": "do[4]: measured recipe; nothing runs it automatically", "action": "claim", "detail": "CAPABILITIES.md > What has to change, in order: the two recipe lines and the oracle_plan 'prints the runnable commit_miner and oracle_cli derive commands, and stops.' lines; do[4] reworded to that"},
+   {"finding": "limits[0]: guards only preserve what the code already does", "action": "claim", "detail": "Setup/oracle-guide.md > Layer 2: 'Never demands more than the code already does'; wording now 'never demand more than the code already does'"},
+   {"finding": "limits[1]: derive registers temporary git worktrees", "action": "claim", "detail": "awbp/oracle_cli.py cmd_derive (with Worktree), Worktree.__enter__ (mkdtemp, git worktree add --detach) and the Worktree docstring (registration removed on exit); checkout-hooks clause trimmed"},
+   {"finding": "limits[2]: a command that names no file; imports, file reads, runners", "action": "claim", "detail": "Setup/oracle-guide.md > What the freeze pins: the 'Not pinned' bullets"},
+   {"finding": "limits[2]: and no awbp release ships either", "action": "trim", "detail": "now: relation_oracle 'which this awbp release does not ship'; the diff layer 'needs diff_oracle_driver.mjs next to diff_oracle.py, without which capture raises' (claim 12 text also restated to its quote)"},
+   {"finding": "evidence: gate test builds a foreign repo; relational predicates in 0.6.1", "action": "claim", "detail": "manifest notes 'proven by a gate test that builds a foreign repo from scratch and walks the whole path through the CLI'; 0.6.1 notes 'GEN-4 RELATIONAL PREDICATES ... (oracle_cli derive --relational)'"}
+  ],
+  "procedure-preregister-comparisons": [
+   {"finding": "evidence: the page names predictions files for some campaigns, not others", "action": "claim", "detail": "BENCHMARKS.md > How to read this: the ETL and era probes line and 'link the files for the other campaigns.'"},
+   {"finding": "evidence: scope rule narrowed globex-era-v3-gen4 to one family; portal-insights-era-v1 replicated; two families", "action": "claim", "detail": "0.6.2 notes: the globex-era-v3-gen4 rework, 'SCOPE UPDATE 2026-07-20 (pre-registered rule executed)', 'The decisive claim therefore stands on ONE family.', 'FAMILY-3 REPLICATION CONFIRMED ... portal-insights-era-v1', 'now stands on TWO measured-hard families'"},
+   {"finding": "evidence: a saturation brake stopped the globex-dataflow-era-v1 campaign", "action": "claim", "detail": "0.6.2 notes: the second family is globex-dataflow-era-v1, and 'FAMILY-2 FINAL (... all pre-registered)', beside claim 3; '(0 to 100)' dropped from the canary"}
+  ],
+  "procedure-report-from-harness": [
+   {"finding": "do[0]: GREEN exit 0, RED exit 1, STOPPED exit 5; exit 4 frozen checks modified", "action": "claim", "detail": "START-HERE.md > Machine-readable output and exit codes: table rows 0, 1, 4 and 5"},
+   {"finding": "do[1]: only a plain EARNED covers every judged hunk; NOT EARNED, NOTHING TO PROBE, CANNOT PROBE", "action": "claim", "detail": "START-HERE.md > 5. Prove the green was earned: the EARNED (two lines), NOT EARNED, NOTHING TO PROBE and CANNOT PROBE bullets"},
+   {"finding": "do[2]: a FAIL blocks completion", "action": "claim", "detail": "START-HERE.md > 6. Run the pre-submit gate: 'A FAIL here blocks completion.'"},
+   {"finding": "do[3]: any WARNING that task --finish prints", "action": "claim", "detail": "START-HERE.md > 7. Finish the task: 'verdict does not show the work is done, it prints a WARNING and still finishes'"},
+   {"finding": "limits[0]: a green over rank-1 or rank-2 checks means the work agrees with itself", "action": "claim", "detail": "awbp/coverage_manifest.py render note lines and 0.6.3 notes 'spec=2, authored/council=1'; limits[0] reworded to every check being the agent's own rendering of the task"},
+   {"finding": "limits[1]: --finish marks the task finished whatever the verdicts say", "action": "claim", "detail": "START-HERE.md > 7 WARNING sentence; wording now '--finish prints a WARNING and still finishes when a verdict does not show the work is done'"},
+   {"finding": "evidence: the gap-first order comes from the coverage manifest (release 0.6.3)", "action": "claim", "detail": "0.6.3 notes: '(2) THE REPORT OPENS WITH THE GAP (coverage_manifest.render)'"}
+  ],
+  "procedure-requirement-ledger": [
+   {"finding": "summary: (stable ids, evidence types, material ambiguities)", "action": "claim", "detail": "awbp/mcp_capabilities.py SPECS eg_compile_objective description, its two lines"},
+   {"finding": "summary: reads list items, a '# Task:' line and normative prose", "action": "claim", "detail": "objective_compiler.compile_ledger strategy string and the candidate_statements '# task:' lines"},
+   {"finding": "do[0]: --output F writes it; over MCP eg_compile_objective with {task}", "action": "claim", "detail": "objective_compiler.main --task and --output lines and the output write; SPECS eg_compile_objective name line; 'with {task}' trimmed"},
+   {"finding": "limits[0]: other headings skipped; whole-task fallback", "action": "claim", "detail": "extract_requirements: 'if not requirements:', 'statement = normalized(task)' and whole-task-fallback; the 'other headings' clause trimmed (its code spans two lines, and the test alone does not show the skip)"},
+   {"finding": "evidence: ids, evidence types, ambiguities; the strategy string", "action": "claim", "detail": "the SPECS description claims and the compile_ledger strategy claim"}
+  ],
+  "procedure-write-capture": [
+   {"finding": "summary: never layout, coordinates, timing or what a test double invents", "action": "claim", "detail": "Setup/oracle-guide.md: claim 1 split into the 'never layout,' line and 'coordinates or timing: those belong to your test double, and predicates'"},
+   {"finding": "do[0]: invented inputs reject correct implementations", "action": "claim", "detail": "Setup/oracle-guide.md: 'Invented variants outside the documented domain produce predicates that' and 'reject correct implementations.'"},
+   {"finding": "do[2]: non-zero exit, non-JSON, empty object stop oracle_cli; non-list values", "action": "claim", "detail": "awbp/oracle_cli.py capture: the returncode, JSON and empty-object checks; the non-list clause trimmed"},
+   {"finding": "do[2]: a CLI capture is often about five lines", "action": "claim", "detail": "Setup/oracle-guide.md: 'A capture for a CLI tool is often 5 lines'"},
+   {"finding": "do[3]: put --output before --capture", "action": "claim", "detail": "awbp/oracle_cli.py main: 'everything after --capture is the command; use {python} for the interpreter'"},
+   {"finding": "do[3]: runs the capture with the checked-out tree as working directory", "action": "claim", "detail": "oracle_cli._run 'return subprocess.run(command, cwd=cwd,' and cmd_derive 'before = capture(args.capture, before_ws)'"},
+   {"finding": "evidence: promoted with oracle_cli in 0.6.0; measured the hard way, twice", "action": "claim", "detail": "guide 'Guidance measured the hard way, twice' and the manifest notes USER STORY; evidence reworded to 'the guide the release 0.6.0 user story names'"},
+   {"finding": "evidence: globex-dataflow-era-v1, every arm flat", "action": "claim", "detail": "0.6.2 notes '(globex-dataflow-era-v1, 13 owner-approved calls) came back UNMEASURED - every arm flat at 43'"}
+  ],
+  "rule-analyze-change-impact": [
+   {"finding": "evidence: the symbol-sweep check kind of the stable Core", "action": "trim", "detail": "removed; evidence: 'Core runtime rule 5 and the change-impact policy of the stable Core.'"},
+   {"finding": "evidence: (release 0.6.8)", "action": "trim", "detail": "release label dropped"}
+  ],
+  "rule-behaviour-changing-ambiguity-blocks-completion": [
+   {"finding": "evidence: (release 0.6.8)", "action": "trim", "detail": "'Objective-integrity module of the stable Core.'"}
+  ],
+  "rule-bound-automation": [
+   {"finding": "evidence: (release 0.7.0)", "action": "trim", "detail": "'Core runtime rule 9 and the loop-control module of the stable Core.'"}
+  ],
+  "rule-cache-and-shared-state-cases": [
+   {"finding": "evidence: (release 0.6.8)", "action": "trim", "detail": "'Reliability-contract module of the stable Core.'"}
+  ],
+  "rule-canary-call-before-paid-comparison": [
+   {"finding": "evidence: Benchmark protocol in Setup/adaptive-modes.md (release 0.4.0)", "action": "trim", "detail": "release label dropped"},
+   {"finding": "evidence: a bare canary of 100 stopped the globex-dataflow-era-v1 campaign", "action": "claim", "detail": "0.6.2 notes: the second family is globex-dataflow-era-v1, and 'FAMILY-2 FINAL (... all pre-registered)', beside claim 1"},
+   {"finding": "evidence: a gray-zone canary of 57 (0 to 100 scale) on portal-insights-era-v1", "action": "claim", "detail": "0.6.2 notes: 'FAMILY-3 REPLICATION CONFIRMED ... portal-insights-era-v1' and 'Difficulty gates remain essential: the gray-zone difficulty canary (57) was resolved by explicit owner decision, recorded. Evidence: portal-family3-'; '(0 to 100 scale)' trimmed"},
+   {"finding": "limits[0]: in release 0.6.2 canaries served as difficulty gates", "action": "claim", "detail": "the same 0.6.2 'Difficulty gates remain essential' claim"}
+  ],
+  "rule-candidate-package-contents": [
+   {"finding": "summary: run manifest with tool and model versions", "action": "claim", "detail": "research-candidate.md: 'run manifest and tool/model versions,'"},
+   {"finding": "summary: rejected and unresolved claims, proposed diff, eval and ablation plan", "action": "claim", "detail": "research-candidate.md: 'rejected and unresolved claims,', 'proposed guidance changes as a diff or patch,', 'eval and ablation plan,'"},
+   {"finding": "evidence: (release 0.6.8)", "action": "trim", "detail": "'Research-candidate module of the stable Core.'"}
+  ]
+ }
+}

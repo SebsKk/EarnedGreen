@@ -1,0 +1,208 @@
+{
+  "id": "rule-load-only-routed-context",
+  "type": "rule",
+  "title": "Earned Green: two modules for every task, others when the task fits",
+  "summary": "Under Earned Green's Core, keep the always-on context to the manifest, runtime core and platform bootstrap; security-boundaries and verification-evidence apply to every task, other modules are read when the task fits, and tools/route.ps1 builds a Context Pack only on request.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Core/runtime.md preamble and Startup section (steps 1, 4 and 6) and the platform notes of Claude/BOOTSTRAP.md and Codex/BOOTSTRAP.md. Release 0.7.0 made Core/runtime.md > Startup the only statement of the startup steps (AGENTS.md and CLAUDE.md only point to it). Release 0.7.3 changed step 4: security-boundaries and verification-evidence apply to every task, another module is read when the task fits it, and tools/route.ps1 builds a Context Pack on request; security-boundaries became always on in both catalogs and three modules stopped being routed. Not measured."
+  },
+  "tier": "supporting",
+  "scope": "earned-green-internal",
+  "applies_when": "starting substantive work in Earned Green or in a repository that loads its Core",
+  "concerns": [
+    "environment-setup",
+    "cost-control"
+  ],
+  "phases": [
+    "orient"
+  ],
+  "do": [
+    "Read Core/knowledge-modules/security-boundaries.md and Core/knowledge-modules/verification-evidence.md for every task.",
+    "Read another Core module when the task fits it; Router/catalog/modules.json lists each module with the words that fit it.",
+    "Build a Context Pack only when one is asked for: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/route.ps1 -Task \"<task text>\" -Repo <repo> (on macOS, Linux and WSL: pwsh -NoProfile -File <earned-green>/tools/route.ps1 -Task \"<task text>\" -Repo <repo>, untested there); it writes <repo>/.agentic/context-pack.json in the target repository.",
+    "Then follow the target repository's own commands and conventions.",
+    "Leave the long Claude or Codex operating contracts, Shared/ and the research corpus unread unless a module you read points to them; they are reference material, not always-on rules."
+  ],
+  "check": [
+    {
+      "text": "Beyond security-boundaries, verification-evidence and the modules the task fits, no reference material was loaded by default.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "Since release 0.7.3 nothing picks the fitting module for the agent unless a Context Pack is asked for; whether agents read a fitting module unprompted as reliably as the router selected it was not measured.",
+    "database-migration, frontend-runtime and reliability-contract are no longer routed (release 0.7.3); their files stay in Core/knowledge-modules/ as reference, and cards carry their rules."
+  ],
+  "claims": [
+    {
+      "text": "Runtime preamble: read a knowledge module only when the task fits it; do not preload the knowledge base.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Stable Runtime Core",
+        "quote": "Read a knowledge module only when the task fits it (Startup step 4); do not preload the knowledge base."
+      },
+      "section_hash": "a5dd9c64da442cdc"
+    },
+    {
+      "text": "The long operating contracts, Shared/ and research material are reference data and are not preloaded.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Startup",
+        "quote": "Do not preload the long `OPERATING_CONTRACT.md` files, `Shared/` or research material: they are reference data, and research writes candidate packages only, never Stable."
+      },
+      "section_hash": "d0fe0d33228ce912"
+    },
+    {
+      "text": "Startup step 4: security-boundaries and verification-evidence apply to every task.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Startup",
+        "quote": "4. **Knowledge modules.** `Core/knowledge-modules/security-boundaries.md` and `Core/knowledge-modules/verification-evidence.md` apply to every task."
+      },
+      "section_hash": "d0fe0d33228ce912"
+    },
+    {
+      "text": "Startup step 4: read another module when the task fits it; Router/catalog/modules.json lists them with the words that fit each.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Startup",
+        "quote": "Read another module when the task fits it; `Router/catalog/modules.json` lists them with the words that fit each."
+      },
+      "section_hash": "d0fe0d33228ce912"
+    },
+    {
+      "text": "Startup step 4: tools/route.ps1 builds a Context Pack on request.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Startup",
+        "quote": "`tools/route.ps1` builds a Context Pack on request."
+      },
+      "section_hash": "d0fe0d33228ce912"
+    },
+    {
+      "text": "Startup step 6: then follow the target repository's own commands and conventions.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Startup",
+        "quote": "6. **Then the repository's own way.** Follow the target repository's commands and conventions."
+      },
+      "section_hash": "d0fe0d33228ce912"
+    },
+    {
+      "text": "Core/runtime.md > Startup is the only statement of the startup steps; AGENTS.md, CLAUDE.md and the two bootstraps point to it.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Startup",
+        "quote": "This is the only statement of the startup steps. `AGENTS.md`, `CLAUDE.md`, `Claude/BOOTSTRAP.md` and `Codex/BOOTSTRAP.md` point here and never repeat them."
+      },
+      "section_hash": "d0fe0d33228ce912"
+    },
+    {
+      "text": "The Claude contract is not always-on law.",
+      "source": {
+        "path": "Claude/BOOTSTRAP.md",
+        "locator": "Claude Stable Bootstrap",
+        "quote": "the long `Claude/OPERATING_CONTRACT.md` is reference material, not always-on law."
+      },
+      "section_hash": "b1cd70aeb5ed137d"
+    },
+    {
+      "text": "The Codex contract is not always-on law.",
+      "source": {
+        "path": "Codex/BOOTSTRAP.md",
+        "locator": "Codex Stable Bootstrap",
+        "quote": "the long `Codex/OPERATING_CONTRACT.md` is reference material, not always-on law."
+      },
+      "section_hash": "3a71cf928025fae0"
+    },
+    {
+      "text": "Release 0.7.3: step 4 no longer tells the agent to build a Context Pack for every substantive task.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.3.md",
+        "locator": "Release 0.7.3",
+        "quote": "step 4 no longer tells the agent to build a Context Pack with tools/route.ps1 for every substantive task."
+      },
+      "section_hash": "e3306944f5bd7b8f"
+    },
+    {
+      "text": "Release 0.7.3: security-boundaries is always on in both router catalogs.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.3.md",
+        "locator": "Release 0.7.3",
+        "quote": "security-boundaries is always on in Router/catalog/modules.json (always true) and in Router/catalog/adaptive-modules.json (always from lite, minimum mode lite)."
+      },
+      "section_hash": "e3306944f5bd7b8f"
+    },
+    {
+      "text": "Release 0.7.3: three modules are no longer routed.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.3.md",
+        "locator": "Release 0.7.3",
+        "quote": "database-migration, frontend-runtime and reliability-contract are removed from both router catalogs."
+      },
+      "section_hash": "e3306944f5bd7b8f"
+    },
+    {
+      "text": "Their files stay in Core/knowledge-modules/ as reference.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.3.md",
+        "locator": "Release 0.7.3",
+        "quote": "Their files stay in Core/knowledge-modules/ as reference: cards quote them and test fixtures use their paths."
+      },
+      "section_hash": "e3306944f5bd7b8f"
+    },
+    {
+      "text": "Release 0.7.3 does not claim that agents read a fitting module unprompted as reliably as the router selected it; nothing was measured.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.3.md",
+        "locator": "Release 0.7.3",
+        "quote": "or that agents read a fitting module unprompted as reliably as the router selected it; nothing was measured"
+      },
+      "section_hash": "e3306944f5bd7b8f"
+    },
+    {
+      "text": "The routed pack is written into the target repository.",
+      "source": {
+        "path": "Setup/quickstart.md",
+        "locator": "Guidance pointers for fresh sessions (PowerShell, optional)",
+        "quote": "(written to `<repo>/.agentic/context-pack.json`)."
+      },
+      "section_hash": "10d1ceb0d5c51c64"
+    },
+    {
+      "text": "Release 0.7.0 made Core/runtime.md > Startup the only statement of the startup steps.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.0.md",
+        "locator": "Release 0.7.0",
+        "quote": "Core/runtime.md > Startup is now the only statement of the steps"
+      },
+      "section_hash": "b4aab4cce27e2606"
+    },
+    {
+      "text": "Release 0.7.0 records pwsh on macOS and Linux as untested.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.0.md",
+        "locator": "Release 0.7.0",
+        "quote": "Untested: pwsh on macOS and Linux"
+      },
+      "section_hash": "b4aab4cce27e2606"
+    }
+  ],
+  "related": [
+    "procedure-earned-green-startup",
+    "tool-route-context-pack"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-load-detail-via-router",
+    "rule-agents-no-preload-corpus",
+    "rule-claude-load-via-router-not-contract",
+    "definition-operating-contracts-reference-only",
+    "definition-claude-contract-not-law",
+    "definition-codex-contract-not-law"
+  ],
+  "tool": null,
+  "last_review": "2026-10-03"
+}

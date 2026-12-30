@@ -1,0 +1,21 @@
+# Public digest regression
+
+These controls use newly invented source strings. They do not execute fixture programs, load sealed sets or establish security clearance. The packet mechanically preserves the independently frozen15 generic map controls,27 prior fixtures/observations and11 dispatch predicate controls. The three historical NOT_COVERED cases remain uncovered and their aggregate remains false.
+
+Run from the repository root with Python3.11. Choose a fresh output path outside the repository. The source package command is:
+
+```text
+python -B -I -X utf8 Research/candidate-packages/2026-10-07-scanner-coverage-boundaries/evidence/maintained/run_digest_controls.py --scanner Research/candidate-packages/2026-10-07-scanner-coverage-boundaries/promotion/payload/awbp/secret_scan.py --predecessor Research/candidate-packages/2026-10-07-scanner-coverage-boundaries/evidence/digest05-original-bindings/secret_scan_digest_metadata_candidate04.py --gate Research/candidate-packages/2026-10-07-scanner-coverage-boundaries/promotion/payload/awbp/pre_submit_gate.py --patterns Research/candidate-packages/2026-10-07-scanner-coverage-boundaries/evidence/maintained/secret-patterns.json --packet Research/candidate-packages/2026-10-07-scanner-coverage-boundaries/evidence/maintained/digest-controls.json --output <fresh-outside-repository-output.json>
+```
+
+After an approved promotion, scanner/gate arguments may instead name awbp/secret_scan.py and awbp/pre_submit_gate.py. The packet pins exact source hashes, so a changed source needs a reviewed packet/version change. Use the platform's Python3.11 executable; the above is command syntax, not evidence of Windows/Linux parity.
+
+The predecessor is measured on the new15 fixtures. G01/G02 must have original BLOCK hits with unchanged identities, demonstrating that old code fails the new warning-disposition criteria. Thirteen protected cases must remain BLOCK. Every unrelated predecessor BLOCK and coverage item is preserved. Missing predecessor targets report NOT_COVERED and cannot pass. The scanner alone executes the old27 cases and compares exact normalized observations with retained03 evidence;03 is not rerun. The gate's exact helper is called for11 metadata predicates. This does not rerun the whole gate or replace the separately measured actual gate and check propagation receipts.
+
+Named before-red criteria are G01 and G02: the independently frozen WARNING_UNVERIFIED expectation rejects the predecessor04 BLOCK disposition while the exact target identity is retained. The actual original gate consumer likewise retains the line1 metadata as a secret-in-change BLOCK finding and lacks the typed digest dispatch helper; this fails the new dispatch expectation. The measured derivative warns for that same metadata and preserves its paired UNVERIFIED coverage and the line2 credential BLOCK. Those original-arm receipts conformed to their registered before-state expectations and are not relabeled failed executions. The separate historical03 scale counts2080/32896 fail the prospectively frozen indexed bound of256/1024; their original quadratic-count control receipt also remains a conforming historical observation.
+
+Output retains sanitized observations and per-case failures before comparisons, with exclusive flushed/fsynced publication. It omits raw fixture values/fingerprints; fingerprint digests distinguish invented target identities. A conforming control result can coexist with historical uncovered cases and security uncertainty.
+
+The output field fingerprints_saved=false means no raw API fingerprint strings were saved. Derived fingerprint_sha256 digests are saved explicitly to compare the newly invented target identities. It does not mean that no derived fingerprint metadata exists.
+
+This portable wrapper was observed once on Windows Python3.11 with -B -I -X utf8 after independent source prereview and a root-verified interpreter hash, under an external60second bound. Its15 generic controls and11 dispatch controls passed;27 prior observations matched, including the original three NOT_COVERED cases and false aggregate. The saved result and independent review are retained here. Other platforms, arbitrary sources and hostile inputs remain unverified. Original machine-bound runners and receipts remain separate historical originals.

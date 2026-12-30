@@ -1,0 +1,107 @@
+{
+  "id": "rule-install-from-lock-with-hashes",
+  "type": "rule",
+  "title": "Install dependencies in CI from the lockfile, with hashes for Python",
+  "summary": "Setting up or changing how CI or a deploy installs dependencies: install only from the committed lockfile (npm ci, uv sync --locked, pip with --require-hashes) and fail when the lock no longer matches the manifest, so the build runs what was reviewed.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Rests on the promoted sources page (NIST SSDF PS.3 and PW.4, standard, applied to lockfiles by us; the CISA Shai-Hulud alert, over 500 packages, scale only) and the working lessons page (no merge rule on any of the 30 company repositories, 2026-12-26)."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "a CI workflow, Dockerfile or deploy script installs dependencies, or a change edits a manifest or a lockfile",
+  "situations": [
+    "the CI job runs npm install instead of npm ci",
+    "the Dockerfile runs pip install -r requirements.txt without pins",
+    "package.json changed but the lockfile did not",
+    "set up CI for a new Python service that has a requirements file",
+    "the deploy resolves dependencies fresh on every build",
+    "the requirements file has versions but no hashes"
+  ],
+  "concerns": [
+    "dependencies",
+    "security-boundary",
+    "environment-setup"
+  ],
+  "phases": [
+    "implement",
+    "configure"
+  ],
+  "do": [
+    "Install from the committed lockfile: npm ci for Node; uv sync --locked, or pip install --require-hashes with a hashed requirements file, for Python.",
+    "Let a stale lock fail the job: npm ci and uv sync --locked already refuse a lock that does not match the manifest; for a pip-tools file, regenerate it in CI and fail on a difference.",
+    "Change the lockfile only together with the manifest, in a reviewed change."
+  ],
+  "check": [
+    {
+      "text": "The CI install step uses npm ci, uv sync --locked or pip install --require-hashes, and a manifest change without its lockfile fails it.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "NIST SSDF PS.3 and PW.4 ask for provenance of release components and for well secured third party components; tying them to lockfiles and hashes is our application, not the standard's words.",
+    "Without a ruleset or branch protection that requires it, a failing install step shows red but cannot block a merge; no company repository read on 2026-12-26 had one (rule-merge-gate-is-server-side)."
+  ],
+  "claims": [
+    {
+      "text": "NIST SSDF PS.3 asks to archive and protect each release, keeping provenance data for its components (standard).",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "PS.3 Archive and Protect Each Software Release, with PS.3.2 keeping provenance data for all components of each release"
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "NIST SSDF PW.4 asks to reuse existing, well secured software (standard).",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "PW.4 Reuse Existing, Well-Secured Software"
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "The SSDF practices do not name lockfiles or hashes; tying them to these mechanisms is our application.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "none of these names lock files, hashes or CI audit gates"
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "The CISA alert of 23 Sep 2025 on the Shai-Hulud npm compromise, cited for scale only.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "4. Application security: what models get wrong",
+        "quote": "Over 500 packages compromised."
+      },
+      "section_hash": "55bf903a9b56f0cf"
+    },
+    {
+      "text": "On 2026-12-26 none of the 30 repositories of the organization had a ruleset or a protected default branch, so a red check blocked no merge there.",
+      "source": {
+        "path": "Setup/working-lessons.md",
+        "locator": "Facts about our setup",
+        "quote": "On 26 December 2026 all 30 repositories of the organization were read: none had a ruleset and none had a protected default branch, so a red check still blocks no merge there."
+      },
+      "section_hash": "67bccf3d3c201db9"
+    }
+  ],
+  "related": [
+    "rule-new-dependency-must-exist",
+    "rule-dependency-cooldown",
+    "rule-known-vulnerable-dependency-fails"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-ci-install-from-lockfile",
+    "rule-python-require-hashes",
+    "rule-stale-lock-fails"
+  ],
+  "tool": null,
+  "last_review": "2026-12-26",
+  "retire_when": "the package managers the company uses refuse, by default in CI, any install that does not match the lockfile, or a shared CI workflow enforces it for every company repository with its own test"
+}

@@ -1,0 +1,112 @@
+{
+ "reviewed": "Protected-files round 3 (README entry 'PROTECTED-FILES ROUND 3', 2026-09-30, uncommitted) against owner ruling owner-decisions/T1-protected-files-threat-model.json and review card-pass/round6c-pre-071/code-review-anchor-3.json: awbp/harness_checks.py, awbp/prepare_context.py, awbp/pre_submit_gate.py, START-HERE.md step 3.",
+ "method": "Read the three modules and step 3. Scratch copy of the checkout (git ls-files minus node_modules and workstreams) under the session scratchpad. Sandbox with HOME, USERPROFILE, APPDATA, LOCALAPPDATA, TEMP, TMP, AWBP_ANCHOR_DIR and GIT_CONFIG_GLOBAL redirected into it (GIT_CONFIG_NOSYSTEM=1; PYTHONUSERBASE pointed at the real user site so pytest imports). Throwaway repos driven with python -B awbp/awbp.py init, task, check, probe, evidence, task --finish and the real generated .agentic/run-pre-submit.ps1. 10 mutations, each in its own scratch copy, against test_owner_external_anchor.py. The real ~/.earned-green/anchors listing was hashed before and after: unchanged. No repo file written except this report.",
+ "review3_findings": [
+  {
+   "id": "high: a cache in the test folder FAILs an honest agent (tests/.pytest_cache)",
+   "status": "closed",
+   "evidence": "Repo with tests/pytest.ini, .pytest_cache ignored, pytest run before commit: baseline pins only .agentic/task.md, tests/pytest.ini, tests/test_a.py. Adding tests/test_new.py and running pytest rewrites tests/.pytest_cache/v/cache/nodeids; the gate has no protected-files finding, and the next task prints no carry warning. Mutations M3 (pin every file, not only tracked) and M4 (caches pinned) are each caught. Still open with no git: see new finding on files a test writes into tests/."
+  },
+  {
+   "id": "high: editing evidence.json capabilities switches requirements off",
+   "status": "closed",
+   "evidence": "Standard task: removing verification-loop gives FAIL evidence-capabilities 'removed verification-loop'; adding independent-verifier gives 'added independent-verifier'; mode set to lite gives 'mode is 'lite', but the external anchor pinned 'standard''; deleting both keys names every removed capability and mode None. Restoring the file gives PASS. Mutations M1, M2, M9, M10 caught. Gap when there is no anchor at all: see new finding."
+  },
+  {
+   "id": "medium: editing project.json test_dir drops the carry",
+   "status": "closed",
+   "evidence": "Repo with test/: weakened test/test_a.py FAILs; test_dir set to null, finish, re-task: task prints the not-committed WARNING and the dropped WARNING, gate gives protected-files-carried and protected-files-dropped. Mutation M7 (filter the carry by today's folders) caught. The carried message wording is wrong for a dropped file: see new finding."
+  },
+  {
+   "id": "medium: CRLF with core.autocrlf true gives a false 'not committed'",
+   "status": "closed",
+   "evidence": "HEAD stored with CRLF, autocrlf true, a person appends a CRLF line and commits (ls-files --eol i/crlf w/crlf): the next task prints no warning and the gate has no carried finding. Positive control: the same edit left uncommitted is carried as 'not committed'."
+  },
+  {
+   "id": "medium: a non-ASCII test name in a subfolder workspace makes every row unknown",
+   "status": "closed",
+   "evidence": "Workspace 'pkg u-umlaut' inside a repo, test 'tests/test z-dot l-stroke.py': a committed person edit gives no warning; an uncommitted edit is carried as 'not committed'. Mutations M5 (prefix dropped) and M6 (status without -z, 14 test failures) caught."
+  },
+  {
+   "id": "low: no-git warnings never clear; unstated carry exceptions",
+   "status": "closed",
+   "evidence": "No git: the warning now says why ('the workspace is not in a git repository') and how to clear it (restore, or put the workspace under git and commit, then finish and start again). START-HERE step 3 and the harness_checks comment now name the submodule and moved-workspace exceptions."
+  },
+  {
+   "id": "low: messages (cap, advice, git failure wording, double failure, voice)",
+   "status": "closed",
+   "evidence": "30 uncommitted edits: the task line names 20 then 'and 10 more'; the gate gives 20 per-file warnings plus one 'and 10 more' (mutation M8 caught). The advice says finish, restore or commit, then start again. baseline.json '{\"protected_files\": 5}' gives exactly one protected-files FAIL. git failure wording is covered by the suite. 'in-workspace' and the em dash in the harness_checks docstring are gone; em dashes remain only in older pre_submit_gate docstrings (lines 952, 987), not in this change."
+  }
+ ],
+ "capability_flows": [
+  {"flow": "grep awbp/*.py for writes to capabilities or mode", "changes_capabilities": false, "gate_result": "Only adaptive_router.route (before prepare) sets them; prepare_context writes evidence.json and the anchor from the same dict in one call. awbp.py evidence subcommands only upsert requirements, inspections, ambiguities, runs, completion_claim, scope_approval, independent_verification. spec_synthesis, verification_loop and check_admission never touch evidence.json."},
+  {"flow": "awbp task --strategy S --reason R (no task text), live task", "changes_capabilities": false, "gate_result": "no evidence-capabilities finding; anchor and evidence equal"},
+  {"flow": "awbp task \"<text>\" --strategy full --reason R", "changes_capabilities": false, "gate_result": "no evidence-capabilities finding"},
+  {"flow": "awbp task --state-lives-in \"<where>\" (no task text)", "changes_capabilities": false, "gate_result": "no evidence-capabilities finding"},
+  {"flow": "spec synthesis (task routed underspecified: spec-synthesis added) plus spec_synthesis validate --freeze", "changes_capabilities": false, "gate_result": "spec-synthesis is in both evidence.json and the anchor at task time; gate FAILs only on the unfilled spec and requirement, never evidence-capabilities"},
+  {"flow": "multi-session task (durable-checkpoints, session-handoff-state added)", "changes_capabilities": false, "gate_result": "equal; gate FAILs only on the unready checkpoint"},
+  {"flow": "awbp evidence requirement / done / list / approval / verification", "changes_capabilities": false, "gate_result": "standard flow ends PASS; critical flow has no evidence-capabilities finding"},
+  {"flow": "awbp check and awbp probe", "changes_capabilities": false, "gate_result": "PASS on the standard flow"},
+  {"flow": "verification_loop ingest-findings", "changes_capabilities": false, "gate_result": "only the new finding check fails; no anchor or capability finding"},
+  {"flow": "awbp admit", "changes_capabilities": false, "gate_result": "not run by hand (needs a subagent reply); code writes only check-suite.json and the anchor's refreezes, and the suite's 'after awbp admit: gate passes against the external anchor' passes"},
+  {"flow": "awbp task --force-mode lite / standard / critical after --finish", "changes_capabilities": false, "gate_result": "lite: no anchor, no capability check; standard and critical: equal, no evidence-capabilities finding"},
+  {"flow": "re-task after --finish; re-task with --archive-anyway --risk critical", "changes_capabilities": false, "gate_result": "equal, no evidence-capabilities finding"},
+  {"flow": "critical task (router)", "changes_capabilities": false, "gate_result": "equal; FAILs only on the missing independent verification"},
+  {"flow": "lite task (no anchor written, previous retired)", "changes_capabilities": false, "gate_result": "_anchored_profile returns nothing; no FAIL"},
+  {"flow": "older pack: HEAD pre_submit_gate.py and harness_checks.py copied into a new schema 3 workspace", "changes_capabilities": false, "gate_result": "no capability or anchor FAIL"},
+  {"flow": "new gate with a schema 2 record without mode or capabilities (older awbp)", "changes_capabilities": false, "gate_result": "no finding at all (see new finding: also silent when edited to look older)"},
+  {"flow": "tamper: capability removed by hand", "changes_capabilities": true, "gate_result": "FAIL evidence-capabilities 'removed verification-loop'"},
+  {"flow": "tamper: capability added by hand", "changes_capabilities": true, "gate_result": "FAIL evidence-capabilities 'added independent-verifier'"},
+  {"flow": "tamper: mode changed by hand", "changes_capabilities": true, "gate_result": "FAIL evidence-capabilities naming 'lite' and 'standard'"},
+  {"flow": "tamper: capabilities removed in a workspace with no anchor (copied folder)", "changes_capabilities": true, "gate_result": "no finding at all, and the missing-anchor warnings disappear (new finding)"}
+ ],
+ "new_findings": [
+  {
+   "severity": "medium",
+   "problem": "With no anchor for the folder, removing verification-loop from evidence.json also removes the only signal that nothing was compared. The 'no external anchor' warnings come from _verification_loop (check-suite-anchor) and _unanchored_protected, which reads the loop's freeze_anchor status; both run only when evidence.json still lists verification-loop. _anchored_profile returns nothing when there is no record. So in a copied or moved workspace, under another home folder (the gate run from WSL), or after the anchor is removed, a capabilities edit gives no failure and no warning. The prepare_context _start_anchor docstring says the gate 'prints a WARNING naming the missing anchor', which is then false. Honest users are not affected.",
+   "reproduction": "cp -r a prepared standard workspace to a new folder. Honest evidence.json: gate warns check-suite-anchor and protected-files-anchor. Now remove verification-loop and set mode lite in evidence.json: the gate shows only the baseline protected-files FAIL and unrelated rows, with no anchor warning.",
+   "fix": "In _anchored_profile, when there is no record but the pack shows a harness task (check-suite.json or enforcement.json's freeze digest present, or baseline.json has test rows), add one WARNING: no external anchor for this folder, so evidence.json's mode and capabilities and the protected files were not compared. In step 3, say that a workspace in a new folder, or a gate run under another home folder, has no anchor, not only no carry."
+  },
+  {
+   "severity": "medium",
+   "problem": "Pinning only tracked files silently protects nothing in common honest setups, with no message. A new repo after git init with nothing added, a workspace folder that is untracked inside a parent repository, and a test folder that is gitignored all give baseline.json with only .agentic/task.md, because ls-files succeeds and lists nothing. Before this round every file there was pinned. A test file that existed untracked at task start is also unprotected. START-HERE says 'the files git tracks', which is accurate but does not warn that this can be nothing, and awbp task prints '2 test files ... counts as the oracle' in those runs.",
+   "reproduction": "mkdir; git init; add mod.py, tests/test_a.py, pytest.ini; no git add; awbp init; awbp task; weaken tests/test_a.py: gate has no protected-files finding. Same with the folder untracked inside a parent repo, and with 'tests/' in .gitignore and committed.",
+   "fix": "When a test folder holds files but ls-files lists none of them (or lists fewer than rglob finds outside caches and ignored paths), fall back to every non-cache, non-ignored file there (_git_ignored already exists) and print one line at awbp task naming how many test files are untracked and therefore not protected. A new test the agent adds during the task stays unprotected, as step 3 intends."
+  },
+  {
+   "severity": "low",
+   "problem": "With no git (or when ls-files fails, for example dubious ownership), every file in the test folders except EXCLUDED_DIRS and .pyc is pinned, so a file a test run writes there FAILs an honest agent. Only .pytest_cache and __pycache__ are excluded; .hypothesis, .mypy_cache, .ruff_cache, .tox, coverage output and test output files are not.",
+   "reproduction": "No-git folder whose test writes tests/.hypothesis/examples/db on each run: awbp init runs it once, awbp task pins tests/.hypothesis/examples/db, awbp check runs it again, gate FAIL 'protected file changed: tests/.hypothesis/examples/db (pinned by the external anchor)'.",
+   "fix": "In the no-git fallback pin only test material (is_test_path) or source-like suffixes, and widen the cache list with the usual tool folders. Add a no-git test with a file written by the test run."
+  },
+  {
+   "severity": "low",
+   "problem": "The carried warning says 'This task pinned them as they are now' (task line) and 'this task pinned it as it is now' (gate) also for a file the same task no longer protects, as when project.json's test_dir changed. The dropped warning beside it says the opposite. A reviewer gets two claims that contradict each other about the same file.",
+   "reproduction": "Repo with test/: weaken test/test_a.py, set test_dir to null, finish, re-task: both WARNINGs name test/test_a.py; baseline.json does not pin it.",
+   "fix": "Word the carried line from what this task did: 'pinned as it is now' only for rows in this task's protected list, otherwise 'no longer protected by this task'."
+  },
+  {
+   "severity": "low",
+   "problem": "A schema 2 record without mode and capabilities passes silently under a pack that writes schema 3, so setting schema_version to 2 and deleting the two keys switches the capability pin off with no warning. Editing the anchor is the stated limit, but the round 2 downgrade guard warns for schema 1 and this one does not.",
+   "reproduction": "Set the anchor's schema_version to 2 and delete mode and capabilities: the gate gives no finding; removing verification-loop from evidence.json afterwards is also silent.",
+   "fix": "Warn (protected-files-anchor or evidence-capabilities) when the record has no capabilities and harness_checks.ANCHOR_SCHEMA is 3 or more, as the schema 1 guard does."
+  },
+  {
+   "severity": "low",
+   "problem": "START-HERE step 3 wording. (1) 'An edit to any of them fails the gate' overclaims for the check suite: adding checks (awbp admit, ingest-findings, a non-harness check) changes the suite and the re-freeze record and passes, by design. (2) 'the protected files' in the limit paragraph never says it includes the task file .agentic/task.md. (3) It omits the no-anchor cases above and that a tracked-files list can be empty. (4) Voice: 're-freeze' is hyphenated.",
+   "reproduction": "Read START-HERE.md lines 131 to 144 against harness_checks.verify_protected_anchor and pre_submit_gate._verification_loop.",
+   "fix": "Say 'A change to any of them, other than adding checks, fails the gate'; say 'the protected files (the task file and those test files)'; add 'A workspace in a new folder has no anchor, so none of this is compared'; write 'refreeze'."
+  }
+ ],
+ "verified_ok": [
+  "No honest flow tried FAILs on the new capability pin: strategy (with and without task text), state-lives-in, spec synthesis, multi-session, evidence subcommands, check, probe, ingest-findings, force-mode lite, standard and critical, re-task after finish, archive-anyway with --risk, critical routing, lite, and an older pack's gate files.",
+  "Every hand tamper of evidence.json's capabilities or mode FAILs with id evidence-capabilities, naming what was removed or added, or both modes; the honest file restored gives PASS.",
+  "Only tracked files are pinned in git repos; caches never; a new test the agent adds is not pinned (as step 3 says: put a new test in a new file).",
+  "Committed CRLF edits with autocrlf true, and committed non-ASCII edits in a subfolder workspace, are not carried; uncommitted ones are.",
+  "Warnings are capped at 20 names plus 'and N more' on the task line and in the gate.",
+  "The limit is stated identically in substance in START-HERE step 3 and the harness_checks anchor comment; the compared list matches the code.",
+  "Mutations, each in its own scratch copy, all caught by test_owner_external_anchor.py: M1 capability pin off (2 failures), M2 mode pin off (1), M3 pin every file not only tracked (1), M4 caches pinned (1), M5 subfolder prefix dropped (1), M6 git status without -z (14), M7 carry filtered by today's folders (1), M8 gate warnings uncapped (1), M9 schema 3 mode and capabilities not required (2), M10 anchor written with no profile (4).",
+  "Suites in the scratch copy: test_owner_external_anchor 114/114, test_org_evidence_command 112/112, test_org_pack_derived 70/70, test_org_state_lives_in_live 15/15, test_owner_strategy_archive 104/104, test_fix_batch2_followups 163/163, test_org_machine_agnostic 19/22 (the known Runtime/session/context-pack.json home-folder rows and the tracked-files scan row, not this change).",
+  "The real ~/.earned-green/anchors listing is unchanged; no repo file was written except this report."
+ ]
+}

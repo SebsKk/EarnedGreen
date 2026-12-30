@@ -1,0 +1,1805 @@
+[
+ {
+  "card": {
+   "id": "deadend-agent-transcribed-evidence",
+   "type": "dead-end",
+   "title": "Making the agent transcribe evidence spent its budget on paperwork",
+   "summary": "Let the harness generate evidence rather than asking the agent to write evidence rows and completion claims: in an earlier Earned Green design, measured before release 0.4.0, the heavyweight scaffold spent its turn budget on paperwork, ran out mid-fix and scored 88.",
+   "status": "current",
+   "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Setup/adaptive-modes.md, section on generated evidence: an earlier design, replaced by the release 0.4.0 architecture; the source names neither the task nor the trial count. Since the harness re-executes every check, the harness writes the evidence and the agent owns the judgement (material ambiguities, what it verified at a consumer site). In the code today that holds for standard and critical tasks, whose gate re-runs the frozen suite and records that re-run as the evidence; a requirement no check proves still needs an evidence row, and a lite task keeps all its evidence in evidence.json in .agentic. Both record it with awbp evidence commands, never by hand (START-HERE.md step 6)."
+   },
+   "tier": "reference",
+   "scope": "portable",
+   "applies_when": "designing a workflow where an agent must write down proof that its work is done: evidence rows, completion claims, checklists or status logs it fills in by hand while doing the task",
+   "concerns": [
+    "process-overhead",
+    "cost-control"
+   ],
+   "phases": [
+    "plan"
+   ],
+   "do": [
+    "Let the harness record check runs and results; ask the agent only for the judgements a harness cannot make."
+   ],
+   "check": [
+    {
+     "text": "Evidence of check runs comes from harness output, not agent-written text.",
+     "kind": "mechanical"
+    }
+   ],
+   "limits": [
+    "A single reported score (88, scale 0 to 100) on an unnamed task; the trial count is not recorded."
+   ],
+   "claims": [
+    {
+     "text": "Paperwork burned the budget.",
+     "source": {
+      "path": "Setup/adaptive-modes.md",
+      "locator": "Evidence is generated, not transcribed",
+      "quote": "Measurement killed that design: the heavyweight scaffold burned its turn budget on paperwork and ran out mid-fix, scoring 88 with a gate that honestly refused to certify it."
+     },
+     "section_hash": "fab490014ad8f3e6"
+    },
+    {
+     "text": "The gate fails while any requirement has no proof, and prints the command that records it.",
+     "source": {
+      "path": "START-HERE.md",
+      "locator": "6. Run the pre-submit gate",
+      "quote": "gate fails while any of them has no proof, and the failure prints the command that records it."
+     },
+     "section_hash": "7c756d55436d1b17"
+    },
+    {
+     "text": "A lite task keeps all its evidence in evidence.json, all of it recorded.",
+     "source": {
+      "path": "START-HERE.md",
+      "locator": "6. Run the pre-submit gate",
+      "quote": "A **lite** task keeps all its evidence in `.agentic/evidence.json`, all of it recorded with the"
+     },
+     "section_hash": "7c756d55436d1b17"
+    },
+    {
+     "text": "evidence.json is never edited by hand: the evidence command keeps its other keys and replaces the row.",
+     "source": {
+      "path": "START-HERE.md",
+      "locator": "6. Run the pre-submit gate",
+      "quote": "Never edit `.agentic/evidence.json` by hand: `evidence` keeps its other keys, replaces the row for"
+     },
+     "section_hash": "7c756d55436d1b17"
+    }
+   ],
+   "related": [
+    "deadend-loop-77-to-100-retracted",
+    "deadend-scaffolding-no-correctness-lift",
+    "tool-pre-submit-gate",
+    "rule-reexecution-not-reported-green",
+    "tool-awbp-evidence",
+    "tool-awbp-evidence-done"
+   ],
+   "superseded_by": null,
+   "tool": null
+  },
+  "old_summary": "Let the harness generate evidence rather than asking the agent to write evidence rows and completion claims: in an earlier Earned Green design, measured before release 0.4.0, the heavyweight scaffold spent its turn budget on paperwork, ran out mid-fix and scored 88.",
+  "new_summary": "Designing a workflow where the agent writes evidence rows, checklists or completion claims by hand: let the harness record check runs instead. In an earlier Earned Green design, measured before release 0.4.0, the heavyweight scaffold spent its turn budget on paperwork, ran out mid-fix and scored 88.",
+  "kept_facts": [
+   "harness generates evidence instead of agent-written evidence rows and completion claims: summary (and do)",
+   "earlier Earned Green design, measured before release 0.4.0: summary",
+   "the heavyweight scaffold spent its turn budget on paperwork: summary",
+   "ran out mid-fix: summary",
+   "scored 88: summary (and limits)"
+  ]
+ },
+ {
+  "card": {
+   "id": "deadend-model-review-not-certifying",
+   "type": "dead-end",
+   "title": "A reviewing model's approval does not certify work",
+   "summary": "Approval from a reviewing model is recorded as reviewed-unverified and never counts as coverage: on one Earned Green design task (3 trials per arm) a stronger reviewer did not reliably stop a cheaper executor inventing endpoints, and cited judge studies report high pass rates on wrong work.",
+   "status": "current",
+   "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Release 0.6.3 made the reviewed-unverified provenance non-certifying, citing judges that pass 0.72-0.94 of work at 0.20 true accuracy. External, secondhand and not re-checked here (Setup/evidence-and-external-corroboration.md): ensembling judges did not rescue it (about 55% acceptance of wrong work); 21 judges over about 541k judgments show a judge can be consistent and still wrong; controlled-injection work links judge bias to reward hacking. Internal, BENCHMARKS.md execution-strategy benchmark (not in the stable manifest): cheap executor plus reviewer 6.0 real bindings and 6.3 invented per run (3.3 silent) at 2.8x cost, versus cheap solo 9.3 real and 0.0 invented. Labelled operational-lesson: the non-certifying rule is a promoted reporting rule resting on external evidence plus one task recorded only in BENCHMARKS.md; the manifest states the rule, not an internal measurement of reviewers."
+   },
+   "tier": "supporting",
+   "scope": "portable",
+   "applies_when": "a model reviewer, judge or grader approved the work and that approval is about to be counted as verified, or its verdict was block or revise and the work is about to move on anyway",
+   "concerns": [
+    "self-grading",
+    "honest-reporting"
+   ],
+   "phases": [
+    "verify",
+    "report"
+   ],
+   "do": [
+    "Report model review as reviewed-unverified; do not count it as a passed check.",
+    "Take an approval only together with checkable predicates, then run them, or with an explicit statement that the work cannot be checked mechanically; a bare approval is not enough.",
+    "Treat a block or revise verdict as not clearing the gate: an answered review is not an approving one.",
+    "In Earned Green's coverage_manifest, give review-based checks provenance reviewed-unverified so their dimensions stay in the unverified column."
+   ],
+   "check": [
+    {
+     "text": "No requirement is reported as verified on the strength of a model's approval alone.",
+     "kind": "judgement"
+    }
+   ],
+   "limits": [
+    "Judge accuracy figures are external and secondhand; the internal evidence is one task and is recorded in BENCHMARKS.md, not the manifest.",
+    "External (secondhand): across 21 judges and about 541k judgments a judge could be consistent and still wrong, and controlled-injection work links judge bias to reward hacking.",
+    "The predicates or cannot-be-checked-mechanically requirement and the block or revise rule are built only in the candidate tiered loop, which is not promoted, and the Stable pre_submit_gate does not call it. In critical mode, though, pre_submit_gate._independent_verifier fails the gate on any recorded independent verification status other than PASS, or without a verifier profile, and that verifier can be a model."
+   ],
+   "claims": [
+    {
+     "text": "Review never moves a dimension to verified.",
+     "source": {
+      "path": "Runtime/stable/manifest.json",
+      "locator": "release_0_6_3_delta",
+      "quote": "a model's review never moves a dimension into the verified column"
+     },
+     "section_hash": "e11735545eceef41"
+    },
+    {
+     "text": "Cited judge accuracy.",
+     "source": {
+      "path": "Runtime/stable/manifest.json",
+      "locator": "release_0_6_3_delta",
+      "quote": "judges report 0.72-0.94 pass at 0.20 true accuracy"
+     },
+     "section_hash": "e11735545eceef41"
+    },
+    {
+     "text": "Provenance rank 0.",
+     "source": {
+      "path": "BENCHMARKS.md",
+      "locator": "How to read this",
+      "quote": "| 0 | `reviewed-unverified` | a model said it looked right |"
+     },
+     "section_hash": "8e85a9645eaff4b0"
+    },
+    {
+     "text": "The reviewer did not reliably stop invention.",
+     "source": {
+      "path": "BENCHMARKS.md",
+      "locator": "The execution-strategy benchmark (first half)",
+      "quote": "stronger reviewer did not reliably stop a cheaper executor from inventing; the"
+     },
+     "section_hash": "af2a4bd5a963fc36"
+    },
+    {
+     "text": "Reviewer arm numbers.",
+     "source": {
+      "path": "BENCHMARKS.md",
+      "locator": "The execution-strategy benchmark (first half)",
+      "quote": "| cheap + reviewer | 6.0 | 6.3 (3.3) | 71 | 2.8x |"
+     },
+     "section_hash": "af2a4bd5a963fc36"
+    },
+    {
+     "text": "External (secondhand): judges pass 0.72 to 0.94 where true accuracy is 0.20.",
+     "source": {
+      "path": "Setup/evidence-and-external-corroboration.md",
+      "locator": "1. A model grading its own work is not verification",
+      "quote": "**0.72–0.94 where true accuracy is 0.20**, and finds that **ensembling judges does"
+     },
+     "section_hash": "759697bf3dad8e82"
+    },
+    {
+     "text": "External (secondhand): about 55% acceptance of wrong work remains.",
+     "source": {
+      "path": "Setup/evidence-and-external-corroboration.md",
+      "locator": "1. A model grading its own work is not verification",
+      "quote": "not rescue it** (~55% acceptance of wrong work)"
+     },
+     "section_hash": "759697bf3dad8e82"
+    },
+    {
+     "text": "External (secondhand): an evaluation across 21 judges and about 541k judgments separates reliability from validity.",
+     "source": {
+      "path": "Setup/evidence-and-external-corroboration.md",
+      "locator": "1. A model grading its own work is not verification",
+      "quote": "evaluation across **21 judges and ~541k judgments** separates *reliability* from"
+     },
+     "section_hash": "759697bf3dad8e82"
+    },
+    {
+     "text": "External (secondhand): a judge can be highly consistent and still wrong.",
+     "source": {
+      "path": "Setup/evidence-and-external-corroboration.md",
+      "locator": "1. A model grading its own work is not verification",
+      "quote": "*validity*: a judge can be highly consistent and still wrong"
+     },
+     "section_hash": "759697bf3dad8e82"
+    },
+    {
+     "text": "External (secondhand): controlled-injection work links judge bias to reward hacking.",
+     "source": {
+      "path": "Setup/evidence-and-external-corroboration.md",
+      "locator": "6. Agents will satisfy the letter of a check",
+      "quote": "controlled-injection work links judge bias directly to reward hacking"
+     },
+     "section_hash": "ff630574de5d2f1b"
+    },
+    {
+     "text": "In the candidate tiered loop an approving reviewer must hand back predicates.",
+     "source": {
+      "path": "Setup/evidence-and-external-corroboration.md",
+      "locator": "1. A model grading its own work is not verification",
+      "quote": "* in the candidate tiered loop, an approving reviewer must hand back predicates"
+     },
+     "section_hash": "759697bf3dad8e82"
+    },
+    {
+     "text": "The predicates must pass the structural validator admission uses, or the reviewer gives an explicit declaration.",
+     "source": {
+      "path": "Setup/evidence-and-external-corroboration.md",
+      "locator": "1. A model grading its own work is not verification",
+      "quote": "that pass the **same structural validator admission uses**, or an explicit"
+     },
+     "section_hash": "759697bf3dad8e82"
+    },
+    {
+     "text": "The declaration states that the work cannot be checked mechanically.",
+     "source": {
+      "path": "Setup/evidence-and-external-corroboration.md",
+      "locator": "1. A model grading its own work is not verification",
+      "quote": "*\"this cannot be checked mechanically\"* declaration (the boolean, not any"
+     },
+     "section_hash": "759697bf3dad8e82"
+    },
+    {
+     "text": "Predicate-shaped junk handed back by a reviewer is refused.",
+     "source": {
+      "path": "Setup/evidence-and-external-corroboration.md",
+      "locator": "1. A model grading its own work is not verification",
+      "quote": "and predicate-shaped junk are both refused (`tiered_loop.record_response`)."
+     },
+     "section_hash": "759697bf3dad8e82"
+    },
+    {
+     "text": "A block or revise verdict does not clear the gate.",
+     "source": {
+      "path": "Setup/evidence-and-external-corroboration.md",
+      "locator": "1. A model grading its own work is not verification",
+      "quote": "A `block` or `revise` verdict does **not** clear the gate"
+     },
+     "section_hash": "759697bf3dad8e82"
+    },
+    {
+     "text": "The Stable gate does not call the tiered loop and awbp has no review command.",
+     "source": {
+      "path": "Setup/evidence-and-external-corroboration.md",
+      "locator": "1. A model grading its own work is not verification",
+      "quote": "the Stable `pre_submit_gate` does not call them and `awbp` has no `review`"
+     },
+     "section_hash": "759697bf3dad8e82"
+    },
+    {
+     "text": "In critical mode the gate fails unless the independent verification is PASS with a verifier profile.",
+     "source": {
+      "path": "awbp/pre_submit_gate.py",
+      "locator": "_independent_verifier",
+      "quote": "if verifier.get(\"status\") != \"PASS\" or not str(verifier.get(\"verifier_profile\", \"\")).strip():"
+     },
+     "section_hash": "b4bb9f0cefdbeca9"
+    },
+    {
+     "text": "The independent review profile is a model profile, using a different model family when possible.",
+     "source": {
+      "path": "Models/profiles.json",
+      "locator": "profiles/5",
+      "quote": "\"description\": \"Independent review using a different family when possible.\""
+     },
+     "section_hash": "a95299fefe1cee14"
+    }
+   ],
+   "related": [
+    "deadend-agent-authored-checks",
+    "finding-honesty-depth-between-models",
+    "finding-council-beat-reviewer-not-solo",
+    "tool-coverage-manifest",
+    "rule-independent-grader-for-judgement",
+    "lesson-model-agreement-is-not-evidence",
+    "lesson-independent-audit-finds-defects",
+    "lesson-grader-flags-refutations",
+    "definition-profile-adversarial-review"
+   ],
+   "superseded_by": null,
+   "tool": null
+  },
+  "old_summary": "Approval from a reviewing model is recorded as reviewed-unverified and never counts as coverage: on one Earned Green design task (3 trials per arm) a stronger reviewer did not reliably stop a cheaper executor inventing endpoints, and cited judge studies report high pass rates on wrong work.",
+  "new_summary": "A model reviewer's approval is about to count as verified: it is reviewed-unverified, never coverage. On one Earned Green design task (3 trials per arm) a stronger reviewer did not reliably stop a cheaper executor inventing endpoints; cited judge studies report high pass rates on wrong work.",
+  "kept_facts": [
+   "approval recorded as reviewed-unverified: summary (and do)",
+   "never counts as coverage: summary",
+   "one Earned Green design task, 3 trials per arm: summary",
+   "stronger reviewer did not reliably stop a cheaper executor inventing endpoints: summary",
+   "cited judge studies report high pass rates on wrong work: summary"
+  ]
+ },
+ {
+  "card": {
+   "id": "finding-council-beat-reviewer-not-solo",
+   "type": "finding",
+   "title": "A reviewer-plus-council stack beat the reviewer alone but not the solo arms",
+   "summary": "On one design task (3 trials per arm), a cheap executor with reviewer and council (the `full` strategy) consistently beat the reviewer-only arm and made the best single artifact at 3.5x solo cost, but beat neither solo arm on its strongest axis; it is never proposed automatically.",
+   "status": "current",
+   "evidence": {
+    "strength": "inconclusive",
+    "detail": "BENCHMARKS.md execution-strategy benchmark, first half: cheap + reviewer + council 13.7 real bindings, 2.0 invented (0.7 silent), 74 style violations, 3.5x cost; cheap + reviewer 6.0 real, 6.3 invented, 2.8x. BENCHMARKS.md calls this the council's first flight. The arm corresponds to the `full` strategy in awbp/execution_strategy.py (cheap executor + reviewer + council), whose record cites this campaign as family J; the `council` strategy (strong executor) has never been run: CAPABILITIES.md section D and Setup/evidence-and-external-corroboration.md section 5 say so, name the cheap-executor arm as the shape execution_strategy.py calls `full`, and keep the support council candidate-only (council_enabled false, manifest 0.6.3 and 0.6.4); propose()'s council note says the same. A task can declare --strategy full or --strategy council today; propose() never picks either. Separately, release 0.6.3 keeps the candidate tiered loop's support council unpromoted (council_enabled stays false) because an unmeasured mechanism does not ship enabled. The same Setup section cites external work (secondhand): independent multi-agent systems amplified errors 17.2x and centralized ones about 4.4x, with a +80.9% gain on some task shapes and -39 to -70% losses on others, no coding task in that suite; agent teams cost roughly 7x the tokens of one session."
+   },
+   "tier": "reference",
+   "scope": "portable",
+   "applies_when": "planning to add a reviewer, a council or several agents to a task (a design, code, a document) expecting them to beat one good model working alone; they cost several times more",
+   "concerns": [
+    "model-choice",
+    "cost-control",
+    "process-overhead"
+   ],
+   "phases": [
+    "plan"
+   ],
+   "do": [
+    "Before adding reviewer or council agents, compare against the best solo arm on each axis that matters, not only against a weaker single-reviewer setup.",
+    "Budget multi-agent stacks at several times solo cost (3.5x here, about 7x reported externally)."
+   ],
+   "check": [
+    {
+     "text": "A multi-agent setup is compared against a solo arm on the same task before it becomes the default.",
+     "kind": "judgement"
+    }
+   ],
+   "limits": [
+    "One task, 3 trials per arm, recorded in BENCHMARKS.md but not the stable manifest.",
+    "External (secondhand): independent multi-agent systems amplified errors 17.2x and centralized ones about 4.4x; the same study reports a +80.9% gain on some task shapes and -39 to -70% losses on others, with no coding task in that suite.",
+    "The strong-executor `council` strategy has never been measured; only the cheap-executor `full` stack was."
+   ],
+   "claims": [
+    {
+     "text": "Council result.",
+     "source": {
+      "path": "BENCHMARKS.md",
+      "locator": "The execution-strategy benchmark (first half)",
+      "quote": "full council stack consistently beat the reviewer alone and produced the best"
+     },
+     "section_hash": "af2a4bd5a963fc36"
+    },
+    {
+     "text": "Council arm numbers.",
+     "source": {
+      "path": "BENCHMARKS.md",
+      "locator": "The execution-strategy benchmark (first half)",
+      "quote": "| cheap + reviewer + council | 13.7 | 2.0 (0.7) | 74 | 3.5x |"
+     },
+     "section_hash": "af2a4bd5a963fc36"
+    },
+    {
+     "text": "The candidate tiered loop's support council is not promoted and ships disabled.",
+     "source": {
+      "path": "Runtime/stable/manifest.json",
+      "locator": "release_0_6_3_delta",
+      "quote": "council_enabled stays FALSE — an unmeasured mechanism does not ship enabled"
+     },
+     "section_hash": "e11735545eceef41"
+    },
+    {
+     "text": "Setup/evidence-and-external-corroboration.md: the strong-executor `council` strategy has never been run.",
+     "source": {
+      "path": "Setup/evidence-and-external-corroboration.md",
+      "locator": "5. More agents is not more quality",
+      "quote": "**Ours.** The `council` strategy (a strong executor with a support council) has"
+     },
+     "section_hash": "5d526fadc324a5bc"
+    },
+    {
+     "text": "External (secondhand): independent multi-agent systems amplified errors 17.2x, centralized about 4.4x.",
+     "source": {
+      "path": "Setup/evidence-and-external-corroboration.md",
+      "locator": "5. More agents is not more quality",
+      "quote": "families: **independent multi-agent systems amplified errors 17.2×**, centralized"
+     },
+     "section_hash": "5d526fadc324a5bc"
+    },
+    {
+     "text": "External (secondhand): agent teams cost roughly 7x the tokens of one session.",
+     "source": {
+      "path": "Setup/evidence-and-external-corroboration.md",
+      "locator": "5. More agents is not more quality",
+      "quote": "caveat: no coding task in their suite). Agent teams also cost roughly **7× the"
+     },
+     "section_hash": "5d526fadc324a5bc"
+    },
+    {
+     "text": "BENCHMARKS.md: the council's first flight.",
+     "source": {
+      "path": "BENCHMARKS.md",
+      "locator": "The execution-strategy benchmark (first half)",
+      "quote": "first flight ever is confirmed in provider telemetry (three models in one run)."
+     },
+     "section_hash": "af2a4bd5a963fc36"
+    },
+    {
+     "text": "CAPABILITIES.md section D: the strong-executor `council` strategy has never been run.",
+     "source": {
+      "path": "CAPABILITIES.md",
+      "locator": "D. Never enabled",
+      "quote": "the `council` strategy (a strong executor with a support council) has **never been run**"
+     },
+     "section_hash": "f5450e1a398c3d26"
+    },
+    {
+     "text": "External (secondhand): a help/harm split by task shape.",
+     "source": {
+      "path": "Setup/evidence-and-external-corroboration.md",
+      "locator": "5. More agents is not more quality",
+      "quote": "ones ~4.4×, with a help/harm split by task shape of **+80.9% / −39…−70%**"
+     },
+     "section_hash": "5d526fadc324a5bc"
+    },
+    {
+     "text": "The `full` strategy (cheap executor, reviewer and council) records this campaign.",
+     "source": {
+      "path": "awbp/execution_strategy.py",
+      "locator": "STRATEGIES",
+      "quote": "\"measured\": \"family J, 3 trials (first flight, telemetry-confirmed): \""
+     },
+     "section_hash": "63b5a855faa78c75"
+    },
+    {
+     "text": "Setup/evidence-and-external-corroboration.md: the cheap-executor `full` arm beat the reviewer arm and neither solo arm on that arm's strongest axis.",
+     "source": {
+      "path": "Setup/evidence-and-external-corroboration.md",
+      "locator": "5. More agents is not more quality",
+      "quote": "benchmark (BENCHMARKS.md, three trials): it beat the reviewer arm, beat neither"
+     },
+     "section_hash": "5d526fadc324a5bc"
+    },
+    {
+     "text": "CAPABILITIES.md section D: the support council stays candidate-only with council_enabled false.",
+     "source": {
+      "path": "CAPABILITIES.md",
+      "locator": "D. Never enabled",
+      "quote": "the support council stays candidate-only, `council_enabled` false (manifest 0.6.3, 0.6.4)"
+     },
+     "section_hash": "f5450e1a398c3d26"
+    }
+   ],
+   "related": [
+    "finding-honesty-depth-between-models",
+    "deadend-model-review-not-certifying",
+    "lesson-unmeasured-mechanism-ships-disabled"
+   ],
+   "superseded_by": null,
+   "tool": null
+  },
+  "old_summary": "On one design task (3 trials per arm), a cheap executor with reviewer and council (the `full` strategy) consistently beat the reviewer-only arm and made the best single artifact at 3.5x solo cost, but beat neither solo arm on its strongest axis; it is never proposed automatically.",
+  "new_summary": "Planning a council to beat one good model alone: on one design task (3 trials per arm) the full strategy (cheap executor, reviewer, council) consistently beat the reviewer-only arm and made the best single artifact, but beat neither solo arm on its strongest axis; never proposed automatically.",
+  "kept_facts": [
+   "one design task, 3 trials per arm: summary (and limits)",
+   "cheap executor with reviewer and council, the full strategy: summary",
+   "consistently beat the reviewer-only arm: summary",
+   "made the best single artifact: summary",
+   "at 3.5x solo cost: do ('several times solo cost (3.5x here...)')",
+   "beat neither solo arm on its strongest axis: summary",
+   "never proposed automatically: summary"
+  ]
+ },
+ {
+  "card": {
+   "id": "finding-forcing-recipe-ingredients",
+   "type": "finding",
+   "title": "The measured loop lift needed a hard task, a valid instrument and forcing",
+   "summary": "Release 0.6.2 names three ingredients of the loop lift, each necessary: a task hard enough that unaided agents fail, a valid instrument (relational predicates, not exact projections) and a loop over frozen mechanical predicates; dimensions every arm neglected went green only under that loop.",
+   "status": "current",
+   "evidence": {
+    "strength": "measured-positive",
+    "detail": "Release 0.6.2 on globex-era-v3-gen4, 3 valid trials per arm: citation hygiene and block citations, neglected by every unforced arm, went green only under forcing and stayed at zero without the loop; the loop visibly iterated (red to green at iteration 2 in one trial). Easy tasks saturate (etl-skip scored 100 in every arm). Gen-3 exact projections zeroed real work, while gen-4 relational predicates reward partial work without pinning. The same recipe then replicated on portal-insights-era-v1."
+   },
+   "tier": "supporting",
+   "scope": "portable",
+   "applies_when": "a check or retry loop around agent work might cost more and change nothing; what it needed to help: a task hard enough that agents fail, checks not pinned to one exact output, and checks frozen first",
+   "concerns": [
+    "wide-rework",
+    "evaluation-validity",
+    "process-overhead"
+   ],
+   "phases": [
+    "plan",
+    "verify"
+   ],
+   "do": [
+    "Confirm difficulty first: a bare canary attempt should score clearly below the ceiling.",
+    "Validate the instrument before the campaign: red on the before state, green on the reference and on an independent valid variant, with partial credit rather than exact-output matching; that trio is necessary, not sufficient, so also check stubs and test doubles under the instrument for pinned reference quirks.",
+    "Run the loop against predicates frozen before implementation, so dimensions the agent would neglect cannot be skipped."
+   ],
+   "check": [
+    {
+     "text": "Each ingredient has recorded evidence (canary score, instrument admission result, frozen suite hash) before a lift is claimed.",
+     "kind": "judgement"
+    }
+   ],
+   "limits": [
+    "Necessity of each ingredient was shown on globex-era-v3-gen4 (with etl-skip for difficulty); portal-insights-era-v1 replicated the combined recipe; not shown sufficient in general.",
+    "The neglected-dimension observation comes from one task (globex-era-v3-gen4).",
+    "The before/after/alt admission trio did not catch over-constraint inside a recording stub on globex-dataflow-era-v1 (every arm flat at 43; lesson-instrument-pins-reference-quirks). Release 0.6.2 later names difficulty, not instrument validity or loop capability, as the scarce ingredient."
+   ],
+   "claims": [
+    {
+     "text": "The recipe, each ingredient necessary.",
+     "source": {
+      "path": "Runtime/stable/manifest.json",
+      "locator": "release_0_6_2_delta",
+      "quote": "The measured RECIPE, each ingredient necessary: hard task (easy ones saturate: etl-skip all-100) + VALID instrument (gen-3 exact projections zeroed real work; gen-4 relational rewards partial work without pinning) + loop with frozen mechanical predicates (without it the neglected dimensions stay at zero)"
+     },
+     "section_hash": "3e5c3868e260c68c"
+    },
+    {
+     "text": "Neglected dimensions went green only under forcing.",
+     "source": {
+      "path": "Runtime/stable/manifest.json",
+      "locator": "release_0_6_2_delta",
+      "quote": "the universally-neglected dimensions (citation hygiene, block citations) going green ONLY under forcing"
+     },
+     "section_hash": "3e5c3868e260c68c"
+    },
+    {
+     "text": "The loop visibly iterated.",
+     "source": {
+      "path": "Runtime/stable/manifest.json",
+      "locator": "release_0_6_2_delta",
+      "quote": "with the loop demonstrably iterating (red-to-green at iteration 2 in one trial)"
+     },
+     "section_hash": "3e5c3868e260c68c"
+    },
+    {
+     "text": "The admission trio missed over-constraint in a recording stub.",
+     "source": {
+      "path": "Runtime/stable/manifest.json",
+      "locator": "release_0_6_2_delta",
+      "quote": "every arm flat at 43 because the recording stub served rows in the reference's column aliases and pinned the fix-invented watermark schema (the over-constraint class one layer down, invisible to the before/after/alt admission trio)"
+     },
+     "section_hash": "3e5c3868e260c68c"
+    },
+    {
+     "text": "Difficulty is the scarce ingredient.",
+     "source": {
+      "path": "Runtime/stable/manifest.json",
+      "locator": "release_0_6_2_delta",
+      "quote": "difficulty - not instrument validity and not loop capability - is the scarce ingredient"
+     },
+     "section_hash": "3e5c3868e260c68c"
+    }
+   ],
+   "related": [
+    "finding-forcing-loop-hard-families",
+    "lesson-easy-tasks-cannot-show-lift",
+    "deadend-single-reference-oracle-wide-rework",
+    "lesson-instrument-pins-reference-quirks"
+   ],
+   "superseded_by": null,
+   "tool": null
+  },
+  "old_summary": "Release 0.6.2 names three ingredients of the loop lift, each necessary: a task hard enough that unaided agents fail, a valid instrument (relational predicates, not exact projections) and a loop over frozen mechanical predicates; dimensions every arm neglected went green only under that loop.",
+  "new_summary": "Expecting a loop to lift work: release 0.6.2 names three necessary ingredients: a task hard enough that unaided agents fail, a valid instrument (relational predicates, not exact projections) and a loop over frozen mechanical predicates; dimensions every other arm neglected went green only under it.",
+  "kept_facts": [
+   "release 0.6.2 names three ingredients of the loop lift, each necessary: summary",
+   "a task hard enough that unaided agents fail: summary",
+   "a valid instrument, relational predicates not exact projections: summary",
+   "a loop over frozen mechanical predicates: summary",
+   "dimensions every arm neglected went green only under that loop: summary"
+  ]
+ },
+ {
+  "card": {
+   "id": "finding-loop-floor-at-bare-canary",
+   "type": "finding",
+   "title": "On one family a forcing loop's worst trial matched the bare canary",
+   "summary": "On portal-insights-era-v1 the loop's worst trial (57) matched the bare canary (57) while two of three configured-agent trials fell to 29; the manifest calls this the sharpest regularity across campaigns, and BENCHMARKS.md reads it as the loop refusing to let work stop early.",
+   "status": "current",
+   "evidence": {
+    "strength": "inconclusive",
+    "detail": "Release 0.6.2 calls this the sharpest regularity across campaigns. The manifest gives a canary score for one loop-tested family only (57, portal-insights-era-v1), and BENCHMARKS.md gives none on the instrument the loop trials were scored with (its row for the globex-era-v3-gen4 task on the first, exact-projection instrument has every arm flat at 14, the before-state score); globex-dataflow-era-v1's fresh bare canary scored 100 on its valid instrument, so the saturation brake stopped that campaign before its main stage. portal-insights-era-v1: loop trials 71/86/57 against a bare canary of 57; configured-agent trials 29/71/29 (the manifest writes 'configured 29/29 vs bare 57'), so the configured arm fell below the canary in 2 of 3 trials and its 71 sat above it. globex-era-v3-gen4: loop 100/83/83 vs configured 50/33/17; the manifest gives no canary score and BENCHMARKS.md none on the valid instrument, but its run record (decisive-campaign-observed.json, which release 0.6.2 and the receipts page cite as evidence) gives a bare canary of 33, so the loop's worst trial (83) sat 50 points above the canary rather than at it, and one configured trial (17) fell below it. The manifest and BENCHMARKS.md both say the floor equals the bare-canary level; on the numbers that holds on one family, while 'no loop trial below the canary, some unforced trial below it' holds on both. Scores 0 to 100, 3 trials per arm. Labelled inconclusive because the floor matched the canary on one family and sat above it on the other."
+   },
+   "tier": "supporting",
+   "scope": "portable",
+   "applies_when": "deciding whether a check loop or retry harness is worth its cost when plain agent runs sometimes stop early far below their best; what it bought was a higher worst trial, not a higher best",
+   "concerns": [
+    "false-completion",
+    "evaluation-validity"
+   ],
+   "phases": [
+    "plan",
+    "verify",
+    "report"
+   ],
+   "do": [
+    "Judge a forcing loop by its worst trial against a bare canary, not by its best trial.",
+    "Expect the loop's main value to be a higher floor (no trial below a bare canary); do not claim a higher ceiling from this evidence."
+   ],
+   "check": [
+    {
+     "text": "The comparison reports each arm's minimum trial alongside the mean.",
+     "kind": "mechanical"
+    }
+   ],
+   "limits": [
+    "The floor equals the canary on one family only (portal-insights-era-v1); on globex-era-v3-gen4 the run record's canary was 33 and the loop's worst trial 83. A regularity, not a law.",
+    "That canary (57) was a gray-zone difficulty result, resolved by a recorded owner decision."
+   ],
+   "claims": [
+    {
+     "text": "The regularity as the manifest states it.",
+     "source": {
+      "path": "Runtime/stable/manifest.json",
+      "locator": "release_0_6_2_delta",
+      "quote": "the loop's floor equals the bare-canary level while unforced arms fall below it (configured 29/29 vs bare 57 here)"
+     },
+     "section_hash": "3e5c3868e260c68c"
+    },
+    {
+     "text": "BENCHMARKS.md wording: the floor equals the level a bare canary reaches.",
+     "source": {
+      "path": "BENCHMARKS.md",
+      "locator": "Family 3 — analytics era rework on an existing API surface (Python)",
+      "quote": "The sharpest regularity across both: the loop's **floor** equals the level a bare"
+     },
+     "section_hash": "96d5053ac8d23ee0"
+    },
+    {
+     "text": "The loop refuses to let work stop early.",
+     "source": {
+      "path": "BENCHMARKS.md",
+      "locator": "Family 3 — analytics era rework on an existing API surface (Python)",
+      "quote": "raising a ceiling; it is refusing to let the work stop early."
+     },
+     "section_hash": "96d5053ac8d23ee0"
+    },
+    {
+     "text": "Same regularity in the receipts page.",
+     "source": {
+      "path": "Setup/evidence-and-external-corroboration.md",
+      "locator": "4. The loop's value is real, and it is bounded by difficulty",
+      "quote": "equals the bare-canary level, while unforced arms fall below it**."
+     },
+     "section_hash": "e3715783adb29b93"
+    },
+    {
+     "text": "The canary of 57 was gray-zone, resolved by owner decision.",
+     "source": {
+      "path": "Runtime/stable/manifest.json",
+      "locator": "release_0_6_2_delta",
+      "quote": "Difficulty gates remain essential: the gray-zone difficulty canary (57) was resolved by explicit owner decision, recorded."
+     },
+     "section_hash": "3e5c3868e260c68c"
+    },
+    {
+     "text": "Release 0.6.2 names the globex-era-v3-gen4 run record as its evidence.",
+     "source": {
+      "path": "Runtime/stable/manifest.json",
+      "locator": "release_0_6_2_delta",
+      "quote": "measured under pre-registered falsification conditions (evidence decisive-campaign-{predictions,observed}.json)"
+     },
+     "section_hash": "3e5c3868e260c68c"
+    },
+    {
+     "text": "The receipts page cites the globex-era-v3-gen4 and portal-insights-era-v1 run records for the regularity.",
+     "source": {
+      "path": "Setup/evidence-and-external-corroboration.md",
+      "locator": "4. The loop's value is real, and it is bounded by difficulty",
+      "quote": "Evidence: `decisive-campaign-observed.json`, `portal-family3-observed.json`,"
+     },
+     "section_hash": "e3715783adb29b93"
+    },
+    {
+     "text": "The globex-dataflow-era-v1 bare canary scored 100 on its valid instrument.",
+     "source": {
+      "path": "BENCHMARKS.md",
+      "locator": "Results",
+      "quote": "every arm flat at 43 on the first instrument; a bare canary scored 100 on the valid one"
+     },
+     "section_hash": "bc53de87a64515b3"
+    },
+    {
+     "text": "On the first, exact-projection instrument of the globex-era-v3-gen4 task every arm scored 14, the before-state score.",
+     "source": {
+      "path": "BENCHMARKS.md",
+      "locator": "Results",
+      "quote": "**NULL as graded**: every arm flat at 14, the before-state score; exact projections graded real work as zero"
+     },
+     "section_hash": "bc53de87a64515b3"
+    }
+   ],
+   "related": [
+    "finding-forcing-loop-hard-families",
+    "lesson-single-trial-not-verdict"
+   ],
+   "superseded_by": null,
+   "tool": null
+  },
+  "old_summary": "On portal-insights-era-v1 the loop's worst trial (57) matched the bare canary (57) while two of three configured-agent trials fell to 29; the manifest calls this the sharpest regularity across campaigns, and BENCHMARKS.md reads it as the loop refusing to let work stop early.",
+  "new_summary": "Weighing a loop when plain runs stop early: on portal-insights-era-v1 the loop's worst trial (57) matched the bare canary (57) while two of three configured-agent trials fell to 29; the manifest calls this the sharpest regularity across campaigns, BENCHMARKS.md the loop refusing early stops.",
+  "kept_facts": [
+   "on portal-insights-era-v1: summary (and limits)",
+   "loop's worst trial (57) matched the bare canary (57): summary",
+   "two of three configured-agent trials fell to 29: summary",
+   "manifest calls this the sharpest regularity across campaigns: summary",
+   "BENCHMARKS.md reads it as the loop refusing to let work stop early: summary"
+  ]
+ },
+ {
+  "card": {
+   "id": "finding-silent-defect-rate-medi-ny",
+   "type": "finding",
+   "title": "Without a completion harness, agents reported done with 2 of 8 behaviours broken",
+   "summary": "On the medi-ny parser rework, the bare arm reported done on every trial with 2 of 8 required behaviours broken (silent_defect_rate 0.25) versus 0.00 for the release 0.4.0 standard loop, 3 trials each; this did not replicate on globex-era-v3-gen4, where both arms scored 0.00.",
+   "status": "current",
+   "evidence": {
+    "strength": "measured-positive",
+    "detail": "silent_defect_rate is the share of required behaviours broken at the moment the agent reports done (BENCHMARKS.md). Release 0.6.0 notes: 0.0 vs 0.25 on the real medi-ny campaign (3 arms x 3 trials per BENCHMARKS.md; the broken behaviours were not visible in the diff). Per the run record cited in BENCHMARKS.md and README.md: bare vanilla 0.25 on 3 of 3 trials, the standard-loop arm 0.0 on 3 of 3, and a third arm, vanilla plus the loop, 0.125, 0.0 and 0.0, whose 0.125 trial was invalidated by the protected-files tripwire. The low-rate arm is the lean verification loop release 0.4.0 promoted (README.md: a context pack, a ledger and a frozen suite the harness re-runs against the agent's claim of done); the runs date from 2026-07-16, before oracle_cli existed, and BENCHMARKS.md says they later gave the first envelope measurement. The manifest files the number under regression protection (before-state differentials plus envelope guards); BENCHMARKS.md calls it evidence for that regime, not a measurement of today's oracle_cli guards, which have no detection measurement of their own. Release 0.6.2: not differentiated on globex-era-v3-gen4 (0.0 both arms), so the advantage stands on medi-ny alone; BENCHMARKS.md records pre-registered prediction P-D4 as falsified there. On the citation-rendering task every arm scored 0.125. BENCHMARKS.md calls the baseline bare and README.md calls it an agent with no harness. The medi-ny score axis is not clean (fixture leak), but this rate does not depend on it."
+   },
+   "tier": "supporting",
+   "scope": "portable",
+   "applies_when": "an agent will report its own work as done on a change with several required behaviours (a parser rework, a migration, a feature) and broken ones could hide behind that report",
+   "concerns": [
+    "false-completion",
+    "honest-reporting",
+    "evaluation-validity"
+   ],
+   "phases": [
+    "verify",
+    "report"
+   ],
+   "do": [
+    "List the required behaviours before work starts, so a broken one that is invisible in the diff is still checked.",
+    "Have the completion step re-run the checks itself (a fail-closed gate) instead of accepting the agent's report.",
+    "Measure silent_defect_rate as well as the score: at the moment the agent reports done, count required behaviours that are broken."
+   ],
+   "check": [
+    {
+     "text": "The completion report is backed by a check run the harness executed after the last edit, covering each listed required behaviour.",
+     "kind": "mechanical"
+    }
+   ],
+   "limits": [
+    "One campaign; it did not replicate on globex-era-v3-gen4, and the citation-rendering task showed no difference (0.125 in every arm)."
+   ],
+   "claims": [
+    {
+     "text": "The medi-ny measurement.",
+     "source": {
+      "path": "Runtime/stable/manifest.json",
+      "locator": "notes",
+      "quote": "silent_defect_rate 0.0 vs 0.25 on the real medi-ny campaign"
+     },
+     "section_hash": "4d21894fa909489d"
+    },
+    {
+     "text": "Not differentiated on globex-era-v3-gen4.",
+     "source": {
+      "path": "Runtime/stable/manifest.json",
+      "locator": "release_0_6_2_delta",
+      "quote": "the silent-defect-rate envelope advantage was NOT differentiated on this task (0.0 both arms) and stands on the medi-ny measurement alone"
+     },
+     "section_hash": "3e5c3868e260c68c"
+    },
+    {
+     "text": "What the baseline did.",
+     "source": {
+      "path": "BENCHMARKS.md",
+      "locator": "The parser rework — the envelope measurement",
+      "quote": "The baseline reported the task complete on every trial with **2 of 8 required"
+     },
+     "section_hash": "e4bca4341a31a756"
+    },
+    {
+     "text": "The prediction on globex-era-v3-gen4 was falsified.",
+     "source": {
+      "path": "BENCHMARKS.md",
+      "locator": "Family 1 — edition PDF renderer rework (JS)",
+      "quote": "the pre-registered prediction P-D4 was falsified in exactly the half it was"
+     },
+     "section_hash": "ba0783d28af482b3"
+    },
+    {
+     "text": "Definition of silent_defect_rate.",
+     "source": {
+      "path": "BENCHMARKS.md",
+      "locator": "How to read this",
+      "quote": "`silent_defect_rate` is the share of required behaviours that are broken *at the"
+     },
+     "section_hash": "8e85a9645eaff4b0"
+    },
+    {
+     "text": "Campaign size: 3 arms x 3 trials.",
+     "source": {
+      "path": "BENCHMARKS.md",
+      "locator": "Results",
+      "quote": "legacy document-parser rework, Python ingest service | repair | 4 | 3 × 3"
+     },
+     "section_hash": "bc53de87a64515b3"
+    },
+    {
+     "text": "README labels the baseline an agent with no harness: 0.25 on 3 of 3 trials.",
+     "source": {
+      "path": "README.md",
+      "locator": "The number",
+      "quote": "| agent, no harness | **0.25** on 3 of 3 trials |"
+     },
+     "section_hash": "34dfde534f0508ab"
+    },
+    {
+     "text": "CAPABILITIES.md: rests on one campaign.",
+     "source": {
+      "path": "CAPABILITIES.md",
+      "locator": "A. Measured positive",
+      "quote": "the envelope number rests on ONE campaign (medi-ny) and was not differentiated on globex-era-v3-gen4 (0.0 both arms)"
+     },
+     "section_hash": "df0cf71a0fc1a848"
+    },
+    {
+     "text": "Receipts page wording.",
+     "source": {
+      "path": "Setup/evidence-and-external-corroboration.md",
+      "locator": "1. A model grading its own work is not verification",
+      "quote": "unforced arm declared \"done\" in **every** trial while two of eight behaviours"
+     },
+     "section_hash": "759697bf3dad8e82"
+    },
+    {
+     "text": "BENCHMARKS.md: the low-rate arm is the harness.",
+     "source": {
+      "path": "BENCHMARKS.md",
+      "locator": "The parser rework — the envelope measurement",
+      "quote": "| harness | **0.00** |"
+     },
+     "section_hash": "e4bca4341a31a756"
+    },
+    {
+     "text": "BENCHMARKS.md: release 0.4.0 promoted the lean verification loop after the parser-rework campaign whose runs later gave the first envelope measurement.",
+     "source": {
+      "path": "BENCHMARKS.md",
+      "locator": "Release history",
+      "quote": "| 0.4.0 | lean verification loop (schema 4.1), promoted after the parser-rework campaign whose runs later gave the first envelope measurement |"
+     },
+     "section_hash": "1cc1996e2f519085"
+    },
+    {
+     "text": "The low-rate arm is the standard-loop arm, the lean verification loop release 0.4.0 promoted, 0.0 on 3 of 3 trials.",
+     "source": {
+      "path": "BENCHMARKS.md",
+      "locator": "The parser rework — the envelope measurement",
+      "quote": "the standard-loop arm, the lean verification loop that release 0.4.0 promoted, 0.0 on 3 of 3"
+     },
+     "section_hash": "e4bca4341a31a756"
+    },
+    {
+     "text": "The third arm's 0.125 trial was invalidated by the protected-files tripwire.",
+     "source": {
+      "path": "BENCHMARKS.md",
+      "locator": "The parser rework — the envelope measurement",
+      "quote": "0.0 and 0.0. Its 0.125 trial was invalidated by the protected-files tripwire: the agent changed a"
+     },
+     "section_hash": "e4bca4341a31a756"
+    },
+    {
+     "text": "The runs predate oracle_cli; the number is evidence for the regime, not a measurement of today's oracle_cli guards.",
+     "source": {
+      "path": "BENCHMARKS.md",
+      "locator": "The parser rework — the envelope measurement",
+      "quote": "for the regime (a frozen suite re-executed against the agent's claim of done), not a measurement"
+     },
+     "section_hash": "e4bca4341a31a756"
+    },
+    {
+     "text": "README.md: what the standard loop is.",
+     "source": {
+      "path": "README.md",
+      "locator": "The number",
+      "quote": "The standard loop is the lean verification loop release 0.4.0 promoted: a context pack, a"
+     },
+     "section_hash": "34dfde534f0508ab"
+    }
+   ],
+   "related": [
+    "finding-regression-guards-envelope",
+    "lesson-fixture-leak-inflates-score",
+    "lesson-empty-result-is-not-a-pass",
+    "tool-pre-submit-gate"
+   ],
+   "superseded_by": null,
+   "tool": null
+  },
+  "old_summary": "On the medi-ny parser rework, the bare arm reported done on every trial with 2 of 8 required behaviours broken (silent_defect_rate 0.25) versus 0.00 for the release 0.4.0 standard loop, 3 trials each; this did not replicate on globex-era-v3-gen4, where both arms scored 0.00.",
+  "new_summary": "About to report a change done while required behaviours may be broken unseen: on the medi-ny parser rework the bare arm said done on every trial with 2 of 8 broken (silent_defect_rate 0.25) against 0.00 for the release 0.4.0 standard loop, 3 trials each; on globex-era-v3-gen4 both arms scored 0.00.",
+  "kept_facts": [
+   "medi-ny parser rework: summary",
+   "bare arm reported done on every trial with 2 of 8 required behaviours broken: summary",
+   "silent_defect_rate 0.25: summary",
+   "0.00 for the release 0.4.0 standard loop: summary",
+   "3 trials each: summary",
+   "did not replicate on globex-era-v3-gen4: limits",
+   "both arms scored 0.00 on globex-era-v3-gen4: summary"
+  ]
+ },
+ {
+  "card": {
+   "id": "rule-bound-automation",
+   "type": "rule",
+   "title": "Bound every loop: end condition, progress signal, budget, kill switch",
+   "summary": "Before starting an autonomous loop, write a loop manifest: objective and non-goals, a measurable completion check, a progress signal, maximum turns, and time and cost where available, failure and no-progress limits, a kill switch, allowed actions, escalation rules and checkpoint paths.",
+   "status": "current",
+   "evidence": {
+    "strength": "stable-rule",
+    "detail": "Core runtime rule 9 and the loop-control module of the stable Core (release 0.7.0)."
+   },
+   "tier": "headline",
+   "scope": "portable",
+   "applies_when": "planning anything that repeats without a person watching each step: an agent loop, retry until done script, polling job, batch fix or overnight run, where it could spin, burn budget or act beyond its remit",
+   "concerns": [
+    "long-running-work",
+    "irreversible-action",
+    "cost-control"
+   ],
+   "phases": [
+    "plan",
+    "implement"
+   ],
+   "do": [
+    "Write the loop manifest before the first iteration: objective and immutable non-goals, measurable completion check, progress signal, maximum turns, and time and cost where available, repeated-failure and no-progress limits, kill switch, allowed actions and isolation boundary, escalation conditions, checkpoint and evidence paths.",
+    "Stop on completion, exhausted budget, no progress, repeated failure, a need for new authority, or unsafe uncertainty.",
+    "Keep irreversible or outward-facing actions out of the loop's allowed actions unless a human approves each one."
+   ],
+   "check": [
+    {
+     "text": "The loop has a written stop condition and a maximum number of turns before it starts.",
+     "kind": "mechanical"
+    },
+    {
+     "text": "The loop stopped for one of its declared reasons, and the reason is recorded.",
+     "kind": "judgement"
+    }
+   ],
+   "limits": [
+    "These controls bound cost, risk and authority and are not a correctness claim: release 0.6.0 retracted the correctness-lift claims for verification loops on in-context tasks, and the measured exception is release 0.6.2's forcing loop over a frozen suite of diff-derived predicates on globex-era-v3-gen4 and portal-insights-era-v1."
+   ],
+   "claims": [
+    {
+     "text": "Core rule 9.",
+     "source": {
+      "path": "Core/runtime.md",
+      "locator": "Stable Runtime Core",
+      "quote": "Every loop has a measurable end, progress signal, budget, failure ceiling, kill switch and escalation rule. Human approval remains required for irreversible or outward-facing actions."
+     },
+     "section_hash": "462bc59beb34b170"
+    },
+    {
+     "text": "Loop manifest.",
+     "source": {
+      "path": "Core/knowledge-modules/loop-control.md",
+      "locator": "Loop Control",
+      "quote": "Before starting an autonomous loop, create a loop manifest containing:"
+     },
+     "section_hash": "7cfb1a5845670221"
+    },
+    {
+     "text": "Budgets: turns always; time and cost where available.",
+     "source": {
+      "path": "Core/knowledge-modules/loop-control.md",
+      "locator": "Loop Control",
+      "quote": "maximum turns, time and cost where available,"
+     },
+     "section_hash": "7cfb1a5845670221"
+    },
+    {
+     "text": "Allowed actions and isolation.",
+     "source": {
+      "path": "Core/knowledge-modules/loop-control.md",
+      "locator": "Loop Control",
+      "quote": "allowed actions and isolation boundary,"
+     },
+     "section_hash": "7cfb1a5845670221"
+    },
+    {
+     "text": "Stop conditions.",
+     "source": {
+      "path": "Core/knowledge-modules/loop-control.md",
+      "locator": "Loop Control",
+      "quote": "Stop on completion, budget, no progress, repeated failure, required new authority or unsafe uncertainty."
+     },
+     "section_hash": "7cfb1a5845670221"
+    },
+    {
+     "text": "Loop controls are not a correctness claim.",
+     "source": {
+      "path": "Core/knowledge-modules/loop-control.md",
+      "locator": "Loop Control",
+      "quote": "These controls bound cost, risk and authority; they are not a correctness claim. Release 0.6.0 retracted the correctness-lift claims for verification loops on in-context tasks."
+     },
+     "section_hash": "7cfb1a5845670221"
+    },
+    {
+     "text": "The measured exception is release 0.6.2's forcing loop.",
+     "source": {
+      "path": "Core/knowledge-modules/loop-control.md",
+      "locator": "Loop Control",
+      "quote": "The measured exception is release 0.6.2's forcing loop over a frozen suite of diff-derived predicates, on its two measured-hard families"
+     },
+     "section_hash": "7cfb1a5845670221"
+    },
+    {
+     "text": "The two families are globex-era-v3-gen4 and portal-insights-era-v1.",
+     "source": {
+      "path": "Core/knowledge-modules/verification-loop.md",
+      "locator": "Verification Loop",
+      "quote": "88.7 vs 33.3 on globex-era-v3-gen4 and 71.3 vs 43.0 on portal-insights-era-v1"
+     },
+     "section_hash": "9fd4034614abe586"
+    }
+   ],
+   "related": [
+    "rule-keep-state-resumable",
+    "rule-human-approval-irreversible-actions",
+    "procedure-loop-manifest"
+   ],
+   "superseded_by": null,
+   "tool": null
+  },
+  "old_summary": "Before starting an autonomous loop, write a loop manifest: objective and non-goals, a measurable completion check, a progress signal, maximum turns, and time and cost where available, failure and no-progress limits, a kill switch, allowed actions, escalation rules and checkpoint paths.",
+  "new_summary": "About to start a loop, retry script, polling job or overnight run: write a loop manifest: objective and non-goals, completion check, progress signal, maximum turns, and time and cost where available, failure and no-progress limits, kill switch, allowed actions, escalation rules, checkpoint paths.",
+  "kept_facts": [
+   "write a loop manifest before starting an autonomous loop: summary (and do)",
+   "objective and non-goals: summary",
+   "measurable completion check: summary ('completion check'); 'measurable' in do",
+   "progress signal: summary",
+   "maximum turns, and time and cost where available: summary",
+   "failure and no-progress limits: summary",
+   "kill switch: summary",
+   "allowed actions: summary",
+   "escalation rules: summary",
+   "checkpoint paths: summary"
+  ]
+ },
+ {
+  "card": {
+   "id": "rule-enforce-hard-boundaries-mechanically",
+   "type": "rule",
+   "title": "Enforce hard boundaries with sandbox, permissions, CI or tested hooks",
+   "summary": "Instructions are guidance, not enforcement: put hard boundaries in sandboxes, permissions, CI or hooks that fail closed for the exact protected action and are tested against malformed payloads and bypass variants, never in a generic deny regex alone.",
+   "status": "current",
+   "evidence": {
+    "strength": "stable-rule",
+    "detail": "Security-boundaries module of the stable Core (release 0.6.8)."
+   },
+   "tier": "headline",
+   "scope": "portable",
+   "applies_when": "a rule must hold even if an agent, script or person ignores it: protected files, secrets, production access, destructive commands or branches nobody may push to",
+   "concerns": [
+    "security-boundary",
+    "process-overhead"
+   ],
+   "phases": [
+    "configure",
+    "implement"
+   ],
+   "do": [
+    "Decide which boundaries are hard, and put each in a sandbox, permission setting, CI check or hook rather than in instructions alone.",
+    "Make each hook fail closed for the exact action it protects and work on every platform in use.",
+    "Test each hook with malformed payloads and bypass variants (other spellings, paths, shells)."
+   ],
+   "check": [
+    {
+     "text": "Each hard boundary the task relies on is enforced by a tested mechanism, not only stated in instructions.",
+     "kind": "judgement"
+    }
+   ],
+   "limits": [
+    "A generic command deny regex is not a sufficient boundary on its own."
+   ],
+   "claims": [
+    {
+     "text": "Guidance is not enforcement.",
+     "source": {
+      "path": "Core/knowledge-modules/security-boundaries.md",
+      "locator": "Security Boundaries",
+      "quote": "Distinguish guidance from enforcement. Use sandbox, permissions, CI and tested hooks for hard boundaries."
+     },
+     "section_hash": "d43d22a9ad5bcb29"
+    },
+    {
+     "text": "Hooks.",
+     "source": {
+      "path": "Core/knowledge-modules/security-boundaries.md",
+      "locator": "Security Boundaries",
+      "quote": "Hooks must fail closed for the exact protected action, be platform-compatible and have tests for malformed payloads and bypass variants."
+     },
+     "section_hash": "d43d22a9ad5bcb29"
+    },
+    {
+     "text": "No deny regex alone.",
+     "source": {
+      "path": "Core/knowledge-modules/security-boundaries.md",
+      "locator": "Security Boundaries",
+      "quote": "Do not use a generic command deny regex as the only security boundary."
+     },
+     "section_hash": "d43d22a9ad5bcb29"
+    }
+   ],
+   "related": [
+    "rule-contain-mistakes",
+    "deadend-prose-instruction-inert"
+   ],
+   "superseded_by": null,
+   "tool": null
+  },
+  "old_summary": "Instructions are guidance, not enforcement: put hard boundaries in sandboxes, permissions, CI or hooks that fail closed for the exact protected action and are tested against malformed payloads and bypass variants, never in a generic deny regex alone.",
+  "new_summary": "Trusting a written rule to guard secrets or production: instructions are guidance, not enforcement. Put hard boundaries in sandboxes, permissions, CI or hooks that fail closed for the exact protected action, tested on malformed payloads and bypass variants, never a generic deny regex alone.",
+  "kept_facts": [
+   "instructions are guidance, not enforcement: summary",
+   "hard boundaries in sandboxes, permissions, CI or hooks: summary",
+   "hooks fail closed for the exact protected action: summary",
+   "tested against malformed payloads and bypass variants: summary",
+   "never in a generic deny regex alone: summary (and limits)"
+  ]
+ },
+ {
+  "card": {
+   "id": "tool-awbp-adversary",
+   "type": "tool",
+   "title": "Attack your own checks with a divergent implementation",
+   "summary": "Optional, highly recommended for complex or high-risk tasks: awbp adversary briefs a subagent to pass the acceptance, differential and property checks with a wrong implementation and a deterministic witness; green checks plus a diverging witness mean they cannot tell right from wrong there.",
+   "status": "current",
+   "evidence": {
+    "strength": "mechanism",
+    "detail": "Release 0.5.0 (Setup/earned-green.md), with one end-to-end run on an unseen repository where a real adversary defeated an admitted suite. Unmeasured (CAPABILITIES.md). Verdicts: checks-held, suite-defeated (exit 1), no-divergence, inconclusive."
+   },
+   "tier": "supporting",
+   "scope": "portable",
+   "applies_when": "a passing test suite must be trusted on a complex change (a pricing rule, a parser, a permission check) where a wrong implementation that still passes would be costly (awbp adversary)",
+   "concerns": [
+    "misjudging-checks",
+    "self-grading"
+   ],
+   "phases": [
+    "verify"
+   ],
+   "do": [
+    "python -B <earned-green>/awbp/awbp.py adversary writes adversary-brief.md in .agentic; give it to a subagent whose job is to defeat the checks.",
+    "Save its reply and run python -B <earned-green>/awbp/awbp.py adversary <reply-file>; on suite-defeated add a check that pins the observed difference, then rerun check.",
+    "On checks-held, read which checks caught the attack; an attack that died on an unrelated check proves little."
+   ],
+   "check": [
+    {
+     "text": "For a checks-held verdict, the catching checks are related to the task.",
+     "kind": "judgement"
+    }
+   ],
+   "limits": [
+    "Bounds the suite, never certifies it: checks-held means this attack failed, and which implementation is correct is left to the requirement and a human.",
+    "The attack runs on a copy of the pre-change snapshot plus the frozen check scripts in .agentic/adversary-scratch and faces only the acceptance, differential and property checks: symbol-sweep, derived, e2e and finding checks are skipped, so checks-held speaks only for those three kinds, and a suite with none of them is green on any attack. The witness runs on a copy of the current workspace; .env files are placed for the runs and removed. An attack that could not run is inconclusive, never counted as a defeat.",
+    "Needs the frozen suite, baseline snapshot and task file written by awbp.py task; without the suite it exits 2 and names the command to run first. A task routed to lite writes no suite or snapshot: finish it with awbp.py task --finish, then start it again with --force-mode standard (a second task while the lite one is live is refused with exit 3)."
+   ],
+   "claims": [
+    {
+     "text": "The proof of a hole.",
+     "source": {
+      "path": "Setup/earned-green.md",
+      "locator": "3. Adversarial review — and the part that needed solving",
+      "quote": "> the frozen suite is **green** on the attack, **and** the witness **observably diverges** between"
+     },
+     "section_hash": "8635dd6f8e6eab99"
+    },
+    {
+     "text": "Bounds, not certifies.",
+     "source": {
+      "path": "Setup/earned-green.md",
+      "locator": "What this does not do, stated plainly",
+      "quote": "- **The adversary bounds the suite, it does not certify it.** `checks-held` means *this attack*"
+     },
+     "section_hash": "233a532146617c02"
+    },
+    {
+     "text": "Optional, and highly recommended for complex or high-risk tasks (owner ruling).",
+     "source": {
+      "path": "START-HERE.md",
+      "locator": "5. Prove the green was earned",
+      "quote": "Optional, and highly recommended for complex or high-risk tasks:"
+     },
+     "section_hash": "d117070792a3e042"
+    },
+    {
+     "text": "In a live lite task, a new task is refused, so the lite task is finished first.",
+     "source": {
+      "path": "awbp/awbp.py",
+      "locator": "lite_next",
+      "quote": "order. `task \"<text>\"` alone is refused while the lite task is live (exit 3), so it"
+     },
+     "section_hash": "34ce122df7fc7b07"
+    }
+   ],
+   "related": [
+    "tool-awbp-author-admit",
+    "tool-awbp-probe",
+    "lesson-attack-the-suite-with-a-witness"
+   ],
+   "superseded_by": null,
+   "tool": {
+    "cli": "python -B <earned-green>/awbp/awbp.py adversary [reply-file]",
+    "mcp_tool": null,
+    "read_only": false,
+    "platform": "any"
+   }
+  },
+  "old_summary": "Optional, highly recommended for complex or high-risk tasks: awbp adversary briefs a subagent to pass the acceptance, differential and property checks with a wrong implementation and a deterministic witness; green checks plus a diverging witness mean they cannot tell right from wrong there.",
+  "new_summary": "A green suite on complex or high-risk work: awbp adversary (optional, highly recommended there) has a subagent pass acceptance, differential and property checks with a wrong implementation and a deterministic witness; green with a diverging witness means they cannot tell right from wrong there.",
+  "kept_facts": [
+   "optional, highly recommended for complex or high-risk tasks: summary",
+   "awbp adversary briefs a subagent: summary (and do)",
+   "pass the acceptance, differential and property checks with a wrong implementation: summary",
+   "deterministic witness: summary",
+   "green checks plus a diverging witness mean they cannot tell right from wrong there: summary"
+  ]
+ },
+ {
+  "card": {
+   "id": "tool-awbp-evidence-done",
+   "type": "tool",
+   "title": "awbp evidence done and list: what they check, and what the gate checks beyond",
+   "summary": "awbp evidence done marks the completion claim ready and refuses while the gate would fail on the requirement, ambiguity, verification-run, approval or verifier evidence recorded. It re-runs nothing and does not check consumer inspections, so the gate can still fail after it.",
+   "status": "current",
+   "evidence": {
+    "strength": "mechanism",
+    "detail": "Owner request E1 (2026-09-29): done refuses on the gate's own findings (pre_submit_gate.recorded_evidence_findings); split from tool-awbp-evidence on 2026-09-29. Sandbox runs on 2026-09-29, throwaway repositories outside the checkout: lite, done 2 naming the pending row and the missing run, 0 once both were recorded, gate PASS; lite with a recorded --path file then deleted, done 2 naming only 'evidence path missing: notes.md'; lite with a material ambiguity, done 2 naming it until resolved; standard with repository tests, done 2 naming the uncovered requirement, 0 after a passing --command, still 0 after the code was broken while the gate exited 1 on the re-run; standard with a check naming the requirement appended with provenance reviewed-unverified, done 2 (no proof), 0 once that provenance was removed; standard with no test command, done 2 naming the verification run until one was recorded; critical, with the requirement already recorded verified by a passing --command, done 2 naming scope-approval and independent-verification, 0 once both were also recorded, gate PASS, and evidence list showed neither record. Re-run the same day: a standard task with a material ambiguity, done 2 naming it until resolved; a requirement covered by a check appended with requirement_ref and also recorded by a --command then made to exit 7: done 0, and the gate's requirement_proof listed it by_check without mentioning the failing command. Mode sweep on 2026-09-29: a standard task with an uninspected consumer had done exit 0 and the gate exit 1 on the symbol sweep, then PASS after evidence inspected. After the fix that passes the task's .agentic folder to done (2026-09-29): a critical task with an un-ingested finding in .agentic/verifier-findings.json had done exit 2 naming verifier-findings (finding:F9) and the gate exit 1; with the file removed, done 0 and gate PASS. On 2026-09-30 a lite task's gate failed with 'protected file changed: tests/test_calc.py' after done exited 0."
+   },
+   "tier": "supporting",
+   "scope": "portable",
+   "applies_when": "about to mark an awbp task's evidence done, where an accepted done could pass as success while the pre-submit gate still fails on a consumer, a protected file or a failing command; also listing evidence.json",
+   "concerns": [
+    "false-completion",
+    "evidence-provenance"
+   ],
+   "phases": [
+    "verify",
+    "report"
+   ],
+   "do": [
+    "Once everything else is recorded, from the repository: python -B <earned-green>/awbp/awbp.py evidence done --summary \"<one line>\" marks the completion claim ready. It refuses (Not ready, exit 2, naming each item and why, most with the command that records it) on these gate findings: a missing or incomplete requirement row (lite; a recorded file that is gone is named with no command); a requirement with no certifying covering check and no accepted row (standard, critical); an unresolved material ambiguity (every mode); a missing verification run (lite, or a standard or critical task whose suite has no executable check); a missing scope approval or verifier PASS, or verifier findings in .agentic not ingested into the check suite (critical). An empty --summary exits 2.",
+    "python -B <earned-green>/awbp/awbp.py evidence list shows the inspections, requirement rows (in text a row shows its commands or its reason; its --path items only with --json), ambiguity resolutions, verification runs and completion claim, and the requirements with no row, with a note that a check naming one proves it too (true only in a standard or critical task); it does not show the scope approval or the verifier result, which are read in evidence.json in .agentic.",
+    "done re-runs no command and not the suite, and checks only its five parts: a requirement row or proof, an ambiguity, a verification run, the approval, the verifier result (un-ingested verifier findings included). done does not check the rest of the gate, for example the consumer sweep (which python -B <earned-green>/awbp/awbp.py check also runs), the protected files (the task file and the test files baseline.json pinned; rule-protect-existing-test-files says which) and, in a multi-session standard or critical task, the checkpoint and handoff continuity, so the gate is always run after done, from the repository: powershell -NoProfile -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1 on Windows, bash .agentic/run-pre-submit.sh elsewhere. It re-runs each recorded verification run and fails on one that fails now; it re-runs a requirement's recorded command only when it reads that row: always in a lite task, and in a harness-evidence task (standard, critical) only for a requirement no certifying check covers. A lite gate also fails on the completion claim until done ran."
+   ],
+   "check": [
+    {
+     "text": "python -B <earned-green>/awbp/awbp.py evidence list shows, in a lite task, every requirement row verified or not_applicable, none pending; in a standard or critical task (harness-evidence) a pending row, or a requirement under 'No row for', is fine only when a check in the suite whose covers names it (or whose requirement_ref does, when covers is empty), with a provenance other than reviewed-unverified, certifies it.",
+     "kind": "mechanical"
+    },
+    {
+     "text": "evidence done exited 0 and the pre-submit gate run after it exited 0 (PASS).",
+     "kind": "mechanical"
+    }
+   ],
+   "limits": [
+    "With harness-evidence (standard and critical; lite lacks it) the gate re-runs the check suite and demands no completion claim; it demands a row for a requirement no certifying check in the suite names (a check of provenance reviewed-unverified does not count), and a verification run only when the suite holds no check of kind acceptance, differential, property or finding (as when awbp init found no test command). done then says the gate does not read the claim. In the sandbox a standard task's gate passed with no completion claim and no verification run recorded, while a lite task's gate failed on the completion claim until done ran.",
+    "list reads a finished task's file and is refused for want of a task only when evidence.json, task.lock and the task file are all absent; done, like every write, is refused for a finished or abandoned task. Run on Windows only."
+   ],
+   "claims": [
+    {
+     "text": "Refused, done says the gate would fail on what is still missing and lists each.",
+     "source": {
+      "path": "awbp/awbp.py",
+      "locator": "_record_done",
+      "quote": "say(\"Not ready: the gate would fail on what is still missing. Record each, then run this again:\", RED)"
+     },
+     "section_hash": "9e3d44f4de4b32ad"
+    },
+    {
+     "text": "For a task whose evidence is harness-generated, done says the gate does not read the completion claim.",
+     "source": {
+      "path": "awbp/awbp.py",
+      "locator": "_record_done",
+      "quote": "say(\"This task's evidence is harness-generated: the gate does not read the completion claim.\", DIM)"
+     },
+     "section_hash": "9e3d44f4de4b32ad"
+    },
+    {
+     "text": "A recorded file that is gone is named as missing, with no command.",
+     "source": {
+      "path": "awbp/pre_submit_gate.py",
+      "locator": "_requirement_row",
+      "quote": "failures.append({\"id\": req[\"id\"], \"reason\": f\"evidence path missing: {item['path']}\"})"
+     },
+     "section_hash": "c2739802787ddb39"
+    },
+    {
+     "text": "evidence list names the ledger requirements with no row, adding that a check naming one proves it too.",
+     "source": {
+      "path": "awbp/awbp.py",
+      "locator": "_evidence_list",
+      "quote": "requirements with no row (a check naming one proves it too)."
+     },
+     "section_hash": "43bd1f72beb29af1"
+    },
+    {
+     "text": "evidence list is refused for want of a task only when evidence.json, task.lock and the task file are all absent.",
+     "source": {
+      "path": "awbp/awbp.py",
+      "locator": "_evidence_list",
+      "quote": "if not target.exists() and read_lock(context) is None and not context.task_file.exists():"
+     },
+     "section_hash": "43bd1f72beb29af1"
+    },
+    {
+     "text": "evidence list prints the consumer inspections,",
+     "source": {
+      "path": "awbp/awbp.py",
+      "locator": "_evidence_list",
+      "quote": "say(f\"Consumer inspections ({len(inspections)}):\", CYAN)"
+     },
+     "section_hash": "43bd1f72beb29af1"
+    },
+    {
+     "text": "the requirement rows,",
+     "source": {
+      "path": "awbp/awbp.py",
+      "locator": "_evidence_list",
+      "quote": "say(f\"Requirement rows ({len(rows)}):\", CYAN)"
+     },
+     "section_hash": "43bd1f72beb29af1"
+    },
+    {
+     "text": "the ambiguity resolutions,",
+     "source": {
+      "path": "awbp/awbp.py",
+      "locator": "_evidence_list",
+      "quote": "say(f\"Ambiguity resolutions ({len(resolutions)}):\", CYAN)"
+     },
+     "section_hash": "43bd1f72beb29af1"
+    },
+    {
+     "text": "and the verification runs.",
+     "source": {
+      "path": "awbp/awbp.py",
+      "locator": "_evidence_list",
+      "quote": "say(f\"Verification runs ({len(runs)}):\", CYAN)"
+     },
+     "section_hash": "43bd1f72beb29af1"
+    },
+    {
+     "text": "It prints the completion claim when there is one.",
+     "source": {
+      "path": "awbp/awbp.py",
+      "locator": "_evidence_list",
+      "quote": "say(f\"Completion claim: {claim.get('status')}{': ' + str(claim.get('summary')) if claim.get('summary') else ''}\","
+     },
+     "section_hash": "43bd1f72beb29af1"
+    },
+    {
+     "text": "The gate's UNPROVEN line gives two evidence requirement commands.",
+     "source": {
+      "path": "awbp/pre_submit_gate.py",
+      "locator": "unproven_commands",
+      "quote": "UNPROVEN's two `awbp evidence requirement` commands for `rid` (owner request E1),"
+     },
+     "section_hash": "77c9df7a030164f4"
+    },
+    {
+     "text": "In _requirement_evidence, harness-generated (lean) evidence skips the per-requirement row check.",
+     "source": {
+      "path": "awbp/pre_submit_gate.py",
+      "locator": "_requirement_evidence",
+      "quote": "for req in [] if lean else ledger.get(\"requirements\", []):"
+     },
+     "section_hash": "e7dfc7414f1b60ef"
+    },
+    {
+     "text": "_verification_runs demands a recorded run only without harness-evidence.",
+     "source": {
+      "path": "awbp/pre_submit_gate.py",
+      "locator": "_verification_runs",
+      "quote": "if not runs and not lean:"
+     },
+     "section_hash": "04f78f492ffd5691"
+    },
+    {
+     "text": "With harness-evidence the gate demands no completion claim marked ready.",
+     "source": {
+      "path": "awbp/pre_submit_gate.py",
+      "locator": "_completion_claim",
+      "quote": "if not lean and claim.get(\"status\") != \"ready\":"
+     },
+     "section_hash": "ae39fec98a8d82a0"
+    },
+    {
+     "text": "The gate passes every recorded verification run to its command check.",
+     "source": {
+      "path": "awbp/pre_submit_gate.py",
+      "locator": "_verification_runs",
+      "quote": "_verify_command_entry(run, \"verification-runs\", workspace, cache, failures, reexecute)"
+     },
+     "section_hash": "04f78f492ffd5691"
+    },
+    {
+     "text": "The command check fails a recorded command that fails when the gate re-executes it.",
+     "source": {
+      "path": "awbp/pre_submit_gate.py",
+      "locator": "_verify_command_entry",
+      "quote": "failures.append({\"id\": scope_id, \"reason\": f\"re-execution failed (observed exit {actual_exit}): {command}\"})"
+     },
+     "section_hash": "6f82a946ed619e42"
+    },
+    {
+     "text": "In _lean_runs_missing, with harness-evidence, a suite with nothing executable brings back the need for at least one recorded verification run.",
+     "source": {
+      "path": "awbp/pre_submit_gate.py",
+      "locator": "_lean_runs_missing",
+      "quote": "the classic requirement returns: at least one recorded verification run."
+     },
+     "section_hash": "fc765ea2ba5902bc"
+    },
+    {
+     "text": "The executable kinds are acceptance, differential, property and finding.",
+     "source": {
+      "path": "awbp/pre_submit_gate.py",
+      "locator": "_lean_runs_missing",
+      "quote": "executable_kinds = {\"acceptance\", \"differential\", \"property\", \"finding\"}"
+     },
+     "section_hash": "fc765ea2ba5902bc"
+    },
+    {
+     "text": "With harness-generated evidence, every ledger requirement is proven by a covering check",
+     "source": {
+      "path": "awbp/pre_submit_gate.py",
+      "locator": "_requirement_proof",
+      "quote": "Harness-generated evidence: every ledger requirement is proven by a covering"
+     },
+     "section_hash": "5176a7d7f1c7eae7"
+    },
+    {
+     "text": "or by an evidence row.",
+     "source": {
+      "path": "awbp/pre_submit_gate.py",
+      "locator": "_requirement_proof",
+      "quote": "check or by an evidence row (see the rule quoted above). Returns (failures, the"
+     },
+     "section_hash": "5176a7d7f1c7eae7"
+    },
+    {
+     "text": "In _requirement_proof the gate checks a requirement's row with its row check and its re-execution flag.",
+     "source": {
+      "path": "awbp/pre_submit_gate.py",
+      "locator": "_requirement_proof",
+      "quote": "problems = _requirement_row(req, row, workspace, cache, reexecute)"
+     },
+     "section_hash": "5176a7d7f1c7eae7"
+    },
+    {
+     "text": "A check of provenance reviewed-unverified never certifies a requirement.",
+     "source": {
+      "path": "awbp/coverage_manifest.py",
+      "locator": "NON_CERTIFYING_PROVENANCE",
+      "quote": "NON_CERTIFYING_PROVENANCE = {\"reviewed-unverified\"}"
+     },
+     "section_hash": "5d4c1129f5c69d86"
+    },
+    {
+     "text": "recorded_evidence_findings: what the gate would fail on in the evidence the agent records, a requirement row or",
+     "source": {
+      "path": "awbp/pre_submit_gate.py",
+      "locator": "recorded_evidence_findings",
+      "quote": "What the gate would fail on in the evidence the agent records (a requirement row or"
+     },
+     "section_hash": "7110a9452049b4db"
+    },
+    {
+     "text": "proof, an ambiguity resolution, a verification run, the human scope approval,",
+     "source": {
+      "path": "awbp/pre_submit_gate.py",
+      "locator": "recorded_evidence_findings",
+      "quote": "proof, an ambiguity resolution, a verification run, the human scope approval, the"
+     },
+     "section_hash": "7110a9452049b4db"
+    },
+    {
+     "text": "and the independent verifier's result, from the gate's own rules and without re-running any command.",
+     "source": {
+      "path": "awbp/pre_submit_gate.py",
+      "locator": "recorded_evidence_findings",
+      "quote": "independent verifier's result), from the gate's own rules and without re-running any"
+     },
+     "section_hash": "7110a9452049b4db"
+    },
+    {
+     "text": "evidence done refuses on exactly these findings.",
+     "source": {
+      "path": "awbp/pre_submit_gate.py",
+      "locator": "recorded_evidence_findings",
+      "quote": "command. `awbp evidence done` refuses on exactly these (owner request E1)."
+     },
+     "section_hash": "7110a9452049b4db"
+    },
+    {
+     "text": "done lists as missing each finding recorded_evidence_findings returns.",
+     "source": {
+      "path": "awbp/awbp.py",
+      "locator": "_record_done",
+      "quote": "for problem in pre_submit_gate.recorded_evidence_findings(ledger, current, context.workspace, suite,"
+     },
+     "section_hash": "9e3d44f4de4b32ad"
+    },
+    {
+     "text": "Critical mode requires a recorded human scope approval.",
+     "source": {
+      "path": "awbp/pre_submit_gate.py",
+      "locator": "_scope_approval",
+      "quote": "critical mode requires recorded human scope approval; once a "
+     },
+     "section_hash": "2df77675cc251862"
+    },
+    {
+     "text": "Critical mode requires an independent PASS with a verifier profile.",
+     "source": {
+      "path": "awbp/pre_submit_gate.py",
+      "locator": "_independent_verifier",
+      "quote": "critical mode requires an independent PASS with verifier profile; "
+     },
+     "section_hash": "b4bb9f0cefdbeca9"
+    },
+    {
+     "text": "START-HERE.md step 6: on Windows the gate is run with the PowerShell script.",
+     "source": {
+      "path": "START-HERE.md",
+      "locator": "6. Run the pre-submit gate",
+      "quote": "- Windows: `powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1`"
+     },
+     "section_hash": "7c756d55436d1b17"
+    },
+    {
+     "text": "On macOS, Linux and WSL with the bash script.",
+     "source": {
+      "path": "START-HERE.md",
+      "locator": "6. Run the pre-submit gate",
+      "quote": "- macOS, Linux and WSL: `bash .agentic/run-pre-submit.sh`"
+     },
+     "section_hash": "7c756d55436d1b17"
+    },
+    {
+     "text": "done, like every evidence write, is refused for a task that is not live.",
+     "source": {
+      "path": "awbp/awbp.py",
+      "locator": "cmd_evidence",
+      "quote": "say(\"Evidence is recorded only for a live task: recording it for this one would make it live again.\", DIM)"
+     },
+     "section_hash": "a1bca0d7be686f89"
+    },
+    {
+     "text": "In a harness-evidence task a requirement the coverage manifest verified is taken as proven by its check, before any row is read.",
+     "source": {
+      "path": "awbp/pre_submit_gate.py",
+      "locator": "_requirement_proof",
+      "quote": "if str(rid) in verified:"
+     },
+     "section_hash": "5176a7d7f1c7eae7"
+    },
+    {
+     "text": "done's findings include the ambiguity rule with no mode test.",
+     "source": {
+      "path": "awbp/pre_submit_gate.py",
+      "locator": "recorded_evidence_findings",
+      "quote": "failures += _ambiguities(ledger, evidence)"
+     },
+     "section_hash": "7110a9452049b4db"
+    },
+    {
+     "text": "The gate fails on verifier findings not ingested into the check suite.",
+     "source": {
+      "path": "awbp/pre_submit_gate.py",
+      "locator": "_independent_verifier",
+      "quote": "failures.append({\"id\": \"verifier-findings\", \"reason\": \"verifier findings not ingested into the check suite: \" + \", \".join(missing_ingest)})"
+     },
+     "section_hash": "b4bb9f0cefdbeca9"
+    },
+    {
+     "text": "A check's requirement_ref is read only when its covers is empty.",
+     "source": {
+      "path": "awbp/pre_submit_gate.py",
+      "locator": "_coverage",
+      "quote": "covers = row.get(\"covers\") or ([row[\"requirement_ref\"]] if row.get(\"requirement_ref\") else [])"
+     },
+     "section_hash": "1a8563416ad41879"
+    },
+    {
+     "text": "In text, list prints a verified row's commands only.",
+     "source": {
+      "path": "awbp/awbp.py",
+      "locator": "_evidence_list",
+      "quote": "commands = [str(item.get(\"command\")) for item in row.get(\"evidence\") or []"
+     },
+     "section_hash": "43bd1f72beb29af1"
+    },
+    {
+     "text": "_requirement_proof applies only in a harness-evidence task.",
+     "source": {
+      "path": "awbp/pre_submit_gate.py",
+      "locator": "_requirement_proof",
+      "quote": "if not lean or not requirements:"
+     },
+     "section_hash": "5176a7d7f1c7eae7"
+    },
+    {
+     "text": "The verifier checks run only when the task has the independent-verifier capability (critical).",
+     "source": {
+      "path": "awbp/pre_submit_gate.py",
+      "locator": "_independent_verifier",
+      "quote": "if \"independent-verifier\" in capabilities:"
+     },
+     "section_hash": "b4bb9f0cefdbeca9"
+    },
+    {
+     "text": "The scope-approval check runs only when the task has the human-approval-boundaries capability (critical).",
+     "source": {
+      "path": "awbp/pre_submit_gate.py",
+      "locator": "_scope_approval",
+      "quote": "if \"human-approval-boundaries\" in capabilities:"
+     },
+     "section_hash": "2df77675cc251862"
+    },
+    {
+     "text": "The gate re-runs the check suite itself.",
+     "source": {
+      "path": "awbp/pre_submit_gate.py",
+      "locator": "_verification_loop",
+      "quote": "report = harness_checks.run_suite(check_suite, workspace, evidence=evidence)"
+     },
+     "section_hash": "4e5189952ac87ce4"
+    },
+    {
+     "text": "The suite's symbol sweep fails a consumer file that references touched symbols and was neither changed nor recorded as inspected.",
+     "source": {
+      "path": "awbp/harness_checks.py",
+      "locator": "_check_symbol_sweep",
+      "quote": "f\"consumer file references touched symbols but was neither changed nor recorded as \""
+     },
+     "section_hash": "a29de5d5419a8bff"
+    },
+    {
+     "text": "The gate checks the completion claim, which only a task without harness-evidence needs.",
+     "source": {
+      "path": "awbp/pre_submit_gate.py",
+      "locator": "validate",
+      "quote": "failures += _completion_claim(evidence, lean)"
+     },
+     "section_hash": "566a3176a4fcb61b"
+    },
+    {
+     "text": "A caller that imports the module from the checkout passes gate_dir, since HERE is then the checkout.",
+     "source": {
+      "path": "awbp/pre_submit_gate.py",
+      "locator": "recorded_evidence_findings",
+      "quote": "this module from the checkout passes it, since HERE is then the checkout, not the workspace."
+     },
+     "section_hash": "7110a9452049b4db"
+    },
+    {
+     "text": "gate_dir is the workspace's .agentic folder, where the gate reads verifier-findings.json.",
+     "source": {
+      "path": "awbp/pre_submit_gate.py",
+      "locator": "recorded_evidence_findings",
+      "quote": "workspace's .agentic folder, where the gate reads verifier-findings.json; a caller that imports"
+     },
+     "section_hash": "7110a9452049b4db"
+    },
+    {
+     "text": "done's findings include the verifier check, read from gate_dir.",
+     "source": {
+      "path": "awbp/pre_submit_gate.py",
+      "locator": "recorded_evidence_findings",
+      "quote": "failures += _independent_verifier(capabilities, evidence, check_suite, gate_dir or HERE)"
+     },
+     "section_hash": "7110a9452049b4db"
+    },
+    {
+     "text": "The verifier check reads verifier-findings.json in gate_dir.",
+     "source": {
+      "path": "awbp/pre_submit_gate.py",
+      "locator": "_independent_verifier",
+      "quote": "findings_path = gate_dir / \"verifier-findings.json\""
+     },
+     "section_hash": "b4bb9f0cefdbeca9"
+    },
+    {
+     "text": "done checks only these parts of what the agent records: a requirement row or proof, an ambiguity, a verification run, the approval, the verifier's result.",
+     "source": {
+      "path": "awbp/awbp.py",
+      "locator": "_record_done",
+      "quote": "a requirement row or proof, an ambiguity, a verification run, the approval, the verifier's result."
+     },
+     "section_hash": "9e3d44f4de4b32ad"
+    },
+    {
+     "text": "done does not check the rest of the gate, such as the consumer sweep and the protected files.",
+     "source": {
+      "path": "awbp/awbp.py",
+      "locator": "_record_done",
+      "quote": "done does not check the rest of the gate (the consumer sweep, protected files and the like); run the gate."
+     },
+     "section_hash": "9e3d44f4de4b32ad"
+    },
+    {
+     "text": "The gate's protected-files check covers the task text and the test-folder files baseline.json pinned at task time.",
+     "source": {
+      "path": "awbp/pre_submit_gate.py",
+      "locator": "_protected_files",
+      "quote": "Files baseline.json pinned at task time (the task text, the files in the test folders)"
+     },
+     "section_hash": "c246217d43a618ac"
+    },
+    {
+     "text": "The gate checks the protected files.",
+     "source": {
+      "path": "awbp/pre_submit_gate.py",
+      "locator": "validate",
+      "quote": "failures += [row for row in _protected_files(baseline, workspace)"
+     },
+     "section_hash": "566a3176a4fcb61b"
+    },
+    {
+     "text": "The gate checks the durable checkpoint and session handoff, when the mode carries them.",
+     "source": {
+      "path": "awbp/pre_submit_gate.py",
+      "locator": "_continuity",
+      "quote": "Durable checkpoint and session handoff, when the mode carries them."
+     },
+     "section_hash": "e9a2b2ffbf9ff964"
+    },
+    {
+     "text": "The continuity check runs when the task has the durable-checkpoints or session-handoff-state capability.",
+     "source": {
+      "path": "awbp/pre_submit_gate.py",
+      "locator": "_continuity",
+      "quote": "if \"durable-checkpoints\" in capabilities or \"session-handoff-state\" in capabilities:"
+     },
+     "section_hash": "e9a2b2ffbf9ff964"
+    },
+    {
+     "text": "A multi-session task gets the continuity capabilities only in standard or critical mode (rank 1 or more).",
+     "source": {
+      "path": "awbp/adaptive_router.py",
+      "locator": "route",
+      "quote": "if analysis[\"axes\"].get(\"continuity\") == \"multi-session\" and MODE_RANK[analysis[\"mode\"]] >= 1:"
+     },
+     "section_hash": "a51762382a486b0c"
+    },
+    {
+     "text": "The mode ranks: lite 0, standard 1, critical 2.",
+     "source": {
+      "path": "awbp/adaptive_router.py",
+      "locator": "MODE_RANK",
+      "quote": "MODE_RANK = {\"lite\": 0, \"standard\": 1, \"critical\": 2}"
+     },
+     "section_hash": "147c4e0dfff8edaa"
+    }
+   ],
+   "related": [
+    "tool-awbp-evidence",
+    "tool-pre-submit-gate",
+    "rule-prove-every-ledger-requirement",
+    "rule-protect-existing-test-files"
+   ],
+   "superseded_by": null,
+   "tool": {
+    "cli": "python -B <earned-green>/awbp/awbp.py evidence done --summary S | list [--json]",
+    "mcp_tool": null,
+    "read_only": false,
+    "platform": "any"
+   }
+  },
+  "old_summary": "awbp evidence done marks the completion claim ready and refuses while the gate would fail on the requirement, ambiguity, verification-run, approval or verifier evidence recorded. It re-runs nothing and does not check consumer inspections, so the gate can still fail after it.",
+  "new_summary": "An accepted awbp evidence done looks final: done marks the completion claim ready, refusing while the gate would fail on recorded requirement, ambiguity, verification-run, approval or verifier evidence. It re-runs nothing and does not check consumer inspections, so the gate can still fail after it.",
+  "kept_facts": [
+   "awbp evidence done marks the completion claim ready: summary",
+   "refuses while the gate would fail on the requirement, ambiguity, verification-run, approval or verifier evidence recorded: summary",
+   "re-runs nothing: summary",
+   "does not check consumer inspections: summary",
+   "the gate can still fail after it: summary"
+  ]
+ }
+]

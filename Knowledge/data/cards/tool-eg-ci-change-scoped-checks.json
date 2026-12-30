@@ -1,0 +1,196 @@
+{
+  "id": "tool-eg-ci-change-scoped-checks",
+  "type": "tool",
+  "title": "Read a CI audit, Semgrep or red on base result that judges only the change",
+  "summary": "Since release 0.7.8 the eg-required dependency audit, Semgrep and red on base judge the change against its base: an advisory the change answers for fails (in Node only at high or critical), one already in the base is a notice, and a check that could not decide is NOT CHECKED, never a pass.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Split from tool-eg-ci-workflow (one idea per card). Release 0.7.8 made the dependency audit, Semgrep and red on base judge only the change, with a test for each rule that runs the workflow step with stand ins for the scanners (awbp/tests/test_ci_templates.py); release 0.7.9 made the merge commit's first parent the base. Deployed CI is not verified. Not measured."
+  },
+  "tier": "reference",
+  "scope": "portable",
+  "applies_when": "the CI dependency audit, Semgrep or red on base on a pull request failed, passed with a notice about advisories already in the base, or reported NOT CHECKED, or a green audit is about to be read as proof the repository has no advisory",
+  "situations": [
+    "the dependency audit in CI failed on an advisory my pull request brought in",
+    "CI lists advisories already on master in a notice but the step passes",
+    "the Verdict shows NOT CHECKED for the dependency audit",
+    "red on base reported NOT CHECKED in the pull request run",
+    "does a green CI dependency audit mean the repository has no vulnerable packages",
+    "Semgrep in CI scanned only the files my change touched",
+    "the first push of a new branch lists every advisory but the audit passes"
+  ],
+  "concerns": [
+    "regression-risk",
+    "security-boundary"
+  ],
+  "phases": [
+    "verify"
+  ],
+  "do": [
+    "When the dependency audit fails naming an advisory, the change is answerable for it: the head has the package and advisory and the base has not, the change moved the version, a manifest that did not reach it at the base now does, or, in installed environment mode, its package is named on a line the change adds to an install input (unless a removed line named it the same, or a manifest or the caller workflow pinned it the same at the base); so the fix belongs in the change. A head that cannot be audited fails with no advisory named: a uv.lock behind pyproject.toml is the change's own, and any other shows as SETUP in the Verdict. Advisories already in the base are a notice with their count and list.",
+    "Read NOT CHECKED in the Verdict (an audit or red on base that could not decide) as a warning to look into, never as a pass."
+  ],
+  "check": [
+    {
+      "text": "The Verdict shows each change scoped check as success, or as NOT CHECKED with its reason read, and no advisory the change brought in remains.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Since release 0.7.8 the dependency audit, Semgrep and red on base judge only the change. The audit fails only on an advisory the change is answerable for: the head has it and the base has not (package plus advisory id or alias), its version moved (owner rule 6 Nov 2026), or, in Python, a manifest that did not reach it at the base now does; ones already in the base at the same version are a notice with count and list, and every row is in eg-findings/deps.json. Requirements files (pip-audit -r, following -r and -c), a tracked uv.lock (uv export --locked, audited without installing; a lock behind pyproject.toml fails) and Node's package-lock.json (a new high or critical fails, a lower one warns) audit the base on every run. The installed environment cannot be rebuilt for the base: a package the change names on an added line of an install input fails, unless a removed line named it the same or a manifest or the caller workflow pinned it the same at the base, and any other advisory is NOT CHECKED when an input changed or the command names no repository file. No base (first push): report only; a base that cannot be audited is NOT CHECKED, a head that cannot be audited fails, as SETUP unless a uv.lock has outgrown pyproject.toml. With a base Semgrep scans only the files the change touches. A check that could not decide (the audit, red on base exit 3) is NOT CHECKED in the Verdict, a warning that neither passes nor fails. A green audit is not a claim the repository has no advisory."
+  ],
+  "claims": [
+    {
+      "text": "Release 0.7.8: CI judges the change, not the whole repository, in three more places.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.8.md",
+        "locator": "Release 0.7.8",
+        "quote": "CI now judges the change, not the whole repository, in three more places."
+      },
+      "section_hash": "badc727d035fe724"
+    },
+    {
+      "text": "Release 0.7.8: the dependency audit fails only on an advisory the change brings in.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.8.md",
+        "locator": "What changes for developers and agents",
+        "quote": "It fails only on an advisory the change brings in."
+      },
+      "section_hash": "da6b258f9ec3cf6d"
+    },
+    {
+      "text": "Release 0.7.8: every new rule has a test that runs the workflow step itself, with stand ins for the scanners.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.8.md",
+        "locator": "Evidence",
+        "quote": "Every new rule has a test that runs the workflow step itself, with stand ins for the scanners."
+      },
+      "section_hash": "36b739dc14e33984"
+    },
+    {
+      "text": "Release 0.7.8 does not claim a green audit means the repository has no advisory.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.8.md",
+        "locator": "Not claimed",
+        "quote": "A green audit means the change added no known advisory in what was audited."
+      },
+      "section_hash": "8c65f7bf59658b1f"
+    },
+    {
+      "text": "A package the change adds with a known advisory fails the audit.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "test_diff_scoped",
+        "quote": "check(\"D1: a package the change adds with a known advisory fails the audit, naming it\""
+      },
+      "section_hash": "2b6d8d5ac144c658"
+    },
+    {
+      "text": "An advisory already in the base, at a version the change did not move, is a notice with its count, not a failure.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "test_diff_scoped",
+        "quote": "check(\"D1: the advisory already in the base is a notice with its count, not a failure\","
+      },
+      "section_hash": "2b6d8d5ac144c658"
+    },
+    {
+      "text": "With no base commit the audit only reports and passes.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "test_diff_scoped",
+        "quote": "check(\"D5: no base commit: report only, every advisory listed, passes\""
+      },
+      "section_hash": "2b6d8d5ac144c658"
+    },
+    {
+      "text": "A base that cannot be audited is NOT CHECKED: the step passes with a warning.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "test_diff_scoped",
+        "quote": "check(\"D6: a base that cannot be audited is NOT CHECKED: the step passes with a warning and status not-checked\","
+      },
+      "section_hash": "2b6d8d5ac144c658"
+    },
+    {
+      "text": "Installed environment: an input changed and the package is not named: NOT CHECKED, never a pass.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "test_diff_scoped",
+        "quote": "check(\"A2d: installed environment, an input changed, the advisory's package not named: NOT CHECKED with the \""
+      },
+      "section_hash": "2b6d8d5ac144c658"
+    },
+    {
+      "text": "With a base, Semgrep scans only the files the change touches.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "test_diff_scoped",
+        "quote": "check(\"S1: with a base, Semgrep scans only the files the change touches"
+      },
+      "section_hash": "2b6d8d5ac144c658"
+    },
+    {
+      "text": "Red on base NOT CHECKED: the Verdict passes and shows NOT CHECKED with a warning, never success.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "test_diff_scoped",
+        "quote": "check(\"V1: red on base NOT CHECKED: the Verdict passes, shows NOT CHECKED with a warning, never success\","
+      },
+      "section_hash": "2b6d8d5ac144c658"
+    },
+    {
+      "text": "Release 0.7.9: for a pull request the base is the merge commit's first parent, the target branch as merged.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.9.md",
+        "locator": "What changes for developers and agents",
+        "quote": "The base is now the merge commit's first parent, which is the target branch as merged."
+      },
+      "section_hash": "5468330e732c475d"
+    },
+    {
+      "text": "A version the change moved fails when the same advisory stands, saying what moved.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "test_diff_scoped",
+        "quote": "check(\"D8: a version the change moved, the same advisory under its alias: fails, saying what moved\","
+      },
+      "section_hash": "2b6d8d5ac144c658"
+    },
+    {
+      "text": "The same version, but a manifest that did not reach it now does: fails, naming the manifest.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "_attribution",
+        "quote": "check(\"M1: the same version, but a manifest that did not reach it now does: fails, naming the manifest\","
+      },
+      "section_hash": "77a6305190f94203"
+    },
+    {
+      "text": "A head that cannot be audited fails the step as SETUP, so the change is not judged.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "test_diff_scoped",
+        "quote": "check(\"D7: a head that cannot be audited fails the step, as SETUP: the tool did not run, so the change is not judged\","
+      },
+      "section_hash": "2b6d8d5ac144c658"
+    }
+  ],
+  "related": [
+    "rule-known-vulnerable-dependency-fails",
+    "tool-red-on-base",
+    "tool-eg-ci-workflow",
+    "tool-eg-ci-steps"
+  ],
+  "superseded_by": null,
+  "covers": [],
+  "tool": {
+    "cli": "python -B <earned-green>/awbp/ci_templates.py --target DIR [--list] [--what-if] [--only T1,T3] [--tests-dir DIR] [--project-dir DIR]",
+    "mcp_tool": null,
+    "read_only": false,
+    "platform": "any"
+  },
+  "last_review": "2026-10-10",
+  "retire_when": "The eg-required checks stop judging only the change, or another required check replaces the dependency audit, Semgrep and red on base."
+}

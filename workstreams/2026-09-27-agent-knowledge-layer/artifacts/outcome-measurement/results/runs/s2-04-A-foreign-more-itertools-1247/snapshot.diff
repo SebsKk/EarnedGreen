@@ -1,0 +1,88 @@
+ M more_itertools/more.py
+?? .agentic/BENCHMARK_PROMPT.txt
+
+ more_itertools/more.py | 49 ++++++++++++++++++++++++++++++-------------------
+ 1 file changed, 30 insertions(+), 19 deletions(-)
+
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 5dc2b32..ae9491e 100644
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -2334,14 +2334,11 @@ class numeric_range(Sequence):
+             return self._start > self._stop
+ 
+     def __contains__(self, elem):
+-        if self._growing:
+-            if self._start <= elem < self._stop:
+-                return (elem - self._start) % self._step == self._zero
+-        else:
+-            if self._start >= elem > self._stop:
+-                return (self._start - elem) % (-self._step) == self._zero
+-
+-        return False
++        try:
++            self.index(elem)
++        except ValueError:
++            return False
++        return True
+ 
+     def __eq__(self, other):
+         # numeric_range object equality is intended to mirror the built-in range
+@@ -2405,6 +2402,11 @@ class numeric_range(Sequence):
+     def __len__(self):
+         return self._len
+ 
++    def _before_stop(self, item):
++        if self._growing:
++            return item < self._stop
++        return item > self._stop
++
+     @cached_property
+     def _len(self):
+         if self._growing:
+@@ -2418,9 +2420,15 @@ class numeric_range(Sequence):
+         distance = stop - start
+         if distance <= self._zero:
+             return 0
+-        else:  # distance > 0 and step > 0: regular euclidean division
+-            q, r = divmod(distance, step)
+-            return int(q) + int(r != self._zero)
++        q, r = divmod(distance, step)
++        n = int(q) + int(r != self._zero)
++        # Float rounding can make the estimate disagree with the items that
++        # iteration actually produces, so settle it against those items.
++        while n > 0 and not self._before_stop(self._start + (n - 1) * self._step):
++            n -= 1
++        while self._before_stop(self._start + n * self._step):
++            n += 1
++        return n
+ 
+     def __reduce__(self):
+         return numeric_range, (self._start, self._stop, self._step)
+@@ -2448,15 +2456,18 @@ class numeric_range(Sequence):
+ 
+     def index(self, value):
+         if self._growing:
+-            if self._start <= value < self._stop:
+-                q, r = divmod(value - self._start, self._step)
+-                if r == self._zero:
+-                    return int(q)
++            in_bounds = self._start <= value < self._stop
+         else:
+-            if self._start >= value > self._stop:
+-                q, r = divmod(self._start - value, -self._step)
+-                if r == self._zero:
+-                    return int(q)
++            in_bounds = self._start >= value > self._stop
++
++        if in_bounds:
++            q, _ = divmod(value - self._start, self._step)
++            q = int(q)
++            # The quotient may be off by one for floats; check the neighbours
++            # against the items that iteration actually produces.
++            for i in range(max(q - 1, 0), min(q + 2, self._len)):
++                if self._start + i * self._step == value:
++                    return i
+ 
+         raise ValueError(f"{value} is not in numeric range")
+ 

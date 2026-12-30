@@ -1,0 +1,111 @@
+{
+  "id": "finding-forcing-recipe-ingredients",
+  "type": "finding",
+  "title": "The measured loop lift needed a hard task, a valid instrument and forcing",
+  "summary": "Expecting a loop to lift work: release 0.6.2 names three necessary ingredients: a task hard enough that unaided agents fail, a valid instrument (relational predicates, not exact projections) and a loop over frozen mechanical predicates; dimensions every other arm neglected went green only under it.",
+  "status": "superseded",
+  "evidence": {
+    "strength": "measured-positive",
+    "detail": "Release 0.6.2 on globex-era-v3-gen4, 3 valid trials per arm: citation hygiene and block citations, neglected by every unforced arm, went green only under forcing and stayed at zero without the loop; the loop visibly iterated (red to green at iteration 2 in one trial). Easy tasks saturate (etl-skip scored 100 in every arm). Gen-3 exact projections zeroed real work, while gen-4 relational predicates reward partial work without pinning. The same recipe then replicated on portal-insights-era-v1."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "a check or retry loop around agent work might cost more and change nothing; what it needed to help: a task hard enough that agents fail, checks not pinned to one exact output, and checks frozen first",
+  "situations": [
+    "adding a retry and check loop around the agent and not sure it will change anything",
+    "the loop cost more tokens and the score was identical because the task was already easy",
+    "exact output snapshot checks gave zero credit to real partial work on the rework",
+    "validate the grading instrument: red on the old code, green on the reference and on another valid fix",
+    "the recording stub in the test harness pins quirks of the reference implementation",
+    "every arm ignored citation formatting until a frozen check forced it",
+    "the checks were written after the implementation and quietly fit whatever the agent did",
+    "deciding whether a self correction loop is worth it for this small CSV bug fix",
+    "measure baseline difficulty with one unaided attempt before planning the experiment"
+  ],
+  "concerns": [
+    "wide-rework",
+    "evaluation-validity",
+    "process-overhead"
+  ],
+  "phases": [
+    "plan",
+    "verify"
+  ],
+  "do": [
+    "Confirm difficulty first: a bare canary attempt should score clearly below the ceiling.",
+    "Validate the instrument before the campaign: red on the before state, green on the reference and on an independent valid variant, with partial credit rather than exact-output matching; that trio is necessary, not sufficient, so also check stubs and test doubles under the instrument for pinned reference quirks.",
+    "Run the loop against predicates frozen before implementation, so dimensions the agent would neglect cannot be skipped."
+  ],
+  "check": [
+    {
+      "text": "Each ingredient has recorded evidence (canary score, instrument admission result, frozen suite hash) before a lift is claimed.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "Necessity of each ingredient was shown on globex-era-v3-gen4 (with etl-skip for difficulty); portal-insights-era-v1 replicated the combined recipe; not shown sufficient in general.",
+    "The neglected-dimension observation comes from one task (globex-era-v3-gen4).",
+    "The before/after/alt admission trio did not catch over-constraint inside a recording stub on globex-dataflow-era-v1 (every arm flat at 43; lesson-instrument-pins-reference-quirks). Release 0.6.2 later names difficulty, not instrument validity or loop capability, as the scarce ingredient."
+  ],
+  "claims": [
+    {
+      "text": "The recipe, each ingredient necessary.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "The measured RECIPE, each ingredient necessary: hard task (easy ones saturate: etl-skip all-100) + VALID instrument (gen-3 exact projections zeroed real work; gen-4 relational rewards partial work without pinning) + loop with frozen mechanical predicates (without it the neglected dimensions stay at zero)"
+      },
+      "section_hash": "06a531eafc7ccf8e"
+    },
+    {
+      "text": "Neglected dimensions went green only under forcing.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "the universally-neglected dimensions (citation hygiene, block citations) going green ONLY under forcing"
+      },
+      "section_hash": "06a531eafc7ccf8e"
+    },
+    {
+      "text": "The loop visibly iterated.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "with the loop demonstrably iterating (red-to-green at iteration 2 in one trial)"
+      },
+      "section_hash": "06a531eafc7ccf8e"
+    },
+    {
+      "text": "The admission trio missed over-constraint in a recording stub.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "every arm flat at 43 because the recording stub served rows in the reference's column aliases and pinned the fix-invented watermark schema (the over-constraint class one layer down, invisible to the before/after/alt admission trio)"
+      },
+      "section_hash": "06a531eafc7ccf8e"
+    },
+    {
+      "text": "Difficulty is the scarce ingredient.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "difficulty - not instrument validity and not loop capability - is the scarce ingredient"
+      },
+      "section_hash": "06a531eafc7ccf8e"
+    }
+  ],
+  "related": [
+    "finding-forcing-loop-hard-families",
+    "lesson-easy-tasks-cannot-show-lift",
+    "deadend-single-reference-oracle-wide-rework",
+    "lesson-instrument-pins-reference-quirks"
+  ],
+  "superseded_by": "finding-forcing-loop-hard-families",
+  "covers": [
+    "finding-measured-recipe-three-ingredients",
+    "finding-neglected-dimensions-green-only-under-forcing",
+    "deadend-no-loop-neglected-dimensions-stay-zero",
+    "deadend-gen3-exact-projections-zeroed-work"
+  ],
+  "tool": null
+}

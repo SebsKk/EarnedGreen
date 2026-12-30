@@ -1,0 +1,156 @@
+{
+  "slice": "S4-lesson-tool",
+  "method": "Read Knowledge/AUTHORING.md, the brief and the fixer log; read all 16 cards, each claim's quote, and the code behind each stated behaviour (awbp.py cmd_evidence, _record_inspection, _answer_for_live_task, record_state_current, cmd_check, sweep_remedy, cmd_probe, lite_next, lite_hint, cmd_demo; prepare_context.resolve_models; pre_submit_gate _calibration and the no-anchor warning; mcp_capabilities h_check_calibration; oracle_cli cmd_guards and cmd_evaluate; diff_oracle _token, _streams and evaluate; tools/agentic.ps1). Versions read: awbp evidence with subcommands inspected, requirement, ambiguity, run, done and list (2026-09-29 evening); diff_oracle with _token (captures mixing types). Numbers checked in manifest release deltas 0.6.3 to 0.6.9 and BENCHMARKS.md. Ran in a sandbox folder under the system temp dir (HOME, USERPROFILE, TEMP, TMP, LOCALAPPDATA, APPDATA, AWBP_ANCHOR_DIR inside it), from folders outside the checkout on throwaway no-git repositories, removed afterwards: knowledge check (twice); calibration_gate --good/--hollow (0, 2), --config --output (2, file written); api_catalog --repo --out (0) and on a tree without FastAPI (1); awbp demo (0), demo.py --json; status before init (2), init (0 GREEN), init --no-verify (0), init on a red suite (1 NOT READY); task with --state-lives-in (0), --strategy with a short reason (2) and a long one (0), no-text --state-lives-in blank (2) and answered (0), second task (3), status and status --json (live); check GREEN (0), symbol-sweep RED (1), evidence inspected empty note (2) and noted (0), check (0), evidence list (0); probe EARNED (0), NOT EARNED (1), NOTHING TO PROBE (1), --max-hunks 1 (0, EARNED FOR THE PROBED HUNKS ONLY); author (0); admit (1 with only an import-red check, 0 admitting 1 of 2); the pre-submit gate with powershell -NoProfile -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1 (1 with no proof, 0 after admit); after the gate PASS finished the task, no-text --state-lives-in and --strategy (2) and evidence inspected (2); adversary brief (0) and a reply giving suite-defeated (1); a lite task on an uninitialised repo (init ran, 0), probe, check, admit and adversary in it (2), task --finish (0), --force-mode standard (0, archived); oracle_cli guards and evaluate from bash and Windows PowerShell 5.1 with \"{python}\"; agentic.ps1 doctor, init.ps1 -WhatIf, agentic.ps1 init and route with -NoProfile from an empty folder (all 0, the repository's CLAUDE.md kept its own lines). Not run: pwsh forms (not installed), bash run-pre-submit.sh, MCP tools on sandbox paths, harness-checks.json, --max-baseline-bytes, --archive-anyway, the advisory route, the anchor-deletion gate case (read in code instead). No git; nothing edited but this file.",
+  "cards": [
+    {
+      "id": "lesson-execute-instructions-on-unseen-repo",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": ""
+    },
+    {
+      "id": "lesson-instrument-wrong-more-than-work",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": ""
+    },
+    {
+      "id": "lesson-trace-the-whole-chain",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": ""
+    },
+    {
+      "id": "lesson-unmeasured-mechanism-ships-disabled",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": ""
+    },
+    {
+      "id": "tool-agentic-dispatcher",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": ""
+    },
+    {
+      "id": "tool-api-catalog",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": ""
+    },
+    {
+      "id": "tool-awbp-adversary",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": ""
+    },
+    {
+      "id": "tool-awbp-demo",
+      "ok": true,
+      "problems": [],
+      "advisory": [
+        "do: python -B <earned-green>/awbp/demo.py --json prints the whole prose demo on stdout and the JSON object last, so json.load of its stdout fails; python -B <earned-green>/awbp/awbp.py demo --json gives one JSON object on stdout (prose on stderr). Consider naming the awbp form for the machine-readable summary."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-awbp-init",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": ""
+    },
+    {
+      "id": "tool-awbp-probe",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": ""
+    },
+    {
+      "id": "tool-awbp-status",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": ""
+    },
+    {
+      "id": "tool-awbp-task",
+      "ok": true,
+      "problems": [],
+      "advisory": [
+        "claims[25] (the fixer's own proposal): record_state_current's first docstring line ('with no task text: answer the state') carries 'no task text' more exactly than the quoted second line."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-calibration-gate",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": ""
+    },
+    {
+      "id": "tool-awbp-check",
+      "ok": false,
+      "problems": [
+        "C1: python -B <earned-green>/awbp/awbp.py knowledge check prints 'FAIL tool-awbp-check: claims[10]: source section changed since it was reviewed' (awbp/awbp.py > cmd_evidence, which gained the ambiguity, run and done handlers while this audit ran) and 'FAIL tool-awbp-check: claims[16]: source section changed' (awbp/awbp.py > cmd_check, which now prints sweep_remedy naming evidence inspected). Both quotes are still present and both claims still hold: in a sandbox, evidence inspected on a finished task exited 2 with 'Evidence is recorded only for a live task: recording it for this one would make it live again.', an empty note exited 2, and a noted inspection turned a symbol-sweep RED (exit 1) into GREEN (exit 0)."
+      ],
+      "advisory": [],
+      "fix": "No text change: re-read awbp/awbp.py cmd_evidence and cmd_check and run knowledge ack tool-awbp-check once the evidence code has settled."
+    },
+    {
+      "id": "tool-awbp-author-admit",
+      "ok": false,
+      "problems": [
+        "C1: the final knowledge check prints 'FAIL tool-awbp-author-admit: claims[9]' (awbp/pre_submit_gate.py > _verification_loop) and 'claims[10]' (START-HERE.md > 6. Run the pre-submit gate): both sections changed after the fixer's ack. Quotes still present and claims still hold: the no-anchor WARNING still says the suite was verified 'against .agentic/enforcement.json alone, which cannot catch' the deletion; step 6 proof 1 still reads '1. A check that exercises the requirement and names it with \"requirement_ref\": \"<id>\"'. Sandbox run: admit of one assertion-red check and one vacuous check exited 0, admitted 1 of 2 (rejected total-vacuous); an import-error-red check alone was 'suspicious' and admit exited 1; after admit the pre-submit gate exited 0 PASS with the admitted check as the requirement's proof (it had exited 1, no proof, before)."
+      ],
+      "advisory": [
+        "Code, not card: admit with a reply-file path that does not exist exits 1 with a Python traceback instead of a usage message."
+      ],
+      "fix": "No text change: re-read the two sections and run knowledge ack tool-awbp-author-admit once START-HERE step 6 and pre_submit_gate have settled."
+    },
+    {
+      "id": "lesson-verify-refactor-by-differential",
+      "ok": false,
+      "problems": [
+        "C7/C8 do[0] and do[1]: the card says the capture prints {\"input_id\": [\"output piece\", ...]} and that python -B <earned-green>/awbp/oracle_cli.py evaluate --pins <pins.json> --tree <repo> 'exits 0 when every pinned stream is unchanged'. With today's diff_oracle (captures may mix strings, numbers, null and objects) that is false for any non-string piece: on an unchanged tree guards exited 0 with 2 pins and evaluate then exited 1 with every pin red, for a capture of numbers, of null and of objects each (output {\"green\": false, \"red\": [\"d-0::guard-seq\", ...]}); a strings-only capture exited 0. Cause in code: oracle_cli.cmd_guards pins the raw stream as expected, while diff_oracle.evaluate first turns each non-string value into JSON text (_streams, _token), so [90.0] never equals [\"90.0\"]. The card's do cannot hold as written for such a capture."
+      ],
+      "advisory": [
+        "The same defect reaches any card that runs oracle_cli guards then evaluate (other slices) and harness derived checks whose pins came from guards; the lead should open an issue."
+      ],
+      "fix": "Preferred: fix oracle_cli.cmd_guards to pin the tokenized stream (diff_oracle._streams(first)[input_id], and compare the two runs on tokens), with a test seen failing first; then no card change. Otherwise add to limits: 'oracle_cli guards pins a stream as captured while evaluate compares string tokens, so a capture whose pieces are numbers, null or objects is red on evaluate even when nothing changed (issue-<id>); print every piece as a string.'"
+    }
+  ],
+  "summary": {
+    "n": 16,
+    "ok": [
+      "lesson-execute-instructions-on-unseen-repo",
+      "lesson-instrument-wrong-more-than-work",
+      "lesson-trace-the-whole-chain",
+      "lesson-unmeasured-mechanism-ships-disabled",
+      "tool-agentic-dispatcher",
+      "tool-api-catalog",
+      "tool-awbp-adversary",
+      "tool-awbp-demo",
+      "tool-awbp-init",
+      "tool-awbp-probe",
+      "tool-awbp-status",
+      "tool-awbp-task",
+      "tool-calibration-gate"
+    ],
+    "not_ok": [
+      "tool-awbp-check",
+      "tool-awbp-author-admit",
+      "lesson-verify-refactor-by-differential"
+    ],
+    "not_audited": []
+  }
+}

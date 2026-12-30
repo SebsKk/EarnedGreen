@@ -1,0 +1,131 @@
+{
+  "id": "tool-handoff-check",
+  "type": "tool",
+  "title": "Validate a handoff record before resuming or handing off",
+  "summary": "tools/handoff-check.ps1 validates an Earned Green handoff record: required fields, an actionable next_action, no duplicate decision ids, not stale, and no 'complete' status with open requirements.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "preflight checks workstreams/current.json only when its target is the Earned Green checkout, and never fails it for age. Read-only; exit 2 with the errors listed (a stale in-progress record is one of them unless -StaleIsWarning moves it to warnings, exit 0). Not measured."
+  },
+  "tier": "reference",
+  "scope": "earned-green-internal",
+  "applies_when": "resuming or handing off Earned Green work recorded in a handoff file",
+  "concerns": [
+    "context-loss"
+  ],
+  "phases": [
+    "handoff",
+    "orient"
+  ],
+  "do": [
+    "powershell -ExecutionPolicy Bypass -File <earned-green>/tools/handoff-check.ps1 -HandoffPath <handoff> [-MaxAgeHours 168] [-StaleIsWarning] (pwsh -File on macOS, Linux and WSL); -StaleIsWarning reports an old in-progress, blocked or awaiting-review record under warnings with exit 0 instead of as an error. Over MCP, eg_handoff_check validates workstreams/current.json only, without -StaleIsWarning."
+  ],
+  "check": [
+    {
+      "text": "handoff-check reports valid true for the record being resumed.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Checks structure, length and age, not whether next_action is right; needs PowerShell."
+  ],
+  "claims": [
+    {
+      "text": "A stale in-progress handoff is an error (exit 2) by default.",
+      "source": {
+        "path": "awbp/tests/test_org_platform_tools.py",
+        "locator": "test_handoff_and_preflight",
+        "quote": "handoff-check: an old in-progress handoff still fails by default (exit 2)"
+      },
+      "section_hash": "07215fc91b468d85"
+    },
+    {
+      "text": "-StaleIsWarning reports the age as a warning, with exit 0.",
+      "source": {
+        "path": "awbp/tests/test_org_platform_tools.py",
+        "locator": "test_handoff_and_preflight",
+        "quote": "handoff-check -StaleIsWarning: exit 0, valid, the age reported as a warning"
+      },
+      "section_hash": "07215fc91b468d85"
+    },
+    {
+      "text": "preflight checks this checkout's handoff and never fails it for age.",
+      "source": {
+        "path": "awbp/tests/test_org_platform_tools.py",
+        "locator": "test_handoff_and_preflight",
+        "quote": "preflight on this checkout checks the handoff and never fails it for age"
+      },
+      "section_hash": "07215fc91b468d85"
+    },
+    {
+      "text": "eg_handoff_check validates workstreams/current.json, starting with required fields.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "SPECS",
+        "quote": "Before continuing someone else's work: validates workstreams/current.json (required"
+      },
+      "section_hash": "fe7304d18624504c"
+    },
+    {
+      "text": "It also checks an actionable next_action, duplicate decision ids and staleness, and a complete status with something open.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "SPECS",
+        "quote": "fields, an actionable next_action, duplicate decision ids, staleness, complete with"
+      },
+      "section_hash": "fe7304d18624504c"
+    },
+    {
+      "text": "What a complete status is checked against is open requirements.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "SPECS",
+        "quote": "open requirements) and returns its next action."
+      },
+      "section_hash": "fe7304d18624504c"
+    },
+    {
+      "text": "preflight on another repository does not check the handoff (INFO).",
+      "source": {
+        "path": "awbp/tests/test_org_platform_tools.py",
+        "locator": "test_handoff_and_preflight",
+        "quote": "preflight on another repository: current-workstream is INFO, not checked"
+      },
+      "section_hash": "07215fc91b468d85"
+    },
+    {
+      "text": "eg_handoff_check reads workstreams/current.json of the Earned Green checkout.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "h_handoff_check",
+        "quote": "path = REPO / \"workstreams\" / \"current.json\""
+      },
+      "section_hash": "62c9548bb0af85d9"
+    },
+    {
+      "text": "eg_handoff_check passes only -HandoffPath to handoff-check.ps1.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "h_handoff_check",
+        "quote": "return run_powershell(\"eg_handoff_check\", \"tools/handoff-check.ps1\", [(\"-HandoffPath\", str(path))])"
+      },
+      "section_hash": "62c9548bb0af85d9"
+    }
+  ],
+  "related": [
+    "rule-keep-state-resumable",
+    "tool-eg-preflight"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-ps1-handoff-check"
+  ],
+  "tool": {
+    "cli": "powershell -ExecutionPolicy Bypass -File <earned-green>/tools/handoff-check.ps1 -HandoffPath F [-MaxAgeHours N] [-StaleIsWarning]",
+    "mcp_tool": "eg_handoff_check",
+    "read_only": true,
+    "platform": "windows"
+  },
+  "last_review": "2026-10-03"
+}

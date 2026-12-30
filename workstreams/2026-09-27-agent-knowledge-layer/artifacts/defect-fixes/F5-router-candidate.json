@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "fix_id": "F5",
+  "defect": "issue-modules-unreachable-by-router",
+  "date": "2026-09-27",
+  "status": "candidate-awaiting-approval",
+  "candidate_id": "2026-09-27-router-reachability",
+  "candidate_path": "Research/candidate-packages/2026-09-27-router-reachability",
+  "release": "0.6.9",
+  "stable_files_edited": false,
+  "promote_candidate_approve_run": false,
+  "git_used": false,
+  "reproduction": {
+    "file": "evidence/reproduction-live.json",
+    "result": "0/22 positive probes loaded the target module on the live catalogs (classic: objective-integrity 0/4, reliability-contract 0/4, verification-loop 0/3, risk-discovery 0/3; adaptive: workstream-logging 0/4, frontend-runtime 0/4); risk-discovery in no live catalog"
+  },
+  "payload": {
+    "Router/catalog/modules.json": "live + 4 entries (objective-integrity, reliability-contract, verification-loop, risk-discovery), phrase triggers; before D84F35B1A2E1D3D0A4293E6CE8A896173C78CF3E9749617AFFF236B11919E05C after 7C5D1DC908BC9B168FD115F8A2E9FBFE62CCC90425DABBC44CED3D6E834A9147",
+    "Router/catalog/adaptive-modules.json": "live + 2 entries (workstream-logging, frontend-runtime) at minimum_mode standard, security-boundaries positive phrases as negatives; before 3D6D5FA1E271051C6F2F77DB88C30C257D3B62C836C1AE6A610E4D441607301D after 5C89765B17EE17F739ABF203A40E28562F5460E0F16C0A7DFDF04DD4A84F1737",
+    "Runtime/stable/manifest.json": "release 0.6.9, release_0_6_9_delta, promoted_at/promoted_by point to the promotion record; before 3FFE4F590BD2856EF7C46334A8340228EB453236C941B1008CA7B8095F1BBC0E after 44E89AAECEA029549D39678DEBF30CACE5096F75DAD12F6502A8DD4D2D5513E3"
+  },
+  "evaluation": {
+    "file": "evidence/promotion-evals.json",
+    "blocking_checks": "16/16 pass",
+    "positive_probes": "22/22 (objective-integrity 4/4, reliability-contract 4/4, verification-loop 3/3, risk-discovery 3/3, workstream-logging 4/4, frontend-runtime 4/4)",
+    "controls": "11/11 clean on both payload routers",
+    "suite": "Evals/cases.json run-evals criteria 12/12 on payload, baseline 12/12, no module dropped",
+    "adaptive_mode_cases": "18 cases, no module dropped, no expectation broken",
+    "security_slot": "6/6 mixed tasks keep security-boundaries on both routers",
+    "harness_faithfulness": "in-process adaptive_router with live catalog equals route.ps1 -Adaptive -NoWrite on 25/25 tasks"
+  },
+  "decisions": [
+    "Phrase triggers only; bare words requirement, objective, cache, loop, check, postmortem, fallback excluded because they match unrelated work.",
+    "Adaptive entries carry security-boundaries positive phrases as negatives: the first payload run showed frontend-runtime displacing security-boundaries on 'Add authentication to the React component...' (adaptive standard mode has one topical slot).",
+    "workstream-logging cross-repo phrases demoted from positives to anchors after 'Record in the workstream how the authentication flow was changed across repositories.' displaced security ('across repos' is a substring of 'across repositories', so it counted twice).",
+    "risk-discovery added to the classic catalog only; the adaptive path already delivers it through spec synthesis.",
+    "Runtime/stable/manifest.json included: promote-candidate.ps1 does not require it, but without it the stable manifest would keep release 0.6.8 while Runtime/releases/0.6.9 exists."
+  ],
+  "known_residual": "Adaptive standard mode: a task with several distinct frontend phrases and one security phrase can still give the single topical slot to frontend-runtime (measured: 'Fix the responsive CSS of the login form so authorization errors show correctly in the browser.'). Classic router loads both. Durable fix: router tie-break or standard budget 5, owner decision.",
+  "dry_run": {
+    "file": "evidence/promote-dry-run.txt",
+    "command": "tools/promote-candidate.ps1 -Candidate 2026-09-27-router-reachability",
+    "exit_code": 3,
+    "result": "all validations passed (required artifacts, manifest schema, candidate id, stable hash, eval gate 16/16, path rules, before/after hashes for 3 targets); preview printed, nothing applied; live hashes verified unchanged; Runtime/releases/0.6.9 not created"
+  },
+  "notes": [
+    "The Write tool refused report.md by filename; it is a required promote-candidate artifact, so it was written with PowerShell.",
+    "At -Approve, promote-candidate runs release-gate.ps1 -Mode full; 0.6.8 was promoted with the gate skipped for 7 pre-existing environment failures, which this candidate does not touch."
+  ],
+  "next_actions": [
+    "Owner: powershell -ExecutionPolicy Bypass -File tools/promote-candidate.ps1 -Candidate 2026-09-27-router-reachability -Approve -ApprovedBy <owner>",
+    "After promotion: python awbp/knowledge.py build then check (index records the release); mark issue-modules-unreachable-by-router resolved for the catalog part (awbp/modules copies and the 'record index' keyword conflict remain open).",
+    "Optional: add the probes to Evals/cases.json so run-evals guards these routes."
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "reviewer": "review 2 (independent, 2026-09-30); scope as briefed, items the second reader confirmed were not redone",
+  "scope_done": [
+    "1. Read and assessed Evals/isolation/seccomp_filter.py, Evals/isolation/proof/probe.py, Evals/isolation/proof/driver.sh, Evals/isolation/wsl-sandbox.sh, Evals/isolation/wsl-sandbox-inner.sh, Evals/test-wsl-isolation.ps1, Evals/adapters/providers/invoke-codex-wsl.ps1, the isolation parts of tools/release-gate.ps1, setup.ps1 and Setup/bootstrap/setup.ps1, and awbp/tests/test_org_sandbox.py.",
+    "1a. Interop closure: the filter denies socket() for every family but AF_INET and AF_INET6 (so AF_UNIX and AF_VSOCK=40 get EPERM), denies pidfd_getfd (438) and process_madvise (440) on x86_64 and aarch64 (numbers match the kernel tables), denies other ABIs and x32, returns ENOSYS for clone3; the relay filter adds only AF_UNIX. /run is an empty tmpfs, /init and /mnt are not bound, WSL_INTEROP is cleared, /usr/lib/wsl is covered. Confirmed, with one condition (see high_or_medium 1).",
+    "1b. Proof honesty: every one of the 17 fields in test-wsl-isolation.ps1 starts untested and passes only on a prop line; passed needs driver exit 0, no fail and no untested; the probe records a crashed step as a failure; the driver never passes a field from the outside alone. Confirmed, except windows_launch_blocked (see high_or_medium 2) and the lows below.",
+    "1c. Fail closed: bwrap, socat and python3 are each checked and missing ones are named with 'Install with: sudo apt-get install -y ...', exit 69; a home-folder shim is refused; no unshare fallback; seccomp support, a bwrap smoke run and --clearenv are required before anything starts. Confirmed by reading and by the live test (nodeps and homeshim cases).",
+    "2. Ran awbp/tests/test_org_sandbox.py: 162 passed, 0 failed (SKIP: bubblewrap and socat not installed, live proof not run). test_org_platform_eol.py: 10 passed, 0 failed (SKIP: Git bash ignores CR). test_org_platform_wslpath.py: 17 passed, 0 failed (SKIP: live proof from a non-ASCII path, bubblewrap and socat missing).",
+    "3. Ran egress_proxy.py in WSL on tcp:127.0.0.1 with the shipped allowlist and curl --max-time 10: api.openai.com and chatgpt.com reached (real TLS answers 421 and 403 from the hosts); example.com refused at CONNECT with 403; plain http refused with 403; CONNECT chatgpt.com with SNI api.openai.com refused ('the ClientHello names api.openai.com, not the CONNECT host'); CONNECT chatgpt.com with SNI discord.com refused the same way. Proxy stopped by PID and verified gone.",
+    "4. Three fixes put back one at a time in scratch copies of Evals/isolation (suite run on each copy): relay filter also allowing AF_VSOCK: CAUGHT (2 checks, both architectures); socat missing no longer refused: CAUGHT (the home-shim case, exit 5 instead of 69); SNI accepted when it is any allowlisted host instead of equal to the CONNECT host: MISSED (162 passed). Baseline copy: 162 passed.",
+    "5. Swept the changed sandbox files, the three test files, Setup/README.md and this artifacts folder for machine paths (user names, C:/Users, /mnt/c/Users, /home/<user>, OneDrive, Desktop): none, except the stub value '/home/stub' in test_org_platform_wslpath.py, which is a fixture, not a machine path."
+  ],
+  "high_or_medium": [
+    {
+      "severity": "medium",
+      "property": "1a WSL interop closure (and relay protection)",
+      "problem": "The closure rests on Yama ptrace_scope >= 1, which the wrapper never checks. bwrap's PID-1 init in the sandbox (the reaper bwrap forks before running the inner script) runs with no seccomp filter, the same uid and no capabilities, and is not a descendant of the command. With ptrace_scope 0 (Fedora's default, and any machine that sets it) the command could open /proc/1/mem for writing (seccomp cannot see that path) and run code in an unfiltered process that may make AF_VSOCK and AF_UNIX sockets, the Windows launch route. DESIGN.md states the ptrace_scope 0 limit only for the relay, which at least keeps its own filter; PID 1 has none. The probe's relay_protected field checks only processes named socat, never PID 1.",
+      "evidence": "wsl-sandbox.sh has no ptrace_scope check; wsl-sandbox-inner.sh comment and DESIGN.md Limits rely on 'ptrace_scope 1 (the Ubuntu and WSL default)'; this machine's value is 1 only because Ubuntu ships /etc/sysctl.d/10-ptrace.conf. probe.py relay() collects PIDs whose comm is socat. Not run live (bubblewrap not installed here).",
+      "fix": "In wsl-sandbox.sh refuse with exit 69 when /proc/sys/kernel/yama/ptrace_scope is missing or 0, naming the sysctl; in probe.py add PID 1 (bwrap's init) to the /proc/<pid>/mem write check so the proof fails if it is ever writable; add a live-test case and a mutation (drop the check) to test_org_sandbox.py."
+    },
+    {
+      "severity": "medium",
+      "property": "1b proof honesty (windows_launch_blocked)",
+      "problem": "windows_launch_blocked can pass without a Windows program having been tried. The real-program check runs only when the driver finds /mnt/c/Windows/System32/whoami.exe (a hard-coded path; a machine whose wsl.conf automount root is not /mnt, or a copy that fails, silently skips it). The remaining launch check, the 128-byte MZ stub, cannot fail: run outside any sandbox with interop open, it exits 1, so it passes either way.",
+      "evidence": "driver.sh: 'if [[ -f /mnt/c/Windows/System32/whoami.exe ]]; then cp ... && common+=(AGENTIC_PROBE_WINEXE=...)'; probe.py windows_launch(): the real check is under 'if real:'. Live here: an MZ stub run in WSL with WSL_INTEROP set gave 'stub exit=1'.",
+      "fix": "In driver.sh find System32 through the drvfs/9p mounts already collected in winmounts (or wslpath -u of %SystemRoot% via cmd.exe outside the sandbox) instead of /mnt/c; when this is WSL (/proc/sys/fs/binfmt_misc/WSLInterop exists) and no Windows program could be staged, emit 'prop.windows_launch_blocked=fail: no Windows program was staged, so the launch was not tried'. Drop the MZ stub or keep it only as a note, since it cannot fail."
+    }
+  ],
+  "deferred_low": [
+    "Test gap: the SNI check is not pinned against an SNI that is a different allowlisted host. Putting back 'accept any allowlisted SNI' was MISSED by test_org_sandbox.py (162 passed). Security impact is small (the SNI still has to be allowlisted), but add a test: CONNECT chatgpt.com with SNI api.openai.com must be refused. The live proxy refuses it today.",
+    "probe.py relay(): when pidfd_open fails the pidfd_getfd check is skipped with nothing recorded, so relay_protected can pass without that check; record a failure when pidfd_open returns -1.",
+    "probe.py main(): a step that crashes part way records probe_<name> (probe_<lambda> for private_home) as failed, but the property's own field keeps any checks recorded before the crash and shows pass. The overall report still fails; better to mark the step's property fail too.",
+    "tools/release-gate.ps1 Run-JsonTest: a skipped wsl-isolation report (no WSL) counts as passed=true in the gate; the summary says 'skipped, nothing checked', so it is labelled, but it is a green row that checked nothing.",
+    "The fail-closed field in driver.sh tests only 'all three absent'; the socat-only and bwrap-only cases are covered by the wrapper's code and the home-shim live test, not by the proof."
+  ],
+  "needs_live_test": [
+    "Everything inside a real bwrap sandbox (bubblewrap and socat are not installed in this machine's Ubuntu): the 17 fields of Evals/test-wsl-isolation.ps1.",
+    "Whether bwrap's PID-1 init is dumpable and its /proc/1/mem writable by the command under ptrace_scope 0 (medium 1), and refused under ptrace_scope 1.",
+    "windows_launch_blocked with a real Windows program on a machine whose C: drive is not at /mnt/c.",
+    "Codex traffic (HTTP and WebSocket) through the SNI check; bwrap 0.6 (no --disable-userns) and 0.4 (refused)."
+  ]
+}

@@ -1,0 +1,170 @@
+{
+  "id": "definition-adversary-verdicts",
+  "type": "definition",
+  "title": "Adversary verdicts: checks-held, suite-defeated, no-divergence, inconclusive",
+  "summary": "Reading the verdict of an attack on the frozen checks: in Earned Green's adversary step only suite-defeated (suite green, a witness shows different behaviour) shows a hole; checks-held (attack failed a check), no-divergence (green attack, nothing observable separates it) and inconclusive prove less.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Setup/earned-green.md (release 0.5.0 mechanics). Inconclusive covers a nondeterministic or broken witness and an unusable response. In one end-to-end run an attack defeated a suite that was admitted and earned; CAPABILITIES.md lists the adversary as wired and unmeasured."
+  },
+  "tier": "reference",
+  "scope": "portable",
+  "applies_when": "an adversary attack on the tests came back and it is unclear whether it showed a hole: only suite defeated does, while checks held, no divergence and inconclusive prove less (Earned Green adversary verdicts)",
+  "situations": [
+    "the adversary attack passed every test but I cannot tell if that means the suite has a hole",
+    "an attacker subagent wrote a wrong implementation and the tests still went green; is that a real gap",
+    "the attack failed one check, but it was a lint check unrelated to the feature we changed",
+    "the witness script gave different output on each run, so the attack result settled nothing",
+    "reporting that the test suite survived an attack as proof the tests are complete",
+    "the attempt to break the parser came back with no observable difference from the real code",
+    "deciding whether a red team attack on our pricing tests counts as finding a hole or not",
+    "the attack reply was malformed and unusable, yet the summary says the checks held"
+  ],
+  "concerns": [
+    "misjudging-checks",
+    "honest-reporting"
+  ],
+  "phases": [
+    "verify",
+    "report"
+  ],
+  "do": [
+    "Read no-divergence as: the attack passed every frozen check but nothing observable separated it from the real implementation, so no hole was shown.",
+    "Read inconclusive (nondeterministic witness, broken witness or unusable response) as an attack that settled nothing either way.",
+    "Only suite-defeated demonstrates a hole; tool-awbp-adversary gives what to do on suite-defeated and checks-held."
+  ],
+  "check": [],
+  "limits": [
+    "checks-held means only that this one attack failed; read which checks caught it, since an attack that died on a check unrelated to the task proves little. No verdict certifies the suite; the adversary bounds it."
+  ],
+  "claims": [
+    {
+      "text": "The four verdicts.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "3. Adversarial review — and the part that needed solving",
+        "quote": "Verdicts: `checks-held` · `suite-defeated` · `no-divergence` (green attack, nothing observable"
+      },
+      "section_hash": "8635dd6f8e6eab99"
+    },
+    {
+      "text": "What inconclusive covers.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "3. Adversarial review — and the part that needed solving",
+        "quote": "separates it) · `inconclusive` (nondeterministic witness, broken witness, unusable response). An"
+      },
+      "section_hash": "8635dd6f8e6eab99"
+    },
+    {
+      "text": "The adversary bounds the suite and does not certify it.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "What this does not do, stated plainly",
+        "quote": "**The adversary bounds the suite, it does not certify it.** `checks-held` means *this attack*"
+      },
+      "section_hash": "233a532146617c02"
+    },
+    {
+      "text": "checks-held means this attack failed; read which check caught it, since an attack can die on something unrelated to the task.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "What this does not do, stated plainly",
+        "quote": "failed. Read which check caught it: an attack that died on something unrelated to the task"
+      },
+      "section_hash": "233a532146617c02"
+    },
+    {
+      "text": "The harness establishes that the frozen suite is green on the attack and the witness observably diverges.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "3. Adversarial review — and the part that needed solving",
+        "quote": "> the frozen suite is **green** on the attack, **and** the witness **observably diverges** between"
+      },
+      "section_hash": "8635dd6f8e6eab99"
+    },
+    {
+      "text": "The divergence is between the attack and the real implementation.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "3. Adversarial review — and the part that needed solving",
+        "quote": "> the attack and the real implementation"
+      },
+      "section_hash": "8635dd6f8e6eab99"
+    },
+    {
+      "text": "Then the suite provably cannot distinguish two programs that behave differently.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "3. Adversarial review — and the part that needed solving",
+        "quote": "Then the suite provably cannot distinguish two programs that behave differently, and at most one"
+      },
+      "section_hash": "8635dd6f8e6eab99"
+    },
+    {
+      "text": "That is a demonstrated hole, not an accusation.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "3. Adversarial review — and the part that needed solving",
+        "quote": "of them satisfies the requirement. That is a demonstrated hole, not an accusation."
+      },
+      "section_hash": "8635dd6f8e6eab99"
+    },
+    {
+      "text": "In one end-to-end run a clean-context author's check was admitted 1/1.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "Evidence",
+        "quote": "a clean-context author's check was admitted 1/1"
+      },
+      "section_hash": "3bb401799ebb0c68"
+    },
+    {
+      "text": "In that run the implementation went GREEN.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "Evidence",
+        "quote": "so the baseline red was an assertion, exactly as briefed. The implementation went GREEN and the"
+      },
+      "section_hash": "3bb401799ebb0c68"
+    },
+    {
+      "text": "The probe said EARNED, and a real adversary then defeated that suite.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "Evidence",
+        "quote": "probe said EARNED. A real adversary then **defeated that suite**: it hard-coded the three asserted"
+      },
+      "section_hash": "3bb401799ebb0c68"
+    },
+    {
+      "text": "CAPABILITIES.md lists check_adversary under wired, unmeasured: no measurement, awbp adversary, opt-in.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "C. Wired, unmeasured",
+        "quote": "| **`check_adversary`** — can a different implementation pass all the checks? | no | — | `awbp adversary`, opt-in |"
+      },
+      "section_hash": "00bd490352a09c3b"
+    },
+    {
+      "text": "Setup/earned-green.md states release 0.5.0 mechanics, which the current Stable release still names authoritative.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "Earned green: when a green counts",
+        "quote": "*Release 0.5.0. The current Stable release still names these mechanics authoritative"
+      },
+      "section_hash": "384cfbb83e876bf9"
+    }
+  ],
+  "related": [
+    "tool-awbp-adversary",
+    "lesson-attack-the-suite-with-a-witness"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "definition-adversary-verdicts"
+  ],
+  "tool": null,
+  "placement": "harness"
+}

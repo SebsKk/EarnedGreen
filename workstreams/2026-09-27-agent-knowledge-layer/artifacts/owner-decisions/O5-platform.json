@@ -1,0 +1,306 @@
+{
+  "owner": "O5 PowerShell, platform, setup",
+  "round": "org-readiness 2026-09-28 (PLAN.md in ../org-readiness)",
+  "rules_kept": "Edited only *.ps1 (tools/, Evals/, Setup/, awbp/awbp.ps1), *.sh, .claude/settings.json, Claude/templates/, Codex/templates/, Claude/hooks/ (new launchers), .gitignore, .gitattributes (new), tools/_python.ps1 (new), awbp/tests/test_org_platform_{hooks,eol,tools}.py (new). No Stable, no Knowledge/data/cards. Runs with HOME/USERPROFILE/AWBP_ANCHOR_DIR in scratch folders; scratch files only in the session scratchpad. No git command was run on the repository; two slips are disclosed under 'disclosures'.",
+  "items": [
+    {
+      "id": 1,
+      "title": "Portable, fail-closed safety hooks",
+      "status": "done",
+      "what": "Claude: both PreToolUse commands are now `cd \"${CLAUDE_PROJECT_DIR}/Claude/hooks\"; . ./<hook>.cmd; exit $LASTEXITCODE` (live .claude/settings.json and Claude/templates/settings.json, kept equal). The <hook>.cmd files are sh/cmd polyglots: POSIX sh (macOS/Linux sh -c, WSL, Git Bash) runs their ':;' lines, which run `sh ./run-hook.sh <hook>.ps1`; PowerShell (Claude Code on Windows without Git Bash) runs the .cmd through cmd, which skips ':;' lines as labels and calls run-hook.cmd (a .cmd is not subject to the execution policy, a dot-sourced .ps1 would be). run-hook.sh / run-hook.cmd run the unchanged .ps1 hook with powershell, else pwsh (Windows PowerShell first, as before), and exit 0 only when the hook exited 0: no PowerShell, a missing hook or a crash (exit 1/127) all exit 2 with the reason on stderr ('Install PowerShell 7 (pwsh): https://aka.ms/install-powershell'). Every sh line in the .cmd shims ends in a comment, so a CR cannot reach sh. Codex template: `command` (POSIX session shell) and `command_windows` (PowerShell on Windows, documented override) both locate .codex/hooks from `git rev-parse --show-toplevel` (the Codex docs' recommendation) instead of the session cwd, and fail closed with a message when the root, launcher or PowerShell is missing; Codex/templates now ships run-hook.sh and run-hook.cmd (byte-identical to Claude/hooks, checked).",
+      "files": [
+        ".claude/settings.json",
+        "Claude/templates/settings.json",
+        "Claude/hooks/run-hook.sh (new)",
+        "Claude/hooks/run-hook.cmd (new)",
+        "Claude/hooks/protect-files.cmd (new)",
+        "Claude/hooks/block-dangerous-command.cmd (new)",
+        "Codex/templates/config.toml",
+        "Codex/templates/run-hook.sh (new)",
+        "Codex/templates/run-hook.cmd (new)",
+        "Evals/test-security-hooks.ps1",
+        "awbp/tests/test_org_platform_hooks.py (new)"
+      ],
+      "tests": "Evals/test-security-hooks.ps1: the original 25 cases unchanged and passing, plus 29 launcher cases and a checkout-unchanged case = 55/55 (configured commands run by sh and by the PowerShell hook shell from a cwd outside the repo, allow 0 / block 2 with the hook's own reason, no-PowerShell PATH -> 2 + install message for sh, cmd and both Codex commands, crash and missing hook -> 2, Codex from a subdirectory with a stand-in git, template = live, Codex launchers identical). awbp/tests/test_org_platform_hooks.py: 55/55 on Windows, 36 passed + 7 SKIP lines in WSL (no PowerShell there: every fail-closed case runs).",
+      "red_before_green": "Bite tree (scratch copy with the pre-round files): test_org_platform_hooks 35 failed on Windows, 29 failed in WSL (Codex POSIX exit 127 'powershell: not found'). Directly in WSL: the ORIGINAL Claude command exits 127 (fail open), the new one exits 2 with the install message.",
+      "residual": "Both harnesses let a TIMED-OUT hook through (documented); a launcher file deleted from the checkout under the PowerShell hook shell also falls through (exit $LASTEXITCODE of nothing = 0). Codex versions whose Windows hook shell is cmd.exe (issue #46454, 0.155) would run command_windows in cmd and fail open; current source uses the PowerShell session shell. WSL/Linux/macOS users of this repo must install pwsh or every Edit/Write/Bash call is blocked: that is the requested fail-closed behaviour."
+    },
+    {
+      "id": 2,
+      "title": "Current PowerShell host instead of the literal 'powershell'; one Python resolver (C5)",
+      "status": "done",
+      "what": "New tools/_python.ps1: Get-EGPython (python3, python, 'py -3'; every PATH hit of each is version-probed, >= 3.11, so the Microsoft Store alias (exit 9009) and old interpreters are skipped; -Optional returns $null; the error lists every rejected candidate and what to install; cached per script) and Get-EGPowerShell (the running host's own executable; pwsh/powershell on PATH only when hosted elsewhere, e.g. the ISE). Every `& powershell` / `| powershell` in tools/, Evals/, Setup/ now runs `& $psExe` (60 call sites in 19 scripts: preflight, release-gate, promote-candidate, run-evals, run-model-routing, test-runtime-controls, test-run-lifecycle, test-real-world-battery, test-benchmark-safety, test-windows-platform, test-security-hooks, run-benchmark-stage, new-benchmark-calibration, new-run, prepare-next-run, complete-run, invoke-agenticbench, Setup/benchmark.ps1, setup.ps1). Python launchers on Get-EGPython: awbp/awbp.ps1 (was python/python3/bare py), tools/route.ps1 -Adaptive, tools/spec-synthesis.ps1, tools/vault-hygiene.ps1, tools/doctor.ps1, Evals/validate-outcome-harness.ps1 (prefix args folded into ProcessStartInfo), Evals/tools/grade-run.ps1. On this machine the host is the same powershell.exe and the Python the same Python311 (python3 is the Store alias, rejected), so behaviour is identical.",
+      "files": [
+        "tools/_python.ps1 (new)",
+        "the 17 scripts above",
+        "awbp/awbp.ps1",
+        "tools/route.ps1",
+        "tools/spec-synthesis.ps1",
+        "tools/vault-hygiene.ps1",
+        "tools/doctor.ps1",
+        "Evals/validate-outcome-harness.ps1",
+        "Evals/tools/grade-run.ps1",
+        "Evals/tools/fixture-admission.ps1 (advice text names pwsh and powershell)"
+      ],
+      "tests": "test_org_platform_tools.py static: no owned .ps1 launches a literal powershell/pwsh and none looks Python up itself (except the vault-hygiene fallback below); dynamic: Get-EGPython with only a broken alias + Python 3.9 on PATH finds none and names both, with this Python added finds it; Get-EGPowerShell = running host.",
+      "note": "tools/vault-hygiene.ps1 keeps its old python / 'py -3' lookup as a fallback used only when tools/_python.ps1 is absent, because awbp/tests/test_fix_report_only_tools.py (O6) copies that one script into a sandbox; setup.ps1 likewise records command:python FAIL instead of throwing when the resolver is missing (test_fix_setup_globalpointers copies setup.ps1 alone). If O6 makes those sandboxes copy tools/_python.ps1 too, the vault-hygiene fallback can go."
+    },
+    {
+      "id": 3,
+      "title": "Setup, WSL distro and isolation checks",
+      "status": "done",
+      "what": "Setup/bootstrap/setup.ps1 rewritten one statement per line: -Distro (default: the WSL default distribution, used as `wsl -e ...` with no -d; the name is read from WSL_DISTRO_NAME and reported); core readiness = git, this PowerShell, Python 3.11+ (Get-EGPython), pointers, the infrastructure gate; WSL, Codex-in-WSL, its login and the WSL isolation proof are optional capabilities (PASS/WARN/INFO, never FAIL): not Windows -> INFO, no wsl -> INFO, no usable distro -> WARN, no Codex -> WARN, not logged in -> WARN; paths converted with `wsl -e wslpath -a -u`; -InstallCodex without WSL -> WARN; provider-settings.json only written when WSL is usable (now records the distro). Root setup.ps1 forwards -Distro. Evals/test-wsl-isolation.ps1: -Distro, wslpath, WSL_UTF8=1; records 'not applicable' (passed, skipped=true, available=false) when there is no WSL/distro, fails when a named -Distro is missing; its probe (a file, LF) enumerates every drvfs/9p mount in /proc/mounts and fails when any is reachable inside the sandbox except the workspace itself, naming them. Evals/isolation/wsl-sandbox-inner.sh now also covers /usr/lib/wsl (the Windows driver-store 9p share), so no Windows mount is reachable. Evals/adapters/providers/invoke-codex-wsl.ps1: -Distro and wslpath (no /mnt/<drive> built by hand, no 'Ubuntu'). Setup/bootstrap/doctor-agenticbench.ps1 'windows-drive-not-mounted' now reads /proc/mounts and fails on any drvfs mount or 9p mount serving a drive (aname=drvfs), listing other 9p shares (the read-only driver store) in the message.",
+      "deviation_from_brief": "The literal 'no drvfs/9p mount in /proc/mounts' cannot hold inside the unprivileged sandbox: the kernel locks mounts inherited into a user namespace (checked: `umount -l /mnt/c` inside `unshare --user --map-root-user --mount` exits 32), so /proc/mounts keeps listing /mnt/c under the covering tmpfs. Removing them needs a pivot_root redesign of the sandbox that could not be verified here without a paid provider run, so the probe asserts reachability instead (stronger than `test ! -e /mnt/c`, which it replaces). doctor-agenticbench (a dedicated distro, no sandbox) does assert the literal absence of drive mounts; it does not fail on the driver-store 9p share (aname=drivers, read-only, present in every WSL2 distro with GPU support), which it lists.",
+      "tests": "test_org_platform_tools.py: setup.ps1 in a sandbox with no wsl on PATH -> core_ready, exit 0, WSL/Codex/login/isolation INFO; static: -Distro + wslpath in all three scripts, no hand-built /mnt path, no 'wsl -d Ubuntu'. Manual sandbox with the real WSL: command:wsl PASS 'Ubuntu (the WSL default)', codex-wsl WARN (no Codex installed), wsl-isolation PASS, core_ready true; -Distro NoSuchDistro -> command:wsl WARN, core_ready true. test-wsl-isolation.ps1 on this machine: passed, distro Ubuntu, no reachable Windows mount.",
+      "red_before_green": "Isolation probe against three sandboxes: current -> exit 0; driver share not covered -> exit 1 'reachable_windows_mounts= /usr/lib/wsl/drivers' (the old /mnt/c probe passes this one); /mnt not covered -> exit 1 '/mnt/c'. doctor-agenticbench parser against Ubuntu's /proc/mounts reports '/mnt/c' as a drive mount and '/usr/lib/wsl/drivers' as another share. Bite tree: 6 static setup/WSL checks fail on the pre-round scripts.",
+      "found_not_fixed": "Inside the sandbox /etc/resolv.conf (a symlink to /mnt/wsl/resolv.conf on this Ubuntu) is hidden by the /mnt tmpfs, so a provider run in the Ubuntu sandbox has no DNS. Pre-existing, outside the audits; needs a decision on what of /mnt/wsl the sandbox may see."
+    },
+    {
+      "id": 4,
+      "title": ".gitattributes and LF shell scripts",
+      "status": "done",
+      "what": "Before choosing rules, every committed blob was read from .git (index + pack, parsed in Python, SHA-1 verified; no git command): 10 .sh, 82 .ps1, 1354 .py, 841 .json, 407 .md, 1 .toml, 6 .csv, 4 .js blobs, none containing a CR. So `* text=auto` changes no committed bytes. Rules: *.sh text eol=lf; *.cmd/*.bat text eol=crlf; *.ps1/*.py/*.json/*.md/*.toml text (no forced eol: each clone keeps its core.autocrlf, as before); common binaries binary. The 10 working-tree .sh files (Evals/isolation/*.sh, Setup/bootstrap/*.sh) converted CRLF -> LF; the new run-hook.sh files are LF, the .cmd launchers CRLF.",
+      "files": [
+        ".gitattributes (new)",
+        "Evals/isolation/*.sh",
+        "Setup/bootstrap/*.sh",
+        "awbp/tests/test_org_platform_eol.py (new)"
+      ],
+      "tests": "test_org_platform_eol.py: rules present, every .sh LF-only, and `bash Evals/isolation/wsl-sandbox.sh` reaches its usage (exit 64) while a CRLF copy does not (control). On Windows Git's bash ignores CR, so that run check is a stated SKIP there and runs in WSL/Linux: 12/12 in WSL.",
+      "red_before_green": "WSL before: `bash Evals/isolation/wsl-sandbox.sh` -> 'set: pipefail\\r: invalid option name', exit 2. After: usage, exit 64. Bite tree: eol test 2 failed (Windows), 3 failed (WSL)."
+    },
+    {
+      "id": 5,
+      "title": "Handoff staleness never fails other clones or repositories",
+      "status": "done",
+      "what": "tools/handoff-check.ps1 gains -StaleIsWarning (age reported under 'warnings', exit 0) and a 'stale' field; the default is unchanged (stale -> error, exit 2), the original stale line is kept verbatim so card tool-handoff-check still finds its quote. tools/preflight.ps1 runs the handoff check only when the target is this checkout (or inside it), with -StaleIsWarning: age -> WARN, structural errors -> FAIL; any other target -> INFO 'not checked', current_workstream = null. The handoff's next step is reported in the check message and a new field current_workstream_next_action, labelled as the checkout's current workstream; preflight's own next_action is now 'Ready. For a substantive task create a Context Pack with tools/route.ps1 ...' and never the owner's next step.",
+      "files": [
+        "tools/handoff-check.ps1",
+        "tools/preflight.ps1"
+      ],
+      "tests": "test_org_platform_tools.py: default still exit 2 on an old handoff, -StaleIsWarning exit 0 + warning; preflight on another repo -> INFO and the owner's next step appears nowhere in the output; preflight on this checkout -> PASS/WARN (never FAIL for age) with the next step only in current_workstream_next_action.",
+      "consumers": "preflight (passes the switch); agentic.ps1 handoff-check and MCP eg_handoff_check call it without the switch (unchanged); Evals/test-runtime-controls handoff-valid passes."
+    },
+    {
+      "id": 6,
+      "title": "OneDrive placement recorded, not required",
+      "status": "done",
+      "what": "Evals/test-windows-platform.ps1 case 'onedrive-detection' (id kept: the objective's evidence cites it) is passed=$true with under_onedrive=<bool>, like wsl-availability-recorded.",
+      "red_before_green": "Baseline on this clone (Desktop/GithubRepos): 4/5 with onedrive-detection failed; now 5/5."
+    },
+    {
+      "id": 7,
+      "title": "doctor, preflight advice, init, default paths, route vocabularies, model-route",
+      "status": "done",
+      "what": [
+        "tools/doctor.ps1: a global pointer is required only for an installed agent (its CLI on PATH or ~/.claude / ~/.codex present), else INFO; a FAIL now names the fix; pointers written with forward slashes are recognised; the objective file checked is the one the manifest names.",
+        "tools/doctor.ps1 knowledge-layer (coordinator item from O2): parses `knowledge check`'s 'by kind:' line. Broken data (or installed-skill mismatch) -> WARN 'BROKEN DATA: n problem(s) mean the layer can serve wrong answers ...; first: <card>. Fix each in Knowledge/data/cards (correct the quote or locator, or restore the source), then python -B awbp/awbp.py knowledge ack <card> and python -B awbp/awbp.py knowledge build'. Drift only -> WARN 'Drift only: n quoted source section(s) changed since review; the cards still serve their reviewed text and MCP answers name the pending cards ... Re-read each changed source and, where the card still holds, python -B awbp/awbp.py knowledge ack <card>'. Coverage and generated get their own remedy; exit 0 -> PASS. The stale sentence 'Agents are told the layer is out of date until this passes' is gone.",
+        "tools/preflight.ps1 setup advice: '<this host> -NoProfile [-ExecutionPolicy Bypass on Windows] -File setup.ps1', plus -GlobalPointers only when Claude Code or Codex is installed, plus '(optional: add -InstallCodex ...)' only on Windows with WSL and no codex; never the old required '-InstallCodex -GlobalPointers'.",
+        "tools/init.ps1: pointer blocks always use forward slashes ('../<name>/Runtime/...' or '<root with />/Runtime/...'); the block uses the file's own line ending (LF file stays LF; new or CRLF file CRLF as before).",
+        "tools/objective-check.ps1 default = the manifest's objective resolved against the checkout; tools/agentic.ps1 objective-check passes no default path (works from any cwd).",
+        "tools/route.ps1: classic default output is <repo>/.agentic/context-pack.json (as the adaptive path), never Runtime/session/; all task-type, risk and mechanical phrase lists read from awbp/risk-signals.json (C2: security, classic.payments, classic.production, classic.data-loss, classic.external-side-effects, classic.mechanical-low-risk, classic.task-type.*); a missing file or vocabulary throws. Stale comment 'classic ... remains the default' corrected.",
+        "tools/model-route.ps1 is a thin launcher over awbp/resolve_capability_profile.py: prints its JSON unchanged (schema 2, recommendation_only and automation_allowed) and turns its refusal into an error with the resolver's reason; its duplicated provider/risk ValidateSets are gone (the resolver validates against Models/), as is agentic.ps1's provider list (maintainability finding 14). -ProfilesPath/-ProvidersPath removed (no caller: grep)."
+      ],
+      "routing_identity": "Classic router before (original route.ps1) vs after: 98 tasks (the 0.7.0 candidate's 86-task corpus built the same way from router_evals.py lists, mode-cases.json, Evals/cases.json and model-routing tasks, plus 12 probes covering every classic vocabulary) x 3 changed-path variants = 294 decisions (task type, risk, risk factors, selected modules with scores and reasons, rejected, characters, profile, confidence): identical. Evals/run-evals.ps1 12/12 and run-model-routing.ps1 10/10 before and after; awbp/tests/test_org_routing_signals.py (O4) 18/18 and test_owner_router_signals 17/17. Bite: a scratch copy of the routing inputs with 'password' removed from the security vocabulary routes 'Reset the password flow' low instead of high; with the file removed route.ps1 stops with 'Routing vocabularies not found'.",
+      "tests": "test_org_platform_tools.py doctor (empty home -> INFO, ~/.claude without pointer -> FAIL, forward-slash pointer -> PASS; knowledge wording for broken+drift, drift only and clean via doctor's own function, and agreement with the live 'by kind:' line), init, objective-check from another cwd, route default output (Runtime/session untouched), model-route output == resolver output and refusal reason.",
+      "red_before_green": "Baseline with a sandbox home: doctor exit 2 (global-claude and global-codex FAIL), preflight exit 2 with next action 'setup.ps1 -InstallCodex -GlobalPointers'; after: both pass (doctor 3 warnings). Bite tree: 45 checks of test_org_platform_tools fail on the pre-round scripts (pointers FAIL, knowledge wording, init backslashes, objective-check 'Cannot find path', route default output, handoff, preflight)."
+    },
+    {
+      "id": 8,
+      "title": ".gitignore",
+      "status": "done",
+      "what": "Added /node_modules/ (root only: Research/ fixtures track stub node_modules on purpose), .pytest_cache/, /Runtime/session/ and /.agentic/ (route.ps1's Context Pack for this checkout now lands there). Untracking is the owner's git step (below)."
+    },
+    {
+      "id": 9,
+      "title": "Release gate: Python suites and knowledge check; one statement per line",
+      "status": "done",
+      "what": "Step A, pure reformat of the original to one statement per line: PowerShell token streams identical (818 tokens each once newlines and ';' are dropped; a one-token mutation is reported, so the comparison bites). Step B: host via Get-EGPowerShell; new check 'awbp-tests' = `python -B awbp/tests/run_all.py --no-knowledge --json <temp>` (C4; passed = exit 0 and ok; summary lists rows not PASS/SKIP); new check 'knowledge-check' = `python -B awbp/awbp.py knowledge check` (passed = exit 0; summary its 'N cards, M problems' line); only -Mode full lets run_all compare the suites with git-tracked files (infrastructure mode, which setup.ps1 runs on work-in-progress clones, passes --no-tracked); full mode reads the objective from the manifest (same file on this machine). Summary strings of existing checks unchanged.",
+      "live_comparison": "The ORIGINAL gate (scratchpad copy whose only change is $root pinned to this checkout) and the new gate, run back to back on the same tree with the same sandboxed home: 15 checks vs 17; identical ids, passed, exit codes and summaries apart from the 2 added checks, except secret-hygiene 4177/4177 -> 4188/4188 (it counts files, and the first run's sub-tests wrote 11 report files; json-parse file counts masked for the same reason). Added: awbp-tests '71/72 rows ok; not ok: test_fix_check_exit_codes.py FAIL' (O1's suite, passing since) and knowledge-check '205 cards, 206 problems'. The json-parse fix below came after this comparison and is proven separately.",
+      "files": [
+        "tools/release-gate.ps1"
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Other audit items in O5 files",
+      "status": "done where listed",
+      "done": [
+        "hardcoding: Setup/bootstrap/install-codex-wsl.sh (and install-claude-wsl.sh) check for npm before using it and print the apt instruction (exit 69).",
+        "maintainability 14: provider/risk lists removed from model-route.ps1 and agentic.ps1 (the resolver validates).",
+        "maintainability 21: route.ps1 comment about the default router corrected.",
+        "maintainability 23: release-gate.ps1, setup.ps1, test-security-hooks.ps1 and test-wsl-isolation.ps1 are one statement per line.",
+        "release-gate.ps1 json-parse (found while comparing the gates; it fails on every Windows clone): Windows PowerShell's ConvertFrom-Json rejects valid JSON with an empty key (the tracked root package-lock.json) or keys differing only in case, because it builds PowerShell objects, so the gate always failed json-parse ('1 errors', also in Evals/reports/2026-09-21-023745-release-gate-full.json). It now validates with the JavaScriptSerializer that ConvertFrom-Json is built on (Windows PowerShell) or ConvertFrom-Json -AsHashtable (PowerShell 7); empty files stay unreported as before. Checked: on the checkout the old method reports 1 error (package-lock.json), the new 0; planted invalid and truncated JSON are reported by both; a valid empty-key/case-duplicate file now passes."
+      ],
+      "not_done_and_why": [
+        "maintainability 23 for the other minified Evals scripts (test-benchmark-safety, grade-run, complete-run, test-run-lifecycle, ...): only their interpreter call sites changed this round; reformatting ~20 scripts in a parallel round multiplies review risk. The token-equality proof used for release-gate (scratchpad token-equal.ps1, recorded here) makes each later reformat checkable. handoff-check.ps1 stays minified on purpose: card tool-handoff-check quotes one of its lines.",
+        "maintainability 13 'default eval OutputPath to %TEMP%': not done. Evals/reports is the evidence trail, and Evals/tools/fixture-admission.ps1 reads Evals/reports/*-outcome-harness.json as the fixture validity record, so validate-outcome-harness must keep writing there; changing the others' defaults is an owner decision about the evidence store.",
+        "hardcoding 'bootstrap docs PowerShell-only' and agent-access finding 12: the docs are Stable (AGENTS.md, BOOTSTRAP.md, Core) or other owners' (README, START-HERE).",
+        "hardcoding safe_paths /var, test_api_catalog, safe_git docstring, timestamps, AgenticWorkBestPractices messages, claude-sync skill, knowledge install-skill: other owners' files."
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Stray Microsoft/Windows/PowerShell/ModuleAnalysisCache at the checkout root (lead's request)",
+      "status": "done; the checkout's Microsoft folder is left for the lead to remove, as asked",
+      "cause": "Mine. The baseline run of the ORIGINAL Evals/test-security-hooks.ps1 (13:54:59-13:55:14, scratchpad envrun.ps1) pointed USERPROFILE/HOME at a fresh sandbox folder with no AppData/Local and started the test with its process working directory at the checkout root (the PowerShell tool's cwd; Push-Location does not move a child's working directory in Windows PowerShell). Windows PowerShell then resolves LocalApplicationData to an empty string (checked: GetFolderPath returns '' when the folder does not exist), and a process that runs a few seconds saves its module cache to the relative path Microsoft/Windows/PowerShell/ModuleAnalysisCache. The file is dated 13:55:12.878, inside that run. LOCALAPPDATA was present; the empty profile folder was the trigger.",
+      "reproduced": "Scratch copies only. (a) A child PowerShell with a fresh USERPROFILE, running 12 s, writes Microsoft/Windows/PowerShell/ModuleAnalysisCache into its working directory; with AppData/Local created in the fake home, or PSModuleAnalysisCachePath set, nothing is written. (b) The pre-round checkout copy running the original test-security-hooks.ps1 under a fresh USERPROFILE with its working directory at the copy's root: the cache appears there. The current copy under the same conditions: nothing, 55/55.",
+      "fix": [
+        "tools/_python.ps1 Get-EGPowerShell (every script calls it before starting a child PowerShell): when LocalApplicationData does not resolve and PSModuleAnalysisCachePath is unset, it points PSModuleAnalysisCachePath at a file in the temp folder; children inherit it.",
+        "Evals/test-security-hooks.ps1: every child (the original 25 hook cases too) runs with its working directory in the scratch folder ([Environment]::CurrentDirectory), and the new case 'run-left-the-checkout-unchanged' compares the checkout's top-level entries and the files under Microsoft/, .agentic/, Runtime/session/, Evals/local/, Claude/hooks/ and Codex/templates/ (size and time) before and after the run.",
+        "awbp/tests/test_org_platform_hooks.py and test_org_platform_tools.py: no child uses the checkout as working directory, each gets PSModuleAnalysisCachePath, fake homes get AppData/Local and AppData/Roaming plus LOCALAPPDATA/APPDATA, and each ends with the same 'checkout unchanged' check.",
+        "The scratchpad runners (envrun.ps1) were fixed the same way for every later run."
+      ],
+      "bite": "The current copy with both protections removed (the Get-EGPowerShell guard and the scratch working directory), fresh USERPROFILE: the cache appears in the copy and 'run-left-the-checkout-unchanged' FAILS ('top:Microsoft', 'Microsoft/ModuleAnalysisCache|12772|...'); with the protections it passes.",
+      "state": "The checkout's Microsoft/Windows/PowerShell/ModuleAnalysisCache is still the 13:55:12 file, unchanged through every later run (two release gates, all suites). Not deleted by O5.",
+      "for_O6": "awbp/tests/run_all.py points HOME/USERPROFILE at fresh temp folders; a suite that starts PowerShell with the checkout as working directory there can recreate the file. Children started through tools/*.ps1 are now covered by Get-EGPowerShell; Python tests that call powershell directly should use a temp working directory or give the fake home an AppData/Local, as test_org_platform_* do."
+    }
+  ],
+  "docs_cited": [
+    {
+      "url": "https://code.claude.com/docs/en/hooks",
+      "facts": [
+        "Shell form: 'The command string is passed to a shell: sh -c on macOS and Linux, Git Bash on Windows, or PowerShell when Git Bash isn't installed.'",
+        "shell field: accepts \"bash\" or \"powershell\"; defaults to bash, or powershell on Windows when Git Bash isn't installed.",
+        "Placeholders like ${CLAUDE_PROJECT_DIR} are substituted into command/args as plain strings and exported as the environment variable CLAUDE_PROJECT_DIR; 'In shell form, wrap each placeholder in double quotes.'",
+        "Exit 2 blocks PreToolUse ('Blocks the tool call'); any other exit code does not block on its own.",
+        "'A timed-out command, http, or mcp_tool hook doesn't block the tool call'; timeout in seconds (default 600).",
+        "Input is JSON on stdin, including cwd and tool_input."
+      ]
+    },
+    {
+      "url": "https://code.claude.com/docs/en/troubleshoot-install",
+      "facts": [
+        "On Windows Claude Code looks for Git Bash (C:\\Program Files\\Git, C:\\Program Files (x86)\\Git, then git on PATH); CLAUDE_CODE_GIT_BASH_PATH overrides (reported by a research subagent, not re-fetched)."
+      ]
+    },
+    {
+      "url": "https://learn.chatgpt.com/docs/hooks (developers.openai.com/codex/hooks redirects here)",
+      "facts": [
+        "'Commands run with the session cwd as their working directory.'",
+        "For repo-local hooks, 'prefer resolving from the git root instead of using a relative path such as .codex/hooks/...', example `/usr/bin/python3 \"$(git rev-parse --show-toplevel)/.codex/hooks/pre_tool_use_policy.py\"`.",
+        "'commandWindows is an optional Windows-only command override. In TOML, use command_windows or commandWindows.'",
+        "Exit 2 with the reason on stderr blocks; other codes and timeouts are failures that do not block.",
+        "Hooks are enabled by default; timeout is in seconds; project hooks in <repo>/.codex/config.toml load when the project layer is trusted."
+      ]
+    },
+    {
+      "url": "https://learn.chatgpt.com/docs/config-file/config-reference",
+      "facts": [
+        "command_windows: 'Windows-only command override for command hooks.'"
+      ]
+    },
+    {
+      "url": "https://github.com/openai/codex/blob/main/codex-rs/core/src/shell.rs, .../shell-command/src/shell_detect.rs, .../hooks/src/engine/command_runner.rs, .../hooks/src/events/pre_tool_use.rs",
+      "kind": "source code, not documentation (the shell is not documented)",
+      "facts": [
+        "Hooks run in the session shell: bash/zsh/sh -c on POSIX, PowerShell -NoProfile -Command on Windows (pwsh, then powershell.exe, then cmd.exe).",
+        "Exit 2 blocks only when stderr is non-empty; any other exit code, a timeout or a spawn error marks the hook Failed and the tool call proceeds.",
+        "Version drift: codex 0.155 (issue #46454) ran hooks through cmd.exe /c."
+      ]
+    }
+  ],
+  "wsl_runs": [
+    {
+      "what": "WSL Ubuntu 24.04 (default distro, python3 3.12, no pwsh, dash as /bin/sh), repo via /mnt/c",
+      "command": "python3 -B awbp/tests/test_org_platform_hooks.py",
+      "result": "35 passed, 0 failed, 7 SKIP lines (PowerShell-only cases): every fail-closed case ran without PowerShell"
+    },
+    {
+      "what": "WSL",
+      "command": "sh -c '<ORIGINAL Claude hook command>' vs sh -c '<new command>' with a .env edit payload",
+      "result": "original exit 127 (fail open); new exit 2 with the install message"
+    },
+    {
+      "what": "WSL",
+      "command": "python3 -B awbp/tests/test_org_platform_eol.py",
+      "result": "12 passed, 0 failed (bash wsl-sandbox.sh exit 64; CRLF control does not reach usage)"
+    },
+    {
+      "what": "WSL",
+      "command": "bash Evals/isolation/wsl-sandbox.sh (no arguments), before and after the LF conversion",
+      "result": "before: 'set: pipefail\\r: invalid option name', exit 2; after: usage, exit 64"
+    },
+    {
+      "what": "WSL",
+      "command": "python3 -B awbp/tests/test_org_platform_tools.py",
+      "result": "17 passed (static part), PowerShell part SKIP (no pwsh)"
+    },
+    {
+      "what": "Windows -> WSL",
+      "command": "Evals/test-wsl-isolation.ps1 (default distro, wslpath, /proc/mounts probe)",
+      "result": "passed, distro Ubuntu, reachable_windows_mounts []"
+    },
+    {
+      "what": "Windows -> WSL",
+      "command": "isolation probe bite: current / driver share not covered / /mnt not covered",
+      "result": "exit 0 / exit 1 '/usr/lib/wsl/drivers' / exit 1 '/mnt/c'"
+    },
+    {
+      "what": "Windows -> WSL",
+      "command": "unshare --user --map-root-user --mount ... umount -l /mnt/c",
+      "result": "exit 32: inherited mounts are locked; reason for the reachability-based probe"
+    },
+    {
+      "what": "Windows -> WSL",
+      "command": "setup.ps1 -SkipSelfTest in a sandbox root with the real WSL; then -Distro NoSuchDistro",
+      "result": "command:wsl PASS Ubuntu (default), codex-wsl WARN, codex-login INFO, wsl-isolation PASS, core_ready true; NoSuchDistro: command:wsl WARN, core_ready true"
+    },
+    {
+      "what": "WSL",
+      "command": "bash -n Setup/bootstrap/install-{codex,claude}-wsl.sh",
+      "result": "syntax ok"
+    },
+    {
+      "not_verified_in_wsl": "Item 2 (tools/_python.ps1, the host swap) needs PowerShell, which this WSL does not have; its static checks ran there."
+    }
+  ],
+  "suites": {
+    "environment": "Windows 11, Windows PowerShell 5.1 (no pwsh), Python 3.11.9; HOME/USERPROFILE/LOCALAPPDATA/APPDATA/AWBP_ANCHOR_DIR in scratch folders; working directory outside the checkout",
+    "release_gate_infrastructure_final": "15/17. Passing: json-parse 1462 files 0 errors, powershell-parse 89/0, knowledge-routing 12/12, model-routing 10/10, runtime-controls 5/5, fixture-discrimination 21/21, run-lifecycle 3/3, real-world-battery-lifecycle 9/9, benchmark-safety 13/13, security-hooks 55/55, windows-platform 5/5, wsl-isolation passed, secret-hygiene 4199/4199, platform-portability 41/41, doctor failures=0 warnings=3. Not ok: awbp-tests 72/73 rows (test_owner_repo_tests_baseline.py failed during the run while another owner was editing prepare_context.py; rerun alone 74 passed, 0 failed) and knowledge-check '205 cards, 206 problems' (cross-owner card drift/broken data; O5's share is in for_other_owners_or_lead).",
+    "before_round": "The gate was not run whole before the round; its sub-suites were (same sandbox): security-hooks 25/25, windows-platform 4/5 (onedrive), portability 41/41, runtime-controls 5/5, run-evals 12/12, model-routing 10/10, doctor exit 2 (pointers), preflight exit 2; json-parse failed on package-lock.json in every run.",
+    "Evals/run-evals.ps1": "12/12 before and after",
+    "Evals/run-model-routing.ps1": "10/10 before and after",
+    "Evals/test-runtime-controls.ps1": "5/5 before and after",
+    "Evals/test-security-hooks.ps1": "25/25 before; 55/55 after (the 25 unchanged, 29 launcher cases, 1 checkout-unchanged case)",
+    "Evals/tools/check-platform-portability.ps1": "41/41 before and after",
+    "Evals/test-windows-platform.ps1": "4/5 before, 5/5 after",
+    "Evals/test-wsl-isolation.ps1": "passed (Ubuntu, no reachable Windows mount)",
+    "tools/doctor.ps1": "sandboxed home: exit 2 before (global-claude, global-codex FAIL), exit 0 after (3 warnings: source-memory, knowledge-layer, legacy-contract-size). Real home: global-codex FAIL before and after (~/.codex exists without ~/.codex/AGENTS.md: a real gap; setup.ps1 -GlobalPointers fixes it)",
+    "tools/preflight.ps1": "sandboxed home: exit 2 before, exit 0 after (setup_required: no local setup record; the next action is the core setup)",
+    "awbp/tests via run_all.py --no-tracked": "73 rows: 70 PASS, 1 SKIP (test_org_platform_eol: Git's bash ignores CR; the run check runs in WSL), 2 FAIL (test_fix_check_exit_codes.py, O1's, passing since; awbp knowledge check); 3258 suite checks passed",
+    "new O5 suites on Windows": "test_org_platform_hooks 55/0, test_org_platform_eol 10/0 (+1 SKIP line), test_org_platform_tools 54/0",
+    "new O5 suites in WSL": "test_org_platform_hooks 36/0 (+7 SKIP lines: no PowerShell), test_org_platform_eol 12/0, test_org_platform_tools 17/0 (PowerShell part SKIP)",
+    "other suites touching O5 files": "test_org_routing_signals 18/0 (O4), test_owner_router_signals 17/0, test_fix_route_forcemode 7/0, test_fix_setup_globalpointers 9/0, test_fix_report_only_tools 16/0, test_owner_security_slot 54/0",
+    "bite_proofs": "Pre-round tree (scratch): test_org_platform_hooks 35 failed on Windows / 29 in WSL, eol 2 / 3, tools 45. Routing: vocabulary mutation and a missing file both bite. Isolation probe: both uncovered-mount variants fail. Checkout-unchanged guard fails with the protections removed. Release-gate reformat: equal token streams; a one-token mutation is detected."
+  },
+  "owner_git_steps": [
+    "git rm -r --cached node_modules            # 175 tracked files; /node_modules/ is now ignored (Research/ fixture node_modules stay tracked)",
+    "git rm --cached Runtime/session/context-pack.json   # holds a private task text and a local path; /Runtime/session/ is now ignored (delete the working file too if wanted: Runtime/ is Stable, so O5 did not touch it)",
+    "git add .gitattributes && git add --renormalize .   # expected to change no committed content: every committed text blob is already LF (checked)",
+    "git add tools/_python.ps1 Claude/hooks/run-hook.sh Claude/hooks/run-hook.cmd Claude/hooks/protect-files.cmd Claude/hooks/block-dangerous-command.cmd Codex/templates/run-hook.sh Codex/templates/run-hook.cmd awbp/tests/test_org_platform_hooks.py awbp/tests/test_org_platform_eol.py awbp/tests/test_org_platform_tools.py",
+    "optional: git update-index --chmod=+x Claude/hooks/run-hook.sh Codex/templates/run-hook.sh Evals/isolation/*.sh Setup/bootstrap/*.sh   # not required: every caller runs them through sh/bash"
+  ],
+  "for_other_owners_or_lead": [
+    "Knowledge cards (Knowledge/data/cards, not O5's): BROKEN tool-route-context-pack claims[6] quotes the route.ps1 comment 'One security vocabulary for both routers (awbp/adaptive_router.py holds the same list; a test keeps them equal).', which is gone because the lists moved to awbp/risk-signals.json (C2); the claim needs re-authoring. DRIFT (quote still present, whole-file hash): tool-handoff-check[0], tool-objective-check[1], tool-promote-and-rollback[0], tool-release-gate[0] (cites promote-candidate.ps1), rule-canary-call-before-paid-comparison[3] (run-benchmark-stage.ps1), tool-route-context-pack[3]. Card text naming Runtime/session/context-pack.json is now wrong (route writes <repo>/.agentic/context-pack.json): procedure-earned-green-startup, rule-load-only-routed-context, tool-agentic-dispatcher, tool-route-context-pack. tool-model-route: model-route.ps1 now prints the resolver's schema-2 JSON.",
+    "O6: test_fix_report_only_tools.py and test_fix_setup_globalpointers.py copy single scripts (vault-hygiene.ps1, setup.ps1) into sandboxes; copying tools/_python.ps1 as well would let vault-hygiene.ps1 drop its fallback lookup. Both pass today (16/16, 9/9).",
+    "O1: test_fix_check_exit_codes.py fails 4 checks against the current awbp.py (exit-code table work in progress?) - not O5's files.",
+    "Stable docs (owner): Claude/BOOTSTRAP.md and Codex/BOOTSTRAP.md still say 'run tools/preflight.ps1' only; a non-Windows engineer needs pwsh for it (or the Python path awbp task)."
+  ],
+  "consumers_of_changed_behaviour": [
+    "handoff-check.ps1: new -StaleIsWarning, new fields stale and warnings (additive); default unchanged. Consumers: preflight (uses the switch), agentic.ps1, MCP eg_handoff_check, test-runtime-controls - all pass.",
+    "preflight.ps1: current-workstream INFO for other targets and WARN (not FAIL) for age; next_action no longer the handoff's; new field current_workstream_next_action; current_workstream null for other targets. Consumers: agentic.ps1 (pass-through). No code reads next_action.",
+    "doctor.ps1: pointer INFO when the agent is absent; knowledge-layer wording. Consumers: preflight and release-gate read passed/failures/warnings only.",
+    "model-route.ps1: schema-2 resolver JSON (drops reason/instruction/official_sources, adds automation_allowed and more), -ProfilesPath/-ProvidersPath removed, no ValidateSet. Consumers: Evals/run-model-routing.ps1 (selector, recommendation_only: 10/10), agentic.ps1 model-recommend; MCP uses the Python directly.",
+    "route.ps1: classic default output moved to <repo>/.agentic/context-pack.json. Consumers: agentic.ps1 route; nothing reads Runtime/session.",
+    "setup.ps1: -Distro; check ids command:powershell -> powershell-host; WSL/Codex/login/isolation never FAIL; provider-settings.json only with usable WSL. Consumers: preflight (root, core_ready), test_fix_setup_globalpointers (9/9).",
+    "test-wsl-isolation.ps1 report: adds distro, reachable_windows_mounts, skipped/available/reason. Consumers: setup.ps1 (passed, type), release gate (exit code, passed/cases).",
+    "test-security-hooks.ps1 report: schema_version 2 kept, adds skipped and per-case stderr; 54 cases. Consumer: release gate.",
+    "release-gate.ps1: two new checks (awbp-tests, knowledge-check); summaries of old checks unchanged. Consumers: setup.ps1 (passed, counts), promote-candidate.ps1 (passed, failing ids).",
+    "init.ps1: forward slashes, LF kept for LF files. Consumers: doctor pointer check (accepts both), test-windows-platform idempotency (5/5)."
+  ],
+  "disclosures": [
+    "While checking tool versions I once ran `git --version` (no repository access), and while debugging the stand-in git for the Codex test I once ran a `git rev-parse --show-toplevel` in a scratch folder outside any repository (it answered 'not a git repository'). No other git command ran; the tests use a stand-in git.",
+    "The release gate's infrastructure mode is what O5 ran; its full mode additionally runs run_all's tracked-files row, which calls `git ls-files` (O6's design) and was not run by O5."
+  ]
+}

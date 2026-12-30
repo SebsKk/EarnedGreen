@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "what": "tools/promote-candidate.ps1 -Candidate 2026-10-09-stable-0-7-9-hotfix on an LF scratch clone (core.autocrlf=false, core.eol=lf) of main at f0b8950; never -Approve",
+  "plain_dry_run": {
+    "exit": 3,
+    "meaning": "ready for approval",
+    "files_hash_checked": 8,
+    "files_matching": 8
+  },
+  "check_release_gate_dry_run": {
+    "exit": 1,
+    "passed": false,
+    "checks_failed": 3,
+    "failed_checks": {
+      "secret-hygiene": "6952/7093: F-172, the same evidence and run files as for 0.7.7 and 0.7.8 (6920/7060 then); not fixed in this release",
+      "awbp-tests": "the base tree's (0.7.8) test_ci_templates failed with exit 127 and empty step variables, and test_review timed out at 900 s: launched from a PowerShell session whose PATH resolves bash to C:/Windows/system32/bash.EXE (WSL), which the base test's case sensitive System32 check does not skip; not caused by the payload (the gate runs before the payload is installed). The same suites pass on the clone with the payload from Git Bash (evidence/run-all-with-payload.json)",
+      "fixture-discrimination": "30/31 in that same session; not reproduced or diagnosed here"
+    },
+    "rerun": "a second gate dry run from Git Bash (bash resolves to Git's) was still running at hand off"
+  },
+  "provider_calls": 0
+}

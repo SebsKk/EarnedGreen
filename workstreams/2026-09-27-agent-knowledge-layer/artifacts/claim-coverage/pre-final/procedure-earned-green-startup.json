@@ -1,0 +1,247 @@
+{
+  "id": "procedure-earned-green-startup",
+  "type": "procedure",
+  "title": "Earned Green session startup: manifest, Core, preflight, router",
+  "summary": "In Earned Green follow Core/runtime.md > Startup, the only statement of the steps: read the manifest, Core and platform bootstrap once each, run core preflight (it runs doctor and the objective check), route substantive work to a Context Pack, and run benchmark preflight before provider-backed runs.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Core/runtime.md > Startup and > Completion as of release 0.7.0, which made Startup the only statement of the steps (release 0.7.0 notes, item 1); since release 0.7.1 the notes of releases 0.6.1 and later are files of their own, named in the manifest's release_notes map, and the manifest has no release_X_Y_Z_delta key (its notes key still holds the release 0.6.0 notes); AGENTS.md, CLAUDE.md and the two platform bootstraps point there and restate none of them. Not measured."
+  },
+  "tier": "reference",
+  "scope": "earned-green-internal",
+  "applies_when": "starting a substantive session inside the Earned Green repository",
+  "concerns": [
+    "environment-setup",
+    "context-loss"
+  ],
+  "phases": [
+    "orient",
+    "configure"
+  ],
+  "do": [
+    "Read Runtime/stable/manifest.json, then Core/runtime.md, then the platform bootstrap the manifest names under platform_adapters (Claude/BOOTSTRAP.md or Codex/BOOTSTRAP.md), each once; the bootstrap adds platform notes only.",
+    "Before substantive work run powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/preflight.ps1 -Mode core -TargetRepo <repo> yourself (on macOS or Linux: pwsh -NoProfile -File <earned-green>/tools/preflight.ps1 -Mode core -TargetRepo <repo>, untested there); it runs doctor.ps1 and objective-check.ps1, so do not run those two again at startup (see rule-run-preflight-yourself for setup_required). Read workstreams/current.json when continuing work in Earned Green itself. Run powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/doctor.ps1 -TargetRepo <repo> (pwsh -NoProfile -File <earned-green>/tools/doctor.ps1 -TargetRepo <repo>, untested) on its own only when preflight fails, or when setup, discovery, hooks or platform compatibility is uncertain.",
+    "For substantive work run powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/route.ps1 -Task \"<task>\" -Repo <repo> (pwsh -NoProfile -File <earned-green>/tools/route.ps1 -Task \"<task>\" -Repo <repo>, untested) and load only the selected Context Pack modules (rule-load-only-routed-context); the task fingerprint is the pack's fingerprint field, not a separate step. Then follow the repository's own commands and conventions.",
+    "Immediately before provider-backed benchmark runs, run powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/preflight.ps1 -Mode benchmark (pwsh -NoProfile -File <earned-green>/tools/preflight.ps1 -Mode benchmark, untested).",
+    "Before claiming completion, powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/objective-check.ps1 (pwsh -NoProfile -File <earned-green>/tools/objective-check.ps1, untested) checks the repository-level objective the stable manifest names; every task also keeps its own requirement ledger."
+  ],
+  "check": [
+    {
+      "text": "Preflight ran and its result is recorded before substantive edits.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Applies only inside Earned Green. Where these tools are not available, Startup's last step says to run the repository's own doctor, checks and router if it has them.",
+    "Every command here is a PowerShell script (preflight.ps1, doctor.ps1, route.ps1, objective-check.ps1): on Windows they run with powershell -NoProfile -ExecutionPolicy Bypass -File; the repository's PowerShell scripts were tested under Windows PowerShell 5.1, and on macOS or Linux they run only with pwsh installed, in the pwsh -NoProfile -File forms above, with no such run recorded."
+  ],
+  "claims": [
+    {
+      "text": "Core/runtime.md > Startup is the only statement of the startup steps.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Startup",
+        "quote": "This is the only statement of the startup steps."
+      },
+      "section_hash": "ddf8812172bfddba"
+    },
+    {
+      "text": "Read the manifest, Core and the platform bootstrap once each.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Startup",
+        "quote": "Read the manifest, then this file, then your platform's bootstrap, each once; the bootstrap adds platform notes only."
+      },
+      "section_hash": "ddf8812172bfddba"
+    },
+    {
+      "text": "Core preflight, run by the agent itself.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Startup",
+        "quote": "Before substantive work, run `tools/preflight.ps1 -Mode core -TargetRepo <current-repo>` yourself."
+      },
+      "section_hash": "ddf8812172bfddba"
+    },
+    {
+      "text": "Preflight runs doctor and the objective check, so they are not run again.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Startup",
+        "quote": "It checks the manifest's targets and runs `tools/doctor.ps1` and `tools/objective-check.ps1`, so do not run those two again."
+      },
+      "section_hash": "ddf8812172bfddba"
+    },
+    {
+      "text": "Read workstreams/current.json when continuing.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Startup",
+        "quote": "When continuing work in this repository, read `workstreams/current.json`."
+      },
+      "section_hash": "ddf8812172bfddba"
+    },
+    {
+      "text": "Doctor on its own only to diagnose.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Startup",
+        "quote": "Run `tools/doctor.ps1` on its own only when preflight fails, or when setup, discovery, hooks or platform compatibility is uncertain."
+      },
+      "section_hash": "ddf8812172bfddba"
+    },
+    {
+      "text": "Route to a Context Pack; the fingerprint is its field.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Startup",
+        "quote": "For substantive work, create a Context Pack with `tools/route.ps1` and read only the modules it selects. The task fingerprint is the pack's `fingerprint` field, not a separate step."
+      },
+      "section_hash": "ddf8812172bfddba"
+    },
+    {
+      "text": "Benchmark preflight.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Startup",
+        "quote": "Immediately before a provider-backed benchmark run, run `tools/preflight.ps1 -Mode benchmark`; it adds live authentication and isolation checks."
+      },
+      "section_hash": "ddf8812172bfddba"
+    },
+    {
+      "text": "Then the repository's own commands and conventions.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Startup",
+        "quote": "Follow the target repository's commands and conventions. Where these tools are not available, run the repository's own doctor, checks and router if it has them."
+      },
+      "section_hash": "ddf8812172bfddba"
+    },
+    {
+      "text": "The objective check covers the repository-level objective the manifest names.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Completion",
+        "quote": "here, the objective the manifest names (checked by `tools/objective-check.ps1`)"
+      },
+      "section_hash": "d0888ffe12412bc4"
+    },
+    {
+      "text": "Every task keeps its own requirement ledger.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Completion",
+        "quote": "Every task, in any repository, keeps a per-task requirement ledger"
+      },
+      "section_hash": "d0888ffe12412bc4"
+    },
+    {
+      "text": "The manifest names the release notes files in one map, release_notes, and has no release_X_Y_Z_delta key.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.1.md",
+        "locator": "Release 0.7.1",
+        "quote": "The manifest names these files in one map, release_notes, from version to file, these notes included, and has no release_X_Y_Z_delta key any more."
+      },
+      "section_hash": "fd6415468c849c16"
+    },
+    {
+      "text": "The manifest names Core (core) and one bootstrap per platform (platform_adapters).",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Startup",
+        "quote": "`Runtime/stable/manifest.json` names this file (`core`) and one bootstrap per platform (`platform_adapters`)."
+      },
+      "section_hash": "ddf8812172bfddba"
+    },
+    {
+      "text": "AGENTS.md, CLAUDE.md, Claude/BOOTSTRAP.md and Codex/BOOTSTRAP.md point to Startup and never repeat its steps.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Startup",
+        "quote": "`AGENTS.md`, `CLAUDE.md`, `Claude/BOOTSTRAP.md` and `Codex/BOOTSTRAP.md` point here and never repeat them."
+      },
+      "section_hash": "ddf8812172bfddba"
+    },
+    {
+      "text": "On macOS and Linux the PowerShell scripts run with pwsh in place of powershell.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The Evals and the release gate (PowerShell)",
+        "quote": "On macOS and Linux use `pwsh` in place of `powershell`;"
+      },
+      "section_hash": "cd6167840ac0da5b"
+    },
+    {
+      "text": "These scripts were tested under Windows PowerShell 5.1, with no run under pwsh on macOS or Linux (recorded).",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The Evals and the release gate (PowerShell)",
+        "quote": "these scripts were tested under Windows PowerShell 5.1, and no run under `pwsh` on macOS or Linux"
+      },
+      "section_hash": "cd6167840ac0da5b"
+    },
+    {
+      "text": "Item 1 of the release 0.7.0 notes is one source of truth for startup.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.0.md",
+        "locator": "Release 0.7.0",
+        "quote": "(1) ONE SOURCE OF TRUTH FOR STARTUP (owner decision #7, issue-startup-steps-differ)."
+      },
+      "section_hash": "bc285b399ac51832"
+    },
+    {
+      "text": "Release 0.7.0 notes: Core/runtime.md > Startup is now the only statement of the steps.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.0.md",
+        "locator": "Release 0.7.0",
+        "quote": "Core/runtime.md > Startup is now the only statement of the steps, and it reconciles them"
+      },
+      "section_hash": "bc285b399ac51832"
+    },
+    {
+      "text": "Since release 0.7.0, AGENTS.md, CLAUDE.md, Claude/BOOTSTRAP.md and Codex/BOOTSTRAP.md are pointers that never restate a step.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.0.md",
+        "locator": "Release 0.7.0",
+        "quote": "AGENTS.md, CLAUDE.md, Claude/BOOTSTRAP.md and Codex/BOOTSTRAP.md are now pointers of two lines each that never restate a step."
+      },
+      "section_hash": "bc285b399ac51832"
+    },
+    {
+      "text": "The manifest's notes key holds the release 0.6.0 notes.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "Release 0.6.0 is THE HONEST MAP"
+      },
+      "section_hash": "4d21894fa909489d"
+    }
+  ],
+  "related": [
+    "tool-eg-preflight",
+    "tool-eg-doctor",
+    "tool-route-context-pack",
+    "tool-objective-check",
+    "rule-load-only-routed-context",
+    "rule-run-preflight-yourself",
+    "rule-preflight-environment-before-paid-runs"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "procedure-read-stable-manifest",
+    "procedure-read-core-runtime",
+    "procedure-create-context-pack",
+    "procedure-doctor-and-objective-check",
+    "procedure-preflight-core",
+    "procedure-doctor-on-preflight-failure",
+    "procedure-task-fingerprint-route",
+    "procedure-startup-doctor-objective-router",
+    "procedure-agentic-work-bootstrap-chain",
+    "procedure-bootstrap-read-core-no-reread-manifest",
+    "procedure-load-context-pack-follow-repo",
+    "procedure-read-current-json-when-continuing",
+    "procedure-preflight-benchmark"
+  ],
+  "tool": null
+}

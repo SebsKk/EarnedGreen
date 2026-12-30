@@ -1,0 +1,595 @@
+[
+ {
+  "slice": "A1-rules",
+  "id": "rule-classify-open-or-closed-world",
+  "regression": [],
+  "problems": [
+   "Cosmetic: the new claims[6] quote is a substring of claims[3] (same locator); harmless, it only restates the growing-set reading of 'data/schema-driven extension'."
+  ],
+  "fix": ""
+ },
+ {
+  "slice": "A1-rules",
+  "id": "rule-eg-frozen-suite-add-only",
+  "regression": [
+   "New limits[2] says 'rewriting or removing an admitted one, still fails'. verify_refreeze anchors only to the task-time digest in enforcement.json, and the refreezes record is merely re-checked for self-consistency. Probed in memory: removing every admitted check together with the refreezes record returns no problem; removing one admitted check and rewriting the record's 'added'/'to' returns no problem; loosening an admitted check and updating the last record's 'to' returns no problem. Only removal WITH the record left as written fails. defect-status.json itself qualifies it ('admitted check removed with the record kept') and records the delete-both limit; the card drops both."
+  ],
+  "problems": [
+   "limits[2] overstates the protection of admitted checks (see regression). Originally frozen checks and budgets are anchored; checks added by admit/ingest-findings are protected only against edits that leave the refreezes record untouched.",
+   "check[0] ('awbp.py check reports no suite integrity failure') can pass on a weakened suite: the loop step's verify_suite_integrity compares the suite with its OWN harness_freeze_sha256 field, so a loosened frozen check plus a recomputed field gives no exit 3; only the pre-submit gate (verify_refreeze against enforcement.json) catches it. Pre-existing, not a regression.",
+   "Minor: limits[1] suite contents omit the spec-frozen pointer check compile_check_suite adds in spec-first mode."
+  ],
+  "fix": "limits[2]: 'Checks added through awbp.py admit or verification_loop.py ingest-findings re-freeze the suite and append a refreezes record; the pre-submit gate recomputes the digest without them and it must land on the one recorded at task time, so changing an original check or budget still fails, and so does removing or rewriting an admitted check while its record is left as written. The record is only checked for consistency: deleting admitted checks together with their record, or editing both, is not detected. A check without authored_by: harness is outside the digest.' check[0]: 'The pre-submit gate reports no check-suite-integrity failure (awbp.py check alone compares the suite with its own digest field).'"
+ },
+ {
+  "slice": "A1-rules",
+  "id": "rule-eg-loop-exit-codes",
+  "regression": [],
+  "problems": [
+   "Original near-duplicate only partly resolved: the shared covers id is gone and limits[2] points to tool-awbp-check, but tool-awbp-check still states exits 0-3, RED/STOPPED handling, UNEXPECTED EXIT and the uncaught-exception case. limits[0] and limits[1] are copied verbatim from rule-eg-frozen-suite-add-only; limits[1] (suite contents, 0.6.3 zero lift) is about the suite, not exit codes.",
+   "Minor: do[4] 'or the suite is unreadable' follows the verification_loop.py docstring, but a suite file that fails to parse raises an uncaught JSON error in load() and exits 1 (printed RED); exit 3 covers only verify_suite_integrity findings (empty suite, missing or mismatched self-digest, missing or duplicate ids, no harness checks)."
+  ],
+  "fix": "Optional: drop limits[1] (it lives on rule-eg-frozen-suite-add-only) and keep limits[0] as the scope hedge; in do[4] write 'Exit 3 is a suite integrity failure (a frozen check or budget no longer matches the suite's digest, or the suite is empty or malformed in structure); a suite file that cannot be parsed crashes the step with exit 1.'"
+ },
+ {
+  "slice": "A1-rules",
+  "id": "rule-canary-call-before-paid-comparison",
+  "regression": [
+   "New limits[1] 'The protocol requires a validated canary record but does not define what validates it' is false. Setup/benchmarking/benchmarking-handbook.md > Canary rule and Setup/benchmarking/quick-reference.md > Canary rule define it: later-stage runs are refused 'until the canary run-record exists with `outcome_valid=true` and at least two distinct grader check dimensions', enforced by Evals/tools/run-benchmark-stage.ps1 (Test-CanaryRecordSatisfied; refusal message names outcome_valid=true and at least 2 distinct grader check dimensions)."
+  ],
+  "problems": [
+   "The original invented parenthetical is gone (resolved), but the replacement limit denies a definition that the Setup benchmarking guides give, so an agent is told to improvise validation criteria that exist and are enforced by a script."
+  ],
+  "fix": "Replace limits[1] with: 'In Earned Green a canary record counts as validated when its run-record shows outcome_valid=true and at least two distinct grader check dimensions; Evals/tools/run-benchmark-stage.ps1 refuses later-stage runs until then.' Add a claim quoting Setup/benchmarking/benchmarking-handbook.md > 'Canary rule': 'until the canary run-record exists with `outcome_valid=true` and at least two distinct grader check dimensions'."
+ },
+ {
+  "slice": "A1-rules",
+  "id": "rule-capability-must-self-activate",
+  "regression": [],
+  "problems": [
+   "Label unresolved: evidence.strength stays stable-rule although the detail now says the activation rule is CAPABILITIES.md's framing, 'not a promoted Core or manifest rule'. No Core file states it. The hedge is honest; the type/label is still wrong (retype to a lesson deferred to the owner/orchestrator).",
+   "Currency part resolved and verified: eg_commit_miner is in awbp/mcp_capabilities.py by name; nothing in awbp task/prepare_context calls commit_miner or oracle_cli derive (oracle_plan.py only names them in advice text)."
+  ],
+  "fix": "Owner/orchestrator: retype as lesson-mechanism-must-self-activate (operational-lesson), updating related lists, or promote the activation rule into Core first."
+ },
+ {
+  "slice": "A1-rules",
+  "id": "rule-check-author-without-your-reasoning",
+  "regression": [],
+  "problems": [
+   "limits[0] and evidence.detail fixed as the audit proposed (resolved part). Label unresolved: a portable card labelled stable-rule whose only source is a START-HERE.md instruction; no Core file states a clean-context authoring rule, and the only measurement (release 0.6.3) is zero lift. issue-authored-checks-still-instructed exists in Knowledge/data/issues.json and is now named on the card.",
+   "runnable verified: awbp.py author (cmd_author) writes .agentic/author-brief.md and tells the caller to have a CLEAN CONTEXT subagent answer it; it requires awbp init and awbp task first (not stated; acceptable on a rule card)."
+  ],
+  "fix": "Owner/orchestrator: retype as a lesson (operational-lesson) or keep the rule only if the owner promotes it into Core."
+ },
+ {
+  "slice": "A1-rules",
+  "id": "rule-eg-model-mapping-changes-gated",
+  "regression": [],
+  "problems": [
+   "Minor: the open question is on the card but was not recorded as an issue (issues.json not owned by the slice; suggested in A1-rules.json notes). The 0.6.8 promotion evals for the catalogue were source checks (EV-MODEL re-verification, EV-REJ), consistent with the card's 'no outcome eval'."
+  ],
+  "fix": "Orchestrator: record the suggested issue on whether a providers.json refresh is a 'stable mapping' change."
+ },
+ {
+  "slice": "A1-rules",
+  "id": "rule-empty-check-suite-is-not-evidence",
+  "regression": [],
+  "problems": [
+   "Unchanged (unchanged_flagged). Still accurate: manifest notes keep the '0.4.0 loop architecture unchanged and still authoritative'; the gate fallback applies in lean mode only, which is left to definition-eg-check-kinds."
+  ],
+  "fix": ""
+ },
+ {
+  "slice": "A2-rules",
+  "id": "rule-model-agreement-is-not-evidence",
+  "regression": [
+   "The new anchor misapplies the stable rule. evidence.detail says 'a model's review, and council agreement is one, never moves a dimension into the verified column', and the limit calls the card 'anchored on the stable non-certifying rule for model review'. The same release_0_6_3_delta keeps council separate from model review: 'spec=2, authored/council=1, model-review=0'. In awbp/coverage_manifest.py, NON_CERTIFYING_PROVENANCE = {\"reviewed-unverified\"} only, and 'council': 1 is a certifying provenance, so a council-derived check DOES move a dimension into the verified column (it just does not count as independent). An agent reading the card would believe Earned Green's coverage manifest never verifies on council agreement, and that is false."
+  ],
+  "problems": [
+   "The detail and limit say council agreement falls under the non-certifying model-review rule. The manifest's provenance rank and coverage_manifest.py contradict this: council is rank 1 and certifying, and only reviewed-unverified is non-certifying.",
+   "The label is still not calibrated. The only direct source of the rule is Setup/evidence-and-external-corroboration.md, and the stable anchor used does not cover council agreement. The added mechanical check does resolve the 'no check' problem."
+  ],
+  "fix": "Replace the release_0_6_3_delta claim 'a model's review never moves a dimension into the verified column' with one that quotes the rank from the same delta, 'spec=2, authored/council=1, model-review=0 — with the independence floor set ABOVE spec'. Detail: 'Setup/evidence-and-external-corroboration.md section 2; in the stable record (release 0.6.3) council-derived checks rank 1, below the independence floor, so a council-agreed green is never counted as independent evidence; model agreement itself was not measured.' Limit: '... anchored on the stable provenance rank (council = 1, below the independence floor of 3), not a measured result; Earned Green's coverage manifest still counts a council-provenance check as covering its dimension.' If that anchor is judged insufficient for stable-rule, retype as lesson-council-agreement-is-not-evidence (operational-lesson) in a slice that may create it."
+ },
+ {
+  "slice": "A2-rules",
+  "id": "rule-never-expose-secrets",
+  "regression": [
+   "Minor: the new limit is incomplete about when no git filter applies. It says git-ignored files are left out 'in a git work tree' and that other secrets are copied only 'outside a git work tree'. In harness_checks._git_ignored, None (no filter) is also returned when git is not installed, and when the workspace itself sits inside an ignored folder of an outer repository (git check-ignore -q . returns 0). That second case is the benchmark-workspace-in-an-ignored-runs-folder layout of the credential incident in lesson-run-artifacts-can-leak-credentials. There, key files and credential JSON are copied into .agentic/baseline-workspace even though the workspace is in a work tree."
+  ],
+  "problems": [
+   "The limit names only 'outside a git work tree' as the case where the snapshot applies no git-ignore filter; git missing and a workspace inside an ignored folder of an outer repository behave the same way."
+  ],
+  "fix": "Limit: 'Earned Green's awbp task baseline snapshot (.agentic/baseline-workspace) always leaves out .env files (templates such as .env.example kept) and, when git governs the workspace, git-ignored files; without git, outside a work tree, or when the workspace sits in an ignored folder of an outer repository, other secret files (keys, credential JSON) are still copied, so scan .agentic before sharing or syncing it.'"
+ },
+ {
+  "slice": "A3-rules",
+  "id": "rule-run-preflight-yourself",
+  "regression": [],
+  "problems": [
+   "Side effects of setup.ps1 are stated incompletely: besides the Evals/local files, Setup/bootstrap/setup.ps1 (line 3) runs tools/release-gate.ps1 -Mode infrastructure unless -SkipSelfTest, which writes a report under Evals/reports/ (release-gate.ps1 line 29), and it runs Evals/test-wsl-isolation.ps1. Minor; not a regression (the original fix did not ask for it).",
+   "'so run it only with the user's consent' is not in either bootstrap (which say only 'Run the full setup.ps1 only when preflight reports setup_required'); it is a reasonable conservative elaboration (Core rule 9: 'Human approval remains required for irreversible or outward-facing actions'), but it is unsourced on the card. 'your global Claude and Codex instruction files' means the user's ~/.claude/CLAUDE.md and ~/.codex/AGENTS.md."
+  ],
+  "fix": "Do 3: '... updates a managed Earned Green block in the user's ~/.claude/CLAUDE.md and ~/.codex/AGENTS.md (not a full rewrite), writes files under Evals/local and, unless -SkipSelfTest, runs the infrastructure release gate, which writes a report under Evals/reports; it changes files outside the repository, so ask the user before running it.' Optionally cite Core rule 9 for the consent step."
+ },
+ {
+  "slice": "A4-tools",
+  "id": "tool-agentic-dispatcher",
+  "regression": [],
+  "problems": [
+   "Resolved: evidence.detail now says release 0.6.8; do step says init.ps1 -WhatIf names target files, not the block text (init.ps1 is SupportsShouldProcess; ShouldProcess wraps only the WriteAllText).",
+   "Minor: the init.ps1 preview is written 'powershell -File tools/init.ps1 ...' without -ExecutionPolicy Bypass, unlike every agentic.ps1 command on the same line; under a Restricted policy that one call is refused."
+  ],
+  "fix": "Optional: 'powershell -ExecutionPolicy Bypass -File tools/init.ps1 -TargetRepo <repo> -WhatIf'."
+ },
+ {
+  "slice": "A4-tools",
+  "id": "tool-api-catalog",
+  "regression": [],
+  "problems": [
+   "Resolved: stem matching (_module_files keys on path.stem) and the router|app|api decorator regex are now stated.",
+   "Minor: 'Routes decorated directly on the app are read only when the service mounts no routers': the code reads them when no mounted ENDPOINT was found and the file contains 'FastAPI(' (routers mounted but yielding nothing also trigger it)."
+  ],
+  "fix": ""
+ },
+ {
+  "slice": "A4-tools",
+  "id": "tool-awbp-adversary",
+  "regression": [],
+  "problems": [
+   "Resolved, verified in check_adversary._review: attack_ws = _copy(baseline_dir, scratch/'adversary') plus _install_checks; suite = attackable(suite) keeps only necessity_probe._BEHAVIOURAL_KINDS {acceptance, differential, property}; run_suite on an empty check list returns green, so a suite with none of them is green on any attack; witness runs on _copy(candidate_dir, scratch/'candidate') only after the suite is green; place_secrets/remove_placed put .env in for the runs and take it out; parse errors give inconclusive. Lite path: cmd_adversary uses lite_hint, which names --force-mode standard. Bare ISSUES.md gone.",
+   "Minor: the summary still says the subagent must 'pass every frozen check'; only the three behavioural kinds face the attack (limit 2 states this correctly)."
+  ],
+  "fix": "Optional: summary 'pass every behavioural check (acceptance, differential, property) with a wrong implementation'."
+ },
+ {
+  "slice": "A4-tools",
+  "id": "tool-awbp-author-admit",
+  "regression": [],
+  "problems": [
+   "Resolved, verified: check_authoring.merge calls harness_checks.record_refreeze (appends {from,to,by,added}); pre_submit_gate calls verify_refreeze against enforcement.json check_suite_freeze_sha256; runnable() raises 'no test command was detected'; cmd_admit requires the baseline (lite_hint names --force-mode standard); the delete-both limit matches defect-status. materialize writes under checks/; admission runs on a copytree of the snapshot in author-scratch."
+  ],
+  "fix": ""
+ },
+ {
+  "slice": "A4-tools",
+  "id": "tool-awbp-check",
+  "regression": [],
+  "problems": [
+   "Resolved, verified: exit 3 only from verify_suite_integrity on the suite JSON; _verify_check_files turns an edited script into a FAIL ('check script was modified after freeze'), exit 1; cmd_check prints UNEXPECTED EXIT for codes other than 0-3; ingest_findings uses record_refreeze; prepare_context copies diff_oracle.py so layer diff runs, and relation_oracle exists nowhere in awbp, so layer relation fails closed; an uncaught exception exits 1 and prints RED.",
+   "Unrecorded tool defect (from reading the code, not run): .agentic/loop-state.json is never reset. verification_loop.step appends to it, and neither awbp task nor prepare_context deletes it, so the iteration count and no-progress fingerprints carry over from an earlier task in the same repository. A second task can be STOPPED (exit 2) after fewer than 5 of its own runs, and the card's STOPPED advice ('stop and escalate; do not raise the budget') then escalates a false stop.",
+   "Minor: awbp check also exits 2 when there is no suite (context.require raises SystemExit(2) with 'Missing: check-suite.json' or the lite hint), so exit 2 does not always mean STOPPED."
+  ],
+  "fix": "Record the loop-state defect in issues.json. Until it is fixed, add to the STOPPED step: 'on a repository that ran an earlier task, check iteration in loop-feedback.json: the count lives in .agentic/loop-state.json and a new awbp task does not reset it'."
+ },
+ {
+  "slice": "A4-tools",
+  "id": "tool-awbp-demo",
+  "regression": [],
+  "problems": [
+   "Resolved: evidence.detail cites README.md only (README lines 7-25 and 182 support the 7 of 7, no install/key/network, under a second and 30-line fixture).",
+   "Stale after today's bytecode fix (defect-status 'issue-report-only-tools-write (bytecode part)'): limit 2 says 'without -B Python writes __pycache__ under <earned-green>/awbp and awbp/demo'. awbp.py now sets sys.dont_write_bytecode, and a run of 'python awbp.py demo' WITHOUT -B in a scratch copy wrote no __pycache__ at all; only 'python demo.py' without -B still writes them, and only under awbp/demo."
+  ],
+  "fix": "Limit 2: 'It executes shipped fixture code in-process; awbp.py demo writes nothing. demo.py run directly without -B writes __pycache__ under awbp/demo.'"
+ },
+ {
+  "slice": "A4-tools",
+  "id": "tool-awbp-init",
+  "regression": [],
+  "problems": [
+   "Resolved, verified in project_detect.main: exit 0 only for green is True or --no-verify; 'baseline run   NOT RUN (<reason>)' for ran False; _names_the_runner restricts 'No module named X' to the -m module; cmd_init NOT READY branch for a run without a verdict; cmd_task stops (return 1) when the auto-init exits non-zero and project.json is written either way. The check no longer quotes a literal string that never appears.",
+   "Minor: do step 2 says 'apply the printed fix and rerun init' for every NOT RUN; a fix line is printed only for a missing runner of a known kind (project['fix']); a timeout prints none."
+  ],
+  "fix": "Optional: '... means the tests never ran: install the runner (the printed fix, when one is given) or make the suite finish within 300 seconds, then rerun init.'"
+ },
+ {
+  "slice": "A4-tools",
+  "id": "tool-awbp-probe",
+  "regression": [
+   "The new check adds 'or each ... unprobed hunk is named in the report'; necessity-report.json never names unprobed hunks (probe() builds rows only for substantive[:max_hunks]; the rest are only counted via hunks_substantive and truncated), so that part cannot be checked mechanically."
+  ],
+  "problems": [
+   "Resolved: EARNED = bool(necessary) and not uncovered is stated; behavioural kinds named; INCONCLUSIVE, CANNOT PROBE, EARNED FOR THE PROBED HUNKS ONLY and --max-hunks (awbp.py parser, default 40) match cmd_probe; exit 0 only when earned.",
+   "Not resolved (vacuous check): 'printed EARNED ..., or each uncovered or unprobed hunk is named in the report' is still satisfied when the verdict is INCONCLUSIVE, CANNOT PROBE or NOTHING TO PROBE, because those verdicts have no uncovered and no unprobed hunk to name. The do step says they are not passes, but the only mechanical check lets them through.",
+   "Minor: limit 3 'every other verdict exits 1'; a missing or skipped snapshot exits 2 (context.require)."
+  ],
+  "fix": "Check (mechanical): 'The probe on the final change printed plain EARNED and exited 0; any other verdict (EARNED FOR THE PROBED HUNKS ONLY, NOT EARNED, INCONCLUSIVE, CANNOT PROBE, NOTHING TO PROBE) is reported as that verdict, with each uncovered hunk from necessity-report.json named and the count of unprobed hunks given.'"
+ },
+ {
+  "slice": "A4-tools",
+  "id": "tool-awbp-status",
+  "regression": [],
+  "problems": [
+   "Resolved: the reset step keeps project.json and facts.jsonl (facts_store.store_for = .agentic/facts.jsonl); the limit names what deleting all of .agentic loses; the check is judgement. Verified: 'python awbp.py status' in an uninitialised folder prints 'not initialised - run:  awbp init' and exits 1, and writes no __pycache__.",
+   "Minor inconsistency: do step 2 ends 'everything the environment created lives in that folder' (START-HERE wording), which limit 3 and the summary contradict (admit writes check files under checks/)."
+  ],
+  "fix": "Do step 2: drop 'everything the environment created lives in that folder', or add 'except the check files admit wrote under checks/'."
+ },
+ {
+  "slice": "A4-tools",
+  "id": "tool-awbp-task",
+  "regression": [],
+  "problems": [
+   "Resolved, verified: _workspace_selection drops .env files (templates kept) and git-ignored files; prepare returns early for advisory and writes no suite unless verification-loop is enabled; cmd_task prints 'Prepared WITHOUT a check suite' with the lite hint; --force-mode lite|standard|critical in the parser and AWBP_FORCE_MODE read in prepare_context.main (an unknown value is a parser.error, exit 2); the cap fact is applied when --max-baseline-bytes is not given; auto-init stops unless green.",
+   "Unrecorded tool defect (from reading the code, not run): nothing clears .agentic between tasks. After an earlier standard task, a new task routed lite or advisory leaves the old check-suite.json and baseline-workspace in place, so cmd_task prints 'Prepared. Next:' instead of 'Prepared WITHOUT a check suite', and both the do step 2 test ('confirm check-suite.json exists') and the mechanical check ('a frozen check-suite.json and a baseline snapshot exist in .agentic') pass on the previous task's files. Same root cause as the loop-state carry-over noted on tool-awbp-check.",
+   "Minor: limit 1 'never .env files'; .env.example, .env.sample, .env.template and .env.dist are kept."
+  ],
+  "fix": "Record the stale-.agentic defect in issues.json. Until it is fixed, make the check 'check-suite.json and baseline-record.json in .agentic were written by this task run (timestamps after the task command)'."
+ },
+ {
+  "slice": "A4-tools",
+  "id": "tool-bootstrap-init",
+  "regression": [],
+  "problems": [
+   "Resolved, verified in tools/init.ps1: -WhatIf only skips the WriteAllText behind ShouldProcess; prefix TrimEnd, suffix TrimStart, CRLF joins, UTF8Encoding(false).",
+   "Minor: the do command omits -ExecutionPolicy Bypass (see tool-agentic-dispatcher)."
+  ],
+  "fix": ""
+ },
+ {
+  "slice": "A4-tools",
+  "id": "tool-calibration-gate",
+  "regression": [],
+  "problems": [
+   "Resolved, verified: prepare_context copies calibration_gate.py into .agentic for every non-advisory task (before the loop_enabled branch); pre_submit_gate reads HERE/calibration.json, reports status not-registered without it, and appends a 'calibration.json present but unusable' failure on an exception; CLI --good/--hollow/--config/--output, exit 0 or 2; the check is split into mechanical and judgement."
+  ],
+  "fix": ""
+ },
+ {
+  "slice": "A4-tools",
+  "id": "tool-commit-miner",
+  "regression": [],
+  "problems": [
+   "Resolved, verified: --output writes the whole result (all candidates) and only the printed list is cut to --top; commits_scanned = len(commits) from the parsed log; the closing line prints it."
+  ],
+  "fix": ""
+ },
+ {
+  "slice": "A4-tools",
+  "id": "tool-coverage-manifest",
+  "regression": [],
+  "problems": [
+   "Resolved, verified: build() raises 'duplicate dimension ids', 'check without an id' and unknown provenance; no duplicate-check-id test exists; main exits 1 only on dangling_claims; PROVENANCE_RANK and INDEPENDENCE_FLOOR = 3 as listed; check 1 is judgement."
+  ],
+  "fix": ""
+ },
+ {
+  "slice": "A4-tools",
+  "id": "tool-eg-doctor",
+  "regression": [],
+  "problems": [
+   "Resolved, verified in tools/doctor.ps1: knowledge-layer row (runs python -B awbp/awbp.py knowledge check; a failing check is WARN) and legacy-contract-size row exist; 'if ($fail -gt 0) { exit 2 }' else exit 0."
+  ],
+  "fix": ""
+ },
+ {
+  "slice": "A4-tools",
+  "id": "tool-execution-strategy",
+  "regression": [],
+  "problems": [
+   "Resolved, verified: propose returns solo or reviewed and its council_note says council and full are never proposed automatically; REQUIRED_REASON_WORDS = 8; --list/--declare/--reason/--risk/--out; --out writes execution-strategy.json (stated in limits)."
+  ],
+  "fix": ""
+ },
+ {
+  "slice": "A4-tools",
+  "id": "tool-fact-ledger",
+  "regression": [],
+  "problems": [
+   "Resolved, verified: audit returns 'clean' (main exits on result['clean']); _UNINTERESTING = 0-10 and 100; register takes assumptions=; derive_all refuses unlabelled facts only when more than one layer is registered. The check is split into mechanical (audit clean) and judgement (layer and scope), and the value-only and query-filter limits are stated."
+  ],
+  "fix": ""
+ },
+ {
+  "slice": "A4-tools",
+  "id": "tool-facts-store",
+  "regression": [],
+  "problems": [
+   "Resolved, verified: awbp.py line 207-208 prints '(awbp facts --report)' while the facts subparser defines only --close; facts_store.py's own CLI does take --store and --report, as the do step says. Knowledge/ISSUES.md exists and lists issue-awbp-facts-store-writers; harness_checks.snapshot_baseline is the only automatic record() caller in awbp."
+  ],
+  "fix": ""
+ },
+ {
+  "slice": "A5-tools",
+  "id": "tool-fixture-admission",
+  "regression": [],
+  "problems": [
+   "Cosmetic: 'hostile candidates' and 'checks grader isolation' are the same check (check_grader_isolation runs the import-bomb, first-call-bomb and wrong-types battery); negative controls must also pass the public test and score inside their band, not only be rejected by the hidden grader. Not misleading."
+  ],
+  "fix": ""
+ },
+ {
+  "slice": "A5-tools",
+  "id": "tool-handoff-check",
+  "regression": [],
+  "problems": [
+   "Minor: 'not stale while in progress' is narrower than the script, which applies the age test to in_progress, blocked and awaiting_review.",
+   "Minor: do step names tools/handoff-check.ps1 relative (works only from the Earned Green root); the cli field has <earned-green>/."
+  ],
+  "fix": "Summary: 'not stale while in progress, blocked or awaiting review (default 168 hours)'."
+ },
+ {
+  "slice": "A5-tools",
+  "id": "tool-host-rules",
+  "regression": [
+   "Claim 3's text now says '(one trial per arm)', but its quote (BENCHMARKS.md 'What is measured, what is wired, what is neither') does not say that; the trial count sits in a different BENCHMARKS.md section ('One task, one trial per arm.'). The hedge itself is correct and is in the evidence detail.",
+   "Side effect of the 2026-09-27 code fix, not stated: host_rules.py now does 'from oracle_plan import TEST_FILE', so a run without -B writes awbp/__pycache__/oracle_plan.cpython-*.pyc into the Earned Green clone (reproduced on a scratch copy). The card's do commands omit -B and call the tool read-only. The target repository is untouched."
+  ],
+  "problems": [
+   "Original problems resolved: detail now says per-repo reference extractor, one trial per arm, inconclusive, and that host_rules.py has no measurement of its own; the fixed test-file defect is described as current behaviour and verified in discover() (TEST_FILE.match(hit.name) skip; theme-toggle.spec.js is skipped on a scratch repo).",
+   "The two minor regressions listed."
+  ],
+  "fix": "Claim 3 text: drop '(one trial per arm)' or add a claim quoting 'One task, one trial per arm.' from its BENCHMARKS.md section. Do steps: write python -B <earned-green>/awbp/host_rules.py ... (or have host_rules.py set sys.dont_write_bytecode before importing oracle_plan)."
+ },
+ {
+  "slice": "A5-tools",
+  "id": "tool-instrument-hygiene",
+  "regression": [],
+  "problems": [
+   "Minor precision (detail and limit 3): 'a check without an example is reported, not failed' follows the gate's code comment, but pre_submit_gate.py skips an unexampled check silently ('if not example: continue') and reports a no-examples note only when NO frozen check carries an example; a check with an example but no pattern is also skipped."
+  ],
+  "fix": "Limit 3: '... a check without an example (or without a pattern) is skipped, and a note appears only when no frozen check carries an example.'"
+ },
+ {
+  "slice": "A5-tools",
+  "id": "tool-mcp-server",
+  "regression": [],
+  "problems": [
+   "Original problems resolved: 'added eight knowledge tools (the mcp_server.py docstring and README.md list seven; both omit eg_get_cards)' matches mcp --tools and the docstring; 'a cap of at most 60 seconds' matches timeout = min(TOOL_TIMEOUT, tool timeout).",
+   "Not flagged before, stale since the 2026-09-27 bytecode fix (defect-status issue-report-only-tools-write, bytecode part): limit 3 says 'Without -B, importing the server writes __pycache__ into <earned-green>/awbp'. awbp.py line 35 now sets sys.dont_write_bytecode before any local import; python awbp/awbp.py mcp --tools without -B wrote no __pycache__ on a scratch copy. Only the module form (python -m awbp mcp) still writes __main__ and awbp .pyc files."
+  ],
+  "fix": "Limit 3: 'python <earned-green>/awbp/awbp.py mcp writes no __pycache__ even without -B; the module form (python -m awbp mcp) still writes awbp/__pycache__ without -B and works only when the Earned Green root is the working directory or on PYTHONPATH.'"
+ },
+ {
+  "slice": "A5-tools",
+  "id": "tool-objective-check",
+  "regression": [],
+  "problems": [
+   "Cosmetic: with -Json the open requirements appear under 'incomplete', not as printed OPEN lines; evidence detail's '1 when incomplete' holds only without -AllowIncomplete. The new check is correct against lines 75-77 (errors exit 2 first, so exit 1 means open requirements only)."
+  ],
+  "fix": ""
+ },
+ {
+  "slice": "A5-tools",
+  "id": "tool-oracle-plan",
+  "regression": [],
+  "problems": [
+   "Verified: FIX_SUBJECT is word-bounded with the stated inflections (fixture, debug, prefix do not match); data is available only when _data_reached finds a ledger JSON (name contains ledger or fact, provenance data, a fact with ok true) or a SQLite file checked by header; markers alone give available=false with 'store hinted, NOT shown reachable'. repo-tests-when-red is still open and still stated."
+  ],
+  "fix": ""
+ },
+ {
+  "slice": "A5-tools",
+  "id": "tool-pre-submit-gate",
+  "regression": [],
+  "problems": [
+   "Verified: verify_refreeze returns no problem when enforcement.json is absent (so the run-from-awbp limit holds), recomputes the chain otherwise; the residual 'delete both' limit matches defect-status; a dead example-bearing pattern check fails via instrument-hygiene; spec.json beside the gate requires spec-freeze.json. All three attributions of the medi-ny number are now stated."
+  ],
+  "fix": ""
+ },
+ {
+  "slice": "A5-tools",
+  "id": "tool-spec-synthesis",
+  "regression": [],
+  "problems": [
+   "Left unchanged after the recorded disagreement. The summary ('optionally freezing it') and do step 3 ('add --freeze <record> to freeze') present the freeze as optional, and do step 3 names only the path the gate reads. In a task pack the freeze is not optional: once spec.json sits in .agentic (compile's default output), pre_submit_gate runs validate_spec and fails with 'no spec-freeze record' when .agentic/spec-freeze.json is absent."
+  ],
+  "fix": "Do step 3: '... In a task pack written by awbp.py task, a spec.json in .agentic makes the pre-submit gate fail until the spec validates and is frozen at .agentic/spec-freeze.json.'"
+ },
+ {
+  "slice": "A6-lessons",
+  "id": "lesson-ask-where-state-lives",
+  "regression": [],
+  "problems": [
+   "All three original problems resolved and verified in code: state.json written to .agentic (awbp.py cmd_task), snapshot and suite only when the routed mode has verification-loop (prepare_context loop_enabled; verification-loop is always_from_mode standard), .env and git-ignored files left out (harness_checks._workspace_selection), lite route says so (NO_SUITE_NOTICE and 'Prepared WITHOUT a check suite'), --force-mode lite|standard|critical exists; summary keeps 'correct as scope'.",
+   "Remaining (pre-existing, not a regression): do[2] omits that on a repository never initialised awbp task first runs init, which RUNS the project's test suite and writes .agentic/project.json, and returns exit 1 before writing state.json when that run is red, has no runner or times out (awbp.py cmd_task: 'if run_step(\"project_detect.py\", ...) != 0: return 1'; project_detect.main exits 0 only on a green run). An agent following the card on a fresh repo with a red suite records nothing and has run the suite as a side effect; re-running proceeds because project.json now exists."
+  ],
+  "fix": "Append to do[2]: 'On a repository not yet initialised it first runs init, which runs the project's test suite; unless that run is green it stops before recording the answer, and re-running the command (or running python <earned-green>/awbp/awbp.py init first) proceeds.'"
+ },
+ {
+  "slice": "A6-lessons",
+  "id": "lesson-change-reporting-not-behaviour",
+  "regression": [],
+  "problems": [
+   "Resolved: do[1] now matches release_0_6_3_delta ('These cannot improve an output; they can only stop us announcing a green we did not earn'); limits[2] matches BENCHMARKS.md Family 6 ('Zero violations in every arm, down from 52 in the canary. Telling the model was sufficient.'); the 'nulls most confident' claim now supports evidence.detail.",
+   "Minor: limits[1] calls host rules 'measured positive' while evidence.detail says the cards label that result inconclusive (one trial per arm); and limits[2] says 'the same client-document task' although limits[1] never names the task as a client document, so the limit leans on evidence.detail."
+  ],
+  "fix": "Optional: limits[1] 'Host rules extracted from the codebase were the only measurable difference between arms on one client-document task (brand conformance, one trial per arm; BENCHMARKS.md calls it measured positive, one family, one axis), ...'."
+ },
+ {
+  "slice": "A6-lessons",
+  "id": "lesson-fixture-leak-inflates-score",
+  "regression": [
+   "do[2] 'if the leak reaches the hidden grader, invalidate the run rather than caveat it' misreads the handbook. Its 'Hidden leakage: invalidate the experiment.' sits under hidden grading, where the leak is hidden material reaching the agent ('The benchmark repo, grader, reference solution and other arms are unreadable', Secure hidden grading), not a leak reaching the grader; and the handbook invalidates the experiment, not the run."
+  ],
+  "problems": [
+   "Resolved: medi-ny attribution now comes from the manifest notes claim; applies_when widened; summary no longer ties the 0.6.0 retraction to the leak; the repaired/unrepaired disagreement between verification-loop-results.md and BENCHMARKS.md is stated in limits[1].",
+   "do[2] second clause reverses the direction of the handbook's hidden-leakage rule (see regression)."
+  ],
+  "fix": "do[2]: 'Publish a leaked score only with the leak stated next to it; if hidden material (the grader, hidden checks or reference solution) was readable by the agent, invalidate the experiment rather than caveat the score.'"
+ },
+ {
+  "slice": "A6-lessons",
+  "id": "lesson-instrument-wrong-more-than-work",
+  "regression": [],
+  "problems": [
+   "Resolved: the counts are no longer called contradictory; evidence.detail hedges ('may be one day split across two campaigns, but no source says so'). calibration_gate.py --good/--hollow/--config exist; default bands (0.70,1.00)/(0.00,0.40).",
+   "Minor: limits[0] states the release 0.6.3 five as 'for 2026-07-21' as if a source said so; only the trail folder name (Research/candidate-packages/2026-07-21-family4-instrument-lessons) dates it, which evidence.detail says correctly.",
+   "Minor: evidence.detail introduces all four release 0.6.3 items (route shadowing, unset variable, shell path rewrite, two layout predicates) as 'plausible-number examples', while the delta says only three of the five produced plausible numbers and does not say which."
+  ],
+  "fix": "Optional: limits[0] 'Sources give 13 (release 0.6.4, 2026-07-21) and 5 (release 0.6.3, the idea-tracker campaign, whose trail is dated 2026-07-21) ...'; detail 'Examples from release 0.6.3 (five instrument defects in one day, three of them plausible numbers): ...'."
+ },
+ {
+  "slice": "A6-lessons",
+  "id": "lesson-run-artifacts-can-leak-credentials",
+  "regression": [
+   "The new limits[1] says the adversary's scratch copy 'leaves out .env-style files' and that only credentials in files 'tracked by git, or in a folder outside a git work tree' are still copied. check_adversary._copy excludes only .env-style names and tool folders ('ignore=lambda d, names: set(tool_dirs(d, names)) | {n for n in names if harness_checks._is_secret_file(n)}'), applying no git-ignore filter, so the candidate copy in .agentic/adversary-scratch/candidate also holds git-ignored non-.env credential files and keeps them after the run; review() also places the workspace's .env files into both scratch copies for the runs (place_secrets) and removes them only afterwards."
+  ],
+  "problems": [
+   "Resolved: privacy concern dropped (security-boundary only); the task snapshot behaviour matches harness_checks._workspace_selection (.env dropped, templates kept, git-ignored files dropped in a work tree).",
+   "limits[1] understates what the adversary scratch copy keeps (see regression). Minor: necessity_probe.revert_hunk copies the whole workspace, .env included, into a system temp folder per probed hunk (deleted afterwards); not under .agentic, so outside the card's synced-folder advice."
+  ],
+  "fix": "limits[1]: '... the awbp task snapshot leaves out .env-style files (templates such as .env.example kept) and, in a git work tree, git-ignored files; awbp adversary's scratch copies under .agentic/adversary-scratch leave out .env-style files except while its runs execute, but otherwise copy the workspace, git-ignored files included, and keep them. A credential in a differently named file is therefore still copied, so keep .agentic out of synced folders too.'"
+ },
+ {
+  "slice": "A7-findings-deadends",
+  "id": "finding-council-beat-reviewer-not-solo",
+  "regression": [],
+  "problems": [
+   "Minor: claim 3's text calls Setup/evidence-and-external-corroboration.md section 5 ('Not yet measured - the tiered/council mechanism is built and its campaign is designed, not run') 'now stale', while the card's own detail says the candidate tiered loop's support council stays unpromoted as unmeasured and BENCHMARKS.md still lists 'support council | candidate only; never shipped enabled'. Which council the source sentence means is ambiguous; 'now stale' asserts more than the sources settle."
+  ],
+  "fix": "Optional: claim 3 text -> 'Written before this benchmark: the tiered/council mechanism was not yet measured.' (drop 'now stale')."
+ },
+ {
+  "slice": "A7-findings-deadends",
+  "id": "finding-diff-derived-predicates-narrow",
+  "regression": [
+   "Minor: the new mechanical check says 'at least one valid_variant_refs entry (or the report states its no-valid-ref warning)'. oracle_cli.py cmd_derive always writes either a non-empty valid_variant_refs or a non-null 'warning' field into pins.json, so if 'the report' is read as the pins file this half is again true by construction; the warning is not printed to stdout, it lives only in the pins file. The second half (evaluate run, exit status recorded) can fail, so the check as a whole is no longer vacuous."
+  ],
+  "problems": [],
+  "fix": "Check text: '... at least one valid_variant_refs entry, or the agent's report repeats the pins file's no-valid-ref warning; evaluate was run on the implementation with its exit status recorded.'"
+ },
+ {
+  "slice": "A7-findings-deadends",
+  "id": "finding-house-style-instruction-sufficient",
+  "regression": [],
+  "problems": [
+   "Minor: the new limit's numbers (14 to 84 style violations per arm, BENCHMARKS.md Family 7 table: 14/84/71/74) are correct but carry no claim on this card; the backing quotes live on finding-honesty-depth-between-models."
+  ],
+  "fix": "Optional: add a claim quoting BENCHMARKS.md 'Family 7 - the execution-strategy benchmark (first half)' row '| frontier solo | **18.7** | 4.3 (2.3) | **14** | 1.0x |' or '| cheap solo | 9.3 | **0.0 (0.0)** | 84 | 1.0x |'."
+ },
+ {
+  "slice": "A7-findings-deadends",
+  "id": "deadend-strategy-proposal-picked-losing-arm",
+  "regression": [],
+  "problems": [
+   "Minor omission, covered by the pointer to tool-awbp-task: on a repository that has not been initialised, awbp task first runs init (project_detect.py, which runs the repository's test suite) and stops with exit 1 unless that run is green (defect-status issue-awbp-init-ready-on-unrun-suite, verified in cmd_task). An agent running it only to record a strategy may not expect its tests to run or the command to stop there."
+  ],
+  "fix": "Optional: append 'on an uninitialised repository it first runs init, test suite included, and stops unless that run is green'."
+ },
+ {
+  "slice": "A8-procedures-definitions",
+  "id": "procedure-benchmark-environment",
+  "regression": [],
+  "problems": [
+   "Side effect still understated: tools/preflight.ps1 -Mode benchmark runs Setup/bootstrap/doctor-agenticbench.ps1 -OutputPath Evals/local/agenticbench-status.json (preflight.ps1 lines 86-89) regardless of -NoWrite, and Setup/benchmark.ps1 runs the same doctor (default OutputPath) unless -SkipDoctor. limits[1] reads as if -NoWrite makes preflight write nothing."
+  ],
+  "fix": "limits[1]: '... preflight writes Evals/local/preflight-status.json unless -NoWrite; in benchmark mode it (and Setup/benchmark.ps1 unless -SkipDoctor) also always writes Evals/local/agenticbench-status.json.'"
+ },
+ {
+  "slice": "A8-procedures-definitions",
+  "id": "procedure-clone-to-ready-setup",
+  "regression": [],
+  "problems": [
+   "Nit: install-codex-wsl.sh needs npm already present in the Ubuntu distribution (it runs npm install -g n, then n lts, which downloads Node from the Node distribution site, not npm); 'downloading them with npm' is slightly loose and the npm prerequisite is unstated."
+  ],
+  "fix": "limits[0]: 'Installs Codex (npm) and Node (via n) only inside the WSL user's home; needs npm already installed in the Ubuntu distribution and network access.'"
+ },
+ {
+  "slice": "A8-procedures-definitions",
+  "id": "procedure-measure-silent-defect-rate",
+  "regression": [],
+  "problems": [
+   "Open (not a content defect): covers mechanism-silent-defect-rate-second-axis, which finding-silent-defect-rate-medi-ny also covers; the slice records this duplicate pair and left it unmerged."
+  ],
+  "fix": ""
+ },
+ {
+  "slice": "A8-procedures-definitions",
+  "id": "procedure-model-decision-order",
+  "regression": [],
+  "problems": [
+   "Nit: 'every awbp task pack' is slightly broad: an advisory task returns before enforcement.json (and its model_selection) is written (prepare_context.py lines 175-178)."
+  ],
+  "fix": "limits[1]: 'every non-advisory awbp task pack ...'."
+ },
+ {
+  "slice": "A8-procedures-definitions",
+  "id": "procedure-preregister-comparisons",
+  "regression": [],
+  "problems": [
+   "Open (deferred by the orchestrator, not a content defect): still a near-duplicate of lesson-preregister-predictions, and mechanism-difficulty-canary-gate is also covered by lesson-easy-tasks-cannot-show-lift."
+  ],
+  "fix": ""
+ },
+ {
+  "slice": "A8-procedures-definitions",
+  "id": "procedure-report-from-harness",
+  "regression": [],
+  "problems": [
+   "Nit: do[1] says NOT EARNED is reported '(with the uncovered hunks)', but the printed line is 'NOT EARNED - some hunks are covered by no check (.agentic/necessity-report.json).'; the hunks are named only in that file."
+  ],
+  "fix": "do[1]: 'NOT EARNED (name the uncovered hunks from .agentic/necessity-report.json)'."
+ },
+ {
+  "slice": "A8-procedures-definitions",
+  "id": "procedure-requirement-ledger",
+  "regression": [],
+  "problems": [
+   "Nit: 'the task objective' is only taken from a '# Task:' line (objective_compiler.candidate_statements); a task with no bullet, no '# Task:' line and no normative keyword falls back to one whole-task row."
+  ],
+  "fix": ""
+ },
+ {
+  "slice": "A8-procedures-definitions",
+  "id": "definition-earned-green",
+  "regression": [],
+  "problems": [
+   "current: do[1] still says the probe 'reports EARNED or NOT EARNED'. After today's probe fixes (issue-probe-truncation-silent and the probe-verdict fix in defect-status.json) awbp.py cmd_probe also prints EARNED FOR THE PROBED HUNKS ONLY, INCONCLUSIVE (no hunk shown necessary), CANNOT PROBE and NOTHING TO PROBE; necessity_probe now requires at least one necessary hunk for earned. The sibling card procedure-report-from-harness was updated for this; this one was not (pre-existing text, not introduced by the fix)."
+  ],
+  "fix": "do[1]: 'Necessity probe: python <earned-green>/awbp/awbp.py probe reverts each hunk; only a plain EARNED (every substantive hunk necessary to some check, at least one) counts; EARNED FOR THE PROBED HUNKS ONLY, NOT EARNED, INCONCLUSIVE, CANNOT PROBE and NOTHING TO PROBE do not.'"
+ },
+ {
+  "slice": "A8-procedures-definitions",
+  "id": "definition-vacuity-gate",
+  "regression": [],
+  "problems": [
+   "Open (deferred by the orchestrator, not a content defect): near-duplicate of tool-awbp-author-admit remains unmerged."
+  ],
+  "fix": ""
+ },
+ {
+  "slice": "new-cards",
+  "id": "lesson-admit-fixture-before-paid-runs",
+  "regression": [],
+  "problems": [
+   "Minor: evidence.detail and limits[0] say the globex-dataflow-era-v1 recording stub 'pinned the reference's column aliases'; release_0_6_2_delta says the stub 'served rows in the reference's column aliases and pinned the fix-invented watermark schema'. Two defects are merged into one blurred phrase.",
+   "Minor (side effect unstated): python <earned-green>/awbp/fixture_admission.py --fixture <dir> always writes an admission record, by default <earned-green>/evidence/fixture-admission-<id>.json (main(): output.write_text), and runs the fixture's public test and grader in temp workspaces. tool-fixture-admission states this; this card names the command without it.",
+   "Minor: do[1] says 'one behaviourally valid alternative where you can write one', but the tool FAILS without hidden/reference-alt/ and its ALT-NOTES.json (check_reference 'reference-alt-pass'), and needs negative-controls/<id> matching expected_controls. For Earned Green's layout the alternative is mandatory, not optional."
+  ],
+  "fix": "Say 'the stub served rows in the reference's column aliases and pinned a fix-invented schema'. After the fixture_admission.py command add: 'it writes its record to <earned-green>/evidence/fixture-admission-<id>.json (or --output F) and requires hidden/reference-alt with ALT-NOTES.json and at least one negative control'."
+ },
+ {
+  "slice": "new-cards",
+  "id": "rule-preflight-environment-before-paid-runs",
+  "regression": [],
+  "problems": [
+   "Attribution: evidence.detail and the claim 'An unset environment variable would have produced a believable zero' present the release 0.6.3 VITE_API_BASE_URL incident as the source of the environment-variable preflight item. In release_0_6_3_delta it is one of five grading-instrument defects listed under '(3) CALIBRATION AS A PRECONDITION OF GRADING', and the promoted remedy was calibration_gate (re-grade known-good and known-hollow before grading), not an environment preflight. The quote is verbatim; the framing credits the wrong mechanism.",
+   "Self-contradiction in limits[0]: it uses the fixture whose contract 'hardcoded a broken python3 alias' as the example of what a preflight cannot see ('sees the environment, not the task'), yet do[0]-do[1] of this same card tell the agent to check interpreter names (python, python3, py) by calling each for its version, which is exactly the check that catches a broken python3 alias. The fixture_admission.py header lists three defects (ambiguous task text, a grader that collapsed all dimensions, the python3 alias); the ambiguous task text or collapsing grader is the correct example. It also reads as if the six calls were lost to the alias alone.",
+   "Minor (side effect unstated): tools/preflight.ps1 writes Evals/local/preflight-status.json unless -NoWrite, and -Mode benchmark also writes Evals/local/agenticbench-status.json; benchmark mode also runs the core checks (doctor on -TargetRepo, which defaults to the current directory, objective-check, workstreams/current.json handoff). Stated on tool-eg-preflight and procedure-benchmark-environment, not here."
+  ],
+  "fix": "Rewrite the 0.6.3 sentence: 'in release 0.6.3 an unset VITE_API_BASE_URL in the grading build would have scored every arm a believable zero; calibration caught it (tool-calibration-gate), and checking required variables before the run is this card's generalisation'. Change limits[0] example to: 'Earned Green lost six paid calls to a fixture with ambiguous task text and a grader that collapsed every dimension on the first exception, which its mechanical preflight could not see'. Optionally add '(writes Evals/local/preflight-status.json; -NoWrite to skip)' to the last do item."
+ },
+ {
+  "slice": "new-cards",
+  "id": "lesson-capability-must-run-unprompted",
+  "regression": [],
+  "problems": [
+   "Attribution (authoring-brief error 3): evidence.detail says oracle_cli derive and commit_miner 'produced the release 0.6.2 wins on globex-era-v3-gen4 and portal-insights-era-v1'. release_0_6_2_delta measured 'the FULL ENVIRONMENT - verification loop iterating against a frozen suite of 30 gen-4 diff-derived relational predicates' (and on portal-insights-era-v1 an 'oracle-loop' arm); oracle_cli derived the predicates and commit_miner chose the commits. CAPABILITIES.md uses the looser 'produced the only wins' wording; the sibling card rule-capability-must-self-activate already states what was measured correctly. Still current: the only oracle_cli/commit_miner reference outside their own modules and MCP is advice text in oracle_plan.py (lines 515-516); nothing runs them automatically."
+  ],
+  "fix": "Replace with: 'CAPABILITIES.md counts oracle_cli derive and commit_miner as its two measured-positive mechanisms: the release 0.6.2 wins on globex-era-v3-gen4 and portal-insights-era-v1 were a verification loop over a frozen suite of oracle_cli-derived predicates, on commits commit_miner chose; yet nothing ran them automatically...'."
+ },
+ {
+  "slice": "new-cards",
+  "id": "lesson-verify-refactor-by-differential",
+  "regression": [],
+  "problems": [
+   "Practical, most consequential: do[2] says a hunk whose lone revert no check notices 'is unnecessary or untested, so drop it or add an input that reaches it', and limits[1] offers only 'unneeded' or 'the inputs miss it'. In a pure refactor the usual case is a third one: the hunk is behaviour-neutral by construction (for example the call-site hunk of an extract-function: reverting it alone restores the inline code and behaviour is identical). No input can make a check go red for it, and dropping it undoes the refactor the task asked for. awbp probe will print NOT EARNED with 'Add a check or remove it' for such hunks. The card imports the feature-change reading of Setup/earned-green.md ('An uncovered hunk is either unnecessary code or untested code') into the refactor case, where the same source says the gate only 'degrades' to differential + necessity probe.",
+   "Runnable: do[0] names 'python <earned-green>/awbp/oracle_cli.py guards' with no flags; guards requires --tree, --output and --capture (argparse required=True, --capture last with nargs=REMAINDER), so as written it exits with a usage error. The after-refactor comparison is oracle_cli.py evaluate --pins F --tree T (exit 0 green, 1 red), which the card does not name. guards captures twice and turns nondeterministic or erroring inputs into findings, not pins, so those inputs are not guarded.",
+   "Runnable: do[2] writes 'python <earned-green>/awbp/awbp.py task' without the \"<text>\" argument (authoring-brief rule 8) and omits that a small refactor routed lite gets no baseline snapshot and no suite, so awbp probe then refuses (lite_hint: re-run awbp task \"<text>\" --force-mode standard). awbp task also writes .agentic/ in the project and may auto-run awbp init (which stops on a red, runner-missing or timed-out suite per defect-status issue-awbp-init-ready-on-unrun-suite). None of these side effects is stated.",
+   "Current but incomplete on the fixed probe verdicts relevant to refactors: limits[2] states CANNOT PROBE correctly, but not INCONCLUSIVE (exit 1) when every probed revert leaves the file unparseable, which is common for renames reverted hunk by hunk, nor that only the first 40 substantive hunks are probed by default ('EARNED FOR THE PROBED HUNKS ONLY', awbp probe --max-hunks N), which large refactors hit."
+  ],
+  "fix": "do[2]: 'Revert each changed hunk alone in a scratch copy and rerun the behavioural checks; in a refactor a hunk whose revert changes no output is expected when it is behaviour-neutral, so name it in the report rather than dropping it; drop only hunks that are genuinely dead. In Earned Green: python <earned-green>/awbp/awbp.py task \"<text>\" --force-mode standard (writes .agentic/ and the baseline snapshot), then python <earned-green>/awbp/awbp.py probe [--max-hunks N]; INCONCLUSIVE means every revert broke parsing.' do[0]: 'python <earned-green>/awbp/oracle_cli.py guards --tree <repo> --output pins.json --capture <cmd> before the edit, then python <earned-green>/awbp/oracle_cli.py evaluate --pins pins.json --tree <repo> after it (exit 0 = same streams)'. limits[1]: add the behaviour-neutral case."
+ }
+]

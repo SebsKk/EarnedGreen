@@ -1,0 +1,88 @@
+{
+  "verdict": "FAIL",
+  "reviewed": "artifacts/synthesis.md (revised) against artifacts/synthesis-review.json, artifacts/source-check.md, the five research files, PLAN.md, Knowledge/AUTHORING.md, awbp/knowledge.py, awbp/pre_submit_gate.py, awbp/verification_loop.py, awbp/harness_checks.py, Claude/hooks, Claude/OPERATING_CONTRACT.md, tools/init.ps1, Evals/tools/check-secret-hygiene.ps1 and .github/workflows, 2026-10-03. Independent second review; no edits, no git, no paid calls.",
+  "summary": "Both high findings and all fourteen medium findings of review 1 are fixed in substance, and the nine low ones too, with one exception: the L1 rewrite introduced a new error. No high finding remains. Seven medium findings remain, each a small text or design fix: a mislabelled recall range, a checked mark on a claim the source check never covered, a G7 change that relaxes the control outside critical mode, a sources page rule that conflicts with what the cards quote, a required adversary step that repeats the G6 ceremony problem, and two gaps in the owner decision costs.",
+  "findings": [
+    {
+      "severity": "medium",
+      "where": "Fact 2, G6 retire_when, change to deadend-model-review-not-certifying, Changes after review L1",
+      "what": "Single pass recall is given as 23 to 33 percent, citing CR-Bench 27 to 32.8 percent. Source-check rows 54 and 55: 27.01 percent is CR-Bench single shot recall; 32.76 percent is Reflexion recall, an iterative self reflection loop, not a single pass. The same paragraph then uses Reflexion (SNR 5.11 to 1.95) as the example of pushing one reviewer harder. Review 1's suggested fix carried the error and L1 applied it.",
+      "fix": "Write: single pass recall 23 to 27 percent (SWR-Bench 23.18, CR-Bench 27.01); a Reflexion loop reached 32.8 percent recall but signal to noise fell from 5.11 to 1.95. Use the same figures in G6 retire_when and the deadend card change."
+    },
+    {
+      "severity": "medium",
+      "where": "T2 Why, T4 Why, Why this order, finding-scanners-catch-a-minority",
+      "what": "The claim that static tools do not find missing authorization or IDOR is marked peer reviewed and checked (C section 4). Source-check confirmed only the numbers in Charoenwet ISSTA 2024 (52 percent warned, 22 percent no rule, 76 percent irrelevant) and EASE 2024 (11.2 to 26.5, 38.8, 44.7). No row checks that either paper measured missing authorization; C section 4 point 4 is C's inference. This claim carries the rank 2 and 3 placement of T2 and T4 and the card's 'scanners never clear auth'.",
+      "fix": "Mark the claim judgement (inference from scanners matching sinks, and from the 22 percent with no rule), or check the papers for an access control result and add a source-check row before any card quotes it. The ranking still stands on CWE-862 rank 4, CWE-639 entering the Top 25 and the cost of a tenant leak."
+    },
+    {
+      "severity": "medium",
+      "where": "G7",
+      "what": "The claim that refusing an unevidenced finding tightens the control holds only in critical mode. pre_submit_gate.py reads verifier-findings.json and fails on findings missing from the suite only inside `if \"independent-verifier\" in capabilities`. ingest-findings is a standalone command in any mode: today an unevidenced finding it ingests becomes a suite check that _check_finding fails until resolved. Under G7 a refused finding never reaches the suite, and outside critical mode nothing reads the findings file, so the finding silently stops blocking. That relaxes a blocking control, which the item says it does not do.",
+      "fix": "Make the refusal fail in every mode: ingest-findings exits non zero and writes the refused finding as a blocking suite check of kind refused-finding that fails until the verifier resubmits with evidence or withdraws, or the gate checks verifier-findings.json ingestion whenever the file exists, not only in critical mode. The test must cover a non critical task."
+    },
+    {
+      "severity": "medium",
+      "where": "Step zero S1, New cards, Numbers still to check item 6",
+      "what": "S1 admits only checked, full or standard rows, yet several card rows quote sources that fail that rule: rule-client-documents-are-data quotes Willison's lethal trifecta and rule-gateway-tools-least-agency quotes Meta Rule of Two, both opinion (C 3.9); rule-hardcoded-constants-traceable quotes ruff PLR2004 (D5, opinion). The rule also contradicts itself: S1 admits full rows, but item 6 says the Anthropic system card rows (marked full) must be checked before any card quotes them, while deadend-agents-edit-tests-and-special-case and G10 rely on them.",
+      "fix": "State one admission rule. Either admit opinion rows to S1 labelled as opinion, or drop those quotes from the cards. For the system card rows, either recheck them as part of S1 or say that full rows are admitted and remove item 6."
+    },
+    {
+      "severity": "medium",
+      "where": "G16",
+      "what": "Making awbp adversary required on high risk paths makes a model written step (cmd_adversary takes the attacker's reply) a condition for completion. It has the flaw review 1 found in G6: nothing tells a real attack from a token reply written to pass, so the requirement is ceremony, and the step is an AI judgement step made required, against the spirit of fact 2. The only evidence is one internal run.",
+      "fix": "A missing adversary report on a tagged path is a named warning, like the G6 record; whether it may ever be required is added to O5 or a new owner decision. Only a witness that defeats the suite blocks, as a failing check."
+    },
+    {
+      "severity": "medium",
+      "where": "Group 3 owner decisions (T1, T3, T8, T11, G14)",
+      "what": "The CI items run on GitHub Actions, whose minutes on private repositories are a metered cost (E P3 lists 'Cost: Actions minutes'). T1 on every pull request across the product repositories, mutation in T8 and full history scans in T11 can exceed the included monthly minutes on Free or Team. No owner decision names or prices this.",
+      "fix": "Add the Actions minutes cost to O1 (or a new line): the included minutes per plan from github.com/pricing, checked, an estimate per pull request from one timing run, and the overage price, with T8 and T11 marked as the heavy steps."
+    },
+    {
+      "severity": "medium",
+      "where": "O2",
+      "what": "Source-check row: Secret Protection and Code Security are offered to Team from 1 Apr 2025. On the Free plan the company cannot buy them for private repositories, so O2 depends on O1. The table prices O2 as if it stood alone.",
+      "fix": "Write in O2's cost: requires Team (O1) first; then 19 and 30 USD per active committer per month on top of the Team seats."
+    },
+    {
+      "severity": "low",
+      "where": "Build order last paragraph, Step zero S3, O7",
+      "what": "Stale against PLAN.md, which the lead already updated: the synthesis says PLAN.md still lists build before the Stable candidate, and S3 cites PLAN.md P4 for the re-audit, but candidate A is now P3. The build order puts the retire_when change in candidate A, while PLAN.md P5 puts it in candidate B.",
+      "fix": "Drop the stale paragraph, cite PLAN.md P3 in S3, and pick one candidate for O7 in both files."
+    },
+    {
+      "severity": "low",
+      "where": "G1 Where and Practice",
+      "what": "A high entropy rule cannot live in a shared regex file limited to the subset both engines read the same; entropy needs code in each consumer. The pre-push hook installed by tools/init.ps1 is not said to be on or off by default; if it is opt in like -InstallHooks, the rank 1 claim that a secret never leaves the machine holds only where installed, and git hooks are bypassed by --no-verify outside agent shells.",
+      "fix": "Keep entropy as one shared function per language with the same planted fake test, or drop it. Say the pre-push hook follows O4 and holds only where installed."
+    },
+    {
+      "severity": "low",
+      "where": "New cards: rule-gateway-tools-least-agency, rule-merge-gate-is-server-side",
+      "what": "After the split two cards still hold more than one idea (AUTHORING C12): the gateway card holds scope declaration, a permission check, the capability manifest rule (Rule of Two) and confirmation for irreversible actions; the merge gate card holds the server side principle and the single aggregated required check, which is T1's mechanism.",
+      "fix": "Split the irreversible action confirmation into its own card, or drop it, and move the aggregated check to a tool card for T1."
+    },
+    {
+      "severity": "low",
+      "where": "New cards: procedure-agent-code-review",
+      "what": "C11 asks for a search for cards with the same idea and links. Existing current cards on review are not named: lesson-independent-audit-finds-defects and finding-council-beat-reviewer-not-solo.",
+      "fix": "List them as related in the card plan."
+    },
+    {
+      "severity": "low",
+      "where": "O3",
+      "what": "E P10 says Claude Code Review is a research preview for Claude Team and Enterprise plans. O3 prices it per review only.",
+      "fix": "Add: needs a Claude Team or Enterprise plan; 15 to 25 USD per review on top."
+    }
+  ],
+  "checked_true": [
+    "H1 fixed: Step zero (S1 sources page, S2 release notes, S3 Stable candidate A with re-audit) comes before any card in the build order and in PLAN.md P3 and P4; every card row names promoted files or shipped code; knowledge.py FORBIDDEN_SOURCE_PREFIXES and AUTHORING 'Where a card's authority comes from' match the description",
+    "H2 fixed: G6, Core change 3, procedure-agent-code-review and O5 make a missing or stale review record a warning, never a failure; T13 is never a required check; T1's eg-required holds no AI review",
+    "M1 to M14 applied as described, apart from the G7 critical mode gap above; L2 to L9 applied; L1 applied but carried the error above",
+    "Numbers match source-check: GitGuardian 58, 6.4 vs 4.6, 64 percent with its condition; Basak 88, 52, 632, 334; Spracklen 19.7 percent of 2.23 million names from 576,000 samples, 43 percent; TDFlow 94.3 vs 68.0; SWT-bench 47.8 at 20 percent recall; Otter 31.4, e-Otter++ 63; Just 73 and 17; CoHarden 9.6; MutGen both benchmarks; EASE 11.2 to 26.5, 38.8, 15.3 to 44.7; Charoenwet 76; Infer over 70; Pearce 40; Fu 29.5; Veracode 86; Pourleyli 14.53; BaxBench; Woodruff 8 of 10; CISA over 500 packages only; Tricorder under 5 and bar under 10; flaky 16 and 1.5; Cihan 73.8, 4,335, 5h52 to 8h20; BitsAI 75 and 26.7; SpecBench 28; EvalPlus 19.3 to 28.9; ImpossibleBench settled forms; Team 4 USD for the first 12 months; 19 and 30 USD; 15 to 25 USD; CWE ranks 4, 20, 24 and CWE-639 from 30",
+    "Code statements hold: SECRET_PATTERNS has 9 patterns (7 provider, json-oauth-token, private-key-block) and no generic, Postgres, AWS secret, JWT or entropy rule; check-secret-hygiene.ps1 uses git ls-files, 3 of those patterns and the same credential file names; ingest_findings writes severity defaulting to blocking and nothing reads it, _check_finding fails until resolved; Claude/hooks holds only protect-files and block-dangerous-command (no --no-verify, curl to shell or drop table pattern); OPERATING_CONTRACT.md line 85 promises those guards; settings template has PreToolUse only; tools/init.ps1 -InstallHooks is opt in; earned-green-bundle.yml runs on push to main and workflow_dispatch, runs knowledge check, no tests or secret scan, actions not pinned to a SHA; 0 of 216 cards use retire_when",
+    "No item is a measurement campaign: G15 is a few calibration runs, T8 one timing check, G10's comparison removed; keep review counters are instrumentation",
+    "No dash punctuation found in synthesis.md"
+  ]
+}

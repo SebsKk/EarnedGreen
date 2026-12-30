@@ -1,0 +1,454 @@
+[
+ {
+  "id": "deadend-agent-authored-checks",
+  "type": "dead-end",
+  "title": "Agent-written checks, even admission-gated, bought zero lift",
+  "summary": "About to let the agent that builds something write the checks that judge it, even in a clean context and admitted only if red on the old code: all nine runs across bare, well-configured and full-loop arms scored exactly 92 and missed the same dimension, as the author checked a weaker observable.",
+  "applies_when": "planning work where the same agent or model that builds something also writes the tests, checks or graders that will judge it, such as a feature with self written unit tests or a migration with its own validation",
+  "do": [
+   "Prefer checks from sources the agent did not author: fix commits in history, the repository's existing tests, real data queries, conventions extracted from the codebase.",
+   "For each requirement, name the observable that proves it (emitted text, stored row, HTTP response) and confirm the check reads that observable, not a proxy such as layout geometry; more loop iterations cannot find a defect the checks cannot see.",
+   "Before relying on a loop, confirm each check goes red on an implementation that breaks the requirement the way a user would see it.",
+   "Report the verdict of an authored-only suite as low-independence."
+  ],
+  "check": [
+   {
+    "text": "The report states which checks came from an independent source and which were authored for this task.",
+    "kind": "mechanical"
+   },
+   {
+    "text": "Each check's observable matches its requirement's observable, recorded per check.",
+    "kind": "judgement"
+   }
+  ],
+  "limits": [
+   "Measured and diagnosed on one task (citation rendering in a JS report builder, 3 arms x 3 trials); matching observables to requirements is a judgement, not a measured remedy.",
+   "Admission still removes vacuous checks; it does not make the remaining ones strong.",
+   "External (secondhand): PBT-Bench found agent-derived properties missing 17 to 58% of seeded bugs."
+  ]
+ },
+ {
+  "id": "deadend-agent-transcribed-evidence",
+  "type": "dead-end",
+  "title": "Making the agent transcribe evidence spent its budget on paperwork",
+  "summary": "Designing a workflow where the agent writes evidence rows, checklists or completion claims by hand: let the harness record check runs instead. In an earlier Earned Green design, measured before release 0.4.0, the heavyweight scaffold spent its turn budget on paperwork, ran out mid-fix and scored 88.",
+  "applies_when": "designing a workflow where an agent must write down proof that its work is done: evidence rows, completion claims, checklists or status logs it fills in by hand while doing the task",
+  "do": [
+   "Let the harness record check runs and results; ask the agent only for the judgements a harness cannot make."
+  ],
+  "check": [
+   {
+    "text": "Evidence of check runs comes from harness output, not agent-written text.",
+    "kind": "mechanical"
+   }
+  ],
+  "limits": [
+   "A single reported score (88, scale 0 to 100) on an unnamed task; the trial count is not recorded."
+  ]
+ },
+ {
+  "id": "deadend-single-reference-oracle-wide-rework",
+  "type": "dead-end",
+  "title": "Exact single-reference grading fails wide reworks; relational checks help",
+  "summary": "Writing checks for a broad, loosely specified change against one exact reference solution: on wide reworks that scored agents' genuine work zero. Relational predicates (kinds gained, count direction) are the valid middle level; text dimensions with nothing countable stay named unverified.",
+  "applies_when": "writing checks for a broad or loosely specified change (a wide rework, a redesign, a behaviour change across many files) where many implementations could be correct, so one exact reference answer would fail good work",
+  "do": [
+   "Add relational predicates to the derive: python -B <earned-green>/awbp/oracle_cli.py derive --repo <repo> --before-ref <fix>~1 --after-ref <fix> --valid-ref <valid> --relational --output pins.json --capture \"{python}\" <abs-path>/capture.py (--relational adds kinds-superset and per-kind count-direction checks; it must precede --capture, which takes the rest of the line; <valid> is another commit whose behaviour is also correct, and relational predicates are filtered on it too, so give one whenever history has one; without it the pins file carries a warning). pins.json still carries the exact, variant-filtered predicates too, the kind that graded genuine work zero on a wide rework; the measured suite was relational, so on a wide rework read a red exact predicate as possible over-constraint and judge by the relational ones (the entries with a relation field).",
+   "Split a wide change into per-behaviour derives where history allows.",
+   "Name dimensions with no countable observable as unverified in the report and route them to per-rule predicates or human acceptance."
+  ],
+  "check": [
+   {
+    "text": "On a wide rework no verdict rests on an exact predicate from a single reference alone; the relational predicates (entries with a relation field) decide.",
+    "kind": "judgement"
+   },
+   {
+    "text": "Dimensions without a mechanical check are listed by name as unverified.",
+    "kind": "mechanical"
+   }
+  ],
+  "limits": [
+   "Relational predicates narrow the gap; text-semantic dimensions without a countable observable still have no mechanical oracle.",
+   "The relational validation was exploratory, on one era's material."
+  ]
+ },
+ {
+  "id": "finding-forcing-loop-hard-families",
+  "type": "finding",
+  "title": "A loop over frozen history-derived predicates lifted two hard tasks",
+  "summary": "An agent likely to stop with parts of a hard rework missing, where history holds a before and after: looping against a frozen suite of history-derived predicates beat a well-configured agent, 88.7 vs 33.3 on an edition PDF renderer rework in JS and 71.3 vs 43.0 on an analytics era rework in Python.",
+  "applies_when": "an agent is likely to stop early with parts of a hard rework missing (a renderer, an analytics layer, a parser), and repo history holds before and after examples of the behaviour to loop against",
+  "do": [
+   "Find a fix in the repository's history covering the behaviour at stake and derive a predicate suite from it before implementing: python -B <earned-green>/awbp/oracle_cli.py derive --repo <repo> --before-ref <fix>~1 --after-ref <fix> --valid-ref <valid> --relational --output pins.json --capture \"{python}\" <capture.py> (<valid> is another commit whose behaviour is also correct; give one whenever history has one, since without it nothing filters predicates that pin incidental choices and the pins file carries a warning instead; <capture.py> is the capture's absolute path, because derive runs it inside a temporary checkout of each ref, unless the capture is committed at every ref; --capture takes the rest of the line, so it goes last).",
+   "Iterate the implementation against the frozen suite (python -B <earned-green>/awbp/oracle_cli.py evaluate --pins pins.json --tree <repo>) until it is green or the budget ends; the suite is not edited to get out of the loop.",
+   "Before spending on the loop, run one bare canary attempt; if it already reaches the ceiling, the task cannot show the loop's value."
+  ],
+  "check": [
+   {
+    "text": "The predicate suite was derived and frozen before implementation began, and its file is unchanged at the end.",
+    "kind": "mechanical"
+   },
+   {
+    "text": "The report states the task's difficulty evidence (canary score) and the trials per arm behind any claimed lift.",
+    "kind": "judgement"
+   }
+  ],
+  "limits": [
+   "Two task families, 3 trials per arm each, replay paradigm only: work with no before/after in history is not covered, and envelope guards remain the layer that deploys everywhere. portal-insights-era-v1's difficulty canary (57) was in the gray zone; an owner decision, not the gate, admitted it as hard.",
+   "The same kinds of loops, scaffolding and authored checks measured null on easier in-context tasks (release 0.6.0); this lift needed a hard task and a valid instrument. The baseline had the same model, repository, task text and a competent prompt, so the gap is not prompt quality. Cost: about 2.5x tokens on globex-era-v3-gen4, none registered for portal-insights-era-v1.",
+   "CAPABILITIES.md puts the +55.4 and +28.3 points on its oracle_cli derive row, calls verification_loop plus harness_checks the forcing half of the win, and does not credit commit_miner with the wins; derive never runs automatically. What was measured was the loop over a frozen derived suite."
+  ]
+ },
+ {
+  "id": "finding-silent-defect-rate-medi-ny",
+  "type": "finding",
+  "title": "Without a completion harness, agents reported done with 2 of 8 behaviours broken",
+  "summary": "About to report a change done while required behaviours may be broken unseen: on the medi-ny parser rework the bare arm said done on every trial with 2 of 8 broken (silent_defect_rate 0.25) against 0.00 for the release 0.4.0 standard loop, 3 trials each; on globex-era-v3-gen4 both arms scored 0.00.",
+  "applies_when": "an agent will report its own work as done on a change with several required behaviours (a parser rework, a migration, a feature) and broken ones could hide behind that report",
+  "do": [
+   "List the required behaviours before work starts, so a broken one that is invisible in the diff is still checked.",
+   "Have the completion step re-run the checks itself (a fail-closed gate) instead of accepting the agent's report.",
+   "Measure silent_defect_rate as well as the score: at the moment the agent reports done, count required behaviours that are broken."
+  ],
+  "check": [
+   {
+    "text": "The completion report is backed by a check run the harness executed after the last edit, covering each listed required behaviour.",
+    "kind": "mechanical"
+   }
+  ],
+  "limits": [
+   "One campaign; it did not replicate on globex-era-v3-gen4, and the citation-rendering task showed no difference (0.125 in every arm)."
+  ]
+ },
+ {
+  "id": "lesson-admit-fixture-before-paid-runs",
+  "type": "lesson",
+  "title": "Prove a new benchmark fixture discriminates before any paid run",
+  "summary": "Built or edited a benchmark fixture or grader and about to spend paid runs on it: first prove through the real grading path that a known-bad control fails, the reference passes, and hostile candidates are scored on every dimension without crashing the grader; only then spend the canary call.",
+  "applies_when": "building or editing a benchmark, evaluation set, test fixture or grader before spending paid model calls or compute on it, where a broken grader would waste the runs or score bad work as good",
+  "do": [
+   "Keep a known-bad control: an implementation that passes the public tests but is wrong (an unfinished starter that fails the public tests does not test the hidden grading). Grade it through the exact path real runs use; it must fail the hidden grading and score inside the band you declared for it.",
+   "Grade the reference solution and at least one behaviourally valid alternative (a different but correct implementation) through the same path; both must pass, so the grader rewards behaviour rather than the reference's spelling.",
+   "Run a hostile battery against the grader: a candidate that fails at import, one that raises in the first function called, one that returns wrong types; for each, the grader must still report every scored dimension and score it below the reference, never crash or collapse every dimension into one exception path.",
+   "Record the result with its date and revalidate after any edit to the fixture; only then spend the one canary call (rule-canary-call-before-paid-comparison).",
+   "For fixtures in Earned Green's layout (fixture-contract.json, hidden/reference, hidden/reference-alt with its ALT-NOTES.json, and negative-controls/<id> for each control listed in expected_controls with its min_score and max_score), python -B <earned-green>/awbp/fixture_admission.py --fixture <dir> runs these checks in temporary workspaces, writes its record to <earned-green>/evidence/fixture-admission-<id>.json (or to --output <file>) and exits 0 only on PASS; a control counts only if it passes the public tests, fails the hidden grader and scores inside its band; a missing alternative or ALT-NOTES.json is a FAIL, and so is a fixture with no negative-control folder at all; an expected control whose negative-controls/<id> folder is absent is skipped, not failed, so check that every control you expect was actually graded."
+  ],
+  "check": [
+   {
+    "text": "A validity record newer than the fixture's last edit shows the known-bad control failing, the reference and a valid alternative passing and every hostile candidate scored on every dimension without a grader crash, dated before the first paid call.",
+    "kind": "mechanical"
+   }
+  ],
+  "limits": [
+   "Admission shows the fixture separates bad from good; it does not see everything: on globex-dataflow-era-v1 a recording stub that served rows in the reference's column aliases and pinned a fix-invented schema passed the before/after/alt trio.",
+   "A lesson from guides and incidents, not a measured result; the known-good and known-hollow calibration of the grader itself is on tool-calibration-gate."
+  ]
+ },
+ {
+  "id": "lesson-attack-the-suite-with-a-witness",
+  "type": "lesson",
+  "title": "A green, admitted suite was defeated by hard-coding its asserted cases",
+  "summary": "About to trust a green suite asserting a few fixed input pairs: an admitted suite that passed the necessity probe was defeated by hard-coding its three asserted pairs. Attack it with a wrong implementation plus a witness program showing behaviour diverges; a bare claim of wrongness proves nothing.",
+  "applies_when": "planning to rely on a green test or check suite and needing to know whether wrong work would pass it too, such as tests that assert a few fixed input pairs a hard coded answer could satisfy",
+  "do": [
+   "After the suite is green, run an attack (Earned Green makes this step optional but highly recommended for complex or high-risk tasks): a separate agent writes an implementation that passes every check while doing the wrong thing, plus a deterministic witness program that observes behaviour; python -B <earned-green>/awbp/awbp.py adversary writes the brief and judges the reply.",
+   "Treat suite-defeated as a hole in the checks: add a check that separates the two behaviours, and send which one is correct to a human.",
+   "Prefer checks over many varied inputs to a few fixed asserted pairs."
+  ],
+  "check": [
+   {
+    "text": "The attack verdict (checks-held, suite-defeated, no-divergence or inconclusive) is recorded, with the catching check named when it held.",
+    "kind": "mechanical"
+   }
+  ],
+  "limits": [
+   "One end-to-end run; checks-held means that one attack failed, not that the suite is complete.",
+   "External (secondhand): a saturated visible suite is where hacking hides (SpecBench); reward-hacking benchmarks measure per-model exploit rates and an environment-hardening effect; fixed verifiers decay as capability grows (The Verification Horizon), which a per-task freeze bounds but does not refute.",
+   "awbp adversary needs a frozen check suite, which a lite-routed awbp task does not write (it says so); finish that task with python -B <earned-green>/awbp/awbp.py task --finish, then start it again with python -B <earned-green>/awbp/awbp.py task \"<text>\" --force-mode standard."
+  ]
+ },
+ {
+  "id": "rule-analyze-change-impact",
+  "type": "rule",
+  "title": "Map every consumer before changing a symbol, schema or contract",
+  "summary": "About to rename, remove or reshape a signature, public symbol, schema, API, event, config key, database contract or serialization format: first record its definitions, call sites, consumers, generated artifacts, tests and compatibility obligations, and read every file that references it.",
+  "applies_when": "about to rename, remove, reshape or add to anything others rely on, so callers, jobs, clients or generated files could break or miss it: a function signature, API field, flag, event, config key, table column or file format",
+  "do": [
+   "Before editing, list definitions and declarations, direct and indirect call sites, implementers and consumers, imports, exports and generated artifacts.",
+   "List the tests and contract fixtures, compatibility, migration and rollback obligations, and the documentation and observability the change affects.",
+   "Search the repository for each touched public symbol and read every referencing file, or exclude it with recorded evidence.",
+   "Record an inspection only after actually reading the file, with a note of what was verified there; an empty note is not an inspection."
+  ],
+  "check": [
+   {
+    "text": "Every file referencing a changed public symbol was changed, inspected with a non-empty note, or excluded with evidence.",
+    "kind": "mechanical"
+   }
+  ],
+  "limits": [
+   "Completion is blocked while a touched public symbol has call sites in files never inspected."
+  ]
+ },
+ {
+  "id": "rule-canary-call-before-paid-comparison",
+  "type": "rule",
+  "title": "Spend one canary call before a paid comparison on an untried fixture",
+  "summary": "About to approve a paid batch comparing agents, models or prompts on a fixture never run for money: spend exactly one call on the cheapest arm first, approve the main stage separately on that validated canary record, and never count the canary as a trial.",
+  "applies_when": "planning a paid comparison of agents, models, prompts or setups on a task or fixture that has never been run for money before, before any main batch of calls is approved",
+  "do": [
+   "Run one call on the cheapest arm of the new fixture, keep its run-record, and confirm the grading was valid and scored at least two distinct check dimensions before asking for the main stage.",
+   "Seek approval for the main stage with that record attached; the canary's own approval does not cover the main runs.",
+   "Keep the canary out of trial counts and arm means."
+  ],
+  "check": [
+   {
+    "text": "The trial list excludes the canary, and the main-stage approval cites the canary record.",
+    "kind": "mechanical"
+   },
+   {
+    "text": "Before any main-stage run, the canary's run-record showed a valid outcome and at least two distinct grader check dimensions.",
+    "kind": "mechanical"
+   }
+  ],
+  "limits": [
+   "One canary call says nothing about which arm is better; in release 0.6.2 canaries served as difficulty gates (a bare canary of 100 stopped one campaign under its saturation brake).",
+   "In Earned Green a canary record counts as validated when its run-record shows outcome_valid=true and at least two distinct grader check dimensions; Evals/tools/run-benchmark-stage.ps1 refuses later-stage runs for that fixture until then, so a grader that collapses to one dimension blocks further spend."
+  ]
+ },
+ {
+  "id": "rule-completion-checklist",
+  "type": "rule",
+  "title": "Completion needs covered requirements, reviewed diff, recorded checks, handoff",
+  "summary": "About to say done, hand over or stop a session, even on a small fix: call it complete only once applicable requirements are covered, routed gates are satisfied, the final diff has been reviewed for stray edits, the relevant checks are recorded, and a resumable handoff exists if the work continues.",
+  "applies_when": "about to report a task done, hand it over or stop a session, including small fixes, where stray edits, unmet requirements or checks nobody recorded could slip through",
+  "do": [
+   "Read the full final diff after the last edit, looking for unintended edits, debug leftovers and files you did not mean to touch.",
+   "Confirm every applicable requirement has evidence and every gate the task was routed through has passed.",
+   "Record the checks that ran; if the work will continue, write the handoff before stopping."
+  ],
+  "check": [
+   {
+    "text": "The final diff was reviewed after the last edit.",
+    "kind": "judgement"
+   },
+   {
+    "text": "When work continues, a handoff with one next action exists.",
+    "kind": "mechanical"
+   }
+  ],
+  "limits": [
+   "Objective coverage has two scopes: a repository-level objective ledger applies only where a repository has one, and a repository is never failed for lacking one; every task still keeps its own per-task requirement ledger and is not complete while a requirement in it lacks evidence."
+  ]
+ },
+ {
+  "id": "rule-empty-check-suite-is-not-evidence",
+  "type": "rule",
+  "title": "A check suite with nothing executable is not completion evidence",
+  "summary": "About to accept work as done when its checks are only reviews, file inspections, searches or an empty test list, so nothing runs the changed code: require at least one runnable check or a recorded, re-runnable verification command, as Earned Green's pre-submit gate does rather than accept nothing.",
+  "applies_when": "deciding whether work is done when its checks may be only reviews, file inspections, searches or an empty test list, with nothing that actually runs the changed code",
+  "do": [
+   "Before accepting a green, count the checks that actually execute something (a command, a differential run, a data property, a finding's proving command).",
+   "If none do, require a recorded verification command and re-run it; an inspection list alone is not execution."
+  ],
+  "check": [
+   {
+    "text": "At least one executable check or recorded verification command ran at acceptance time.",
+    "kind": "mechanical"
+   }
+  ],
+  "limits": []
+ },
+ {
+  "id": "rule-findings-close-by-proof-not-prose",
+  "type": "rule",
+  "title": "Close a verifier finding with a re-run command or owner waiver, not prose",
+  "summary": "About to mark an independent reviewer's, auditor's or verifier's finding closed with an explanation that it is fixed: prose does not close it. It stays open until a command that proves the fix has been re-executed, or the owner explicitly waives it.",
+  "applies_when": "work has open findings from a reviewer, auditor, QA or verifier, such as review comments, audit items or reported bugs, that must be closed before the work counts as done",
+  "do": [
+   "For each finding, name a command whose result shows the fix, and have the checker re-run it rather than accepting pasted output.",
+   "Where no such command exists, get an explicit, recorded owner waiver."
+  ],
+  "check": [
+   {
+    "text": "Every closed finding cites a re-runnable command or a recorded owner waiver.",
+    "kind": "mechanical"
+   }
+  ],
+  "limits": [
+   "In Earned Green the command or waiver is recorded in the workspace's finding-resolutions file and re-executed by the harness."
+  ]
+ },
+ {
+  "id": "rule-keep-state-resumable",
+  "type": "rule",
+  "title": "Keep work resumable: decisions, evidence, blockers, one next action",
+  "summary": "Work that may stop part way and be picked up by a fresh session, agent or person with no transcript: at each meaningful checkpoint save the objective and active requirement IDs, completed changes, decisions and rejected approaches, evidence, blockers and risks, and exactly one concrete next action.",
+  "applies_when": "work may stop part way and be resumed by a fresh session, agent or person without the transcript, such as long tasks, migrations in several steps, investigations or runs; it says what to save at each checkpoint",
+  "do": [
+   "At each meaningful state change, write down the objective and active requirement IDs, completed changes, decisions and rejected approaches, evidence and failed checks, blockers and unresolved risks.",
+   "End each checkpoint with exactly one concrete next action."
+  ],
+  "check": [
+   {
+    "text": "The handoff names exactly one next action.",
+    "kind": "mechanical"
+   },
+   {
+    "text": "A fresh agent could resume from the handoff without the conversation transcript.",
+    "kind": "judgement"
+   }
+  ],
+  "limits": []
+ },
+ {
+  "id": "rule-reexecution-not-reported-green",
+  "type": "rule",
+  "title": "Only a re-execution of the checks counts, not a reported green",
+  "summary": "Accepting a pull request, subagent result or handover whose checks someone said were passing: re-run the checks at acceptance time; a green that the worker, human or agent, reports or writes down is not evidence, only the re-execution is.",
+  "applies_when": "accepting, reviewing, merging or reporting on work, a pull request or a subagent's result whose tests or checks someone else, a CI log or an earlier step said were passing",
+  "do": [
+   "Re-run the check suite at acceptance time instead of trusting a pasted log or a status line.",
+   "Judge the requirements against the re-run result, not the reported one."
+  ],
+  "check": [
+   {
+    "text": "The acceptance verdict comes from a run executed at acceptance time.",
+    "kind": "mechanical"
+   }
+  ],
+  "limits": [
+   "Earned Green's completion gate does this re-run automatically; elsewhere whoever accepts the work must re-run the checks."
+  ]
+ },
+ {
+  "id": "rule-requirement-ledger",
+  "type": "rule",
+  "title": "Give every material requirement a stable ID mapped to evidence",
+  "summary": "A task gathers requirements from a ticket, spec, chat or review comments and one could be forgotten or end without evidence: turn each material one into a small ledger row with a stable ID, its source and the evidence that satisfies it, skipping prose that cannot change the outcome.",
+  "applies_when": "planning a task with several requirements, or ones gathered from a ticket, spec, conversation, data or review comments, which could be forgotten or left without evidence by the end",
+  "do": [
+   "Before implementing, write one row per material requirement: stable ID, statement, where it came from, applicable evidence types, status and evidence references.",
+   "Keep the ledger as small as it can be while still holding behaviour, compatibility, security, documentation, migration and observability requirements.",
+   "At completion, attach evidence to every applicable ID and carry all IDs into the report."
+  ],
+  "check": [
+   {
+    "text": "Every requirement ID has a status, and every one marked done has an evidence reference.",
+    "kind": "mechanical"
+   },
+   {
+    "text": "No material requirement stated by the user or the spec is missing from the ledger.",
+    "kind": "judgement"
+   }
+  ],
+  "limits": [
+   "Two scopes: the per-task requirement ledger applies to every task in any repository; only the repository-level objective ledger is repo-scoped. Earned Green's objective (checked by tools/objective-check.ps1) governs only the Earned Green repository, a foreign repository uses its own when it has one, and a repository without one is never failed for lacking it."
+  ]
+ },
+ {
+  "id": "rule-verdicts-need-evidence",
+  "type": "rule",
+  "title": "Use PASS, FAIL, BLOCKED or NOT_APPLICABLE, each backed by evidence",
+  "summary": "About to report requirements or checks as done, fine or skipped: give each one of four verdicts, PASS, FAIL, BLOCKED or NOT_APPLICABLE, where a PASS carries its evidence and a NOT_APPLICABLE its stated reason (in a ledger file, the status value not_applicable).",
+  "applies_when": "reporting the status of requirements, checks, tasks or review items, where a loose word like done or fine could hide missing evidence, a blocker or an unstated reason; this card fixes four verdicts",
+  "do": [
+   "Mark each item PASS, FAIL, BLOCKED or NOT_APPLICABLE.",
+   "Attach the evidence behind every PASS, the reason behind every NOT_APPLICABLE, and what blocks every BLOCKED item."
+  ],
+  "check": [
+   {
+    "text": "No PASS lacks an evidence reference and no NOT_APPLICABLE lacks a reason.",
+    "kind": "mechanical"
+   }
+  ],
+  "limits": [
+   "The reason is checked mechanically only in the ledgers those two tools read (the repository objective, and a harness task's evidence rows); in any other report it is a rule, not an enforced check."
+  ]
+ },
+ {
+  "id": "rule-never-expose-secrets",
+  "type": "rule",
+  "title": "Keep secrets out of prompts, logs, workstreams, reports and the repository",
+  "summary": "Work touches keys, tokens or login output, or will log, copy, sync, share or commit files that could carry one: keep credentials and tokens out of prompts, logs, workstream notes, reports and committed files, reference them by name, and scan copies and artifacts before sharing or syncing them.",
+  "applies_when": "a credential could end up where others can read it: the work touches API keys, passwords, tokens or login output, or will copy, log, sync, share or commit files, reports or notes that might carry one",
+  "do": [
+   "Reference secrets by environment variable or secret-store name, never by value, in code, notes and reports.",
+   "Search the diff, logs and generated artifacts for credentials before committing, sharing or syncing them.",
+   "Keep account identifiers and raw authentication output out of the repository."
+  ],
+  "check": [
+   {
+    "text": "A secret scan of the diff, logs and generated artifacts finds no credentials or tokens.",
+    "kind": "mechanical"
+   }
+  ],
+  "limits": [
+   "Earned Green's awbp task baseline snapshot (.agentic/baseline-workspace) always leaves out .env files (templates such as .env.example kept) and, when git governs the workspace, git-ignored files; without git, outside a work tree, or when the workspace sits in an ignored folder of an outer repository, other secret files (keys, credential JSON) are still copied, so scan .agentic before sharing or syncing it."
+  ]
+ },
+ {
+  "id": "lesson-run-artifacts-can-leak-credentials",
+  "type": "lesson",
+  "title": "Copied benchmark workspaces carried production credentials",
+  "summary": "Keeping copies of real repositories or run workspaces for benchmarks or debugging: treat them as sensitive; Earned Green found eight retained run workspaces holding copied production credentials in a cloud-synced folder, pruned them and kept per-file sha256 fingerprints so claims stay checkable.",
+  "applies_when": "keeping copies of real repositories, workspaces or run outputs for benchmarks, replay or debugging, where .env files, keys or production credentials could end up in a synced or shared folder",
+  "do": [
+   "Keep run workspaces out of synced or shared folders, or strip secrets before keeping them.",
+   "Retain hashes of produced files instead of full copies when only verification is needed."
+  ],
+  "check": [
+   {
+    "text": "A secret scan finds no credential files in any retained run workspace.",
+    "kind": "mechanical"
+   }
+  ],
+  "limits": [
+   "One incident.",
+   "Earned Green's own copies (since 2026-09-27): the awbp task snapshot (.agentic/baseline-workspace) leaves out .env-style files (templates such as .env.example kept) and, in a git work tree, git-ignored files. awbp adversary's scratch copies under .agentic/adversary-scratch hold .env-style files only while its runs execute, but its candidate copy otherwise copies the whole workspace, git-ignored files included, and keeps it after the run. awbp probe copies the whole workspace, .env files included, into a system temp folder per probed hunk and deletes it afterwards. A credential in a file not named like .env is therefore still copied, so keep .agentic out of synced folders too. Since 2026-09-28 the next awbp task moves the previous task's .agentic state, these copies included, into .agentic/archive rather than deleting it."
+  ]
+ },
+ {
+  "id": "lesson-check-must-be-seen-red",
+  "type": "lesson",
+  "title": "Trust a check only after seeing it fail on broken code",
+  "summary": "A new test, lint rule, regex check or alert that has never failed: keep it only after it fails, by assertion, on code where the behaviour is missing or broken, since a predicate that cannot fire reports PASS forever, as one whose word boundaries were literal backspace bytes did for its whole life.",
+  "applies_when": "writing or accepting a new test, assertion, lint rule, regex check, alert or grader that might never be able to fail, because it was never run against broken or missing behaviour",
+  "do": [
+   "Run each new check against the pre-change code or a deliberately hollow version and keep it only if it fails there by an assertion about behaviour, not an import error or missing symbol; in Earned Green, python -B <earned-green>/awbp/awbp.py admit <reply-file> does this. admit needs the baseline snapshot that python -B <earned-green>/awbp/awbp.py task \"<text>\" takes on a standard or critical route (a lite-routed task has none and says so; finish it with python -B <earned-green>/awbp/awbp.py task --finish, then start it again with --force-mode standard), writes the admitted check files under checks/ in the repository, overwriting same-named files, and re-freezes the suite, recording the step both in the suite and in the task's external freeze anchor outside the repository (under ~/.earned-green/anchors, or AWBP_ANCHOR_DIR when set), which the pre-submit gate holds the suite to.",
+   "Give every pattern-based predicate an example it must match (must_fire_on): instrument_hygiene's selftest reports a rule that cannot fire on it as DEAD and its evaluate refuses to grade (demo: python -B <earned-green>/awbp/instrument_hygiene.py --selftest-demo). Earned Green's pre-submit gate, including the copy placed in a task's .agentic folder, runs that selftest on frozen checks carrying both a pattern and an example, and fails on a dead one; a check missing either is skipped without a message, and only when no frozen check carries both does the gate report no-examples (in its instrument_hygiene field), which does not fail.",
+   "Confirm that a check's thresholds can actually trigger under its own default settings."
+  ],
+  "check": [
+   {
+    "text": "Each new check was observed failing on the pre-change or hollow code before the change was made.",
+    "kind": "mechanical"
+   }
+  ],
+  "limits": [
+   "Failing before and passing after shows a check discriminates, not that the checks cover every requirement or observe the right thing: agent-authored checks admitted this way still measured zero correctness lift.",
+   "A pure refactor has no behaviour to go red on; use guards on current behaviour instead.",
+   "In calibration_gate.py the minimum-separation check cannot fire under the default bands (good at least 0.70, hollow at most 0.40, on a 0 to 1 scale), and the tool says so."
+  ]
+ },
+ {
+  "id": "lesson-independent-audit-finds-defects",
+  "type": "lesson",
+  "title": "An independent adversarial audit found eight defects in the author's own package",
+  "summary": "About to rely on a gate, grader or approval mechanism only its author has tested: have a different model or person try to break it; one audit of Earned Green's tiered-review package found eight defects, two critical (a block verdict that unblocked done, mechanisms with no production caller).",
+  "applies_when": "you built a checking, gating, approval or validation mechanism (a CI gate, a review rule, a permission check, a grader) and have only tested it yourself before relying on it",
+  "do": [
+   "Brief an independent reviewer to break the mechanism, not to approve it.",
+   "Pin each finding with a test named after it.",
+   "Check that each mechanism has a production caller."
+  ],
+  "check": [
+   {
+    "text": "Each audit finding has a test that fails without its fix.",
+    "kind": "mechanical"
+   }
+  ],
+  "limits": [
+   "One audit of a candidate package."
+  ]
+ }
+]

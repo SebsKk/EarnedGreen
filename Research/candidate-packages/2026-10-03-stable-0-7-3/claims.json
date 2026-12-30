@@ -1,0 +1,101 @@
+[
+  {
+    "id": "stable-073-01",
+    "bucket": "context-pack-on-request",
+    "statement": "Core/runtime.md Startup step 4, the AGENTS.md pointer block, the block tools/init.ps1 writes, the tools/preflight.ps1 ready message and Setup/quickstart.md line 43 stop telling agents to build a Context Pack with tools/route.ps1 for every substantive task; security-boundaries and verification-evidence apply to every task, another module is read when the task fits it, and route.ps1 builds a pack on request.",
+    "applicability": "Stable 0.7.2 (manifest sha256 B3A2DDF311E8E1BAE9DCBD59A095CEC794EA2525CD57CCA31486795693FE6F3A).",
+    "version_sensitive": true,
+    "candidate_guidance": "Payload: Core/runtime.md, AGENTS.md, tools/init.ps1, tools/preflight.ps1, Setup/quickstart.md. tools/route.ps1 keeps its interface and both paths; the manifest still names tools/route.ps1 -Adaptive.",
+    "sources": [
+      {"title": "keep review verdicts script:route, core:runtime, script:preflight, script:agentic", "url": "workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/review-2026-10-03/noncard-decisions.json", "tier": "first-hand", "accessed_at": "2026-10-03"},
+      {"title": "owner rulings D1 to D5", "url": "workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/PLAN.md", "tier": "first-hand", "accessed_at": "2026-10-03"}
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "EV-WORDING: each new text fails the 'pack for every task' predicate and the old text passes it, in the same run; the protected sentences are intact."
+  },
+  {
+    "id": "stable-073-02",
+    "bucket": "security-boundaries-always-on",
+    "statement": "security-boundaries is always on in both router catalogs (classic always true; adaptive minimum_mode and always_from_mode lite), with each module budget one larger so the topical slots stay.",
+    "applicability": "Router/catalog/modules.json and Router/catalog/adaptive-modules.json at Stable 0.7.2; tools/route.ps1 and awbp/adaptive_router.py.",
+    "version_sensitive": true,
+    "candidate_guidance": "Payload: both catalogs and tools/route.ps1 (risk aligned needs a reason of its own). Non-Stable: awbp/tests/test_owner_router_signals.py and test_owner_security_slot.py (nonstable-edits.json).",
+    "sources": [
+      {"title": "owner ruling D4", "url": "workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/PLAN.md", "tier": "first-hand", "accessed_at": "2026-10-03"}
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "EV-ROUTE-SECURITY: for a task with none of its words, route.ps1 on the payload copy loads security-boundaries on the classic path and the adaptive path in lite, standard and critical; the base copy loads it on none of them."
+  },
+  {
+    "id": "stable-073-03",
+    "bucket": "unrouted-modules",
+    "statement": "database-migration, frontend-runtime and reliability-contract are no longer routed; their files stay as reference; the Evals cases and the calibration fixture no longer require them; route.ps1 drops the database-migration data-loss bonus.",
+    "applicability": "Both router catalogs, Evals/cases.json, Evals/tools/new-benchmark-calibration.ps1, tools/route.ps1 at Stable 0.7.2.",
+    "version_sensitive": true,
+    "candidate_guidance": "Payload only.",
+    "sources": [
+      {"title": "keep review verdicts core:database-migration, core:frontend-runtime, core:reliability-contract; check-K4 missed line", "url": "workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/review-2026-10-03/check-K4.json", "tier": "first-hand", "accessed_at": "2026-10-03"}
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "EV-UNROUTED: a task that routes to each module on the base copy routes to none of the three on the payload copy, on both paths; the files remain."
+  },
+  {
+    "id": "stable-073-04",
+    "bucket": "keep-review-module",
+    "statement": "Core/knowledge-modules/keep-review.md states the keep review as a Stable page, routed as keep-review (low risk) in both catalogs, with Evals case keep-review-new-model; Claude/commands/keep-review.md names it; tools/model-refresh-plan.ps1 lists open a keep review among its required checks.",
+    "applicability": "New at 0.7.3.",
+    "version_sensitive": false,
+    "candidate_guidance": "Payload: the new page, both catalogs, Evals/cases.json, Claude/commands/keep-review.md, tools/model-refresh-plan.ps1. The page needs a card after promotion.",
+    "sources": [
+      {"title": "owner rulings D1, D2, D5", "url": "workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/PLAN.md", "tier": "first-hand", "accessed_at": "2026-10-03"}
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "EV-EVALS: run-evals 13 of 13 on the payload copy (keep-review-new-model added and passing); EV-KNOWLEDGE lists its 7 sections as uncovered until a card is written."
+  },
+  {
+    "id": "stable-073-05",
+    "bucket": "opt-in-hook-install",
+    "statement": "tools/init.ps1 -InstallHooks (default off, repository only) installs the template settings and the hook files into the target repository, never overwriting a different settings file.",
+    "applicability": "tools/init.ps1, Claude/templates/settings.json, Evals/test-security-hooks.ps1 at Stable 0.7.2.",
+    "version_sensitive": true,
+    "candidate_guidance": "Payload only.",
+    "sources": [
+      {"title": "keep review verdict script:init; owner ruling D4", "url": "workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/review-2026-10-03/noncard-decisions.json", "tier": "first-hand", "accessed_at": "2026-10-03"}
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "EV-EVALS: test-security-hooks 133 of 133 on the payload copy (13 init cases added and passing), 120 of 120 on the base copy."
+  },
+  {
+    "id": "stable-073-06",
+    "bucket": "author-deprecation",
+    "statement": "START-HERE.md and Setup/earned-green.md no longer send agents to awbp author (deprecated); an extra check is written as a test that fails on the old code and admitted with awbp admit, opt in. START-HERE's lite route no longer demands evidence run and evidence done.",
+    "applicability": "START-HERE.md and Setup/earned-green.md at Stable 0.7.2.",
+    "version_sensitive": true,
+    "candidate_guidance": "Payload: both files. Non-Stable: awbp/tests/test_org_evidence_command.py (nonstable-edits.json).",
+    "sources": [
+      {"title": "coordinator request (author deprecation, command:evidence)", "url": "workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/stable-drafts/DRAFTS.md", "tier": "first-hand", "accessed_at": "2026-10-03"}
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "EV-WORDING: awbp author is gone from START-HERE and the lite list no longer demands a run and a claim, while the old text did."
+  },
+  {
+    "id": "stable-073-07",
+    "bucket": "core-shortening",
+    "statement": "Core rules 2, 4, 5 and 8 become one sentence each, change-impact.md is shortened, verification-loop.md uses awbp check and its exits; the protected sentences stay word for word.",
+    "applicability": "Core/runtime.md, Core/policies/change-impact.md, Core/knowledge-modules/verification-loop.md at Stable 0.7.2.",
+    "version_sensitive": true,
+    "candidate_guidance": "Payload only; the card claims that quote the old text are re-quoted after promotion (25 claims in 18 cards).",
+    "sources": [
+      {"title": "keep review verdicts core:runtime, core:change-impact, core:verification-loop", "url": "workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/review-2026-10-03/noncard-decisions.json", "tier": "first-hand", "accessed_at": "2026-10-03"}
+    ],
+    "verdict": "confirmed",
+    "confidence": "medium",
+    "reason": "EV-WORDING keeps the three protected sentences; no measurement shows the shorter text changes quality either way (NOT CLAIMED in the notes)."
+  }
+]

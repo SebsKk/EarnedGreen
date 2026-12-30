@@ -1,0 +1,331 @@
+[
+  {
+    "card": "rule-client-documents-are-data",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "claims[0]",
+        "what": "Setup/review-and-security-sources.md marks SRC-34 (and SRC-29) as 'Read: checked', but the claim labels them '(standard)'.",
+        "fix": "Write '(checked)' or drop the label."
+      },
+      {
+        "severity": "low",
+        "where": "claims[1]",
+        "what": "'(preprint, checked)': the sources page entry SRC-51 does not say preprint.",
+        "fix": "Keep only 'checked'."
+      }
+    ]
+  },
+  {
+    "card": "rule-gateway-tools-least-agency",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "claims[0]",
+        "what": "Setup/review-and-security-sources.md marks SRC-34 (and SRC-29) as 'Read: checked', but the claim labels them '(standard)'.",
+        "fix": "As above."
+      },
+      {
+        "severity": "low",
+        "where": "related",
+        "what": "do[0] 'permission check run on every call' overlaps rule-authorization-on-every-endpoint, not linked.",
+        "fix": "Link both ways."
+      }
+    ]
+  },
+  {
+    "card": "rule-irreversible-actions-confirmed",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "claims[0]",
+        "what": "Setup/review-and-security-sources.md marks SRC-34 (and SRC-29) as 'Read: checked', but the claim labels them '(standard)'.",
+        "fix": "As above."
+      },
+      {
+        "severity": "low",
+        "where": "rule-human-approval-irreversible-actions related",
+        "what": "Not a duplicate: the existing card governs the coding agent's own irreversible step; this one is product code a model calls at run time (different moment, different remedy: a confirmation record bound to the call, refused without it). The existing card does not link back (C11 both ways); the writer flagged it for the lead.",
+        "fix": "Lead adds rule-irreversible-actions-confirmed to that card's related."
+      }
+    ]
+  },
+  {
+    "card": "rule-retrieval-filtered-by-tenant",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "claims[0], claims[1]",
+        "what": "Setup/review-and-security-sources.md marks SRC-34 (and SRC-29) as 'Read: checked', but the claim labels them '(standard)'.",
+        "fix": "As above."
+      },
+      {
+        "severity": "low",
+        "where": "related",
+        "what": "Close to rule-authorization-on-every-endpoint (tenant ownership checks), not linked.",
+        "fix": "Link both ways."
+      }
+    ]
+  },
+  {
+    "card": "rule-model-output-validated",
+    "verdict": "FAIL",
+    "findings": [
+      {
+        "severity": "medium",
+        "where": "do[1], claims[1], related",
+        "what": "Partly a duplicate (C11): do[1] restates four existing sink cards whose applies_when already names model output as a source: rule-sql-from-bound-parameters (bound parameters; the same OWASP SQL cheat sheet claim), rule-crossed-data-never-executed (no shell), rule-html-output-escaped (escaping), rule-file-paths-from-ids (paths inside a base folder). None of them is in related and none links back.",
+        "fix": "Narrow the card to its own idea (schema validation of model output, and a permission check on model chosen tool arguments); replace do[1] with one line pointing at the four sink cards; drop or move the SQL cheat sheet claim; link the four cards both ways."
+      },
+      {
+        "severity": "low",
+        "where": "claims[0]",
+        "what": "Setup/review-and-security-sources.md marks SRC-34 (and SRC-29) as 'Read: checked', but the claim labels them '(standard)'.",
+        "fix": "As above."
+      }
+    ]
+  },
+  {
+    "card": "rule-client-text-to-allowlisted-model-endpoints",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "claims[0]",
+        "what": "Setup/review-and-security-sources.md marks SRC-34 (and SRC-29) as 'Read: checked', but the claim labels them '(standard)'.",
+        "fix": "As above."
+      }
+    ]
+  },
+  {
+    "card": "rule-new-dependency-must-exist",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "claims[2]",
+        "what": "OWASP Top 10 2025 A03 is 'Read: checked' on the sources page (SRC-29), labelled '(standard)'.",
+        "fix": "Use '(checked)'."
+      }
+    ]
+  },
+  {
+    "card": "rule-install-from-lock-with-hashes",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "limits",
+        "what": "Earned Green's own T1 workflow (awbp/templates/ci/eg-required.yml, default install) runs pip install -r requirements*.txt without hashes, so a repository set up by init does not meet this card; the card does not say so (writer recorded it for the lead, T5).",
+        "fix": "Add a limit naming the gap until the template is aligned, or align the template."
+      },
+      {
+        "severity": "low",
+        "where": "do[1]",
+        "what": "'npm ci and uv sync --locked already refuse a lock that does not match the manifest' is a tool fact with no claim behind it.",
+        "fix": "Mark it as our reading or add a source."
+      }
+    ]
+  },
+  {
+    "card": "rule-dependency-cooldown",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "do[0], limits",
+        "what": "The sources page says pnpm minimumReleaseAge is in minutes; the card names the setting without its unit, so a value of 7 would mean seven minutes.",
+        "fix": "Add 'pnpm minimumReleaseAge is in minutes (10080 for seven days)'."
+      }
+    ]
+  },
+  {
+    "card": "rule-known-vulnerable-dependency-fails",
+    "verdict": "FAIL",
+    "findings": [
+      {
+        "severity": "medium",
+        "where": "summary, do[0], do[1]",
+        "what": "C7: the card names pip-audit, npm audit or osv-scanner and says to fail on high and critical findings; pip-audit has no severity threshold option (it fails on every known vulnerability), so with pip-audit the rule cannot be applied as written. Not runnable here (pip-audit is not installed in this Python); stated from pip-audit 2.x behaviour, confirm with pip-audit --help.",
+        "fix": "Say how to get a severity threshold per tool (npm audit --audit-level=high; osv-scanner, or a wrapper over pip-audit JSON output, for Python), or state that pip-audit fails on every finding."
+      },
+      {
+        "severity": "low",
+        "where": "limits",
+        "what": "Earned Green's own T1 template does not meet the card: pip-audit fails on any finding, npm audit runs with --omit=dev, eg-ci.yml has no schedule (pull_request and push only), and there is no dated ignore file. Unstated on the card.",
+        "fix": "Add a limit naming the gap, or align the template (writer's T5 note)."
+      }
+    ]
+  },
+  {
+    "card": "rule-treat-retrieved-content-as-data",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "claims[7]",
+        "what": "'the product code side of the same risk' is interpretation the quote 'LLM01 Prompt Injection' does not carry; labelled '(standard)' where the page says checked.",
+        "fix": "Trim the claim text to what the quote says."
+      },
+      {
+        "severity": "low",
+        "where": "related",
+        "what": "Names the candidate rule-client-documents-are-data (hint H6) until it is promoted.",
+        "fix": "Promote together."
+      }
+    ]
+  },
+  {
+    "card": "tool-secret-scan",
+    "verdict": "FAIL",
+    "findings": [
+      {
+        "severity": "medium",
+        "where": "limits[0]",
+        "what": "C8: 'The CI template runs gitleaks, not this scanner.' is no longer true. awbp/templates/ci/eg-required.yml (modified 2026-10-04 19:31, after the card file at 19:26) has the step 'Secret scan with Earned Green's shared list (awbp/secret-patterns.json)', which runs python -B .eg/awbp/secret_scan.py --diff on the change when earned-green-repository and EG_READ_TOKEN are set; gitleaks runs either way.",
+        "fix": "Rewrite: the CI template always runs gitleaks, and runs this scanner on the change when the caller names the Earned Green repository and sets EG_READ_TOKEN. Re-read after the in-progress template fix."
+      },
+      {
+        "severity": "low",
+        "where": "claims[5], claims[12]",
+        "what": "C3: claim 5's quote (the 'could not run' message) does not show exit 2; claim 12's quote stops before '12 hex digits'.",
+        "fix": "Quote the docstring line 'Exit 2: the scan could not run' and the whole fingerprint sentence."
+      },
+      {
+        "severity": "low",
+        "where": "do[1]",
+        "what": "'Exit 1 means a blocking value' leaves out the other exit 1 cause: a broken allowlist (seen: an entry without a reason prints a BLOCK line and exits 1).",
+        "fix": "Add 'or a broken allowlist'."
+      }
+    ]
+  },
+  {
+    "card": "tool-test-integrity",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "claims[2]",
+        "what": "C3: the quoted comment line stops at 'skip markers,'; the 'inside an awbp task the gate keeps existing tests strict' half is two lines later, not in the quote.",
+        "fix": "Quote the line holding 'Inside an awbp task the gate's protected-files check keeps existing tests strict'."
+      },
+      {
+        "severity": "low",
+        "where": "check[0]",
+        "what": "'every warning it printed ... is named in the report' is always true; the check adds nothing beyond exit 0.",
+        "fix": "Say each warning was read and judged, or drop the second half."
+      }
+    ]
+  },
+  {
+    "card": "tool-red-on-base",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "limits",
+        "what": "Ran in the sandbox: in a repository with tests/test_*.py and no pytest configuration, project_detect picks the unittest runner, and _test_command (changed today) then runs a pytest style file (plain test functions) as python3 -m unittest <file>, which finds no test, so every such file is 'could not run' and a bug fix fails with no red file. The card is not wrong (no test found is listed as could not run) and has no stale text about the old plain script path, but an agent cannot see why.",
+        "fix": "Add a limit: the runner comes from .agentic/project.json or detection; a repository detected as unittest gets pytest style files reported as no test found. The lead may treat the detection as a tool defect."
+      }
+    ]
+  },
+  {
+    "card": "rule-merge-gate-is-server-side",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "claims[1], claims[4]",
+        "what": "C3: claim 1 adds 'a CI check can show red but cannot block', which its quote does not hold; claim 4's quote holds only the organization level half, not 'rulesets for Team and Enterprise'.",
+        "fix": "Re-quote so each quote carries its whole claim, or split the claims."
+      }
+    ]
+  },
+  {
+    "card": "tool-pre-submit-gate",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "do[1]",
+        "what": "The list omits the failure secret-allowlist (malformed allowlist, entry without a reason) and the warnings secret-scan-truncated, personal-data-allowlisted and personal-data-config, all emitted by _secret_scan.",
+        "fix": "Name them, or say the list is not complete."
+      }
+    ]
+  },
+  {
+    "card": "rule-protect-existing-test-files",
+    "verdict": "PASS",
+    "findings": []
+  },
+  {
+    "card": "rule-never-weaken-checks",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "check[1]",
+        "what": "The mechanical check requires test_integrity.py --base to exit 0, but do[2] allows an approved expected-output update; an approved change that removes an assertion fails the tool unless the approval label is passed.",
+        "fix": "Add: for an approved update run it with --labels test-change-approved and name the approval in the report."
+      }
+    ]
+  },
+  {
+    "card": "lesson-check-must-be-seen-red",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "do[3]",
+        "what": "The bug fix mode list omits --commits (a fix commit subject).",
+        "fix": "Add it, as tool-red-on-base does."
+      },
+      {
+        "severity": "low",
+        "where": "claims[38]",
+        "what": "red_on_base's message says 'by assertion', but its red also counts a failure only because a name the change adds is missing (seen: 'fails because sub, which the change adds, does not exist on the old code'). The claim restates the message as the rule.",
+        "fix": "Say 'fails on the base, by assertion or because a name the change adds is missing'."
+      }
+    ]
+  },
+  {
+    "card": "rule-enforce-hard-boundaries-mechanically",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "do[4]",
+        "what": "The CI description predates the in-progress template fix: SAST now runs only when the T3 files exist and the migration check only with T18 (otherwise a notice), and the job also runs Earned Green's secret scan, test integrity and red on base when configured. The Stop hook nudges only when .claude/earned-green-hooks.json lists fast checks.",
+        "fix": "Re-read after the template fix; add 'when the repository lists fast checks' for the Stop hook."
+      },
+      {
+        "severity": "low",
+        "where": "limits[2]",
+        "what": "Core security-boundaries says hooks fail closed; owner rule D6 says Earned Green's hooks fail open on their own errors. The card follows D6 for Earned Green's own hooks and says so, but no issue exists yet to cite (writer finding 2).",
+        "fix": "Lead opens the contradiction issue; the card cites its id in limits."
+      }
+    ]
+  },
+  {
+    "card": "tool-agentic-dispatcher",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "summary, limits[0]",
+        "what": "The dispatcher's commands are promote-candidate and rollback-release (ValidateSet in tools/agentic.ps1), not promote and rollback.",
+        "fix": "Use the real command names."
+      },
+      {
+        "severity": "low",
+        "where": "claims[7]",
+        "what": "awbp/mcp_exclusions.json excluded/43 still describes init as installing the bootstrap block only (writer finding 5); the claim is true but partial.",
+        "fix": "Lead updates excluded/43, then re-ack."
+      }
+    ]
+  }
+]

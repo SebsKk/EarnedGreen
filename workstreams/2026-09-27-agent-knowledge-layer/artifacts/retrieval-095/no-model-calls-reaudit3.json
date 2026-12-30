@@ -1,0 +1,104 @@
+{
+  "audited": "2026-10-01",
+  "method": "Read-only re-audit per Knowledge/AUTHORING.md (C1 to C13, verdict rules); previous verdicts read for context only. knowledge check: 211 cards, 0 problems, no WARN line naming the three cards. Code read: awbp/eg_embeddings.py in full; awbp/knowledge.py DENSE_* constants, _dense_compute, finish_dense_workers, _dense_rankings, retrieve, main and _run; awbp/mcp_server.py docstring, show_all_tools, hidden_tools, k_status, retrieval_embeddings, k_retrieve, serve, _serve_loop, main; awbp/awbp.py cmd_knowledge, cmd_mcp, cmd_support, EXIT_CODES, _workspace_path, _record_verification; awbp/adaptive_router.py analyze; awbp/harness_checks.py CONSUMER_REMEDY; Setup/earned-green.md 'Using it'. Company meter read only from <meter-repo>/src/ai_cost_meter (__init__ install/flush/installed, writer Writer.submit/flush/_spool/_flush_at_exit, hooks begin/Call.finish/_patch_httpx, providers provider_for/endpoint_for, stop, rows); for the runs it was copied into the sandbox and imported from there. Sandbox: a scratch folder outside the checkout; HOME, USERPROFILE, APPDATA, LOCALAPPDATA, TEMP, TMP and AWBP_ANCHOR_DIR private; EG_EMBEDDINGS, both key variables, OPENAI_BASE_URL, AWBP_MCP_ALL_TOOLS, the meter DSN variables and proxies unset; a sitecustomize audit hook raising on non-loopback socket.connect, getaddrinfo, gethostbyname and urllib.Request (no hit logged in any run); PYTHONDONTWRITEBYTECODE and -B. Metering runs set EG_EMBEDDINGS=1 and a fake key, installed the REAL meter with no DSN (rows spool to a scratch folder), and used either an offline stand-in httpx.HTTPTransport.handle_request (set delays) or the real httpx 0.28.1 / httpcore 1.0.9 stack with only the TCP target redirected to a loopback server and TLS skipped. Every command had a timeout; background servers were killed by PID and verified gone. No paid or network call; sealed/ and graded/ not opened; no repo file written except this one.",
+  "cards": {
+    "definition-awbp-no-model-calls": {
+      "verdict": "FAIL",
+      "defects": [
+        {
+          "where": "limits[1] 'No request outlives 30 s: httpx limits each operation, and an answer still streaming at 20 s is cut at its next chunk'; evidence.detail 'so none outlives REQUEST_WALL_MAX (30 s)'; claims 'The longest a request can take is that limit plus one read timeout.' and 'The exit wait is 40 s, longer than the 30 s a request can last.'",
+          "problem": "C7/C8: false. The wall-time check in OpenAIEmbeddings._post runs only between response body chunks. Connect, TLS, the upload and the wait for the response headers are bounded per operation only (connect 5 s, each write or read 10 s), so a request can last longer than 30 s without any httpx timeout firing: even without trickling, 5 + 10 + 10 s before the headers plus one 10 s body read is 35 s; with header bytes arriving under 10 s apart it is unbounded. REQUEST_WALL_MAX = REQUEST_MAX_SECONDS + TIMEOUT_SECONDS covers only the body phase.",
+          "evidence": "Real httpx/httpcore, loopback stand-in server answering one header line every 8 s, knowledge retrieve --embeddings openai --embeddings-timeout 1 with the real meter: the request lasted 32.1 s and, in a second run, 48.3 s; httpx raised nothing; each was cut at its first body chunk and stored as an error row.",
+          "fix": "Code (test first, with a header-trickling loopback server): bound the whole request from send (for example a timer that closes the response or client at REQUEST_MAX_SECONDS), or drop the 30 s figure. Card: until then remove 'No request outlives 30 s', the REQUEST_WALL_MAX sentence and the two claims, or say the bound covers only the body."
+        },
+        {
+          "where": "limits[1] 'wait up to 40 s for a request already sent, then flush the meter. Only a process killed outright, which runs no finally or exit handler, escapes that wait.'; evidence.detail '... waits up to DENSE_EXIT_WAIT (40 s) for a request already sent and then flushes the meter, so the call is stored'; summary and applies_when rest on it",
+          "problem": "C7: the central promise does not hold. A request that outlives the exit waits escapes on a normal exit: the dense worker is a daemon thread, so the process ends with the call unfinished and no row. The effective wait is also not 40 s: finish_dense_workers runs twice (explicitly, then again from its atexit registration), so a process can sit up to about 80 s at exit; that second wait is why the 48 s request above was stored.",
+          "evidence": "Same loopback set-up, header lines every 8 s for 88 s; the provider stand-in had read the whole request (96 texts) at second 2. CLI: exit 0 at 81.8 s, rows stored 0 of 1. MCP server, normal stdin EOF after one eg_retrieve with EG_EMBEDDINGS_TIMEOUT=1: exit 0 at 84.4 s, rows stored 0 of 1. The stand-in saw the client close the connection.",
+          "fix": "Code: a whole-request bound below DENSE_EXIT_WAIT (see the first defect) makes the wait cover every request; test first with the 88 s trickle. Card: until then say a request still running when the exit wait ends goes unrecorded, and state the wait as the code runs it (40 s, run again by atexit)."
+        },
+        {
+          "where": "evidence.detail 'the URL httpx would send unchanged, and the meter's map says openai for the host and, where it has endpoint_for, bills the path sent'",
+          "problem": "C7, minor: host_refusal compares httpx's decoded path with the written path, so URLs that httpx sends percent-encoded pass, and endpoint_for is asked about the written path, not the path sent. No unrecorded call results for OpenAI (the meter's patterns match both forms), so 'exactly as httpx sends it' holds for the decision but 'unchanged' and 'the path sent' do not.",
+          "evidence": "53 base URLs offline: 17 pass host_refusal and the real meter's begin() on the request httpx builds records every one as openai/embedding (0 unrecorded); 8 of the 17 are sent changed: 'HTTPS://api.openai.com/v1' (sent with https), and paths with e acute, '{x}', '<x>', '\"x\"', U+2025, U+FF0E U+FF0E and U+3002, sent percent-encoded (e.g. /v1/%C3%A9/embeddings). Dot segments, %2e forms, port, user, trailing dot, upper-case host, query, fragment, backslash and double slash are all refused.",
+          "fix": "Card: 'the host and path httpx sends (paths compared decoded)' instead of 'unchanged' and 'the path sent'; or code: compare the encoded path (raw_path) and ask endpoint_for about it, test first."
+        },
+        {
+          "where": "claims 'No port, user, trailing dot, IP address or upper case is allowed in the host.', 'Every attempt is checked against the switch, key, meter and host first, and sent and read inside the meter's scope.' and 'knowledge retrieve runs finish_dense_workers in a finally after printing.'",
+          "problem": "C3: each quote alone carries only part of its claim. The first quote begins at 'user, ...' ('no port' is on the previous docstring line; raised in re-audit 2, not fixed). The second quote begins at 'switch, ...' (nothing in it says every attempt). The third quote is '# a request still in flight finishes and is stored first' after 'if provider is not None:'; it names neither finish_dense_workers, the finally nor printing.",
+          "evidence": "awbp/eg_embeddings.py host_refusal and OpenAIEmbeddings._post docstrings, line breaks as quoted; awbp/knowledge.py _run retrieve branch.",
+          "fix": "Re-quote (the finish_dense_workers() call line for the third) or narrow the claim texts; knowledge ack."
+        }
+      ],
+      "notes": [
+        "Held: the switch is exactly '1'; refusal() (switch, key, meter, host) runs in embed before httpx is imported and again in _post before every attempt, retries included; the stop flag is read before every attempt and every batch; only knowledge.py _run and mcp_server.py retrieval_embeddings reach eg_embeddings; metered() is refusal() is None. Every row stored was provider openai, endpoint embedding, product Operations, stage earned-green-retrieval.",
+        "Late calls inside the waits were stored on every path tried, normal and exceptional (see real_meter_rows): the re-audit 2 defect (meter exit flush before the wait) is fixed.",
+        "check[0] run as written from a sandbox folder outside the checkout: exit 0; dense = {used false, unavailable true, reason 'ProviderUnavailable: EG_EMBEDDINGS is not set to 1: embedding calls are paid and off by default', metered false}; no network attempt.",
+        "A request cut past 20 s is stored as status error with 'GeneratorExit: ' and no tokens, as limits[1] says ('records it as failed'); note for the cost owner that a call the provider already answered (the 32 s and 48 s runs) then carries no cost in the meter.",
+        "Related links both ways (3 cards, all current); counted size 21,713 of 24,000; no machine path; no em dash outside quotes; 53 claims, none duplicated."
+      ]
+    },
+    "tool-mcp-server": {
+      "verdict": "FAIL",
+      "defects": [
+        {
+          "where": "tool.read_only (true), against limits[0] ('The exception: with embeddings on and EG_EMBEDDINGS_CACHE set, eg_retrieve writes vector files into that folder')",
+          "problem": "C7: unchanged since re-audit 2. The structured field says read-only while the card's own limit names a write path (VectorCache._save, mkstemp then os.replace into EG_EMBEDDINGS_CACHE, any folder outside the checkout, a target repository included). The workstream log still lists it as the lead's call; no ruling is recorded.",
+          "evidence": "awbp/eg_embeddings.py VectorCache.__init__ (refuses only a folder inside the checkout) and VectorCache._save; awbp/mcp_server.py retrieval_embeddings builds VectorCache(folder) from EG_EMBEDDINGS_CACHE; workstream README 2026-10-01 entry: 'tool-mcp-server's tool block still says read_only true (the opt-in cache aside), the lead's call'.",
+          "fix": "Lead: set read_only false, or record the ruling that read_only means 'writes nothing unless the operator opts in' and cite it in limits[0]."
+        }
+      ],
+      "notes": [
+        "python -B <earned-green>/awbp/awbp.py mcp --tools from a sandbox folder: exit 0, 35 lines, 9 marked not listed, the first nine are the knowledge tools in the order do[1] gives. stdio initialize (2025-06-18) then tools/list: 26 tools; with AWBP_MCP_ALL_TOOLS=1: 35.",
+        "check[0] and do[2]: with AWBP_MCP_ROOTS naming two scratch repositories, eg_repo_status and eg_oracle_plan answered without error, first line UNTRUSTED CONTENT; the Earned Green checkout as repo was refused ('`repo` is not a directory inside the allowed roots'). Started in a folder that contains the (sandbox) home directory, every call answered 'no allowed roots are configured', as limits[1] says.",
+        "limits[2] on a copy of awbp/: the script form without -B wrote no .pyc; python -m awbp mcp --tools from the copy's root wrote awbp/__pycache__/__main__.cpython-311.pyc.",
+        "limits[0] otherwise holds; 'bounded by EG_EMBEDDINGS_TIMEOUT' bounds the answer, not a request already sent (see the definition card's defects for what happens at shutdown).",
+        "Related both ways (6 cards); counted size 12,023; no machine path; 20 claims, none duplicated."
+      ]
+    },
+    "procedure-awbp-harness-workflow": {
+      "verdict": "ok",
+      "defects": [],
+      "notes": [
+        "Changed lines spot-checked in throwaway git repositories (a unittest project) from the sandbox, every command as the card writes it with <earned-green> filled in: init 'Ready.' exit 0; task exit 0 (standard); task --strategy solo --reason ... exit 0.",
+        "Symbol sweep: changing round_amount's signature gave check RED (1) naming billing.py with the 'python -B <earned-green>/awbp/awbp.py evidence inspected \"billing.py\" --note ...' line; evidence inspected billing.py --note ... exit 0; the next check named tests/test_pricing.py the same way (one file per RED here); after recording it, check GREEN (0).",
+        "Exit 4: removing a harness check from .agentic/check-suite.json gave check exit 4 ('Suite integrity failure - the frozen checks were modified'); putting the file back gave GREEN (0). Appending an agent-authored check to the same file left check at exit 0, consistent with limits[2]; do[2] reads as 'exit 4 means the file was modified', which holds in that direction.",
+        "Edited old test file: appending a test method to tests/test_pricing.py left check GREEN (0); powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1 exited 1 with 'protected file changed: tests/test_pricing.py (pinned by the external anchor)'.",
+        "Critical routing: task \"payments fix: correct the rounding of charged amounts, then deploy to production\" routed mode critical, selection_reason 'critical consequence with execution intent'.",
+        "Verifier report: evidence verification --by ... --verdict PASS --report with an absolute path outside the repository, and with ../report-outside.md, each exit 2 '... is outside the workspace ...'; with a file inside the repository exit 0; evidence approval --by --scope exit 0.",
+        "knowledge check: no line naming the card; related lists ten current cards, each listing it back, and no card lists it one way; counted size 23,975 of 24,000; no machine path; no em dash; 50 claims, none duplicated; the new claims (EXIT_CODES, validate, CONSUMER_REMEDY, analyze, risk-signals external_action, _workspace_path, _record_verification) each back their text."
+      ]
+    }
+  },
+  "real_meter_rows": {
+    "set_up": "Real ai_cost_meter 0.9.4 installed in-process by a sitecustomize, no DSN, AI_METER_SPOOL_DIR a scratch folder per run; stored rows = lines in the spool files at the end; requests sent counted at the transport or the loopback server.",
+    "offline_stand_in_transport": {
+      "cli_normal_one_late_request (timeout 1 s, request 3 s)": {"exit": 0, "sent": 1, "stored": 1},
+      "cli_normal_two_requests (timeout 2.5 s, 0.1 s then 4 s)": {"exit": 0, "sent": 2, "stored": 2},
+      "cli_exceptional_stdout_closed (print raised OSError, finally ran)": {"exit": 1, "sent": 2, "stored": 2},
+      "cli_body_trickled_past_20_s (cut)": {"exit": 0, "sent": 1, "stored": 1, "status": "error (GeneratorExit), no tokens"},
+      "mcp_normal_eof_one_late_request (timeout 1 s, request 3 s)": {"exit": 0, "sent": 1, "stored": 1},
+      "mcp_normal_eof_two_requests (timeout 2.5 s, 0.1 s then 4 s)": {"exit": 0, "sent": 2, "stored": 2},
+      "mcp_exceptional_stdout_closed (_emit raised OSError, serve's finally ran)": {"exit": 120, "sent": 2, "stored": 2}
+    },
+    "real_httpx_loopback_header_trickle (one header line every 8 s, timeout 1 s)": {
+      "cli_32_s_response": {"exit": 0, "sent": 1, "stored": 1, "status": "error", "process_seconds": 33.2},
+      "cli_48_s_response": {"exit": 0, "sent": 1, "stored": 1, "status": "error", "process_seconds": 49.4, "note": "stored during the second, atexit run of finish_dense_workers"},
+      "cli_88_s_response": {"exit": 0, "sent": 1, "stored": 0, "process_seconds": 81.8},
+      "mcp_normal_eof_88_s_response": {"exit": 0, "sent": 1, "stored": 0, "process_seconds": 84.4}
+    },
+    "verdict_on_the_promise": "Held for every call that ends within the exit waits, on normal and exceptional exits of the CLI and the MCP server. Broken for a request that outlives them: httpx's per-operation timeouts let it run, and a normal exit then ends the daemon worker with no row."
+  },
+  "url_tricks": {
+    "checked": 53,
+    "pass_host_refusal": 17,
+    "pass_but_meter_would_not_record": 0,
+    "pass_and_sent_changed_by_httpx": 8,
+    "refused_although_the_meter_would_record": 19
+  },
+  "other_observations": [
+    "Setup/earned-green.md 'Using it' (the lead's document) says a request already sent is 'at most 30 s each' and is waited for so 'the call is stored'; both carry the definition card's first two defects.",
+    "eg_embeddings.py module docstring still says host_refusal checks 'plain lower-case https host, no port, user, trailing dot or IP literal' and that a late request 'is waited for at exit, so the meter records it'; the REQUEST_WALL_MAX comment claims the 30 s bound.",
+    "_post checks refusal() on the base URL read at that moment but posts to the URL embed built at its start; the two differ only if OPENAI_BASE_URL changes inside the process."
+  ]
+}

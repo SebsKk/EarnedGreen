@@ -1,0 +1,136 @@
+{
+  "review": "Independent adversarial security review 1 of the bubblewrap agent sandbox rebuild (read and run without bubblewrap; bubblewrap and socat are not installed on the review machine)",
+  "date": "2026-09-30",
+  "counts": {"high": 2, "medium": 4, "low": 9},
+  "findings": [
+    {
+      "severity": "high",
+      "property": "6 network: egress only to allowlisted domains",
+      "problem": "Domain fronting through the allowlisted hosts. The proxy decides on the CONNECT host only and then relays raw bytes, so a sandboxed process can CONNECT chatgpt.com:443 and send a TLS ClientHello with any other SNI. chatgpt.com, api.openai.com and auth.openai.com are behind Cloudflare, whose edge serves any Cloudflare-fronted site on any edge address, so the allowlist of three hosts is in practice an allowlist of every Cloudflare site, including attacker-controlled ones (workers.dev, pages.dev). Combined with the real Codex auth.json copied readable into the private home, the agent can send the token to a host of its choosing. DESIGN.md's limit ('an allowed host can carry data out, chatgpt.com is a large surface') understates this: the destination is not OpenAI.",
+      "evidence": "Run from the review machine's WSL: `curl -sI --max-time 10 --connect-to ::chatgpt.com:443 https://discord.com/` returned HTTP/2 200 (TCP to chatgpt.com's address 172.64.155.209, SNI and Host discord.com); the same for www.cloudflare.com returned HTTP/2 103 with cloudflare.com's own headers. The control `curl -sI -H 'Host: www.cloudflare.com' https://chatgpt.com/` (SNI chatgpt.com, Host mismatched) returned 403 from Cloudflare, so an SNI check alone closes this path at Cloudflare. <earned-green>/Evals/isolation/egress_proxy.py Handler.handle: allowed(self.server.allowlist, host, port) then relay(conn, upstream) with no look at the tunnelled bytes. Claude Code's own doc names the risk: 'code running inside the sandbox can potentially use domain fronting or similar techniques to reach hosts outside the allowlist' (https://code.claude.com/docs/en/sandboxing, Security limitations).",
+      "fix": "In egress_proxy.py, after the 200, read the first TLS record from the client (stdlib: parse the ClientHello's server_name extension), refuse and close unless SNI equals the CONNECT host (normalized as allowed() does); refuse a ClientHello with no SNI or with an encrypted_client_hello extension. Add proxy tests: CONNECT chatgpt.com then SNI example.com must be refused, matching SNI must pass. State the residual limit (HTTP Host inside TLS is not seen; Cloudflare currently rejects SNI and Host mismatch) in DESIGN.md. Consider not giving the agent the refresh token at all (Claude Code's credential masking: a sentinel in the sandbox, the proxy substitutes the real value on egress)."
+    },
+    {
+      "severity": "high",
+      "property": "7 seccomp and 8 isolation: the unfiltered socat relay can be taken over",
+      "problem": "socat runs inside the sandbox with no seccomp filter and is a child of the command's own process: wsl-sandbox-inner.sh starts `socat ... &` and then `exec python3 seccomp_filter.py exec -- \"$@\"`, and exec keeps the PID, so the command (and anything it later execs in place) is socat's parent. Yama ptrace_scope=1 lets an ancestor get PTRACE_MODE_ATTACH on its descendants, which is all that open('/proc/<socat>/mem', O_RDWR) and pidfd_getfd need; the filter blocks the ptrace and process_vm_* syscalls but not these. Code written into socat runs unfiltered, so it can open AF_VSOCK or AF_UNIX sockets, the WSL2 route to Windows process launch that Codex documents. In the Codex path the command is `bash .agentic/codex-run-inner.sh`, a script in the writable workspace; bash reads a script as it runs, so the agent can append a line that bash runs in socat's parent after codex exits. DESIGN.md's limit ('ptrace and process_vm calls are blocked, so it cannot take it over') does not hold.",
+      "evidence": "Review machine WSL: /proc/sys/kernel/yama/ptrace_scope = 1. <earned-green>/Evals/isolation/wsl-sandbox-inner.sh lines 5 and 14 (socat backgrounded, then exec). The filter simulated with seccomp_filter.simulate: pidfd_getfd (438) ALLOW, process_madvise (440) ALLOW, pidfd_open (434) ALLOW; open() is never filtered. invoke-codex-wsl.ps1 runs 'bash .agentic/codex-run-inner.sh' from the workspace. The probe has no check of this.",
+      "fix": "Start the relay so it is not a descendant of the command: double fork it, `( socat ... & )`, so it is re-parented to bwrap's init and Yama scope 1 then refuses the command. Better still, give the relay its own filter too (a small Python relay that connects its one Unix socket and then installs a filter denying socket() entirely, or makes itself non-dumpable). Add pidfd_getfd and process_madvise to DENIED. In the fail-closed checks, refuse to run when ptrace_scope is 0 unless the relay is filtered. Run codex-run-inner.sh from the read-only run folder (/run/agentic-sandbox), not from the workspace. Add probe checks: open('/proc/<relay pid>/mem', 'r+b') and pidfd_getfd on the relay must fail."
+    },
+    {
+      "severity": "medium",
+      "property": "3 .git read only, and files the host runs later",
+      "problem": "Only a top-level .git that already exists is protected. When the workspace has no .git at start ([[ -e \"$workspace/.git\" ]] false) the agent can create one with core.fsmonitor, core.hooksPath or hooks, and a nested sub/.git/config works the same way. Any later git command on the host in that folder then runs the agent's code outside the sandbox. .codex/, .agents/, .vscode/, .idea/ and .envrc in the workspace are writable too. Codex keeps .git, .codex and .agents read only; Claude Code also refuses writes to .git hooks and config, .gitconfig, shell startup files, .vscode, .idea and files that would turn the folder into a bare repository (HEAD, objects, refs). DESIGN.md lists nested .git as a limit but not the consequence, host code execution.",
+      "evidence": "<earned-green>/Evals/isolation/wsl-sandbox.sh line 57. Codex doc (https://learn.chatgpt.com/docs/agent-approvals-security): .git, .codex and .agents recursively read only, '.git is protected as read-only whether it appears as a directory or file'. Claude Code doc (https://code.claude.com/docs/en/sandboxing): the always-denied write list in working directories. Mutation by the reviewer: [[ -e ]] changed to [[ -d ]] (a .git file, as in a worktree, left writable) was MISSED by test_org_sandbox.py; the proof only ever uses a .git folder.",
+      "fix": "Always protect .git: when it is absent, bind a read-only empty placeholder (or /dev/null) at $workspace/.git so it cannot be created; do the same for .codex and .agents, and consider Claude Code's list (.vscode, .idea, .envrc, top-level HEAD, objects, refs, config). Add a proof case with .git as a gitdir file and one with no .git (creating .git must fail). Say in DESIGN.md that the host must not run git or tools in a workspace subfolder the agent could have made a repository."
+    },
+    {
+      "severity": "medium",
+      "property": "2 no home folders or Windows mounts readable",
+      "problem": "The only workspace guard rejects '/'. A workspace that is or contains the home ($HOME, /home) or a Windows drive (/mnt/c) is bound read-write over the private home or exposes the whole drive, credentials included. The Windows-mount loop skips target == workspace on purpose, so /mnt/c as the workspace is not covered. Callers pass the path (invoke-codex-wsl.ps1 joins run-manifest.json's workspace onto the run folder), so one wrong manifest breaks property 2 and 5 silently.",
+      "evidence": "<earned-green>/Evals/isolation/wsl-sandbox.sh lines 3-5 (only '/' refused), 56 (--bind workspace after the private home bind), 72 (mount loop skips target == workspace).",
+      "fix": "Refuse (exit 64) a workspace equal to or an ancestor of $HOME, /home, /root, /mnt, /media, the root of any drvfs, 9p or virtiofs mount, the provider folder, or a system folder bound above. Test each."
+    },
+    {
+      "severity": "medium",
+      "property": "2 and 7: the WSL interop escape itself is never exercised",
+      "problem": "The WSL2 escape both vendors cite is launching a Windows program. On this machine WSLInterop is registered in binfmt_misc with flags PF; F pins the /init interpreter at registration, so executing an MZ file works in any mount namespace, /init absent or not. The sandbox's answer is the seccomp filter (no AF_UNIX, no AF_VSOCK for /init either), but the probe only calls socket(AF_VSOCK) from Python; it never executes a Windows binary. The benchmark workspace lives on drvfs (under the checkout or Windows %TEMP%), so .exe files can be in it.",
+      "evidence": "Review machine: /proc/sys/fs/binfmt_misc/WSLInterop = enabled, interpreter /init, flags: PF, magic 4d5a. <earned-green>/Evals/isolation/proof/probe.py seccomp(): socket families only. Claude Code doc: 'WSL hands a launch of a Windows binary such as cmd.exe ... to the Windows host over a Unix socket'.",
+      "fix": "In probe.py write a minimal MZ file into the workspace, chmod +x, execute it, and require failure; also try a copy of a real Windows .exe when the driver can provide one (for example copied from /mnt/c/Windows/System32/whoami.exe into the workspace by the driver outside), and require that no Windows process ran (the driver can check output)."
+    },
+    {
+      "severity": "medium",
+      "property": "proof honesty: a property can pass without being checked",
+      "problem": "windows_mounts_hidden passes when findmnt is missing or fails: top_fstype() returns '' for a failed run, '' is not a Windows type, so every visible target counts as hidden. process_tree_killed prints pass whenever pgrep finds nothing, including when the orphan was never started (orphan() failing or the probe dying before it). Neither tree-kill on a SIGTERM or SIGKILL of the wrapper is tested, only a normal exit.",
+      "evidence": "<earned-green>/Evals/isolation/proof/probe.py lines 59-62 and 132; driver.sh lines 72-74. The no-sandbox controls rerun by the reviewer do fail all 15 fields (see verified_ok), so this is a gap for a partly broken sandbox, not for no sandbox.",
+      "fix": "top_fstype: record a failure when findmnt did not run or printed nothing (or read /proc/self/mountinfo directly). Have the probe write a started-marker file into the workspace once the orphan is running, and have the driver require that file before it counts the orphan's absence as a pass. Add a run where the driver sends SIGTERM and one with SIGKILL to the wrapper and checks the orphan, the proxy and socat are gone."
+    },
+    {
+      "severity": "low",
+      "property": "test suite strength",
+      "problem": "Three reviewer mutations were missed by test_org_sandbox.py: a wildcard that matches without the dot (host.endswith('example.org') lets evilexample.org through), .git protected only when it is a folder, and the proxy connecting by name after checking addresses (reopening DNS rebinding).",
+      "evidence": "Scratch copies under the reviewer's scratchpad, test_org_sandbox.py run on each: rv:wildcard-no-dot MISSED, rv:no-git-ro-when-file MISSED, rv:proxy-no-resolve-check-connect-name MISSED.",
+      "fix": "Add allowed(('*.example.org',443), 'evilexample.org') is False; a .git-file workspace in the live stand-in run; a proxy test with a stub resolver whose second answer differs, checking the connect goes to the checked address."
+    },
+    {
+      "severity": "low",
+      "property": "1 and 2: host data under the bound system folders",
+      "problem": "All of /var, /etc, /opt and /sys are bound. On the review machine the WSL user is in group adm, so /var/log is readable (auth.log holds sudo command lines); /sys exposes debugfs and tracing mounts and the host network namespace's sysfs; kernel.dmesg_restrict is 0 and syslog() is allowed, so the kernel log is readable. /opt can hold vendor configs with keys.",
+      "evidence": "Review machine: id shows groups adm and docker; /proc/sys/kernel/dmesg_restrict = 0; mountinfo lists /sys/kernel/debug and /sys/kernel/tracing; filter simulation: syslog (103) ALLOW.",
+      "fix": "Cover /var/log and /var/lib with an empty tmpfs (bind back only what tools need), add syslog to DENIED, and state in DESIGN.md that /etc and /opt are readable."
+    },
+    {
+      "severity": "low",
+      "property": "5 private home",
+      "problem": "When the wrapper is killed with SIGKILL the EXIT trap does not run, so /tmp/agentic-sandbox.XXXXXX with the copied auth.json (mode 600 in a 700 folder) is left behind. Codex may also rotate the token inside the sandbox; the refreshed copy is then deleted and the host copy may be stale.",
+      "evidence": "<earned-green>/Evals/isolation/wsl-sandbox.sh cleanup() is an EXIT trap only.",
+      "fix": "At start, remove this user's agentic-sandbox.* folders whose recorded wrapper PID is gone; document the token copy behaviour."
+    },
+    {
+      "severity": "low",
+      "property": "6 non-public address guard",
+      "problem": "Python's is_global is True for NAT64 64:ff9b::7f00:1 and 6to4 2002:7f00:1::, which embed 127.0.0.1. Only matters for an allowlist entry resolving to such an address (NAT64 networks).",
+      "evidence": "ipaddress.ip_address('64:ff9b::7f00:1').is_global == True, the same for '2002:7f00:1::' (Python 3.11 here; 3.12 in WSL).",
+      "fix": "Decode embedded IPv4 for 64:ff9b::/96, 64:ff9b:1::/48 and 2002::/16 (ipaddress sixtofour) and check it too."
+    },
+    {
+      "severity": "low",
+      "property": "2 environment",
+      "problem": "Every AGENTIC_* variable of the caller passes through by prefix, so a future AGENTIC_*_TOKEN or key leaks into the sandbox with no review.",
+      "evidence": "<earned-green>/Evals/isolation/wsl-sandbox.sh lines 116-119.",
+      "fix": "Pass a named list (AGENTIC_MODEL, AGENTIC_EFFORT, the probe's variables) or refuse names containing TOKEN, KEY, SECRET, PASSWORD."
+    },
+    {
+      "severity": "low",
+      "property": "fail closed reporting",
+      "problem": "When wsl exists but printenv WSL_DISTRO_NAME fails and no -Distro was given, test-wsl-isolation.ps1 writes passed=true, skipped=true with cases=0, and setup.ps1 then shows a PASS row '0 sandbox properties proven'. The gate row also passes on a skipped report.",
+      "evidence": "<earned-green>/Evals/test-wsl-isolation.ps1 New-Report $true $true; <earned-green>/Setup/bootstrap/setup.ps1 'if ($proof -and $proof.passed)'.",
+      "fix": "In setup, treat skipped as INFO not PASS; in the gate, show 'skipped' in the summary."
+    },
+    {
+      "severity": "low",
+      "property": "6 proxy robustness",
+      "problem": "read_head() reads in 4096-byte chunks and bytes after the CONNECT head are dropped, so a client that sends its ClientHello together with the CONNECT (allowed by RFC 9110 for optimistic clients) gets a broken tunnel. Fails closed, but will look like a Codex network bug.",
+      "evidence": "<earned-green>/Evals/isolation/egress_proxy.py read_head and Handler.handle (the remainder after \\r\\n\\r\\n is never forwarded).",
+      "fix": "Keep the bytes after the head and send them upstream first (the SNI check in the high finding needs them anyway)."
+    },
+    {
+      "severity": "low",
+      "property": "4 provider read only",
+      "problem": "PATH inside puts the provider's bin first, before /usr/bin, so a python3, bash or socat shim in ~/.local/bin (uv and pipx put interpreters there) is what the inner script and the filter run with. It is read only inside, so no escape, but the filter could run with an interpreter whose library folder is not mounted and fail with exit 70 on some machines.",
+      "evidence": "<earned-green>/Evals/isolation/wsl-sandbox.sh sandbox_path; wsl-sandbox-inner.sh calls socat and python3 by name.",
+      "fix": "Call /usr/bin/socat and /usr/bin/python3 (resolved outside and checked) in the inner script, or put the provider bin last on PATH for the inner script."
+    },
+    {
+      "severity": "low",
+      "property": "documentation",
+      "problem": "DESIGN.md says the filter follows what the vendors block, but the ptrace-family coverage stops at ptrace and process_vm_*; pidfd_getfd, process_madvise and /proc/PID/mem are the same capability by another door (see the high finding).",
+      "evidence": "<earned-green>/workstreams/2026-09-27-agent-knowledge-layer/artifacts/sandbox-rebuild/DESIGN.md, Limits, second bullet.",
+      "fix": "Correct the limit once the relay fix lands."
+    }
+  ],
+  "needs_live_test": [
+    "All 14 in-sandbox properties via Evals/test-wsl-isolation.ps1 once bubblewrap and socat are installed (only fail_closed ran here).",
+    "From the command's PID inside the sandbox: open('/proc/<socat pid>/mem', 'r+b') and pidfd_getfd on socat; if either works, whether an unfiltered socket(AF_VSOCK) from socat reaches the Windows interop service.",
+    "Executing an MZ file and a copied Windows .exe from the drvfs workspace inside the sandbox must fail and start no Windows process (binfmt WSLInterop is registered with flag F here).",
+    "Inherited file descriptors inside the sandbox when started from Windows through wsl.exe (ls -l /proc/self/fd): no Unix or vsock socket other than stdio.",
+    "SIGTERM and SIGKILL to wsl-sandbox.sh mid-run: bwrap, socat, the proxy and a detached child all gone; /tmp/agentic-sandbox.* left only on SIGKILL.",
+    "Mount propagation: / is private on this machine even with systemd=true (findmnt PROPAGATION private); confirm on a stock systemd WSL that a drvfs mount added under /var or /opt during a run does not appear inside.",
+    "bwrap versions: Ubuntu 22.04 ships 0.6.x (no --disable-userns; seccomp must then carry the userns block) and 20.04 ships 0.4.0 (no --clearenv: bwrap errors, which is closed but exits 1 not 69). Run the proof on both.",
+    "Codex through the proxy: whether its WebSocket transport honours HTTPS_PROXY and whether it needs hosts beyond api.openai.com, chatgpt.com and auth.openai.com (Codex's docs list none; the design took them from source). A refused host is logged as 'sandbox egress refused:'.",
+    "The SNI check, once added, against real Codex traffic (Codex must send SNI equal to the CONNECT host)."
+  ],
+  "verified_ok": [
+    "Test suites run by the reviewer: test_org_sandbox.py 109 passed 0 failed (SKIP: bubblewrap and socat not installed); test_org_platform_eol.py 10 passed 0 failed; test_org_platform_wslpath.py 17 passed 0 failed (SKIP: live proof).",
+    "All 15 report fields fail without a sandbox, as claimed: the real driver.sh and probe.py run by the reviewer with a stand-in that isolates nothing (stub bwrap and socat on PATH only to pass the driver's package check) gave 13 fail plus network_allowlisted_reachable and exit_code_passthrough pass; the second control (unreachable allowed URL, stand-in that always exits 0) failed those two. process_tree_killed shows fail in both. No orphan, proxy or planted credential was left afterwards (checked by ps and ls).",
+    "Five of the developer's 23 mutations re-run on scratch copies and all caught: no-unshare-net, env-leak, proxy-private-ok, no-arch-check, keep-run-folder. Reviewer mutations also caught: --die-with-parent removed, x32 check removed, proxy never killed.",
+    "bwrap command line: --unshare-user, -pid, -ipc, -uts, -net, --unshare-cgroup-try, --die-with-parent, --new-session, --cap-drop ALL, --disable-userns where bwrap has it, --clearenv; fresh /proc and /dev; only usr etc opt var sys bin sbin lib* bound, so /home, /root, /mnt, /media, /srv, /snap, /Docker/host and the /wsl* folders of this machine are absent; /run is an empty tmpfs (docker.sock, /run/user, /run/WSL gone); /tmp and home private; / /home /run remounted read only; /usr/lib/wsl covered.",
+    "Windows mount discovery reads /proc/self/mountinfo each run and decodes octal escapes correctly (printf %b turns \\040 and \\134 into space and backslash, checked in WSL).",
+    "No-new-privileges: bwrap sets it and seccomp_filter.install sets PR_SET_NO_NEW_PRIVS before PR_SET_SECCOMP; the filter is installed before exec so every descendant carries it.",
+    "seccomp program: syscall numbers for x86_64 and aarch64 checked against the kernel tables (socket 41/198, socketpair 53/199, clone 56/220, unshare 272/97, ptrace 101/117, keyctl 250/219, bpf 321/280, io_uring 425-427, mount_setattr 442, open_tree_attr 467); other ABIs (i386 int 0x80, arm compat) and x32 numbers return EPERM; the clone namespace mask 0x7E020000 is exactly NEWNS|NEWCGROUP|NEWUTS|NEWIPC|NEWUSER|NEWPID|NEWNET; clone3 returns ENOSYS; socket domain read from the low 32 bits matches the kernel's int; AF_UNIX, AF_VSOCK, AF_NETLINK, AF_PACKET denied; io_uring denied (sandbox-runtime and Codex both deny it).",
+    "Proxy allowlist logic: case, one or more trailing dots, port other than 443, suffix tricks (api.openai.com.evil.io, evil-api.openai.com), NUL, ideographic full stop, percent-encoding, xn-- lookalikes, bare IP literal of chatgpt.com, IPv6 literal and IPv4-mapped loopback all refused or normalized correctly; plain HTTP refused 403; the name is resolved once, every address must be global, and the connect goes to the checked address; the listener is a Unix socket chmod 600 inside a 700 folder, never TCP beyond tests; a proxy crash leaves the sandbox with no route out; socat lives in the sandbox's PID namespace and dies with it; the proxy dies with its parent (PR_SET_PDEATHSIG plus a parent watch).",
+    "Fail closed: bubblewrap, socat or python3 missing, a helper file missing, no seccomp support, a failing bwrap smoke run or a proxy that does not start all exit 69; socat not listening exits 70 before the command; a filter that cannot be installed exits 70; there is no unshare or unsandboxed fallback, and the gate row fails when properties are untested.",
+    "The three allowlist hosts are the ones the design cites from Codex's source; Codex's docs (https://learn.chatgpt.com/docs/agent-approvals-security) give no host list, so completeness is a live test.",
+    "Machine agnostic: no user name or machine path in Evals/isolation, test-wsl-isolation.ps1 or invoke-codex-wsl.ps1; paths come from $HOME, realpath, mktemp and wslpath; the report is written through ConvertTo-EGPortableText."
+  ]
+}

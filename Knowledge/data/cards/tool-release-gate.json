@@ -1,0 +1,257 @@
+{
+  "id": "tool-release-gate",
+  "type": "tool",
+  "title": "Earned Green release gate: the repo's own suites before a release",
+  "summary": "tools/release-gate.ps1 runs the Evals suites, parse checks, doctor, the Python suites and knowledge check; mode infrastructure is setup, promotion gates a release (machine and programme checks recorded, not blocking, unless -Require names them), full is the programme completion gate.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Run in promotion mode (with the candidate's release_gate_requires as -Require) by promote-candidate.ps1 -Approve, which keeps that report under Evals/reports (unless the owner skips the gate with -SkipReleaseGate and a recorded reason), and by its -CheckReleaseGate preview, whose report goes to the temp folder; setup runs it in infrastructure mode unless -SkipSelfTest. It also runs the Python suites and knowledge check, and writes nothing into the checkout unless -OutputPath asks. Not measured."
+  },
+  "tier": "reference",
+  "scope": "earned-green-internal",
+  "applies_when": "preparing an Earned Green release or promotion",
+  "concerns": [
+    "research-governance"
+  ],
+  "phases": [
+    "verify",
+    "research"
+  ],
+  "do": [
+    "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/release-gate.ps1 -Mode infrastructure|promotion|full [-Require <ids>] [-OutputPath <report>] (on macOS, Linux and WSL: pwsh -NoProfile -File <earned-green>/tools/release-gate.ps1 -Mode infrastructure|promotion|full [-Require <ids>] [-OutputPath <report>]; no run recorded); a failing blocking check fails the gate (its tests pin exit 1 for a check -Require names and for checkout-unchanged); a -Require id that names no check of the gate is refused. Unless -OutputPath names a file it writes nothing into the checkout: its own report and each suite's report go to a folder under the temp directory, which the report names as parts_folder."
+  ],
+  "check": [
+    {
+      "text": "Before promotion the latest promotion-mode report shows passed true; its recorded list names each machine or programme check with why_not_blocking.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Runs the repository's own Evals scripts, Python suites (awbp/tests/run_all.py; infrastructure mode runs them with --no-tracked, promotion blocks on the tracked-files row) and knowledge check. Needs PowerShell (tested under Windows PowerShell 5.1; no pwsh run on macOS or Linux is recorded).",
+    "In promotion mode doctor blocks only on its repository rows unless -Require names a recorded check; its machine rows (global pointers, installed commands, platform, execution policy, long paths, OneDrive) and the programme checks (objective-complete, twelve-executable-fixtures, verified-provider-config, secure-isolation-proof) are recorded with why_not_blocking, and each one -Require names (the candidate's release_gate_requires) blocks instead. A run that leaves a new top-level entry in the checkout fails the checkout-unchanged check."
+  ],
+  "claims": [
+    {
+      "text": "Promotion with -Approve runs the promotion gate.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Changing Stable",
+        "quote": "4. Only with the owner's approval: add `-Approve -ApprovedBy <name>`. That runs the promotion gate"
+      },
+      "section_hash": "b6e78f08aa35c370"
+    },
+    {
+      "text": "The gate runs the parse checks, doctor and the Python suites.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The Evals and the release gate (PowerShell)",
+        "quote": "runs every Evals script, the JSON and PowerShell parse checks, `tools/doctor.ps1`, the Python suites"
+      },
+      "section_hash": "cd6167840ac0da5b"
+    },
+    {
+      "text": "It writes nothing into the checkout unless -OutputPath names a file.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The Evals and the release gate (PowerShell)",
+        "quote": "through `run_all.py` and `knowledge check`. It writes nothing into the checkout unless `-OutputPath`"
+      },
+      "section_hash": "cd6167840ac0da5b"
+    },
+    {
+      "text": "Get-EGReportPath names a dated report file under <temp>/earned-green-reports.",
+      "source": {
+        "path": "tools/_python.ps1",
+        "locator": "Get-EGReportPath",
+        "quote": "<temp>/earned-green-reports/<yyyy-MM-dd-HHmmss>-<Name>.json (the folder is created)"
+      },
+      "section_hash": "3bb8600256cee986"
+    },
+    {
+      "text": "In promotion mode a gated (machine or programme) check the release does not require is recorded instead of blocking.",
+      "source": {
+        "path": "tools/release-gate.ps1",
+        "locator": "Add-Gated",
+        "quote": "if($Mode -eq 'promotion' -and $script:requireList -notcontains $row.id){"
+      },
+      "section_hash": "13aa49710575f7bb"
+    },
+    {
+      "text": "Full mode is the programme's completion gate, not a release gate.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The Evals and the release gate (PowerShell)",
+        "quote": "- `full`: the programme's completion gate, red until the whole objective is met; every check blocks."
+      },
+      "section_hash": "cd6167840ac0da5b"
+    },
+    {
+      "text": "Infrastructure mode is setup's check that a clone works; it runs the suites with --no-tracked.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The Evals and the release gate (PowerShell)",
+        "quote": "- `infrastructure` (setup's check that a clone works): the suites run with `--no-tracked`."
+      },
+      "section_hash": "cd6167840ac0da5b"
+    },
+    {
+      "text": "The gate's own report and each suite's report go to a folder under the temp directory.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The Evals and the release gate (PowerShell)",
+        "quote": "names a file: its own report and each suite's report go to a folder under the temp directory, named"
+      },
+      "section_hash": "cd6167840ac0da5b"
+    },
+    {
+      "text": "That folder is named parts_folder in the gate report.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The Evals and the release gate (PowerShell)",
+        "quote": "`parts_folder` in the gate report. The three modes:"
+      },
+      "section_hash": "cd6167840ac0da5b"
+    },
+    {
+      "text": "Promotion mode's blocking checks include the tracked-files row.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The Evals and the release gate (PowerShell)",
+        "quote": "repository and the release, including the tracked-files row (a release is promoted from a committed"
+      },
+      "section_hash": "cd6167840ac0da5b"
+    },
+    {
+      "text": "Promotion mode blocks on doctor's repository rows and records the others in recorded, with why_not_blocking.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The Evals and the release gate (PowerShell)",
+        "quote": "tree) and doctor's repository rows. It records in `recorded`, with `why_not_blocking`, what only"
+      },
+      "section_hash": "cd6167840ac0da5b"
+    },
+    {
+      "text": "What it records includes doctor's machine rows: global pointers, installed commands,",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The Evals and the release gate (PowerShell)",
+        "quote": "describes the operator's machine (doctor's rows tagged `machine`: global pointers, installed"
+      },
+      "section_hash": "cd6167840ac0da5b"
+    },
+    {
+      "text": "platform, execution policy, long paths and OneDrive, and the programme check objective-complete,",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The Evals and the release gate (PowerShell)",
+        "quote": "commands, platform, execution policy, long paths, OneDrive) or the programme (`objective-complete`,"
+      },
+      "section_hash": "cd6167840ac0da5b"
+    },
+    {
+      "text": "and the programme checks twelve-executable-fixtures, verified-provider-config and secure-isolation-proof.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The Evals and the release gate (PowerShell)",
+        "quote": "`twelve-executable-fixtures`, `verified-provider-config`, `secure-isolation-proof`). `-Require`"
+      },
+      "section_hash": "cd6167840ac0da5b"
+    },
+    {
+      "text": "These scripts were tested under Windows PowerShell 5.1, and no pwsh run on macOS or Linux is recorded.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The Evals and the release gate (PowerShell)",
+        "quote": "these scripts were tested under Windows PowerShell 5.1, and no run under `pwsh` on macOS or Linux"
+      },
+      "section_hash": "cd6167840ac0da5b"
+    },
+    {
+      "text": "Setup's infrastructure-gate row runs the gate in infrastructure mode, and -SkipSelfTest leaves it out.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "`tools/release-gate.ps1 -Mode infrastructure` passed every check except `wsl-isolation` and `knowledge-check`. `-SkipSelfTest` leaves the gate out."
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "promote-candidate runs the gate in promotion mode with an -OutputPath report.",
+      "source": {
+        "path": "tools/promote-candidate.ps1",
+        "locator": "Invoke-ReleaseGate",
+        "quote": "$gateArgs = @('-Mode', 'promotion', '-OutputPath', $gateReportPath)"
+      },
+      "section_hash": "bf9a1675a3699ff8"
+    },
+    {
+      "text": "It passes the candidate's release_gate_requires as -Require.",
+      "source": {
+        "path": "tools/promote-candidate.ps1",
+        "locator": "Invoke-ReleaseGate",
+        "quote": "if ($gateRequires.Count) { $gateArgs += @('-Require', ($gateRequires -join ',')) }"
+      },
+      "section_hash": "bf9a1675a3699ff8"
+    },
+    {
+      "text": "The evidence run keeps the gate report under Evals/reports.",
+      "source": {
+        "path": "tools/promote-candidate.ps1",
+        "locator": "Invoke-ReleaseGate",
+        "quote": "$reportsDir = Join-Path (Split-Path -Parent $PSScriptRoot) \"Evals/reports\""
+      },
+      "section_hash": "bf9a1675a3699ff8"
+    },
+    {
+      "text": "The preview run takes its report path from Get-EGReportPath, in the temp folder.",
+      "source": {
+        "path": "tools/promote-candidate.ps1",
+        "locator": "Invoke-ReleaseGate",
+        "quote": "$gateReportPath = Get-EGReportPath 'promotion-release-gate-preview'"
+      },
+      "section_hash": "bf9a1675a3699ff8"
+    },
+    {
+      "text": "A test expects exit 1 when a check named by -Require blocks.",
+      "source": {
+        "path": "awbp/tests/test_org_promotion_gate.py",
+        "locator": "gate_skipped_isolation",
+        "quote": "promotion, skipped sandbox proof, -Require secure-isolation-proof: exit 1, the row blocks"
+      },
+      "section_hash": "fbefd94d85913a91"
+    },
+    {
+      "text": "A test expects a -Require id that names no check to be refused.",
+      "source": {
+        "path": "awbp/tests/test_org_promotion_gate.py",
+        "locator": "gate_modes",
+        "quote": "promotion -Require: an unknown id is refused, naming the ids it can take"
+      },
+      "section_hash": "ae779f0a60241f43"
+    },
+    {
+      "text": "A test expects a gate run that leaves a new top-level entry in the checkout to fail with exit 1 on the checkout-unchanged check.",
+      "source": {
+        "path": "awbp/tests/test_org_platform_r2_hygiene.py",
+        "locator": "test_gate_guard",
+        "quote": "release gate: a run that leaves a new top-level entry in the checkout fails (exit 1) on a checkout-unchanged"
+      },
+      "section_hash": "4f72a159c6c291f3"
+    }
+  ],
+  "related": [
+    "tool-promote-and-rollback",
+    "rule-research-promotion"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-ps1-release-gate"
+  ],
+  "tool": {
+    "cli": "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/release-gate.ps1 [-Mode infrastructure|promotion|full] [-Require IDS] [-OutputPath F]",
+    "mcp_tool": null,
+    "read_only": false,
+    "platform": "windows"
+  }
+}

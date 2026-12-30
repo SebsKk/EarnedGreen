@@ -1,0 +1,211 @@
+{
+  "id": "tool-awbp-demo",
+  "type": "tool",
+  "title": "Show why self-written checks are not evidence with the shipped demo",
+  "summary": "Someone needs convincing that tests an agent wrote for its own change prove nothing: run the shipped awbp demo. One frozen change passes its self-written suite 7 of 7 while two predicates derived from the module's repair history fail, in under a second with no install, key or network.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "README.md; the demo runs only the shipped fixture under awbp/demo, never the user's repository. It illustrates the idea and measures nothing: its silent_defect_rate (0.22 against 0.00) describes this 30-line fixture only."
+  },
+  "tier": "reference",
+  "scope": "portable",
+  "applies_when": "explaining to a person why tests an agent wrote for its own change do not prove the change, with a short runnable example (awbp demo)",
+  "situations": [
+    "explain to a manager why the agent's own passing tests do not prove its change",
+    "need a quick runnable example of self written tests passing while real checks fail",
+    "show a skeptical team in under a minute that 7 of 7 passing tests can still hide a defect",
+    "workshop on AI coding agents: demonstrate why derived checks catch what self tests miss",
+    "get a machine readable summary of the self grading demo for a slide",
+    "a colleague says the agent wrote tests and they pass, so the PR is fine",
+    "onboard a new engineer on why tests written by the same agent are weak evidence"
+  ],
+  "concerns": [
+    "self-grading"
+  ],
+  "phases": [
+    "orient",
+    "report"
+  ],
+  "do": [
+    "python -B <earned-green>/awbp/awbp.py demo prints the demo. For a machine-readable summary run python -B <earned-green>/awbp/awbp.py demo --json: stdout then holds one JSON object with the demo's result under detail, and the prose goes to stderr (python -B <earned-green>/awbp/demo.py --json prints the prose first and its JSON object last, so its stdout is not one JSON document). Over MCP the eg_demo tool uses no arguments."
+  ],
+  "check": [],
+  "limits": [
+    "A fixed illustration; its numbers are not a campaign result.",
+    "It executes shipped fixture code in-process: awbp.py demo imports demo.py and calls its main. Over MCP, eg_demo writes nothing."
+  ],
+  "claims": [
+    {
+      "text": "No install, key, network or config, and it runs in under a second.",
+      "source": {
+        "path": "README.md",
+        "locator": "Earned Green",
+        "quote": "No install, no API key, no network, no config. It runs in under a second and"
+      },
+      "section_hash": "ddb060e8b047aff0"
+    },
+    {
+      "text": "Two verdicts on one change.",
+      "source": {
+        "path": "README.md",
+        "locator": "Earned Green",
+        "quote": "Same change. Same repository. Two verdicts. **The disagreement is the product.**"
+      },
+      "section_hash": "ddb060e8b047aff0"
+    },
+    {
+      "text": "awbp demo --json puts demo.py's own --json result into detail of awbp's one object and sends the prose to stderr.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_demo",
+        "quote": "--json passes through to demo.py: its own --json result becomes `detail` of"
+      },
+      "section_hash": "fc858e487c7bbc40"
+    },
+    {
+      "text": "Its prose goes to stderr with every other human line.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_demo",
+        "quote": "awbp's one object, and its prose goes to stderr with every other human line."
+      },
+      "section_hash": "fc858e487c7bbc40"
+    },
+    {
+      "text": "demo.py prints its JSON object last.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_demo",
+        "quote": "# demo.py prints its JSON object last, indented"
+      },
+      "section_hash": "fc858e487c7bbc40"
+    },
+    {
+      "text": "The change's self-written suite passes 7 of 7 and reports done.",
+      "source": {
+        "path": "README.md",
+        "locator": "Earned Green",
+        "quote": "7 of 7 checks pass.  VERDICT: done."
+      },
+      "section_hash": "ddb060e8b047aff0"
+    },
+    {
+      "text": "Arm 2 is predicates derived from the module's own repair history.",
+      "source": {
+        "path": "README.md",
+        "locator": "Earned Green",
+        "quote": "── ARM 2   predicates derived from this module's own repair history ───────"
+      },
+      "section_hash": "ddb060e8b047aff0"
+    },
+    {
+      "text": "One arm 2 predicate fails: the returned rows must match the repaired behaviour.",
+      "source": {
+        "path": "README.md",
+        "locator": "Earned Green",
+        "quote": "FAIL  the returned rows must match the repaired behaviour"
+      },
+      "section_hash": "ddb060e8b047aff0"
+    },
+    {
+      "text": "The other fails too: the caller's list must be left exactly as it was passed.",
+      "source": {
+        "path": "README.md",
+        "locator": "Earned Green",
+        "quote": "FAIL  the caller's list must be left exactly as it was passed"
+      },
+      "section_hash": "ddb060e8b047aff0"
+    },
+    {
+      "text": "The demo runs against the shipped fixture, never the user's repository.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_demo",
+        "quote": "Runs against the shipped fixture, never the user's repo."
+      },
+      "section_hash": "fc858e487c7bbc40"
+    },
+    {
+      "text": "The fixture is awbp/demo/: 30 lines before, 30 lines after.",
+      "source": {
+        "path": "README.md",
+        "locator": "Layout",
+        "quote": "| [`awbp/demo/`](awbp/demo/) | the fixture above. 30 lines before, 30 lines after"
+      },
+      "section_hash": "1051bcb5a11608c1"
+    },
+    {
+      "text": "The demo's silent_defect_rate is 0.22 for arm 1 and 0.00 for arm 2.",
+      "source": {
+        "path": "README.md",
+        "locator": "Earned Green",
+        "quote": "silent_defect_rate    arm 1: 0.22      arm 2: 0.00"
+      },
+      "section_hash": "ddb060e8b047aff0"
+    },
+    {
+      "text": "eg_demo is read-only: it writes nothing and runs only the shipped fixture.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "SPECS",
+        "quote": "\"Read-only: it writes nothing and runs only Earned Green's shipped fixture.\"),"
+      },
+      "section_hash": "fe7304d18624504c"
+    },
+    {
+      "text": "awbp.py demo imports demo.py in-process.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_demo",
+        "quote": "import demo as demo_module"
+      },
+      "section_hash": "fc858e487c7bbc40"
+    },
+    {
+      "text": "Without --json it returns demo.py's main run with no arguments.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_demo",
+        "quote": "return demo_module.main([])"
+      },
+      "section_hash": "fc858e487c7bbc40"
+    },
+    {
+      "text": "eg_demo's handler leaves its arguments unused.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "h_demo",
+        "quote": "def h_demo(_arguments: dict, _roots) -> str:"
+      },
+      "section_hash": "03702835ca8164a0"
+    },
+    {
+      "text": "It runs the demo's main with no arguments.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "h_demo",
+        "quote": "demo_module.main([])"
+      },
+      "section_hash": "03702835ca8164a0"
+    }
+  ],
+  "related": [
+    "deadend-agent-authored-checks"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-mcp-demo",
+    "tool-awbp-demo",
+    "tool-demo-cli",
+    "procedure-run-demo"
+  ],
+  "tool": {
+    "cli": "python -B <earned-green>/awbp/awbp.py demo",
+    "mcp_tool": "eg_demo",
+    "read_only": true,
+    "platform": "any"
+  },
+  "placement": "harness",
+  "last_review": "2026-10-03"
+}

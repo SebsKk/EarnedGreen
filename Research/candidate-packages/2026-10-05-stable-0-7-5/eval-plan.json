@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "run_id": "2026-10-05-stable-0-7-5",
+  "status": "executed",
+  "results": "evidence/promotion-evals.json",
+  "provider_spend_required": false,
+  "rationale": "Release 0.7.5 adds the G3 and G11 checks to the pre-push hook (warn only), two init options and help text, and four text corrections, and promotes the secret hygiene twin. No measurement is claimed. Zero provider checks suffice: byte properties of the payload, exact line diffs, a real hook run through git on scratch clones, put back wrong five ways, a plan comparison between init, the planner and the MCP tool, a findings comparison between the PowerShell and Python secret scans, and a before/after comparison of every deterministic suite and Eval on two scratch copies taken at the same moment.",
+  "method": "promotion/build_payload.py, promotion/build_manifest.py, promotion/take_copies.py, promotion/apply_payload.py and promotion/apply_nonstable.py (payload copy only), promotion/run_battery.sh (run_verify.py on both copies, sandboxed), promotion/init_parity.py, promotion/secret_hygiene.py, promotion/hook_mutations.py, promotion/rerun_suite.py for a differing suite, promotion/release_evals.py.",
+  "cases": [
+    {
+      "id": "EV-PAYLOAD-FILES",
+      "blocking": true,
+      "method": "Payload files are exactly build_payload.TARGETS, none under a forbidden prefix; each draft byte for byte; the notes this package's text in CRLF; no BOM; each file keeps its live line ending; JSON parses; the promotion manifest's hashes equal the base copy; applied byte for byte to the payload copy; over the whole tree the copies differ in exactly the targets and the non-Stable file."
+    },
+    {
+      "id": "EV-MANIFEST-SHAPE",
+      "blocking": true,
+      "method": "Same keys in the same order; only release, promoted_at, promoted_by and release_notes differ; release_notes is 0.7.5 then the live map; older notes byte identical; live serialisation kept."
+    },
+    {
+      "id": "EV-NONSTABLE-EDITS",
+      "blocking": true,
+      "method": "One create entry (awbp/tests/test_pre_push_hook.py): content hashes to its sha256, equals the package source, absent on the base copy, byte for byte on the payload copy, not a Stable path."
+    },
+    {
+      "id": "EV-NOTES-TEXT",
+      "blocking": true,
+      "method": "One paragraph, CRLF, ASCII, no dash as punctuation; items (1) to (7) say what changed and why; names G-001-12, the new suite, --mode warn, both options, the setup manifest, D6, F-080, the review command, O5, G6-1; AFTER PROMOTION names the broken claim's card and every card with a section changed claim; VERIFIED count equals the run; no machine path."
+    },
+    {
+      "id": "EV-TEXT-EDITS",
+      "blocking": true,
+      "method": "Exact changed lines: the sources header (line 3), the security module (line 7, D6, the old fail closed sentence gone), Core/runtime.md (line 29, old sentence kept, review command added), the contract (line 160); awbp/review.py --help names brief, record and check; the four lenses exist; init.ps1 code adds exactly the two parameters, two refusals and two pass throughs, its help carries the setup manifest paragraph and both options and drops the two sentences the manifest made wrong."
+    },
+    {
+      "id": "EV-KNOWLEDGE",
+      "blocking": true,
+      "method": "knowledge check on both copies: base clean; on the payload only the expected broken claim (rule-enforce-hard-boundaries-mechanically claim 1), section changed claims whose source this payload changes and whose quote is still there, the new notes uncovered, and index lines."
+    },
+    {
+      "id": "EV-AWBP-SUITES",
+      "blocking": true,
+      "method": "Every awbp suite on both copies through the copy's run_all.py in 4 shards; the payload adds only the new suite (PASS); every other suite identical or explained (knowledge gated, flaky with green re-runs on both copies)."
+    },
+    {
+      "id": "EV-EVALS",
+      "blocking": true,
+      "method": "run-evals, run-model-routing, test-runtime-controls, test-security-hooks and check-platform-portability on both copies; the payload loses and regresses nothing, fails and skips nothing, and adds exactly the three pre-push cases."
+    },
+    {
+      "id": "EV-DOCTOR",
+      "blocking": true,
+      "method": "tools/doctor.ps1 on both copies: passed, same status except knowledge-layer; payload reads release 0.7.5."
+    },
+    {
+      "id": "EV-PRE-PUSH-HOOK",
+      "blocking": true,
+      "method": "test_pre_push_hook.py passes on the payload copy and fails on the base copy; 5 hook mutants each turn it red; the hook's command lines use only options each script's --help lists."
+    },
+    {
+      "id": "EV-INIT-PARITY",
+      "blocking": true,
+      "method": "init, repo_setup.py and eg_repo_setup give the same plan on 7 fixtures in 12 variants; -ProjectDir and -SharedHooks change the plan as documented; init refuses the contradictory combinations."
+    },
+    {
+      "id": "EV-SECRET-HYGIENE",
+      "blocking": true,
+      "method": "The 0.7.5 script's findings equal secret_scan.py's on the payload copy and are a strict subset of the 0.7.4 script's on the base copy; findings carry no value."
+    },
+    {
+      "id": "EV-NO-MACHINE-PATHS",
+      "blocking": true,
+      "method": "No home folder, user name or absolute user folder in any text file of the package; test_org_machine_agnostic on the live repository finds nothing in this package."
+    }
+  ]
+}

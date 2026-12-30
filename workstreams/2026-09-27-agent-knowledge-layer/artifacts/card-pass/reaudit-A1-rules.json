@@ -1,0 +1,99 @@
+{
+  "slice": "A1-rules",
+  "auditor": "independent re-auditor",
+  "method": "Every claim of the 23 changed cards (plus unchanged_flagged rule-empty-check-suite-is-not-evidence) re-located with knowledge.located_section and compared: all quotes found at their locators and every section_hash matches; knowledge.validate_card returns no problems for any of the 24. Tool statements checked against awbp/awbp.py (cmd_check, lite_hint, cmd_author, --force-mode), awbp/verification_loop.py (exit map, step integrity), awbp/harness_checks.py (harness_freeze_sha256, verify_refreeze, record_refreeze, verify_suite_integrity), awbp/check_authoring.py (merge), awbp/prepare_context.py (compile_check_suite, loop_enabled, run-pre-submit scripts), awbp/pre_submit_gate.py, awbp/mcp_capabilities.py and Runtime/adaptive-modes.json. verify_refreeze edge cases probed in memory from a scratch script (no repository writes).",
+  "cards": [
+    {"id": "rule-analyze-change-impact", "resolved": true, "regression": [], "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null, "problems": [], "fix": ""},
+    {"id": "rule-behaviour-changing-ambiguity-blocks-completion", "resolved": true, "regression": [], "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null, "problems": [], "fix": ""},
+    {"id": "rule-bound-automation", "resolved": true, "regression": [], "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null, "problems": [], "fix": ""},
+    {"id": "rule-cache-and-shared-state-cases", "resolved": true, "regression": [], "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null, "problems": [], "fix": ""},
+    {"id": "rule-candidate-package-contents", "resolved": true, "regression": [], "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null, "problems": [], "fix": ""},
+    {"id": "rule-check-accessibility-keyboard", "resolved": true, "regression": [], "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null, "problems": [], "fix": ""},
+    {"id": "rule-classify-open-or-closed-world", "resolved": true, "regression": [], "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null, "problems": ["Cosmetic: the new claims[6] quote is a substring of claims[3] (same locator); harmless, it only restates the growing-set reading of 'data/schema-driven extension'."], "fix": ""},
+    {"id": "rule-completion-checklist", "resolved": true, "regression": [], "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null, "problems": [], "fix": ""},
+    {"id": "rule-contain-mistakes", "resolved": true, "regression": [], "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null, "problems": [], "fix": ""},
+    {"id": "rule-derive-risks-from-real-surfaces", "resolved": true, "regression": [], "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null, "problems": [], "fix": ""},
+    {"id": "rule-design-references-with-consumer", "resolved": true, "regression": [], "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null, "problems": [], "fix": ""},
+    {"id": "rule-eg-frozen-suite-add-only", "resolved": true, "regression": [
+        "New limits[2] says 'rewriting or removing an admitted one, still fails'. verify_refreeze anchors only to the task-time digest in enforcement.json, and the refreezes record is merely re-checked for self-consistency. Probed in memory: removing every admitted check together with the refreezes record returns no problem; removing one admitted check and rewriting the record's 'added'/'to' returns no problem; loosening an admitted check and updating the last record's 'to' returns no problem. Only removal WITH the record left as written fails. defect-status.json itself qualifies it ('admitted check removed with the record kept') and records the delete-both limit; the card drops both."
+      ],
+      "faithful": false, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "limits[2] overstates the protection of admitted checks (see regression). Originally frozen checks and budgets are anchored; checks added by admit/ingest-findings are protected only against edits that leave the refreezes record untouched.",
+        "check[0] ('awbp.py check reports no suite integrity failure') can pass on a weakened suite: the loop step's verify_suite_integrity compares the suite with its OWN harness_freeze_sha256 field, so a loosened frozen check plus a recomputed field gives no exit 3; only the pre-submit gate (verify_refreeze against enforcement.json) catches it. Pre-existing, not a regression.",
+        "Minor: limits[1] suite contents omit the spec-frozen pointer check compile_check_suite adds in spec-first mode."
+      ],
+      "fix": "limits[2]: 'Checks added through awbp.py admit or verification_loop.py ingest-findings re-freeze the suite and append a refreezes record; the pre-submit gate recomputes the digest without them and it must land on the one recorded at task time, so changing an original check or budget still fails, and so does removing or rewriting an admitted check while its record is left as written. The record is only checked for consistency: deleting admitted checks together with their record, or editing both, is not detected. A check without authored_by: harness is outside the digest.' check[0]: 'The pre-submit gate reports no check-suite-integrity failure (awbp.py check alone compares the suite with its own digest field).'"
+    },
+    {"id": "rule-eg-loop-exit-codes", "resolved": true, "regression": [], "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Original near-duplicate only partly resolved: the shared covers id is gone and limits[2] points to tool-awbp-check, but tool-awbp-check still states exits 0-3, RED/STOPPED handling, UNEXPECTED EXIT and the uncaught-exception case. limits[0] and limits[1] are copied verbatim from rule-eg-frozen-suite-add-only; limits[1] (suite contents, 0.6.3 zero lift) is about the suite, not exit codes.",
+        "Minor: do[4] 'or the suite is unreadable' follows the verification_loop.py docstring, but a suite file that fails to parse raises an uncaught JSON error in load() and exits 1 (printed RED); exit 3 covers only verify_suite_integrity findings (empty suite, missing or mismatched self-digest, missing or duplicate ids, no harness checks)."
+      ],
+      "fix": "Optional: drop limits[1] (it lives on rule-eg-frozen-suite-add-only) and keep limits[0] as the scope hedge; in do[4] write 'Exit 3 is a suite integrity failure (a frozen check or budget no longer matches the suite's digest, or the suite is empty or malformed in structure); a suite file that cannot be parsed crashes the step with exit 1.'"
+    },
+    {"id": "rule-enforce-hard-boundaries-mechanically", "resolved": true, "regression": [], "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null, "problems": [], "fix": ""},
+    {"id": "rule-failing-data-property-is-a-requirement", "resolved": true, "regression": [], "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null, "problems": [], "fix": ""},
+    {"id": "rule-findings-close-by-proof-not-prose", "resolved": true, "regression": [], "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null, "problems": [], "fix": ""},
+    {"id": "rule-frontend-real-browser-flow", "resolved": true, "regression": [], "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null, "problems": [], "fix": ""},
+    {"id": "rule-canary-call-before-paid-comparison", "resolved": true, "regression": [
+        "New limits[1] 'The protocol requires a validated canary record but does not define what validates it' is false. Setup/benchmarking/benchmarking-handbook.md > Canary rule and Setup/benchmarking/quick-reference.md > Canary rule define it: later-stage runs are refused 'until the canary run-record exists with `outcome_valid=true` and at least two distinct grader check dimensions', enforced by Evals/tools/run-benchmark-stage.ps1 (Test-CanaryRecordSatisfied; refusal message names outcome_valid=true and at least 2 distinct grader check dimensions)."
+      ],
+      "faithful": false, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null,
+      "problems": [
+        "The original invented parenthetical is gone (resolved), but the replacement limit denies a definition that the Setup benchmarking guides give, so an agent is told to improvise validation criteria that exist and are enforced by a script."
+      ],
+      "fix": "Replace limits[1] with: 'In Earned Green a canary record counts as validated when its run-record shows outcome_valid=true and at least two distinct grader check dimensions; Evals/tools/run-benchmark-stage.ps1 refuses later-stage runs until then.' Add a claim quoting Setup/benchmarking/benchmarking-handbook.md > 'Canary rule': 'until the canary run-record exists with `outcome_valid=true` and at least two distinct grader check dimensions'."
+    },
+    {"id": "rule-capability-must-self-activate", "resolved": false, "regression": [], "faithful": true, "current": true, "attribution_ok": true, "labels_ok": false, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null,
+      "problems": [
+        "Label unresolved: evidence.strength stays stable-rule although the detail now says the activation rule is CAPABILITIES.md's framing, 'not a promoted Core or manifest rule'. No Core file states it. The hedge is honest; the type/label is still wrong (retype to a lesson deferred to the owner/orchestrator).",
+        "Currency part resolved and verified: eg_commit_miner is in awbp/mcp_capabilities.py by name; nothing in awbp task/prepare_context calls commit_miner or oracle_cli derive (oracle_plan.py only names them in advice text)."
+      ],
+      "fix": "Owner/orchestrator: retype as lesson-mechanism-must-self-activate (operational-lesson), updating related lists, or promote the activation rule into Core first."
+    },
+    {"id": "rule-check-author-without-your-reasoning", "resolved": false, "regression": [], "faithful": true, "current": true, "attribution_ok": true, "labels_ok": false, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "limits[0] and evidence.detail fixed as the audit proposed (resolved part). Label unresolved: a portable card labelled stable-rule whose only source is a START-HERE.md instruction; no Core file states a clean-context authoring rule, and the only measurement (release 0.6.3) is zero lift. issue-authored-checks-still-instructed exists in Knowledge/data/issues.json and is now named on the card.",
+        "runnable verified: awbp.py author (cmd_author) writes .agentic/author-brief.md and tells the caller to have a CLEAN CONTEXT subagent answer it; it requires awbp init and awbp task first (not stated; acceptable on a rule card)."
+      ],
+      "fix": "Owner/orchestrator: retype as a lesson (operational-lesson) or keep the rule only if the owner promotes it into Core."
+    },
+    {"id": "rule-claude-code-permission-rules-use-edit-read", "resolved": true, "regression": [], "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null, "problems": [], "fix": ""},
+    {"id": "rule-defer-ambiguous-values", "resolved": true, "regression": [], "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null, "problems": [], "fix": ""},
+    {"id": "rule-eg-model-mapping-changes-gated", "resolved": true, "regression": [], "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null,
+      "problems": [
+        "Minor: the open question is on the card but was not recorded as an issue (issues.json not owned by the slice; suggested in A1-rules.json notes). The 0.6.8 promotion evals for the catalogue were source checks (EV-MODEL re-verification, EV-REJ), consistent with the card's 'no outcome eval'."
+      ],
+      "fix": "Orchestrator: record the suggested issue on whether a providers.json refresh is a 'stable mapping' change."
+    },
+    {"id": "rule-empty-check-suite-is-not-evidence", "resolved": null, "regression": [], "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null,
+      "problems": ["Unchanged (unchanged_flagged). Still accurate: manifest notes keep the '0.4.0 loop architecture unchanged and still authoritative'; the gate fallback applies in lean mode only, which is left to definition-eg-check-kinds."],
+      "fix": ""
+    }
+  ],
+  "disagreement_rulings": [
+    {
+      "id": "rule-eg-model-mapping-changes-gated",
+      "ruling": "Upheld for the fixer. In release_0_6_8_delta the 12-case routing suite belongs to item (3), the Router/catalog/modules.json trigger change for the security-boundaries module, not to item (2), the Models/providers.json catalogue. The catalogue's own promotion evals were source checks (EV-MODEL re-verification of 24 claims, EV-REJ on effort levels), not routing tests of model mappings and not outcome evals. The card's limit, saying only that the catalogue was re-verified and no outcome eval is recorded, is correct.",
+      "quote": "Router/catalog/modules.json adds the triggers 'deny rule', 'allow rule', 'sandbox' and the path pattern *.claude/settings*, so tasks about these load that module: 5/5 permission-style probes route there (2/5 before), while a README typo and the parser 'allowlist' task do not, and the 12-case routing suite still passes"
+    }
+  ],
+  "summary": {
+    "n": 24,
+    "n_changed": 23,
+    "n_created": 0,
+    "all_ok": 20,
+    "resolved": {"true": 21, "false": 2, "null": 1},
+    "regressions": 2,
+    "regression_cards": ["rule-canary-call-before-paid-comparison", "rule-eg-frozen-suite-add-only"],
+    "claims_verified": "all quotes found at their locators; all section_hash values current; validate_card clean for all 24",
+    "not_ok": {
+      "rule-canary-call-before-paid-comparison": "faithful: new limit denies a canary-validation definition that Setup/benchmarking guides give and run-benchmark-stage.ps1 enforces",
+      "rule-eg-frozen-suite-add-only": "faithful: new limit overstates protection of admitted checks (record-consistency only); mechanical check[0] weaker than the gate",
+      "rule-capability-must-self-activate": "labels: stable-rule on a non-promoted root-guide framing (retype deferred)",
+      "rule-check-author-without-your-reasoning": "labels: stable-rule on a START-HERE instruction measured at zero lift (retype deferred)"
+    },
+    "note": "Importing awbp/knowledge.py for validation may have left awbp/__pycache__/knowledge.cpython-311.pyc (created 19:18 today; the folder already held other caches). Later runs used -B / dont_write_bytecode."
+  }
+}

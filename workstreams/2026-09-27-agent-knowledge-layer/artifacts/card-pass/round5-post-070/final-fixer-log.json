@@ -1,0 +1,102 @@
+{
+  "role": "final fixer (fresh), after final-reaudit-A and final-reaudit-B",
+  "date": "2026-09-29",
+  "release": "0.7.0",
+  "sandbox": "<temp>/egfix-final (system temp, not the drive root): robocopy of the checkout as <earned-green>; HOME, USERPROFILE, TEMP, TMP, LOCALAPPDATA, APPDATA and AWBP_ANCHOR_DIR under it; throwaway git repository work/loop1; commands run from work/ or loop1. Against the real checkout only knowledge check and knowledge ack. Sandbox removed afterwards (verified gone); the real checkout has no Evals/local/setup-status.json. No -Approve, no knowledge build or install-skill, no git writes, no docs, code, Stable or other cards edited.",
+  "knowledge_check_after": "exit 1: 208 cards, 75 problems, every one 'generated file out of date' or index.json built for another release (the lead's build step; the ten cards' .md files are now among them). No broken, drift or WARN line names any of the ten cards.",
+  "cards": {
+    "rule-never-weaken-checks": {
+      "fixed": "summary scoped to 'an expected output for an intended behaviour change' with 'the owner or requester approved it' (Core/runtime.md rule 10). The auditor's exact text is 330 characters and knowledge check caps a summary at 300, so the first sentence became 'Never weaken tests or hide failed checks to reach green; fix the cause or raise it with the owner.' and 'the change is named in the report' became 'the report names the change' (298 characters, same content).",
+      "acked": true
+    },
+    "rule-run-preflight-yourself": {
+      "fixed": [
+        "do[2]: 'both are setup's own WARN rows' -> 'setup reports both in rows of its own instead (WARN when they fail, never FAIL)'; read in Setup/bootstrap/setup.ps1: wsl-isolation PASS/WARN/INFO, knowledge-check PASS/WARN, coreChecks excludes both.",
+        "do[2] (same class, scan): '<PowerShell> -NoProfile -ExecutionPolicy Bypass -File setup.ps1 (without -ExecutionPolicy off Windows)' was a word to swap in; now written whole: powershell -NoProfile -ExecutionPolicy Bypass -File setup.ps1, and when preflight ran under pwsh, pwsh -NoProfile -ExecutionPolicy Bypass -File setup.ps1 on Windows and pwsh -NoProfile -File setup.ps1 on macOS and Linux (untested). Read: tools/preflight.ps1 Get-SetupCommand uses $hostName from $psExe = Get-EGPowerShell, which returns the running pwsh or powershell.",
+        "claims added: tools/preflight.ps1 > Get-SetupCommand '\"$hostName -NoProfile -File setup.ps1\"'; tools/_python.ps1 > Get-EGPowerShell 'if ($self -and ... { return $self }'."
+      ],
+      "acked": true
+    },
+    "rule-research-promotion": {
+      "fixed": [
+        "do[1] rewritten per reaudit A: pwsh form written out whole (untested there); preview writes nothing into the checkout, gate report in the temp folder; exits 3 when the gate passes, stops with an error naming each failing check when it fails; -Approve keeps the gate report under Evals/reports. Added (C7, scan): the recorded emergency skip -SkipReleaseGate -SkipReleaseGateReason <why>.",
+        "claim 'The preview writes nothing into the checkout.' restated as 'The preview writes nothing into the checkout and exits 3 when the gate passes; a failing gate stops it naming each failing check.' (same CONTRIBUTING.md quote).",
+        "claims added: CONTRIBUTING.md > Changing Stable (commit first; '-SkipReleaseGateReason <why>` exists for an emergency and is written into the record.'); tools/promote-candidate.ps1 > Invoke-ReleaseGate (Get-EGReportPath preview, Evals/reports on approve); tools/_python.ps1 > Get-EGReportPath (GetTempPath).",
+        "evidence.detail: '(release 0.6.9)' -> '(unchanged in release 0.7.0)'."
+      ],
+      "acked": true
+    },
+    "procedure-clone-to-ready-setup": {
+      "fixed": [
+        "evidence.detail: gate 'passed every check except wsl-isolation and knowledge-check, which setup reports in rows of its own'; date 2026-09-29; the 2026-09-28 run sentence replaced by this fixer's own runs (below), -LoginCodex rerun alone as reaudit A asked.",
+        "do and limits (C4, scan): every setup and benchmark command now powershell -NoProfile -ExecutionPolicy Bypass -File ... (was without -NoProfile); each run as written."
+      ],
+      "commands_run": [
+        {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <eg>/setup.ps1 -InstallCodex -GlobalPointers -Distro NoSuchDistroEgFix -SkipSelfTest", "exit": 0, "seen": "core_ready true, codex-install WARN, command:wsl WARN, wsl-isolation INFO, global pointers written to the test home (.claude/CLAUDE.md, .codex/AGENTS.md)"},
+        {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <eg>/setup.ps1 -LoginCodex (run 1)", "exit": 1, "seen": "core_ready false: infrastructure-gate 15/16, awbp-tests failed on test_org_platform_tools.py; codex-login WARN in optional_failed; wsl-isolation PASS; knowledge-check WARN"},
+        {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <eg>/setup.ps1 (no options)", "exit": 0, "seen": "core_ready true, 16/16 core checks, wsl-isolation PASS in Ubuntu, knowledge-check WARN not counted, codex-login INFO"},
+        {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <eg>/tools/preflight.ps1 -Mode core -TargetRepo <throwaway> -NoWrite", "exit": 0, "seen": "local-setup PASS"},
+        {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <eg>/setup.ps1 -LoginCodex (run 2, alone, nothing else running)", "exit": 1, "seen": "same: awbp-tests failed on test_org_platform_tools.py, core_ready false"},
+        {"cmd": "python -B awbp/tests/test_org_platform_tools.py (in the copy, sandbox env, afterwards)", "exit": 0, "seen": "54 passed, 0 failed"},
+        {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <eg>/Setup/benchmark.ps1 -RefreshProviderCatalog", "exit": 1, "seen": "Missing AgenticBench. Run this script with -Create once."}
+      ],
+      "proposal_for_lead": "Possible defect: setup.ps1 -LoginCodex exited 1 twice in a row because awbp-tests failed on test_org_platform_tools.py inside the infrastructure gate, while the no-option setup between them passed 16/16 and the test passes on its own. Reaudit A saw the same exit under a concurrent gate. The card records it as observed; the lead may want an issue (Defect:) and a limits line once the cause is known.",
+      "acked": true
+    },
+    "lesson-ask-where-state-lives": {
+      "fixed": "claims[5] requoted from START-HERE.md > 2. Start the task: '(it writes only `.agentic/state.json`, and refreshes the task's activity time in `task.lock`)' (line 101, verbatim).",
+      "acked": true
+    },
+    "tool-awbp-task": {
+      "fixed": "claims[20] requoted from START-HERE.md > 2. Start the task, same quote as above.",
+      "acked": true
+    },
+    "tool-promote-and-rollback": {
+      "fixed": [
+        "do[0]: pwsh form written whole ('on macOS, Linux and WSL: pwsh -NoProfile -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate; no run recorded'); preview exit split by branch: exit 3 when the gate passes, an error (exit 1) naming each failing check when it fails; plain validation (scan, C7) exits 3 only for a valid candidate, a failing validation stops with an error (read: every Assert/validation step throws).",
+        "summary: gate run 'unless the owner skips it with a recorded reason'; shortened to 293 characters to stay under the 300 cap ('promote-candidate.ps1 validates a candidate (-CheckReleaseGate previews the promotion gate); ...').",
+        "claims[3] text -> 'A preview names its gate report with Get-EGReportPath.'; added tools/_python.ps1 > Get-EGReportPath GetTempPath claim, tools/promote-candidate.ps1 > Invoke-ReleaseGate throw claim (failing gate), CONTRIBUTING.md skip-reason claim."
+      ],
+      "not_run": "The powershell forms are unchanged from what reaudit B ran (plain preview exit 3, -CheckReleaseGate exit 1 on a failing gate); no candidate package was built again. pwsh is not installed here.",
+      "acked": true
+    },
+    "tool-release-gate": {
+      "fixed": [
+        "do[0]: pwsh form written whole ('on macOS, Linux and WSL: pwsh -NoProfile -File <earned-green>/tools/release-gate.ps1 -Mode infrastructure|promotion|full [-Require <ids>] [-OutputPath <report>]; no run recorded').",
+        "claims[4] text narrowed per reaudit B advisory: 'a gated (machine or programme) check the release does not require'.",
+        "evidence.detail: the -SkipReleaseGate clause moved to the -Approve run it belongs to."
+      ],
+      "acked": true
+    },
+    "tool-execution-strategy": {
+      "fixed": [
+        "evidence.detail: 'not in the stable manifest' removed; now 'Release 0.7.0 item (7) records the execution-strategy benchmark's first half (one design task, four arms, three trials each, one cheap base): the automatic proposal picked the reviewer arm, which won nothing.' ('one cheap base' is the manifest's own wording, in place of the auditor's 'one regime').",
+        "claims[2] re-sourced to Runtime/stable/manifest.json > release_0_7_0_delta, quote 'the proposal picked the reviewer arm, which won nothing and produced the campaign's worst artifact' (one occurrence, verified); text 'The proposal picked the reviewer arm, which won nothing.'",
+        "claim added for the design: manifest release_0_7_0_delta 'One judgement-heavy design task (...), four arms, three trials each, one cheap base'."
+      ],
+      "acked": true
+    },
+    "rule-eg-loop-exit-codes": {
+      "fixed": [
+        "do[0], do[3], do[4]: every python <earned-green>/awbp/awbp.py -> python -B <earned-green>/awbp/awbp.py; 'task --finish' written whole.",
+        "do[3] (scan, C4): the pre-submit gate was a word to swap in ('run-pre-submit.ps1 with powershell -ExecutionPolicy Bypass -File'); now 'on Windows: powershell -NoProfile -ExecutionPolicy Bypass -File .agentic\\run-pre-submit.ps1; on macOS, Linux and WSL: bash .agentic/run-pre-submit.sh' (backslash because knowledge check resolves a forward-slash .ps1 path against the checkout, as procedure-awbp-harness-workflow does). Claims added from START-HERE.md > 6. Run the pre-submit gate.",
+        "evidence.detail: '(release 0.6.9)' -> '(release 0.7.0)'."
+      ],
+      "commands_run": [
+        {"cmd": "python -B <eg>/awbp/awbp.py task \"Add a subtract function to app.py with a unit test\" --state-lives-in \"library only; no persisted state\" (uninitialised green repo)", "exit": 0},
+        {"cmd": "python -B <eg>/awbp/awbp.py check", "exit": 0, "seen": "GREEN"},
+        {"cmd": "python -B <eg>/awbp/awbp.py probe", "exit": 0, "seen": "EARNED 1 of 1"},
+        {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1", "exit": 1, "seen": "gate FAIL: requirement has no proof (the gate's own verdict; the form runs)"},
+        {"cmd": "bash .agentic/run-pre-submit.sh (Git Bash)", "exit": 1, "seen": "same verdict"},
+        {"cmd": "python -B <eg>/awbp/awbp.py task --finish", "exit": 0},
+        {"cmd": "task \"Fix a typo in a comment\" --force-mode lite; python -B <eg>/awbp/awbp.py check", "exit": "0, 2", "seen": "Missing: check-suite.json ... finish it and start it again with --force-mode standard"},
+        {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File .agentic\\run-pre-submit.ps1 (lite pack)", "exit": 1, "seen": "verdict FAIL (no evidence recorded); the backslash form runs"}
+      ],
+      "acked": true
+    }
+  },
+  "not_changed_with_reason": [
+    "tool-awbp-task do[2] 'always run as python3 <script>' describes how the harness runs a check script, not a command for the reader; left as reaudited.",
+    "rule-run-preflight-yourself and rule-research-promotion claims quoting CONTRIBUTING.md 'use `pwsh` in place of `powershell`' are sourced claims, not commands."
+  ]
+}

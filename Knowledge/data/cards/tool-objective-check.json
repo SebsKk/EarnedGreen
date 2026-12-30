@@ -1,0 +1,140 @@
+{
+  "id": "tool-objective-check",
+  "type": "tool",
+  "title": "Check an objective file's evidence before claiming completion",
+  "summary": "tools/objective-check.ps1 validates an Earned Green objective file: duplicate ids, missing acceptance criteria, verified requirements without real evidence, and not_applicable rows without a reason.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Core/runtime.md > Completion: the repository-level objective ledger applies only where a repository has one, here the objective the manifest names, and every task still keeps its own requirement ledger. Preflight runs objective-check itself (Startup step 2). Read-only. The default objective is the one the stable manifest names, resolved against the checkout. Not measured."
+  },
+  "tier": "reference",
+  "scope": "earned-green-internal",
+  "applies_when": "claiming an Earned Green objective or requirement complete",
+  "concerns": [
+    "false-completion"
+  ],
+  "phases": [
+    "verify",
+    "report"
+  ],
+  "do": [
+    "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/objective-check.ps1 [-ObjectivePath <objective file>] [-AllowIncomplete] [-Json] (pwsh -File on macOS, Linux and WSL); without -ObjectivePath it checks the objective Runtime/stable/manifest.json names, resolved against the Earned Green checkout, from any working directory. Over MCP, eg_objective_check checks the active objective named by the stable manifest."
+  ],
+  "check": [
+    {
+      "text": "objective-check run without -AllowIncomplete exits 0; or it exits 1 (never 2) and every requirement it reports open (OPEN lines, or the incomplete list with -Json) is named as not done in the final report.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "It checks the ledger's form, not whether the evidence is true; needs PowerShell."
+  ],
+  "claims": [
+    {
+      "text": "objective-check checks the repository-level objective ledger, which here is the objective the stable manifest names.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Completion",
+        "quote": "A repository-level objective ledger applies only where a repository has one: here, the objective the manifest names (checked by `tools/objective-check.ps1`)"
+      },
+      "section_hash": "4fcb1a36c4f4614f"
+    },
+    {
+      "text": "Run from another directory, the default reads the objective the stable manifest names.",
+      "source": {
+        "path": "awbp/tests/test_org_platform_tools.py",
+        "locator": "test_paths",
+        "quote": "objective-check from another directory reads the manifest's objective"
+      },
+      "section_hash": "c727329df5ef68e8"
+    },
+    {
+      "text": "eg_objective_check checks the active objective named by the stable manifest.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "SPECS",
+        "quote": "checks the active objective named by the stable manifest for"
+      },
+      "section_hash": "fe7304d18624504c"
+    },
+    {
+      "text": "It checks duplicate ids, acceptance criteria, real evidence on verified requirements and reasons on not-applicable ones.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "SPECS",
+        "quote": "duplicate ids, acceptance criteria, real evidence on verified requirements and reasons"
+      },
+      "section_hash": "fe7304d18624504c"
+    },
+    {
+      "text": "It lists what is still incomplete.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "SPECS",
+        "quote": "on not-applicable ones, and lists what is still incomplete."
+      },
+      "section_hash": "fe7304d18624504c"
+    },
+    {
+      "text": "objective-check rejects a not_applicable requirement with empty notes.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-evidence.md",
+        "locator": "Verification and Evidence",
+        "quote": "`tools/objective-check.ps1` rejects an objective requirement with that status and empty `notes`"
+      },
+      "section_hash": "8bbfcaa2024ce603"
+    },
+    {
+      "text": "Preflight runs tools/objective-check.ps1 (Startup step 2).",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Startup",
+        "quote": "It checks the manifest's targets and runs `tools/doctor.ps1` and `tools/objective-check.ps1`"
+      },
+      "section_hash": "d0fe0d33228ce912"
+    },
+    {
+      "text": "h_objective_check notes that the script's own default reads the same manifest entry.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "h_objective_check",
+        "quote": "the script's own default reads the same"
+      },
+      "section_hash": "af0a04f4cd10d716"
+    },
+    {
+      "text": "It reads it against the checkout.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "h_objective_check",
+        "quote": "manifest entry against the checkout."
+      },
+      "section_hash": "af0a04f4cd10d716"
+    },
+    {
+      "text": "eg_objective_check checks the objective named by the stable manifest.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "h_objective_check",
+        "quote": "The objective named by the stable manifest, resolved and confined here"
+      },
+      "section_hash": "af0a04f4cd10d716"
+    }
+  ],
+  "related": [
+    "procedure-requirement-ledger",
+    "procedure-earned-green-startup"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-ps1-objective-check"
+  ],
+  "tool": {
+    "cli": "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/objective-check.ps1 [-ObjectivePath F] [-AllowIncomplete] [-Json]",
+    "mcp_tool": "eg_objective_check",
+    "read_only": true,
+    "platform": "windows"
+  },
+  "last_review": "2026-10-03"
+}

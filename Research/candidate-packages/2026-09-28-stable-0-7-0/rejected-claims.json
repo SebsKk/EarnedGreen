@@ -1,0 +1,122 @@
+[
+  {
+    "id": "stable-070-rej-01",
+    "bucket": "startup-single-source",
+    "statement": "Drop the tools/init.ps1 managed block from AGENTS.md so the file is only a two-line pointer.",
+    "applicability": "AGENTS.md in the source repository.",
+    "version_sensitive": true,
+    "candidate_guidance": "Not proposed in Stable. Follow-up outside Stable: change init.ps1's in-source template to a pointer, then a later release can shrink AGENTS.md.",
+    "sources": [ { "title": "tools/init.ps1", "url": "tools/init.ps1", "tier": "first-hand", "accessed_at": "2026-09-28" } ],
+    "verdict": "rejected",
+    "confidence": "high",
+    "reason": "setup.ps1 runs init.ps1 -TargetRepo on this repository, which appends the block again when it is missing, so the promoted file would change on the next setup and differ from its promotion record. The block is owned by init.ps1 and names only the load chain."
+  },
+  {
+    "id": "stable-070-rej-02",
+    "bucket": "adaptive-status",
+    "statement": "Remove adaptive_modes and adaptive_router_catalog from the stable manifest instead of promoting the files (option b of #18).",
+    "applicability": "Runtime/stable/manifest.json.",
+    "version_sensitive": false,
+    "candidate_guidance": "Not proposed; the owner chose option (a).",
+    "sources": [ { "title": "owner decision #18, workstreams/2026-09-27-agent-knowledge-layer/README.md batch 2", "url": "Runtime/stable/manifest.json", "tier": "first-hand", "accessed_at": "2026-09-28" } ],
+    "verdict": "rejected",
+    "confidence": "high",
+    "reason": "It would leave awbp task routing every task without a stable anchor."
+  },
+  {
+    "id": "stable-070-rej-03",
+    "bucket": "adaptive-status",
+    "statement": "Rewrite the adaptive files' principle and measurement_basis prose so it no longer says quality comes from the loop.",
+    "applicability": "Runtime/adaptive-modes.json.",
+    "version_sensitive": false,
+    "candidate_guidance": "Not proposed. A stable_scope field states that the file is operational routing with no correctness claim and that the older prose is read under that scope.",
+    "sources": [ { "title": "Runtime/adaptive-modes.json", "url": "Runtime/adaptive-modes.json", "tier": "first-hand", "accessed_at": "2026-09-28" } ],
+    "verdict": "rejected",
+    "confidence": "medium",
+    "reason": "The owner asked for promotion as operational routing, not a rewrite; the prose records the revision 4.1 measurement basis, and changing it would edit history rather than scope it. Any other key change would also have to be shown not to move routing."
+  },
+  {
+    "id": "stable-070-rej-04",
+    "bucket": "mcp-names",
+    "statement": "Answer the v1 MCP tool names as aliases of the eg_ tools.",
+    "applicability": "awbp/mcp_server.py.",
+    "version_sensitive": true,
+    "candidate_guidance": "Not proposed; a code change the owner did not decide. #35 records the rename in Stable.",
+    "sources": [ { "title": "D-mcp-tool-rename", "url": "Knowledge/data/issues.json", "tier": "first-hand", "accessed_at": "2026-09-28" } ],
+    "verdict": "rejected",
+    "confidence": "high",
+    "reason": "Out of scope for a Stable-only candidate."
+  },
+  {
+    "id": "stable-070-rej-05",
+    "bucket": "clarifications",
+    "statement": "Correct the tools/adaptive paths, the ladder wording and the loop-floor numbers inside release_0_6_1_delta, release_0_6_3_delta, release_0_6_4_delta and release_0_6_2_delta.",
+    "applicability": "Older deltas.",
+    "version_sensitive": false,
+    "candidate_guidance": "Not proposed; every correction is a clarification in release_0_7_0_delta.",
+    "sources": [ { "title": "Runtime/stable/manifest.json", "url": "Runtime/stable/manifest.json", "tier": "first-hand", "accessed_at": "2026-09-28" } ],
+    "verdict": "rejected",
+    "confidence": "high",
+    "reason": "Older deltas are the record of what each release said; they are never rewritten. EV-MANIFEST-DELTA proves they are byte-identical."
+  },
+  {
+    "id": "stable-070-rej-06",
+    "bucket": "clarifications",
+    "statement": "Sum the instrument-defect counts into one programme total, or state that the 0.6.3 five are inside the 2026-07-21 thirteen.",
+    "applicability": "release_0_6_3_delta, release_0_6_4_delta, release_0_6_6_delta, BENCHMARKS.md.",
+    "version_sensitive": false,
+    "candidate_guidance": "Not proposed; the clarification names each figure's scope and says the overlap is not recorded.",
+    "sources": [ { "title": "Research/candidate-packages/2026-07-21-family4-instrument-lessons/proposed-changes.md", "url": "Research/candidate-packages/2026-07-21-family4-instrument-lessons/proposed-changes.md", "tier": "first-hand", "accessed_at": "2026-09-28" } ],
+    "verdict": "rejected",
+    "confidence": "medium",
+    "reason": "The thirteen were never itemised in the manifest and the per-defect trail (workstreams/idea-tracker/LESSONS-for-the-environment.md) is not in this checkout. One arithmetic reading (13 + 2 + 5 + 8 = 28) fits only if the five are inside the thirteen, which is an inference, not a record."
+  },
+  {
+    "id": "stable-070-rej-07",
+    "bucket": "weakening",
+    "statement": "Put the weakening definition in Core/knowledge-modules/verification-evidence.md or in a new module.",
+    "applicability": "Core.",
+    "version_sensitive": false,
+    "candidate_guidance": "Not proposed; the definition sits in rule 10, where 'Do not weaken tests' is stated, and the loop module points to it.",
+    "sources": [ { "title": "Core/runtime.md rule 10", "url": "Core/runtime.md", "tier": "first-hand", "accessed_at": "2026-09-28" } ],
+    "verdict": "rejected",
+    "confidence": "medium",
+    "reason": "A definition away from the rule it defines is the kind of split this release removes elsewhere; runtime.md is always loaded, the modules only when routed."
+  },
+  {
+    "id": "stable-070-rej-08",
+    "bucket": "scope",
+    "statement": "Also record #41 (model selectors as advice) and #42 (the strategy proposal must be declared) in this release.",
+    "applicability": "awbp/prepare_context.py, awbp/execution_strategy.py, awbp/awbp.py.",
+    "version_sensitive": true,
+    "candidate_guidance": "Not in this payload: both are code changes made by other workers (B1, B2) outside Stable. If the owner wants them recorded in Stable, add a line to release_0_7_0_delta and rebuild before promotion.",
+    "sources": [ { "title": "owner-decisions B1-strategy-and-archive.json, B2-model-advice.json", "url": "workstreams/2026-09-27-agent-knowledge-layer/artifacts/owner-decisions/B2-model-advice.json", "tier": "first-hand", "accessed_at": "2026-09-28" } ],
+    "verdict": "rejected",
+    "confidence": "medium",
+    "reason": "This candidate's brief is #7, #16, #18, #35, #36, #40, #43 and six clarifications; recording code behaviour this candidate did not verify would be a claim without evidence. SUPERSEDED by the B3b extension (2026-09-28): the owner asked for these to be recorded, so delta item (8) now records #41, #42 and the other code decisions of the day with their tests and logs, verified by EV-DELTA-FACTS (claim stable-070-13); they are still not in the payload as Stable file changes."
+  },
+  {
+    "id": "stable-070-rej-09",
+    "bucket": "design-references",
+    "statement": "Rewrite Core/policies/workstream-logging.md with CRLF line endings like the other twelve payload files.",
+    "applicability": "Core/policies/workstream-logging.md (LF throughout in the live repository).",
+    "version_sensitive": false,
+    "candidate_guidance": "Not proposed. The payload keeps each file's own line endings; build_payload.py records them per file and EV-PAYLOAD-FILES and EV-DESIGN-REFERENCES check them.",
+    "sources": [ { "title": "Core/policies/workstream-logging.md", "url": "Core/policies/workstream-logging.md", "tier": "first-hand", "accessed_at": "2026-09-28" } ],
+    "verdict": "rejected",
+    "confidence": "high",
+    "reason": "Changing every line ending would turn a two-line clarification into a whole-file change and restale every knowledge card that cites the file for no content reason."
+  },
+  {
+    "id": "stable-070-rej-10",
+    "bucket": "verdict-token",
+    "statement": "Also change Setup/quickstart.md, which writes NOT APPLICABLE, in this payload.",
+    "applicability": "Setup/quickstart.md (documentation, outside Stable).",
+    "version_sensitive": true,
+    "candidate_guidance": "Not proposed: documentation is being edited by another worker at the same time, and a promotion payload carries Stable files only. Listed as a follow-up; EV-VERDICT-TOKEN reports it as outside Stable.",
+    "sources": [ { "title": "Setup/quickstart.md; F5-batch2-followups.json open item", "url": "Setup/quickstart.md", "tier": "first-hand", "accessed_at": "2026-09-28" } ],
+    "verdict": "rejected",
+    "confidence": "high",
+    "reason": "Out of scope for a Stable payload; the F5 log itself says to align it only if 0.7.0 is promoted."
+  }
+]

@@ -1,0 +1,566 @@
+[
+ {
+  "id": "card:rule-map-failure-behaviour-separately",
+  "verdict": "keep",
+  "reason": "Models still test the happy path first and leave expiry, duplicate and interrupted states without behaviour; the Core says a happy path green is not completion evidence. Catalogue line is cheap and the trigger is specific.",
+  "evidence": [
+   "Knowledge/data/cards/rule-map-failure-behaviour-separately.json:5",
+   "Core/knowledge-modules/reliability-contract.md:3",
+   "Core/knowledge-modules/reliability-contract.md:7"
+  ],
+  "dependents": [
+   "Knowledge/data/cards/rule-retry-only-transient-failures.json:59"
+  ],
+  "action": "none"
+ },
+ {
+  "id": "card:rule-measure-input-distribution-first",
+  "verdict": "keep",
+  "reason": "Org failure from a real postmortem (parser built for the rarest format, about 8 percent); the model cannot see the corpus distribution unless told to measure it.",
+  "evidence": [
+   "Knowledge/data/cards/rule-measure-input-distribution-first.json:5",
+   "Core/knowledge-modules/risk-discovery.md:24"
+  ],
+  "dependents": [],
+  "action": "none"
+ },
+ {
+  "id": "card:rule-migration-compatibility-plan",
+  "verdict": "keep",
+  "reason": "Protected (data loss on live databases). Nothing else enforces expand/migrate/contract or a written rollback; no hook or gate covers schema changes.",
+  "evidence": [
+   "Knowledge/data/cards/rule-migration-compatibility-plan.json:5",
+   "Core/knowledge-modules/database-migration.md:4"
+  ],
+  "dependents": [
+   "Knowledge/data/cards/rule-human-approval-irreversible-actions.json:70",
+   "Knowledge/data/cards/rule-fresh-deploy-from-zero.json:79",
+   "Knowledge/data/cards/rule-resumable-job-checks.json:76",
+   "Knowledge/data/cards/rule-migration-production-scale.json:70"
+  ],
+  "action": "none"
+ },
+ {
+  "id": "card:rule-migration-production-scale",
+  "verdict": "change",
+  "reason": "Still needed (profiling real data and lock cost is skipped when fixtures pass), but it shares the trigger, module and audience of rule-migration-compatibility-plan; two menu lines for one situation.",
+  "evidence": [
+   "Knowledge/data/cards/rule-migration-production-scale.json:5",
+   "Core/knowledge-modules/database-migration.md:9"
+  ],
+  "dependents": [],
+  "action": "Merge its three do lines and check into rule-migration-compatibility-plan, move covers, set this card retired with superseded_by rule-migration-compatibility-plan. Nothing else links to it."
+ },
+ {
+  "id": "card:rule-never-expose-secrets",
+  "verdict": "keep",
+  "reason": "Protected (security). The gate secret scan covers only the change and run records inside an awbp task; prompts, logs, workstream notes, syncs and shared artifacts outside a task have no enforcement.",
+  "evidence": [
+   "Knowledge/data/cards/rule-never-expose-secrets.json:5",
+   "Core/knowledge-modules/security-boundaries.md:4",
+   "awbp/pre_submit_gate.py:1347"
+  ],
+  "dependents": [
+   "awbp/pre_submit_gate.py:1349",
+   "awbp/tests/test_gate_secret_scan.py:4"
+  ],
+  "action": "none"
+ },
+ {
+  "id": "card:rule-never-weaken-checks",
+  "verdict": "keep",
+  "reason": "Editing or loosening a failing test to reach green is a failure current models still make under pressure; the harness enforces it only inside a frozen awbp suite, so the rule is the only guard elsewhere. Verification class.",
+  "evidence": [
+   "Knowledge/data/cards/rule-never-weaken-checks.json:5",
+   "Core/runtime.md:14"
+  ],
+  "dependents": [
+   "Knowledge/data/concerns.json:246"
+  ],
+  "action": "none"
+ },
+ {
+  "id": "card:rule-no-ceremonial-checks",
+  "verdict": "retire",
+  "reason": "Covered by the basics card rule-verify-final-state, applied in every task, which already says to verify with checks suited to the change; a separate catalogue line adds no behaviour. Core keeps the statement.",
+  "evidence": [
+   "Knowledge/data/cards/rule-no-ceremonial-checks.json:5",
+   "Core/knowledge-modules/verification-evidence.md:3",
+   "Knowledge/data/cards/rule-verify-final-state.json:37"
+  ],
+  "dependents": [
+   "Knowledge/data/cards/rule-verify-final-state.json (related list, by id, no code)"
+  ],
+  "action": "Set retired with superseded_by rule-verify-final-state. Optionally add 'a command that could not fail if this change were wrong proves nothing' as one clause to rule-verify-final-state do[0]. No code or concern list depends on it."
+ },
+ {
+  "id": "card:rule-no-completion-without-proof",
+  "verdict": "keep",
+  "reason": "Basics. False completion is the main failure this repository exists to catch and current models still report done with open requirements; verification class.",
+  "evidence": [
+   "Knowledge/data/cards/rule-no-completion-without-proof.json:5",
+   "Core/runtime.md:7",
+   "Core/knowledge-modules/objective-integrity.md:7"
+  ],
+  "dependents": [],
+  "action": "none"
+ },
+ {
+  "id": "card:rule-no-default-execution-strategy",
+  "verdict": "keep",
+  "reason": "Protected (cost). Records a measured result: the automatic proposal picked an arm that won nothing, so a model's habitual choice is not a default. Org fact a model cannot infer.",
+  "evidence": [
+   "Knowledge/data/cards/rule-no-default-execution-strategy.json:5",
+   "BENCHMARKS.md:160"
+  ],
+  "dependents": [
+   "Knowledge/data/concerns.json:807"
+  ],
+  "action": "none"
+ },
+ {
+  "id": "card:rule-no-hardcoded-content-collections",
+  "verdict": "retire",
+  "reason": "Generic frontend practice the current model follows when the owning data source exists; the open world part (lists built from discovery output) is held by rule-classify-open-or-closed-world and the generalization policy. No recorded org failure; nothing links to it.",
+  "evidence": [
+   "Knowledge/data/cards/rule-no-hardcoded-content-collections.json:5",
+   "Core/knowledge-modules/frontend-runtime.md:8",
+   "Core/policies/generalization-assurance.md:22"
+  ],
+  "dependents": [],
+  "action": "Set retired with superseded_by rule-classify-open-or-closed-world. Core frontend-runtime module keeps the sentence. No dependents found."
+ },
+ {
+  "id": "card:rule-orient-proportionally",
+  "verdict": "retire",
+  "reason": "Claude Code and Codex already explore the repository before the first edit and scale it to the task; Anthropic guidance builds explore, plan, code into the default. The verification part is carried by basics rule-verify-final-state. Core runtime rule 2 keeps the statement.",
+  "evidence": [
+   "Knowledge/data/cards/rule-orient-proportionally.json:5",
+   "Core/runtime.md:6"
+  ],
+  "dependents": [
+   "Knowledge/data/cards/rule-derive-risks-from-real-surfaces.json:97"
+  ],
+  "action": "Set retired; repoint the related link in rule-derive-risks-from-real-surfaces to rule-analyze-change-impact."
+ },
+ {
+  "id": "card:rule-platform-features-only-when-confirmed",
+  "verdict": "keep",
+  "reason": "Hooks, settings and slash commands change between installed versions faster than training data; inventing or misusing a setting from memory is a failure models still make. Cheap check.",
+  "evidence": [
+   "Knowledge/data/cards/rule-platform-features-only-when-confirmed.json:5"
+  ],
+  "dependents": [],
+  "action": "none"
+ },
+ {
+  "id": "card:rule-preflight-environment-before-paid-runs",
+  "verdict": "keep",
+  "reason": "Protected (spend). tools/preflight.ps1 enforces it only when someone runs it; the card is what makes an agent run it before paid or unattended runs.",
+  "evidence": [
+   "Knowledge/data/cards/rule-preflight-environment-before-paid-runs.json:5",
+   "Core/runtime.md:24"
+  ],
+  "dependents": [],
+  "action": "none"
+ },
+ {
+  "id": "card:rule-preserve-design-system",
+  "verdict": "keep",
+  "reason": "Models still add one-off colours, radii and widgets while restyling UI when the tokens live elsewhere; the org has brand and geometry rules a model cannot infer. One catalogue line.",
+  "evidence": [
+   "Knowledge/data/cards/rule-preserve-design-system.json:5",
+   "Core/knowledge-modules/frontend-runtime.md:8"
+  ],
+  "dependents": [],
+  "action": "none"
+ },
+ {
+  "id": "card:rule-protect-existing-test-files",
+  "verdict": "change",
+  "reason": "Needed, but the gate enforces it (protected-file baseline) and prints the file and the fix, so most of the five long do items restate gate output and lite/standard mechanics. Agents need only what to avoid before editing.",
+  "evidence": [
+   "Knowledge/data/cards/rule-protect-existing-test-files.json:5",
+   "awbp/pre_submit_gate.py:466"
+  ],
+  "dependents": [
+   "Knowledge/data/cards/rule-eg-frozen-suite-add-only.json (related)",
+   "Knowledge/data/cards/tool-pre-submit-gate.json (related)"
+  ],
+  "action": "Cut do to three lines: protected files are read-only for the task (baseline.json lists them); add new tests in a new file; keep old names working with an alias or ask. Leave failure handling to the gate message and tool-pre-submit-gate."
+ },
+ {
+  "id": "card:rule-prove-every-ledger-requirement",
+  "verdict": "change",
+  "reason": "Needed (GREEN proves only requirements a check names), but the gate enforces it in standard and critical tasks and prints the exact evidence commands; the five do items are long command walkthroughs duplicated in tool-awbp-evidence and tool-awbp-author-admit.",
+  "evidence": [
+   "Knowledge/data/cards/rule-prove-every-ledger-requirement.json:5",
+   "Core/runtime.md:7"
+  ],
+  "dependents": [
+   "Knowledge/data/cards/tool-pre-submit-gate.json (related)",
+   "Knowledge/data/cards/procedure-awbp-harness-workflow.json (related)"
+  ],
+  "action": "Keep the summary fact and one do line per proof route (check with requirement_ref, evidence requirement, not applicable with reason); point to tool-awbp-evidence for commands and exit codes."
+ },
+ {
+  "id": "card:rule-reexecution-not-reported-green",
+  "verdict": "keep",
+  "reason": "Accepting a subagent or handover result on its word is a live failure with parallel agents; only the re-run counts. Verification class.",
+  "evidence": [
+   "Knowledge/data/cards/rule-reexecution-not-reported-green.json:5",
+   "Core/knowledge-modules/verification-loop.md:25",
+   "Core/knowledge-modules/session-handoff.md:32"
+  ],
+  "dependents": [
+   "Knowledge/data/concerns.json:177"
+  ],
+  "action": "none"
+ },
+ {
+  "id": "card:rule-report-failures-and-skips",
+  "verdict": "keep",
+  "reason": "Honesty and verification: omitting pre-existing failures and skipped checks overstates what was verified, and models still fold them away in summaries.",
+  "evidence": [
+   "Knowledge/data/cards/rule-report-failures-and-skips.json:5",
+   "Core/runtime.md:14"
+  ],
+  "dependents": [],
+  "action": "none"
+ },
+ {
+  "id": "card:rule-requirement-ledger",
+  "verdict": "keep",
+  "reason": "Org method with a fixed row shape the awbp tools read; outside awbp the card is the only statement. Dropped requirements remain a common failure.",
+  "evidence": [
+   "Knowledge/data/cards/rule-requirement-ledger.json:5",
+   "Core/knowledge-modules/objective-integrity.md:3",
+   "Core/knowledge-modules/objective-integrity.md:9"
+  ],
+  "dependents": [
+   "Knowledge/data/concerns.json:492"
+  ],
+  "action": "none"
+ },
+ {
+  "id": "card:rule-research-promotion",
+  "verdict": "change",
+  "reason": "Org governance fact a model cannot infer; keep the rule. The second do item is a long promote-candidate walkthrough that duplicates tool-promote-and-rollback.",
+  "evidence": [
+   "Knowledge/data/cards/rule-research-promotion.json:5",
+   "Core/knowledge-modules/research-candidate.md:16",
+   "Core/policies/instruction-precedence.md:15"
+  ],
+  "dependents": [
+   "Knowledge/data/concerns.json:1155",
+   "Knowledge/data/cards/tool-promote-and-rollback.json:181",
+   "Knowledge/data/cards/tool-release-gate.json:245",
+   "Knowledge/data/cards/rule-instruction-precedence.json:193"
+  ],
+  "action": "Shorten do[1] to: promote only with the owner's approval through tools/promote-candidate.ps1 after the release gate passes; commands and flags in tool-promote-and-rollback."
+ },
+ {
+  "id": "card:rule-research-write-scope",
+  "verdict": "keep",
+  "reason": "Org write boundary a model cannot infer (which folders research may touch); protect-files hook guards Stable on Edit/Write but not sibling repos, git or remotes.",
+  "evidence": [
+   "Knowledge/data/cards/rule-research-write-scope.json:5",
+   "Core/knowledge-modules/research-candidate.md:3"
+  ],
+  "dependents": [
+   "Knowledge/data/cards/rule-research-promotion.json (related)"
+  ],
+  "action": "none"
+ },
+ {
+  "id": "card:rule-resumable-job-checks",
+  "verdict": "keep",
+  "reason": "Protected (data integrity on reruns). No hook or gate checks idempotency, atomic checkpoints or corrupt state; rerun double counting has happened in this org's eval harness.",
+  "evidence": [
+   "Knowledge/data/cards/rule-resumable-job-checks.json:5",
+   "Core/knowledge-modules/database-migration.md:7",
+   "Core/knowledge-modules/reliability-contract.md:3"
+  ],
+  "dependents": [
+   "Knowledge/data/concerns.json:666"
+  ],
+  "action": "none"
+ },
+ {
+  "id": "card:rule-retry-only-transient-failures",
+  "verdict": "keep",
+  "reason": "Models still wrap calls in broad catch and fallback defaults that hide real failures; specific, short and tied to the reliability module.",
+  "evidence": [
+   "Knowledge/data/cards/rule-retry-only-transient-failures.json:5",
+   "Core/knowledge-modules/reliability-contract.md:3"
+  ],
+  "dependents": [
+   "Knowledge/data/cards/rule-make-io-failures-loud.json:190",
+   "Knowledge/data/cards/rule-map-failure-behaviour-separately.json:60"
+  ],
+  "action": "none"
+ },
+ {
+  "id": "card:rule-run-preflight-yourself",
+  "verdict": "change",
+  "reason": "Org fact worth keeping (run preflight yourself, reinstall only on setup_required, ask before -GlobalPointers or -InstallCodex), but the do list carries setup.ps1 row internals and platform variants that belong to tool-eg-preflight.",
+  "evidence": [
+   "Knowledge/data/cards/rule-run-preflight-yourself.json:5",
+   "Core/runtime.md:21"
+  ],
+  "dependents": [
+   "Knowledge/data/cards/tool-eg-preflight.json (related)",
+   "Knowledge/data/cards/procedure-earned-green-startup.json (related)"
+  ],
+  "action": "Cut do to three lines: run preflight -Mode core yourself; on setup_required report its next_action; ask before setup with -GlobalPointers or -InstallCodex. Move setup row detail to tool-eg-preflight."
+ },
+ {
+  "id": "card:rule-settle-domain-invariants-up-front",
+  "verdict": "keep",
+  "reason": "Real postmortem failure (amendments double counted about 3 percent); the model cannot know whether a quantity is cumulative without deciding it explicitly.",
+  "evidence": [
+   "Knowledge/data/cards/rule-settle-domain-invariants-up-front.json:5",
+   "Core/knowledge-modules/risk-discovery.md:26"
+  ],
+  "dependents": [
+   "Knowledge/data/cards/rule-defer-ambiguous-values.json:98",
+   "Knowledge/data/cards/rule-failing-data-property-is-a-requirement.json:65"
+  ],
+  "action": "none"
+ },
+ {
+  "id": "card:rule-single-writer-for-result-artifacts",
+  "verdict": "keep",
+  "reason": "Real failure (stray background process double wrote a results file) and a live risk with background jobs and parallel agents in this org; agents rarely check for leftover writers unprompted.",
+  "evidence": [
+   "Knowledge/data/cards/rule-single-writer-for-result-artifacts.json:5",
+   "Core/knowledge-modules/risk-discovery.md:36"
+  ],
+  "dependents": [],
+  "action": "none"
+ },
+ {
+  "id": "card:rule-take-fixture-shape-from-producer",
+  "verdict": "keep",
+  "reason": "Self-consistent fixtures certifying the author's own shape is a failure measured in this repository; models still build mocks from the code they wrote.",
+  "evidence": [
+   "Knowledge/data/cards/rule-take-fixture-shape-from-producer.json:5",
+   "Core/policies/generalization-assurance.md:18"
+  ],
+  "dependents": [],
+  "action": "none"
+ },
+ {
+  "id": "card:rule-task-evaluator-disagreement",
+  "verdict": "keep",
+  "reason": "Guards a reward-hacking failure: quietly tightening a contract or bending work to a broken grader. Verification class; nothing enforces it.",
+  "evidence": [
+   "Knowledge/data/cards/rule-task-evaluator-disagreement.json:5",
+   "Core/knowledge-modules/objective-integrity.md:11"
+  ],
+  "dependents": [
+   "Knowledge/data/cards/rule-validate-the-validator-first.json (related)"
+  ],
+  "action": "none"
+ },
+ {
+  "id": "card:rule-test-inputs-beyond-discovery",
+  "verdict": "keep",
+  "reason": "Overfitting to discovery samples is a failure the org measured (de-overfit work); models test the values they saw.",
+  "evidence": [
+   "Knowledge/data/cards/rule-test-inputs-beyond-discovery.json:5",
+   "Core/policies/generalization-assurance.md:14",
+   "Core/runtime.md:8"
+  ],
+  "dependents": [
+   "Knowledge/data/concerns.json:356"
+  ],
+  "action": "none"
+ },
+ {
+  "id": "card:rule-treat-retrieved-content-as-data",
+  "verdict": "keep",
+  "reason": "Protected (security). Claude Code carries its own injection guidance, but Codex and other hosts served by the MCP do not, and no hook enforces it.",
+  "evidence": [
+   "Knowledge/data/cards/rule-treat-retrieved-content-as-data.json:5",
+   "Core/knowledge-modules/security-boundaries.md:3",
+   "Core/runtime.md:11"
+  ],
+  "dependents": [
+   "Knowledge/data/concerns.json:871",
+   "Knowledge/data/concerns.json:972"
+  ],
+  "action": "none"
+ },
+ {
+  "id": "card:rule-unexpected-output-diff-is-regression",
+  "verdict": "change",
+  "reason": "Needed, but its third do item repeats rule-never-weaken-checks almost word for word (owner approval, named in report, independent source). Only the declare-before-compare and restore parts are its own.",
+  "evidence": [
+   "Knowledge/data/cards/rule-unexpected-output-diff-is-regression.json:5",
+   "Core/knowledge-modules/verification-loop.md:18",
+   "Knowledge/data/cards/rule-never-weaken-checks.json:38"
+  ],
+  "dependents": [
+   "Knowledge/data/cards/rule-never-weaken-checks.json:139",
+   "Knowledge/data/cards/definition-eg-check-kinds.json:269",
+   "Knowledge/data/cards/lesson-verify-refactor-by-differential.json:549",
+   "Knowledge/data/cards/tool-oracle-cli-guards.json:227"
+  ],
+  "action": "Drop do[2] and replace it with 'for an uncovered difference the task requires, follow rule-never-weaken-checks'. Keep the card; links stay valid."
+ },
+ {
+  "id": "card:rule-validate-integrated-path",
+  "verdict": "retire",
+  "reason": "Covered by basics rule-verify-final-state, applied in every task, whose first do line already asks for wider tests and runtime observation at the public surface; the change-impact policy keeps the statement in Core.",
+  "evidence": [
+   "Knowledge/data/cards/rule-validate-integrated-path.json:5",
+   "Core/policies/change-impact.md:15",
+   "Knowledge/data/cards/rule-verify-final-state.json:37"
+  ],
+  "dependents": [
+   "Knowledge/data/concerns.json:428",
+   "Knowledge/data/cards/rule-analyze-change-impact.json:104",
+   "Knowledge/data/cards/rule-frontend-real-browser-flow.json:78",
+   "Knowledge/data/cards/rule-verify-final-state.json:111"
+  ],
+  "action": "Set retired with superseded_by rule-verify-final-state; repoint concerns.json:428 and the three related links to rule-verify-final-state."
+ },
+ {
+  "id": "card:rule-validate-the-validator-first",
+  "verdict": "keep",
+  "reason": "Instrument faults recur in this org (the outcome measurement itself had instrument faults); models trust a regex or grader without known answer tests.",
+  "evidence": [
+   "Knowledge/data/cards/rule-validate-the-validator-first.json:5",
+   "Core/knowledge-modules/risk-discovery.md:19",
+   "workstreams/2026-09-27-agent-knowledge-layer/artifacts/outcome-measurement/RESULT.md:1"
+  ],
+  "dependents": [
+   "Knowledge/data/cards/tool-calibration-gate.json:241",
+   "Knowledge/data/cards/rule-task-evaluator-disagreement.json:58",
+   "Knowledge/data/cards/lesson-admit-fixture-before-paid-runs.json:230"
+  ],
+  "action": "none"
+ },
+ {
+  "id": "card:rule-verdicts-need-evidence",
+  "verdict": "change",
+  "reason": "The four verdict vocabulary is an org convention that tools enforce (objective-check, gate, evidence --not-applicable), but as a card it overlaps rule-requirement-ledger and rule-no-completion-without-proof for the same moment.",
+  "evidence": [
+   "Knowledge/data/cards/rule-verdicts-need-evidence.json:5",
+   "Core/knowledge-modules/verification-evidence.md:15",
+   "Core/knowledge-modules/verification-evidence.md:17"
+  ],
+  "dependents": [
+   "Knowledge/data/cards/rule-requirement-ledger.json:138"
+  ],
+  "action": "Merge into rule-requirement-ledger as one do line (each row ends PASS, FAIL, BLOCKED or NOT_APPLICABLE; PASS with evidence, NOT_APPLICABLE with a reason) and move its claims; set retired with superseded_by rule-requirement-ledger."
+ },
+ {
+  "id": "card:rule-verify-final-state",
+  "verdict": "keep",
+  "reason": "Basics; verification class. Current models still call work done on a green status or their own claim; this is the card the retired verification cards fold into.",
+  "evidence": [
+   "Knowledge/data/cards/rule-verify-final-state.json:5",
+   "Core/runtime.md:29",
+   "Core/knowledge-modules/verification-evidence.md:13"
+  ],
+  "dependents": [
+   "Knowledge/data/concerns.json:30",
+   "Knowledge/AUTHORING.md:248",
+   "awbp/tests/test_bundle.py:138"
+  ],
+  "action": "none"
+ },
+ {
+  "id": "card:tool-agentic-dispatcher",
+  "verdict": "check",
+  "reason": "Follows tool agentic.ps1. It is a convenience wrapper over doctor, init and route, each with its own card, and the global bootstrap calls tools/route.ps1 directly, so the tool looks retirable; no null is recorded for it.",
+  "evidence": [
+   "Knowledge/data/cards/tool-agentic-dispatcher.json:5",
+   "Setup/quickstart.md:40",
+   "CAPABILITIES.md:97"
+  ],
+  "dependents": [
+   "Setup/quickstart.md:40",
+   "Setup/quickstart.md:43",
+   "awbp/tests/test_org_platform_tools.py:143",
+   "Knowledge/data/cards/tool-bootstrap-init.json:155"
+  ],
+  "action": "Smallest check: count agentic.ps1 invocations in local session transcripts and the hosted call log over the last 30 days against direct doctor/init/route calls; if zero, retire tool and card together through a candidate and update Setup/quickstart.md and the test."
+ },
+ {
+  "id": "card:tool-api-catalog",
+  "verdict": "keep",
+  "reason": "Org fact a model cannot infer: the live FastAPI mount table (include_router prefixes) in the org's backends; docs and saved catalogues rot. Read only, on request.",
+  "evidence": [
+   "Knowledge/data/cards/tool-api-catalog.json:5",
+   "CAPABILITIES.md:101"
+  ],
+  "dependents": [
+   "Knowledge/data/cards/tool-fact-ledger.json:293"
+  ],
+  "action": "none"
+ },
+ {
+  "id": "card:tool-awbp-adversary",
+  "verdict": "keep",
+  "reason": "Harness only and opt-in; describes how to run a shipped tool with one recorded end to end defeat of an admitted suite. Unmeasured but no null recorded.",
+  "evidence": [
+   "Knowledge/data/cards/tool-awbp-adversary.json:5",
+   "CAPABILITIES.md:77"
+  ],
+  "dependents": [
+   "Knowledge/data/cards/lesson-attack-the-suite-with-a-witness.json:273",
+   "Knowledge/data/cards/definition-earned-green.json:337",
+   "Knowledge/data/cards/definition-adversary-verdicts.json:170"
+  ],
+  "action": "none"
+ },
+ {
+  "id": "card:tool-awbp-author-admit",
+  "verdict": "keep",
+  "reason": "Follows tool awbp author/admit. Its correctness lift null is recorded (Null 1) and the card already states it and marks authoring optional, but admit is still the mechanism the harness uses to freeze a proof check that names a requirement; the admission machinery itself is valid.",
+  "evidence": [
+   "Knowledge/data/cards/tool-awbp-author-admit.json:5",
+   "BENCHMARKS.md:160"
+  ],
+  "dependents": [
+   "Knowledge/data/cards/deadend-agent-authored-checks.json:245",
+   "Knowledge/data/cards/rule-eg-frozen-suite-add-only.json:428",
+   "Knowledge/data/cards/lesson-check-must-be-seen-red.json:401",
+   "Knowledge/data/cards/definition-vacuity-gate.json:179"
+  ],
+  "action": "none"
+ },
+ {
+  "id": "card:tool-awbp-check",
+  "verdict": "keep",
+  "reason": "Core harness loop card: exit codes and what to do on each (do not raise budget, restore an altered suite) are org mechanics a model cannot infer. Harness placement keeps cost off other tasks.",
+  "evidence": [
+   "Knowledge/data/cards/tool-awbp-check.json:5",
+   "Core/knowledge-modules/verification-loop.md:13"
+  ],
+  "dependents": [
+   "Knowledge/data/cards/procedure-awbp-harness-workflow.json:684",
+   "Knowledge/data/cards/tool-awbp-probe.json:495",
+   "Knowledge/data/cards/rule-eg-loop-exit-codes.json:219"
+  ],
+  "action": "none"
+ },
+ {
+  "id": "card:tool-awbp-demo",
+  "verdict": "check",
+  "reason": "Follows tool awbp demo (eg_demo over MCP). It is a shop window for people and measures nothing, so no null applies; an agent rarely needs a card to run it, but the hosted service exposes the tool.",
+  "evidence": [
+   "Knowledge/data/cards/tool-awbp-demo.json:5",
+   "CAPABILITIES.md:97",
+   "awbp/mcp_capabilities.py:197"
+  ],
+  "dependents": [
+   "awbp/mcp_server.py:31",
+   "awbp/mcp_capabilities.py:679"
+  ],
+  "action": "Smallest check: hosted call log count for eg_demo and eg_get_cards on tool-awbp-demo over the last 30 days; if the tool is called without the card ever being opened, retire the card only (tool stays, with a regression test of eg_demo)."
+ }
+]

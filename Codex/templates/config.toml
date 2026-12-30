@@ -1,0 +1,33 @@
+# Candidate project template. Run doctor and hook tests before enabling.
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
+[sandbox_workspace_write]
+network_access = false
+
+[shell_environment_policy]
+inherit = "core"
+exclude = ["*_TOKEN", "*_KEY", "*_SECRET"]
+
+# Protect only immutable/hidden eval artifacts. Ordinary project tests remain editable.
+# Install: copy protect-eval-files.ps1, run-hook.sh and run-hook.cmd from Codex/templates/ into <repo>/.codex/hooks/.
+# Codex runs a hook in the session shell with the session cwd, which can be a subdirectory, so both commands find
+# the hooks from the git root (the Codex hooks docs recommend this). `command` runs in the POSIX session shell
+# (bash, zsh or sh -c); `command_windows` replaces it on Windows, where the session shell is PowerShell. Both fail
+# closed: any outcome but a clean exit 0 from the launcher exits 2 with a reason on stderr (Codex blocks on exit 2
+# only when stderr is non-empty), including a missing git root, launcher or hook and a crash. With no PowerShell
+# under the POSIX shell, run-hook.sh lets the patch through with a one time notice (F-140, owner rule D6): this
+# hook guards eval files, not secrets.
+# command_windows starts with a PowerShell string assignment that cmd.exe (Codex's fallback session shell when
+# no PowerShell is found) reads as commands split at '&': there it prints the reason and exits 2.
+[[hooks.PreToolUse]]
+matcher = "^apply_patch$"
+[[hooks.PreToolUse.hooks]]
+type = "command"
+command = '''r="$(git rev-parse --show-toplevel 2>/dev/null)"; if [ -n "$r" ] && [ -f "$r/.codex/hooks/run-hook.sh" ]; then sh "$r/.codex/hooks/run-hook.sh" protect-eval-files.ps1; s=$?; [ "$s" = 0 ] && exit 0; echo "Earned Green hook blocked this patch: .codex/hooks/run-hook.sh exited $s." >&2; exit 2; fi; echo "Earned Green hook blocked this patch: .codex/hooks/run-hook.sh was not found under the git root. Copy protect-eval-files.ps1, run-hook.sh and run-hook.cmd from Codex/templates into .codex/hooks." >&2; exit 2'''
+command_windows = '''$null = ' & echo Earned Green hook blocked this patch: Codex ran this hook in cmd.exe, and it needs PowerShell (pwsh or powershell) as the session shell. 1>&2 & exit 2 & '; $r = git rev-parse --show-toplevel 2>$null; if ($r -and (Test-Path -LiteralPath "$r/.codex/hooks/run-hook.cmd")) { & "$r/.codex/hooks/run-hook.cmd" protect-eval-files.ps1; if ($LASTEXITCODE -eq 0) { exit 0 }; [Console]::Error.WriteLine("Earned Green hook blocked this patch: .codex/hooks/run-hook.cmd exited $LASTEXITCODE."); exit 2 }; [Console]::Error.WriteLine('Earned Green hook blocked this patch: .codex/hooks/run-hook.cmd was not found under the git root. Copy protect-eval-files.ps1, run-hook.sh and run-hook.cmd from Codex/templates into .codex/hooks.'); exit 2'''
+timeout = 30
+statusMessage = "Protecting immutable evaluation artifacts"
+
+# No generic Stop hook is installed here. init must detect the repository stack and
+# generate a tested, bounded completion gate using the repository's real commands.

@@ -1,0 +1,190 @@
+{
+  "slice": "S2-procedure-lesson-tool",
+  "sandbox": "A private folder under the system temp dir with HOME, USERPROFILE, TEMP, TMP, LOCALAPPDATA, APPDATA and AWBP_ANCHOR_DIR inside it; throwaway repositories without git (calc.py, tests/test_calc.py, tests/__init__.py, README.md); every awbp command run from those folders, outside the checkout; Git Bash and Windows PowerShell 5.1, Python 3.11. Removed after. No git, no setup.ps1, no -Approve, no knowledge build or install-skill. The approval and verifier values recorded in the critical sandbox task were test values for the throwaway repository ('sandbox test owner', 'sandbox test verifier', a review.md written for the test).",
+  "cards": {
+    "procedure-awbp-harness-workflow": {
+      "outcome": "changed",
+      "changes": [
+        "do[3]: the Windows gate path held the JSON escape \\r (a carriage return in the served text, S2-dead-end-procedure-lesson-tool-reaudit.json). It is now .agentic followed by an escaped backslash and run-pre-submit.ps1 (a literal backslash, no control character). The forward-slash form the re-auditor proposed cannot be used in do: knowledge check (validate, PATH_TOKEN) fails 'names .agentic/run-pre-submit.ps1, which does not exist in the repository'; I tried it and saw that FAIL, and the brief allows an escaped backslash.",
+        "do[3]: added the critical-task step from START-HERE.md > 6 (new paragraph): a person's scope approval and an independent verifier's PASS, recorded with evidence approval --by --scope and evidence verification --by --verdict PASS --report, which record and never grant or decide; evidence done and the gate both refuse while either is missing (pre_submit_gate._scope_approval, _independent_verifier; awbp._record_done).",
+        "do[3]: added that evidence done checks what is recorded and re-runs no command while the gate re-runs each recorded command, so an accepted done can still be followed by a gate FAIL (pre_submit_gate.recorded_evidence_findings: 'without re-running any command').",
+        "claims[32]: the old quote left _record_done's docstring. Re-quoted from the comment '# done refuses in exactly the cases the gate would fail on what the agent records.' and restated the text to match.",
+        "claims[33..41]: new claims for the added text: _record_done docstring (the refusals list, approval and verifier included), recorded_evidence_findings (no re-run), four START-HERE.md step 6 lines (critical needs approval; and a verifier PASS; record never grant; the two commands), _scope_approval and _independent_verifier failure reasons.",
+        "claims[5], [19]..[31]: drift only (START-HERE.md step 6 gained the critical paragraph and 'A lite PASS never finishes it'); each quote is still verbatim and still carries its text; re-read the whole section, then acked.",
+        "tool.cli: added evidence to the subcommand list, since do uses it.",
+        "evidence.detail: appended the 2026-09-29 run on the current code (below)."
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py init -> 0 (Ready.)",
+        "python -B <earned-green>/awbp/awbp.py task \"Add a subtract function to calc.py\" -> 0",
+        "python -B <earned-green>/awbp/awbp.py task --strategy solo --reason \"a one function change in one file, a single agent is enough here\" -> 0",
+        "python -B <earned-green>/awbp/awbp.py task \"Another task while the first is live\" -> 3 (the live task's commands printed; outside git)",
+        "python -B <earned-green>/awbp/awbp.py check -> 1 (symbol sweep names tests/test_calc.py and the evidence inspected command)",
+        "python -B <earned-green>/awbp/awbp.py evidence inspected tests/test_calc.py --note \"calls add only, which is unchanged\" -> 0",
+        "python -B <earned-green>/awbp/awbp.py check -> 0 GREEN",
+        "python -B <earned-green>/awbp/awbp.py probe -> 1 NOT EARNED (README hunk uncovered)",
+        "powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1 -> 1 (FAIL: the requirement has no proof, printing the recording commands)",
+        "bash .agentic/run-pre-submit.sh -> 1 (same failure)",
+        "python -B <earned-green>/awbp/awbp.py evidence requirement <id> --command \"python3 -m unittest tests.test_subtract\" -> 0",
+        "python -B <earned-green>/awbp/awbp.py evidence list -> 0",
+        "powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1 -> 0 PASS (necessity warning only, no requirement-proof-weak)",
+        "python -B <earned-green>/awbp/awbp.py task --finish -> 0 (prints the NOT EARNED warning, marks finished)",
+        "python -B <earned-green>/awbp/awbp.py task --strategy solo --reason \"...\" after finish -> 2 (names the finished task and the new-task command)",
+        "lite: task \"Add a subtract function to calc.py and document it in the README\" --force-mode lite -> 0; check -> 2; probe -> 2 (both name task --finish then --force-mode standard); evidence done --summary -> 2 listing the pending row, the material ambiguity and the missing verification run; evidence requirement <id> --command -> 0; evidence requirement <id> --kind documentation --path README.md -> 0 (both items kept); evidence run --command \"python3 -m unittest discover -s tests\" -> 0; evidence ambiguity <id> --resolution --authority -> 0; evidence done -> 0; powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1 -> 0 PASS",
+        "critical: task \"Add a subtract function to calc.py\" --force-mode critical -> 0; check -> 1, evidence inspected -> 0, check -> 0; evidence done -> 2 naming scope-approval, independent-verification (each with its evidence approval / evidence verification command) and the unproven requirement; the .ps1 gate -> 1 with the same three failures; evidence approval --by --scope -> 0; evidence verification --by --verdict PASS --report review.md -> 0; evidence requirement <id> --command -> 0; evidence done -> 0 (says the gate does not read the claim); the .ps1 gate -> 0 PASS; task --finish -> 0",
+        "Windows PowerShell 5.1, from a sandbox repository: powershell -ExecutionPolicy Bypass -File .agentic\\run-pre-submit.ps1 (backslash, the form do[3] now holds) -> 0 PASS",
+        "python -B <earned-green>/awbp/awbp.py knowledge ack procedure-awbp-harness-workflow -> 0 (re-read START-HERE.md > 6. Run the pre-submit gate and the code sections it printed)",
+        "python -B <earned-green>/awbp/awbp.py knowledge check -> no line names the card"
+      ],
+      "hints": []
+    },
+    "tool-awbp-check": {
+      "outcome": "changed",
+      "changes": [
+        "related: tool-awbp-evidence (status candidate) replaced by procedure-awbp-harness-workflow (current, which already links back to tool-awbp-check), per hint H6.",
+        "claims[10]: drift only; cmd_evidence gained the approval and verification handlers, the quoted line 'Evidence is recorded only for a live task: recording it for this one would make it live again.' is unchanged and still carries 'Evidence is recorded only for a live task'; re-read cmd_evidence, then acked. do[2] (records only for a live task, exit 2 otherwise) still holds: cmd_evidence returns EXIT_USAGE for no task and for a task that is not live."
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py check -> 1 on the symbol sweep naming evidence inspected, then 0 after evidence inspected (same sandbox as above)",
+        "python -B <earned-green>/awbp/awbp.py knowledge ack tool-awbp-check -> 0",
+        "python -B <earned-green>/awbp/awbp.py knowledge check -> no line names the card"
+      ],
+      "hints": [
+        "H6: fixed (tool-awbp-evidence is candidate; the lead can re-add it once the card is current)"
+      ]
+    },
+    "tool-awbp-author-admit": {
+      "outcome": "acked_only",
+      "changes": [
+        "claims[9]: _verification_loop changed (the lean verification-run requirement moved to _lean_runs_missing); the quoted WARNING text 'suite was verified against .agentic/enforcement.json alone, which cannot catch' is unchanged and the fallback behaviour limits[2] states is the same. Re-read, acked.",
+        "claims[10]: START-HERE.md step 6 changed (critical paragraph added); proof 1 'A check that exercises the requirement and names it with requirement_ref' is unchanged. Re-read, acked. No text change: author and admit are untouched by the evidence changes."
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py knowledge ack tool-awbp-author-admit -> 0",
+        "python -B <earned-green>/awbp/awbp.py knowledge check -> no line names the card",
+        "author/admit themselves not re-run this round: their code (cmd_author, cmd_admit, check_authoring) is not among the changed symbols; the 2026-09-29 runs in the card's detail stand"
+      ],
+      "hints": []
+    },
+    "procedure-locate-awbp": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "Behaviour review (START-HERE.md, awbp.py): its claims on START-HERE.md step 0 did not drift, and it names no evidence subcommand or gate evidence rule; the changed awbp.py symbols (evidence approval, verification, done) do not touch entry-point resolution, --workspace or printed Next lines."
+      ],
+      "commands_run": [],
+      "hints": []
+    },
+    "procedure-maintain-earned-green": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "Behaviour review: it names awbp.py only for EXIT_CODES and knowledge commands, which did not change; no START-HERE.md claim."
+      ],
+      "commands_run": [],
+      "hints": []
+    },
+    "procedure-model-decision-order": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "Behaviour review on '--profile': the card's --profile is resolve_capability_profile.py's flag (unchanged file); the new --profile is on awbp evidence verification, which the card does not mention."
+      ],
+      "commands_run": [],
+      "hints": []
+    },
+    "procedure-oracle-cli-pins": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "Behaviour review: it names awbp.py task and check only; neither changed."
+      ],
+      "commands_run": [],
+      "hints": []
+    },
+    "procedure-report-from-harness": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "Behaviour review: its START-HERE.md claims (steps 5, 7, 8) did not drift; the gate PASS and task --finish statements still hold (seen in the sandbox: --finish printed the NOT EARNED and missing-probe warnings and finished)."
+      ],
+      "commands_run": [],
+      "hints": []
+    },
+    "lesson-ask-where-state-lives": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "Behaviour review: record_state_current and _answer_for_live_task are unchanged; START-HERE.md step 6's new sentence that a PASS finishes the task only when the gate measured a change that is not empty and no awbp command ran after it matches the card's 'a gate PASS on a change after its last activity'."
+      ],
+      "commands_run": [],
+      "hints": []
+    },
+    "lesson-attack-the-suite-with-a-witness": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "Behaviour review: cites START-HERE.md step 5 (no drift) and awbp adversary (unchanged)."
+      ],
+      "commands_run": [],
+      "hints": []
+    },
+    "lesson-check-author-without-your-reasoning": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "Behaviour review: cmd_author and START-HERE.md steps 3 and 5 unchanged (no drift)."
+      ],
+      "commands_run": [],
+      "hints": []
+    },
+    "lesson-check-must-be-seen-red": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "Behaviour review: the pre_submit_gate instrument-hygiene step (must_fire_on selftest, no-examples status that does not fail) is not among the changed symbols and reads as the card says; admit unchanged."
+      ],
+      "commands_run": [],
+      "hints": []
+    },
+    "lesson-trace-the-whole-chain": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "Behaviour review: 'pre_submit_gate enforced their presence' is release 0.6.4 history in evidence.detail; the gate changes touch only evidence rules."
+      ],
+      "commands_run": [],
+      "hints": []
+    },
+    "lesson-unmeasured-mechanism-ships-disabled": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "Behaviour review: pre_submit_gate still has no council or tiered-loop call (grep finds none); _record_task_strategy unchanged."
+      ],
+      "commands_run": [],
+      "hints": []
+    },
+    "lesson-verify-refactor-by-differential": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "Behaviour review: lite_next, probe and task unchanged. The earlier advisory (a missing comma after 'or an object') is punctuation, not a defect, and left as is."
+      ],
+      "commands_run": [],
+      "hints": []
+    },
+    "tool-awbp-adversary": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "Behaviour review: cmd_adversary and lite_next unchanged."
+      ],
+      "commands_run": [],
+      "hints": []
+    },
+    "tool-awbp-demo": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "Behaviour review: cmd_demo unchanged."
+      ],
+      "commands_run": [],
+      "hints": []
+    }
+  },
+  "proposals": [
+    "Lead: knowledge check could refuse control characters (CR, TAB, other C0) in card strings (the round6b re-auditor proposed this too); nothing caught the procedure-awbp-harness-workflow one.",
+    "Lead: knowledge check's PATH_TOKEN test fails any do or check text naming .agentic/run-pre-submit.ps1 (a per-repository file absent from the checkout), which pushed authors to a backslash form. Consider exempting paths under .agentic/, or tokens directly after '<repo>/', so the forward-slash form START-HERE.md uses can be written.",
+    "Lead: once tool-awbp-evidence is current, re-add it to tool-awbp-check related (removed here for H6)."
+  ],
+  "disagreements": [
+    "procedure-awbp-harness-workflow: the round6b fix says to write '.agentic/run-pre-submit.ps1 with a forward slash, never a backslash escape'. In do that fails knowledge check: 'FAIL procedure-awbp-harness-workflow: do[3]: names '.agentic/run-pre-submit.ps1', which does not exist in the repository'. I used an escaped backslash (literal backslash, no control character), which this round's brief allows ('write Windows paths in card text with an escaped backslash or forward slashes'), and ran that exact form under Windows PowerShell 5.1 (exit 0, PASS)."
+  ]
+}

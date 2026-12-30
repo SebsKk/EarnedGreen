@@ -1,0 +1,392 @@
+{
+  "auditor": "independent",
+  "slice": "A5-tools",
+  "method": "Read manifest 0.6.8 notes and every release_*_delta; read each tool's source (awbp/*.py, tools/*.ps1, awbp/mcp_capabilities.py, awbp/mcp_server.py, awbp/safe_paths.py); ran python -B <tool> --help for every Python CLI named (all exit 0), python -B awbp/awbp.py mcp --tools (34 eg_ tools listed, every eg_ name on these cards present), python -B awbp/resolve_capability_profile.py with a real profile, and python -B awbp/knowledge.py check --no-coverage (198 cards, 0 problems, so every quote is present at its locator and every section_hash matches).",
+  "cards": [
+    {
+      "id": "tool-fixture-admission",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [
+        "Minor: the summary names reference, hostile and adversary overlays but not the negative controls (awbp/fixture_admission.py check_negative_controls) or the platform lint and convention-anchor checks; the covered item guidance-fixture-admission-gate (Setup/adaptive-modes.md) leads with 'the known-bad control must fail', which the card only implies.",
+        "Minor: claim 1's quote is cut to '`calibration_gate` arrived at by another team, which is worth recording.' and so does not contain the word fixture_admission that the claim is about; the full sentence is 'That is `fixture_admission` + `calibration_gate` arrived at by another team'. BENCHMARKS.md also narrows the convergence (CodeScaleBench's implemented gate is two checks), which the evidence detail does not carry.",
+        "Minor: limits omit that the gate also creates temporary workspaces (tempfile) while running overlays; exit is 1 on FAIL."
+      ],
+      "fix": "Summary: '...runs the public test and hidden grader over the reference, negative controls, hostile and adversary overlays, and exits 0 only on PASS.' Extend claim 1's quote to include '`fixture_admission` + `calibration_gate` arrived at by another team'.",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-handoff-check",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [
+        "Minor: 'an actionable next_action' is only a length test in tools/handoff-check.ps1 ('if(-not $h.next_action -or $h.next_action.Length -lt 5)'); the limit 'not whether next_action is right' covers this, but the summary reads stronger than the check."
+      ],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-host-rules",
+      "faithful": false,
+      "current": true,
+      "attribution_ok": false,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [
+        "Evidence detail says 'BENCHMARKS.md: measured positive on one family, one axis' and claim 3 quotes '| mechanical extraction of host rules | **measured positive**, one family, one axis |' without the hedge that the campaign ran one trial per arm. issues.json issue-n1-labelled-measured-positive: 'that campaign ran one trial per arm ... Cards label the host-rules result inconclusive.'",
+        "Attribution: what was measured on 2026-07-21 was a per-repo reference implementation; awbp/host_rules.py was generalised afterwards in release 0.6.5 (manifest release_0_6_4_delta: 'reference implementations live in workstreams/delta-global-alt-data-package/instrument/'). The sibling card finding-host-conventions-extracted states 'awbp/host_rules.py ... has no measurement of its own'; this card lets the result read as the tool's."
+      ],
+      "fix": "Evidence detail: replace 'BENCHMARKS.md: measured positive on one family, one axis' with 'The 2026-07-21 result (one client document, one trial per arm) was obtained with a per-repo reference extractor; awbp/host_rules.py generalised it in 0.6.5 and has no measurement of its own. BENCHMARKS.md labels it measured positive, one family, one axis; at one trial per arm it is inconclusive (see finding-host-conventions-extracted).' Change claim 3's text to 'BENCHMARKS.md labels it measured positive on one family, one axis (one trial per arm).'",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-instrument-hygiene",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [
+        "Minor: python instrument_hygiene.py --selftest-demo deliberately includes a dead rule and exits 1 ('raise SystemExit(0 if health[\"usable\"] else 1)'); the do step says it 'shows the behaviour' without warning that exit 1 is the expected result.",
+        "Minor: the gate takes a check's example from must_fire_on OR red_on (pre_submit_gate.py: 'example = check.get(\"must_fire_on\") or check.get(\"red_on\")'); the evidence detail names only must_fire_on.",
+        "Covered inventory item tool-instrument-hygiene also describes Fingerprint, which this card does not state; tool-read-only-fingerprint states it and lists the same id, so the split is honest across the two cards."
+      ],
+      "fix": "Do step 3: '... --selftest-demo shows the behaviour (it contains a deliberately dead rule, so exit 1 is expected) ...'.",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-mcp-server",
+      "faithful": false,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [
+        "Internal count contradiction: the summary says 'eight knowledge tools' (correct: mcp --tools lists eg_status, eg_list_concerns, eg_find_guidance, eg_check_plan, eg_get_card, eg_get_cards, eg_list_cards, eg_search; CAPABILITIES.md '34 read-only eg_ tools (8 knowledge, 26 capability)'), while the evidence detail says server v2 'added seven knowledge tools'. The seven comes from the mcp_server.py docstring and README.md list, both of which omit eg_get_cards.",
+        "Minor: each capability call's cap is min(60, the tool's own timeout) (mcp_server.py 'timeout = min(TOOL_TIMEOUT, TOOL_BY_NAME.get(name, {}).get(\"timeout\", TOOL_TIMEOUT))'; eg_predicate_selftest is 15 s), so '60-second cap' is the ceiling, not every tool's cap. Harmless."
+      ],
+      "fix": "Evidence detail: 'added seven knowledge tools' -> 'added eight knowledge tools (the mcp_server.py docstring and README.md list seven; both omit eg_get_cards)'.",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-model-route",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [
+        "Minor practicality: <profile> is left open; an agent guessing a name gets 'ValueError: unknown provider or capability profile' (reproduced with --profile standard). Valid ids live in Models/profiles.json (fast-low-risk, balanced-daily, deep-implementation, architecture-high-risk, creative-design, adversarial-review, research-worker, research-synthesizer); the MCP tool enumerates them in its schema."
+      ],
+      "fix": "Do step 1: add 'profile ids are listed in Models/profiles.json (for example balanced-daily)'.",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-notes-bank",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [
+        "Minor: 'measured zero' is supported by release_0_6_3_delta ('the three mechanisms this programme measured at exactly zero (mode ladders, agent-authored check ceremonies, notes-as-code)'), but the only manifest claim cited is the notes line; the status conflict (promoted in the manifest, retired in BENCHMARKS.md and CAPABILITIES.md) is correctly stated and recorded as issue-notes-bank-status."
+      ],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-objective-check",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": false,
+      "runnable": true,
+      "problems": [
+        "The check 'objective-check exits 0, or every open requirement is listed in the report' is satisfied trivially: the script always prints every open requirement ('OPEN:  ...'), so the 'or' branch passes a run that exited 2 with structural errors (duplicate ids, verified with placeholder evidence). It cannot tell a pass from a structural failure."
+      ],
+      "fix": "Check text: 'objective-check exits 0; or, when run with -AllowIncomplete, it does not exit 2 and every requirement it lists as OPEN is named as not done in the final report.'",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-oracle-cli-derive",
+      "faithful": false,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [
+        "Evidence detail: 'a loop forcing a frozen suite of 30 relational predicates beat well-configured vanilla on globex-era-v3-gen4 (88.7 vs 33.3) and portal-insights-era-v1 (71.3 vs 43.0)' attaches the 30-predicate suite to both families. release_0_6_2_delta gives 30 only for globex-era-v3-gen4 ('a frozen suite of 30 gen-4 diff-derived relational predicates'); the portal-insights-era-v1 replication does not state a predicate count.",
+        "Hedge dropped: release_0_6_2_delta says each recipe ingredient was necessary, including a hard task ('hard task (easy ones saturate: etl-skip all-100)'); the card keeps 'untestable as hard' for globex-dataflow-era-v1 but never says the lift needs a hard task."
+      ],
+      "fix": "Evidence detail: '... a loop forcing a frozen suite of derived relational predicates (30 on globex-era-v3-gen4) beat well-configured vanilla on globex-era-v3-gen4 (88.7 vs 33.3) and portal-insights-era-v1 (71.3 vs 43.0) ... Easy tasks saturate (etl-skip all 100), so the lift is claimed only for hard tasks.'",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-oracle-cli-guards",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": false,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [
+        "Attribution: the evidence detail puts the medi-ny silent_defect_rate 0.0 vs 0.25 'under this regression-protection regime' and records CAPABILITIES.md's crediting of it to pre_submit_gate, but not what was actually measured: BENCHMARKS.md's table compares 'bare baseline 0.25' with 'oracle loop 0.00', a campaign run before oracle_cli was promoted in 0.6.0 (issues.json issue-envelope-number-attribution). That issue states 'tool-oracle-cli-guards and tool-pre-submit-gate state that the number was not produced by today's guards command'; this card does not state it, so the issue's claim about the card is false."
+      ],
+      "fix": "Evidence detail, after the medi-ny sentence: 'The number compared an oracle-loop arm with a bare baseline (BENCHMARKS.md) in a campaign that predates oracle_cli (0.6.0); it was not produced by today's guards command.'",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-oracle-plan",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [
+        "Minor precision: the diff-derived heuristic is a substring test over git log --oneline lines (oracle_plan.py 'if any(w in c.lower() for w in (\"fix\", \"bug\", \"correct\", \"repair\", \"regress\"))'), so 'debug', 'prefix' or 'suffix' in a subject also count as fixes; the limit 'commit subjects says fix, bug, ...' reads as word matching."
+      ],
+      "fix": "Limit 1: '... when any of the last 200 commit subjects contains fix, bug, correct, repair or regress as a substring (so debug or prefix count too) ...'.",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-oracle-plan-test-discovery",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [
+        "Minor practicality: do step 1 ('Know the order it counts in ...') and step 4 are background facts, not actions; the actions are steps 2 and 3. Verified against code: TEST_DIR_NAMES matches the ten folders listed, fixture-named directories and nested .git are excluded, near misses over five are summarised with '--out for the full list'."
+      ],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-pre-submit-gate",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": false,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [
+        "Attribution: evidence detail 'CAPABILITIES.md credits it with the medi-ny silent_defect_rate 0.00 vs 0.25, one campaign only, not replicated on the next' repeats CAPABILITIES.md's crediting without the conflicting attributions: the manifest notes put the number under regression protection ('before-state differentials + envelope guards (oracle_cli guards)'), BENCHMARKS.md names the winning arm 'oracle loop', and the campaign predates today's gate features (issue-envelope-number-attribution, which claims this card already says so; it does not).",
+        "Minor: the limits name the calibration part of issue-awbp-derived-check-fails-in-pack but not its third effect, that the task-pack gate reports 'instrument_hygiene unavailable' and passes, so a dead frozen predicate is not caught (tool-instrument-hygiene states it)."
+      ],
+      "fix": "Evidence detail: 'CAPABILITIES.md credits it with the medi-ny silent_defect_rate 0.00 vs 0.25; the manifest credits the same number to regression protection (envelope guards) and BENCHMARKS.md to an oracle-loop arm, in a campaign that predates today's gate. One campaign, not differentiated on globex-era-v3-gen4 (0.0 both arms).'",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-process-metrics",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [
+        "Minor: --output is 'per-run output (only valid with a single --run-dir)' in process_metrics.py; the card shows [--output F | --combined F] without saying which goes with several run dirs. 'Nothing calls it' (CAPABILITIES.md) is still true of automatic callers; it is now also reachable as eg_process_metrics, which the card states."
+      ],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-promote-and-rollback",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [
+        "Minor: the check 'A promotion record names the approver and the full release-gate report' cannot be met when the owner uses -SkipReleaseGate, which the limits allow; promote-candidate.ps1 then records release_gate.skipped_reason and no report."
+      ],
+      "fix": "Check text: '... names the approver and either the full release-gate report or the owner's recorded skip reason.'",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-read-only-fingerprint",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": null,
+      "problems": [
+        "Missing limit: Fingerprint.compare skips any counter absent from the after capture ('if now is None or now == before: continue'), so a probe dropped or failing after the run silently reads as unchanged; a live counter whose before value is 0 is never tolerated (the 'before and' guard) and is reported as drift. The card's 'capture the same probes' step avoids the first case only if followed."
+      ],
+      "fix": "Limit 1: append 'A counter missing from the after capture is skipped, not reported, so capture exactly the same probe names.'",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-release-gate",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-route-context-pack",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-spec-synthesis",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [
+        "Minor: the saturation result belongs to spec-derived grading on the idea-tracker build (CAPABILITIES.md 'family 5', manifest 'family-4'); the summary words it as 'spec-derived grading saturated when measured', which is right, but the card does not warn that compile's default output into .agentic makes the pre-submit gate require a spec-freeze.json (tool-pre-submit-gate says so)."
+      ],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "tool-vault-hygiene",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [
+        "Minor: evidence detail says the docstring 'says it never edits anything, but the CLI always writes two report files'; the docstring itself discloses 'the output is a dated JSON + Markdown hygiene report', so the conflict is with 'REPORT-ONLY' framing, not a hidden write. --gate-package (exit 1 on broken package references) is not mentioned."
+      ],
+      "fix": "",
+      "padded_covers": []
+    }
+  ],
+  "summary": {
+    "n": 20,
+    "all_ok": 14,
+    "faithful": 17,
+    "current": 20,
+    "attribution_ok": 17,
+    "labels_ok": 20,
+    "self_contained": 20,
+    "one_idea": 20,
+    "tags_ok": 20,
+    "covers_honest": 20,
+    "practical": 19
+  },
+  "duplicates": [],
+  "patterns": [
+    "The medi-ny silent_defect_rate 0.0 vs 0.25 is still credited to today's tools: tool-oracle-cli-guards and tool-pre-submit-gate each carry one source's attribution without saying the measured arm was an 'oracle loop' in a pre-0.6.0 campaign. issues.json issue-envelope-number-attribution asserts both cards already state this; they do not, so that issue's description of the cards is stale.",
+    "Tool cards that cite a measurement should say what was measured versus today's tool: tool-host-rules repeats BENCHMARKS.md 'measured positive' for a one-trial-per-arm result produced by a per-repo predecessor, while its sibling finding-host-conventions-extracted gets this right.",
+    "Numbers carried across families: a figure stated for globex-era-v3-gen4 (30 predicates) is written as if it held for portal-insights-era-v1 too.",
+    "Commands are sound: every script path, flag and eg_ tool name on the 20 cards exists; all Python CLIs answer --help; side effects (worktrees, report files, --out, __pycache__ without -B) are stated. Remaining practical defects are in check wording (objective-check's trivially satisfiable 'or', promote's skip case), not in commands.",
+    "No duplicates inside the slice. Overlaps are by design (tool card vs finding or procedure card): tool-host-rules with finding-host-conventions-extracted, tool-oracle-cli-derive and -guards with procedure-oracle-cli-pins, tool-instrument-hygiene and tool-read-only-fingerprint sharing inventory id tool-instrument-hygiene."
+  ]
+}

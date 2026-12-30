@@ -1,0 +1,200 @@
+{
+  "slice": "A5-tools",
+  "round": 4,
+  "auditor": "independent re-auditor (round 4), read-only",
+  "method": "Scope: the 19 changed cards, the acked card (tool-fixture-admission), and every claim of those 20 cards, which covers all 41 locators_converted entries (the requested sample of 15 included every claim moved to another source). A scratch script importing awbp/knowledge.py with bytecode off ran validate_card_parts on all 20 cards: 0 broken, 0 drift, 0 whole-file WARN; every quote is verbatim at its locator and every section_hash matches. Each claim's located section was read to judge support. Code read: handoff-check.ps1, objective-check.ps1, preflight.ps1, promote-candidate.ps1, rollback-release.ps1, release-gate.ps1 (in full), _python.ps1, setup.ps1, model-route.ps1, model-refresh-plan.ps1, route.ps1 (in full), spec-synthesis.ps1, vault-hygiene.ps1, and in awbp/: mcp_server, mcp_capabilities, safe_paths, __main__, host_rules, oracle_plan, oracle_cli, instrument_hygiene, prepare_context, pre_submit_gate, harness_checks, resolve_capability_profile, spec_synthesis, vault_hygiene, notes_bank, process_metrics, fixture_admission, adaptive_router, risk-signals.json, mcp_exclusions.json. Every run used HOME, USERPROFILE, LOCALAPPDATA, APPDATA and AWBP_ANCHOR_DIR in a private temp folder, a throwaway repository as working directory, python -B, and powershell -ExecutionPolicy Bypass -File for .ps1 files. Runs: MCP over stdio (outside the checkout: 25 listed, 9 hidden and callable by name; AWBP_MCP_ALL_TOOLS=1: 34; eg_status keys cli, cli_powershell, roots; eg_oracle_plan inside the start-up folder framed UNTRUSTED CONTENT, outside refused; v1 name oracle_plan unknown tool; eg_repo_status on an initialised repo with a task shows task, strategy, last check, probe, gate; a start-up folder containing HOME rejected; mcp --tools prints all 34 with the hidden ones marked; python awbp.py mcp without -B wrote no bytecode in a copied tree, python -m awbp wrote only awbp/__pycache__/__main__.cpython-311.pyc and fails from another directory); handoff-check (stale exit 2, -StaleIsWarning exit 0 with the age under warnings, complete with open requirements exit 2); objective-check from another directory (manifest objective, exit 1 on open, 0 with -AllowIncomplete, 2 on placeholder evidence); promote-candidate and rollback-release previews (exit 3, release gate note 'runs at -Approve'); resolver and model-route.ps1 (sonnet, automation_allowed false, -Risk defaults to low, unknown profile exit 1, missing --risk exit 2); model-refresh-plan.ps1; route.ps1 classic (security-boundaries selected, pack at <repo>/.agentic/context-pack.json, Runtime/session untouched), -Adaptive -NoWrite -ForceMode lite, -ForceMode without -Adaptive and a legacy name both refused; adaptive_router.py; host_rules discover and --file; instrument_hygiene --selftest-demo (exit 1); oracle_cli derive, guards and evaluate; oracle_plan before and after awbp init; test_test_discovery.py (40 passed); a full awbp task with the pre-submit gate (empty change: FAIL naming the unproven REQ id plus change-empty; after a change, check, probe and a verified evidence row: PASS by_evidence_row; after an unprobed edit: necessity stale warning; gate run from awbp/ with an anchor: FAIL on the anchor, with an empty AWBP_ANCHOR_DIR: PASS with check-suite-anchor); spec_synthesis compile and validate; a bare vault_hygiene scan (no report written); notes_bank show. release-gate.ps1 was read, not run, as instructed.",
+  "cards": [
+    {
+      "id": "tool-handoff-check",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "Moved claims[0] and the two new claims on test_handoff_and_preflight support the card: the test runs the script and asserts exit 2 when stale, exit 0 with the age under warnings for -StaleIsWarning, and preflight never failing on age. preflight.ps1 passes -StaleIsWarning only when the target is the checkout (or inside it); h_handoff_check passes no -StaleIsWarning. Reproduced by running."
+    },
+    {
+      "id": "tool-objective-check",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "The script's default now joins the manifest's objective to the checkout root; test_paths asserts it from another directory, which supports the moved claim. Exit codes 2/1/0 and OPEN lines reproduced. The fixer's disagreement about the h_objective_check docstring is already resolved in the code: it now says the script's own default reads the same manifest entry against the checkout."
+    },
+    {
+      "id": "tool-promote-and-rollback",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "Assert-PromotionManifest supports the moved claim (at least one required_evals entry). The CONTRIBUTING claims match the code: preview exits 3 and writes nothing; -Approve runs release-gate.ps1 -Mode full with -OutputPath under Evals/reports unless -SkipReleaseGate with a reason, recorded in the promotion record. Both previews reproduced with exit 3."
+    },
+    {
+      "id": "tool-release-gate",
+      "ok": true,
+      "problems": [
+        "advisory, not blocking: do[0] ends 'and each suite's own report to the folder the report names as parts_folder, unless -OutputPath names the report file', which can be read as -OutputPath also moving the suite reports; in release-gate.ps1 the parts folder is always in the temp folder and -OutputPath moves only the gate report."
+      ],
+      "fix": "optional: '... writes it to <temp>/earned-green-reports/<timestamp>-release-gate-<mode>.json unless -OutputPath names the report file; each suite's own report always goes to the temp folder the report names as parts_folder.'",
+      "notes": "Read in full as instructed. Summary, limits and evidence match the code: run_all.py with --no-tracked except in full mode, knowledge check, both failing with no Python 3.11+ (Get-EGPython -Optional), full mode adds objective, fixture count, provider and isolation rows, the report goes to Get-EGReportPath without -OutputPath. setup.ps1 runs it in infrastructure mode unless -SkipSelfTest. The moved claims[0] (CONTRIBUTING > Changing Stable) and new claims[3] (Get-EGReportPath) support the card."
+    },
+    {
+      "id": "tool-host-rules",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "discover skips TEST_FILE names and keeps own_source and contained hits; oracle_plan.own_source says host_rules uses it. Ran: tests/theme-toggle.spec.js skipped, node_modules, .agentic and fixtures folders excluded, tests/tokens.json (a non-test name in a tests folder) offered as limits[2] says, root theme.css not discovered, --file theme.css extracts it, a zero-rule STYLEGUIDE.md usable=False exit 1, an empty repo exit 1 with the runnable oracle_plan command."
+    },
+    {
+      "id": "tool-instrument-hygiene",
+      "ok": true,
+      "problems": [
+        "advisory, not blocking: evidence and limits[2] say the no-examples note appears only when no frozen check carries an example; _instrument_hygiene emits it when no check carries both a pattern and an example, so a suite whose checks carry examples but no pattern also gets the note."
+      ],
+      "fix": "optional: 'a note appears only when no frozen check carries both a pattern and an example'.",
+      "notes": "PACK_MODULES claim supports the card: _copy_pack_modules copies exactly that list and awbp.py reads it; a sandbox awbp task pack carried instrument_hygiene.py. --selftest-demo exits 1 with the dead rule."
+    },
+    {
+      "id": "tool-mcp-server",
+      "ok": false,
+      "problems": [
+        "evidence says the server 'refuses a hard-linked file wherever a file is read' and limits[1] says 'A hard-linked file is refused or skipped, so a legitimately hard-linked file ... is not read'. Not true for discovery: eg_host_rules without `file` runs host_rules.discover and host_rules.extract on each hit with no hard-link check. Reproduced over stdio: a tokens.json hard-linked to a file outside the allowed roots was listed as 'ok 3 rules json_tokens tokens.json', while the same file passed as `file` was refused as a hard link. safe_paths.py's own docstring also says walkers the check was not applied to remain open."
+      ],
+      "fix": "evidence: 'refuses a hard-linked file wherever a caller names a file to read (and at the fixed .agentic names), and the API catalogue walk skips one; eg_host_rules discovery still reads a hard-linked host file and reports its rule count'. limits[1]: 'A hard-linked file named in a call is refused, so a legitimately hard-linked file (a pnpm store, a cp -l backup) is not read that way; discovery (eg_host_rules without file) still reads one.'",
+      "notes": "Everything else reproduced: 25 tools listed outside the checkout, 9 eg_only hidden and callable by name, 34 with AWBP_MCP_ALL_TOOLS=1, mcp --tools prints all 34, eg_status carries cli, cli_powershell and roots, outside repo refused with 'not a directory inside the allowed roots', v1 name unknown tool, UNTRUSTED CONTENT framing, a start-up folder containing HOME rejected (no roots), eg_repo_status shows task, strategy, check, probe and gate, bytecode behaviour of both entry forms as limits[2] says. The moved claims (README MCP section, allowed_roots, validate_root, resolve_file_within, mcp_capabilities.frame, POSIX_SYSTEM_TREES, hidden_tools, show_all_tools, k_status) all support their texts."
+    },
+    {
+      "id": "tool-model-route",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "model-route.ps1 is a thin launcher printing the resolver's schema-2 JSON, -Risk defaults to low; the resolver requires --risk (exit 2 without it), refuses an unknown profile (exit 1), returns automation_allowed false with UNMEASURED_SWITCHING in automation_blocked_by and recommendation_only true; Claude selectors are haiku, sonnet, opus, fable. All reproduced."
+    },
+    {
+      "id": "tool-notes-bank",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "Re-quoted CAPABILITIES line is verbatim; in awbp/ only mcp_capabilities.h_notes_bank and tests import notes_bank. CLI subcommands and arguments match."
+    },
+    {
+      "id": "tool-process-metrics",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "CAPABILITIES row matches the code: only mcp_capabilities.h_process_metrics imports it. CLI arguments match (--output only honoured with one --run-dir)."
+    },
+    {
+      "id": "tool-oracle-cli-derive",
+      "ok": false,
+      "problems": [
+        "do[0] says '{python} quoted, which PowerShell otherwise refuses as a script block'. Reproduced under Windows PowerShell 5.1: PowerShell does not refuse; it turns the bare {python} into a script block and passes '-encodedCommand <base64> ... -inputFormat xml -outputFormat text' in its place, so derive starts and then dies with a Python FileNotFoundError traceback. The advice to quote it is right; the stated reason is wrong. (Setup/oracle-guide.md line 31 carries the same wording.)"
+      ],
+      "fix": "do[0]: '... {python} quoted: unquoted, PowerShell reads it as a script block and passes -encodedCommand arguments in its place, so the capture cannot start).'",
+      "notes": "Everything else reproduced on a throwaway repo with a fix commit and a valid ref: summary admitted, relational_admitted, rejected_format_pinning, driver_errors printed, pins written, no worktree left registered. New claims (oracle-guide ~1 rather than ^; oracle_cli.capture substituting sys.executable) support the card."
+    },
+    {
+      "id": "tool-oracle-cli-guards",
+      "ok": false,
+      "problems": [
+        "do[0] carries the same inaccurate reason as tool-oracle-cli-derive: PowerShell does not refuse a bare {python}; it substitutes -encodedCommand arguments and the capture then fails to start.",
+        "advisory, not blocking: limits[1] 'writes only the guards file' is true of oracle_cli, but {python} becomes sys.executable without -B, so a Python capture leaves __pycache__ in the tree (seen in the run); covered loosely by 'executing repository code'."
+      ],
+      "fix": "do[0]: '... {python} quoted: unquoted, PowerShell reads it as a script block and passes -encodedCommand arguments in its place, so the capture cannot start).'",
+      "notes": "Ran guards (3 pins, no findings), evaluate exit 0, then exit 1 naming the moved pins after an edit. Re-quoted CAPABILITIES (pre_submit_gate row) and BENCHMARKS Release history claims are verbatim and support the texts."
+    },
+    {
+      "id": "tool-oracle-plan",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "Moved claims on detect, baseline_summary and _repo_tests_row support the texts. FIX_SUBJECT, the 200-commit window, the data hint and reach rules and the baseline states match limits. Ran on a throwaway repo: STRONG from the fix commit ('add debug prefix fixture' not counted), repo-tests [ ? ] NO BASELINE, .env shown as store hinted; after awbp init repo-tests counted with baseline GREEN."
+    },
+    {
+      "id": "tool-oracle-plan-test-discovery",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "detect claim supports the text; TEST_DIR_NAMES matches do[0]; test_test_discovery.py: 40 passed. TEST_CONFIG_FILES holds 24 names (karma and phpunit included); 'about 20' is loose but hedged."
+    },
+    {
+      "id": "tool-pre-submit-gate",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "Owner decision reproduced end to end: empty change FAIL naming REQ-TASK-... as unproven plus change-empty; after a change (a protected existing test cannot be edited, a new test file can), check, probe and a verified evidence row: PASS with requirement_proof.by_evidence_row; an unprobed edit gives the necessity stale warning; run from awbp/ with an anchor it fails on the anchor, with an empty anchor dir it passes with check-suite-anchor. enforcement.json records both completion commands. All moved and new claims (_verification_loop, _purge_bytecode, anchor_root, _requirement_proof, _change, _necessity) support their texts; run_suite calls _purge_bytecode first."
+    },
+    {
+      "id": "tool-read-only-fingerprint",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "Fingerprint.write refuses an existing file; compare skips missing after-counters, never tolerates a live counter whose before value is 0, returns read_only, drift and tolerated_live_drift. Moved claims support the card."
+    },
+    {
+      "id": "tool-route-context-pack",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "Moved claims support the card: test_each_current_mode_is_forced runs route.ps1 -Adaptive -NoWrite -ForceMode for every MODE_RANK mode; risk-signals.json note plus its consumers show one security vocabulary for both routers. Ran classic (pack at <repo>/.agentic/context-pack.json, security-boundaries selected for a login/password task, Runtime/session/context-pack.json untouched), -Adaptive -NoWrite -ForceMode lite (security added beyond the one-module budget), -ForceMode without -Adaptive and legacy 'full' both refused, adaptive_router.py --force-mode lite."
+    },
+    {
+      "id": "tool-spec-synthesis",
+      "ok": true,
+      "problems": [
+        "advisory, not blocking: the summary's 'rows may be added, not removed' omits that freeze_violations accepts a removal or rewrite that carries an owner_scope_change entry (the claim text 'never silently shrink' is exact)."
+      ],
+      "fix": "optional: '(rows may be added; a removal needs an owner scope change)'.",
+      "notes": "freeze_violations and _spec_first_checks claims support the card; compile wrote spec.json and spec.md into .agentic; validate on the scaffold FAIL exit 1 and wrote no freeze record."
+    },
+    {
+      "id": "tool-vault-hygiene",
+      "ok": false,
+      "problems": [
+        "do[0] offers '(tools/vault-hygiene.ps1 passes the same arguments)' as a way to run it without the powershell -ExecutionPolicy Bypass -File form the lead required for every .ps1 run; run bare under a Restricted policy it fails."
+      ],
+      "fix": "do[0]: '... (or powershell -ExecutionPolicy Bypass -File <earned-green>/tools/vault-hygiene.ps1 with the same arguments; pwsh -File on macOS, Linux and WSL).'",
+      "notes": "Moved claims (check_contradiction_candidates note, main comment) support the texts. A bare scan printed verdict PASS with report_json null and wrote nothing; h_vault_hygiene calls run_scan only."
+    },
+    {
+      "id": "tool-fixture-admission",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "Ack justified: CAPABILITIES > E still has the 'nothing calls it' row verbatim; in awbp/ only tests import fixture_admission (Evals/tools/fixture-admission.ps1 does not call it); main writes the record to <checkout>/evidence/fixture-admission-<id>.json by default and exits 1 unless PASS."
+    }
+  ],
+  "locator_sample": {
+    "checked": "all 41 locators_converted entries (every claim of the 20 cards) for verbatim quote and hash; 15 read closely for support",
+    "close_sample": [
+      "tool-handoff-check claims[0] (ps1 to test def): supports",
+      "tool-objective-check claims[1] (ps1 to test_paths): supports",
+      "tool-promote-and-rollback claims[0] (Assert-PromotionManifest): supports",
+      "tool-release-gate claims[0] (promote-candidate comment to CONTRIBUTING > Changing Stable): supports",
+      "tool-release-gate claims[3] (Get-EGReportPath): supports",
+      "tool-route-context-pack claims[3] (route.ps1 param block to test_each_current_mode_is_forced): supports",
+      "tool-route-context-pack claims[6] (removed route.ps1 comment to risk-signals.json > note): supports",
+      "tool-route-context-pack claims[8] (reserve_security_slot): supports",
+      "tool-mcp-server claims[6] (mcp_server docstring to mcp_capabilities.frame): supports",
+      "tool-mcp-server claims[3] (allowed_roots): supports",
+      "tool-oracle-plan claims[5] (docstring to detect): supports",
+      "tool-oracle-plan claims[6] (free comment to baseline_summary): supports",
+      "tool-pre-submit-gate claims[7] (_purge_bytecode; run_suite calls it first): supports",
+      "tool-pre-submit-gate claims[8] (docstring to _verification_loop): supports",
+      "tool-spec-synthesis claims[1] (docstring to freeze_violations): supports"
+    ]
+  },
+  "notes_for_lead": [
+    "Not card-owned: Setup/oracle-guide.md line 31 says PowerShell 'refuses the command' for a bare {python}; Windows PowerShell 5.1 instead passes -encodedCommand arguments (the cards copied this).",
+    "Not card-owned, code: oracle_plan.py render prints the bare next step 'run  awbp init  to record which tests pass today' (line 863), against the runnable-command rule.",
+    "Not card-owned, code: eg_host_rules discovery reads hard-linked host files (rule counts only) although the file argument refuses them.",
+    "Process: one read-only 'git status --porcelain' was run in the checkout by mistake early in this audit; nothing else touched the repository except this file."
+  ],
+  "summary": {
+    "n": 20,
+    "all_ok": false,
+    "failing": [
+      "tool-mcp-server",
+      "tool-oracle-cli-derive",
+      "tool-oracle-cli-guards",
+      "tool-vault-hygiene"
+    ],
+    "note": "All 20 cards validate clean and every moved claim still supports its text. Four small text defects: the MCP card overstates hard-link refusal (discovery reads one, reproduced); the two oracle_cli cards give a wrong reason for quoting {python} (PowerShell rewrites it, it does not refuse); the vault-hygiene card names its .ps1 launcher without the -ExecutionPolicy Bypass form. The owner-decision behaviour on tool-pre-submit-gate and the O2/O5 changes on the MCP, route, objective, handoff and model cards are correct against code and runs."
+  }
+}

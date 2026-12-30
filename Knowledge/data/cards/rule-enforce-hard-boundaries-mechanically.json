@@ -1,0 +1,270 @@
+{
+  "id": "rule-enforce-hard-boundaries-mechanically",
+  "type": "rule",
+  "title": "Enforce hard boundaries with sandbox, permissions, CI or tested hooks",
+  "summary": "Use tested sandboxes, permissions, CI and hooks for hard boundaries. Earned Green hooks deny clear harm, ask about borderline actions and fail open on errors except secret protection. Test malformed inputs and bypass variants.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Security-boundaries module of the stable Core."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "a rule must hold even if an agent, script or person ignores it: protected files, secrets, production access, destructive commands or branches nobody may push to",
+  "situations": [
+    "stop the agent from ever pushing to the main branch",
+    "the instructions say never touch production, but nothing actually prevents it",
+    "write a pre tool hook that blocks rm on the data folder",
+    "the deny regex blocked rm -rf but not a PowerShell Remove-Item",
+    "the hook crashed on a malformed payload and let the command through",
+    "the hook worked on Linux but did nothing on Windows",
+    "protect the secrets file even if the model ignores the prompt",
+    "add a CI check that fails if migrations drop a table",
+    "branch protection so no one can force push to release",
+    "the agent bypassed the blocked command by calling it through a different shell",
+    "make sure the production database credentials are unreachable from the dev container"
+  ],
+  "concerns": [
+    "security-boundary",
+    "process-overhead",
+    "environment-setup"
+  ],
+  "phases": [
+    "configure",
+    "implement"
+  ],
+  "do": [
+    "Decide which boundaries are hard, and put each in a sandbox, permission setting, CI check or hook rather than in instructions alone.",
+    "Make hooks follow owner rule D6: deny clear harm, ask about borderline actions and fail open on errors except secret protection. Test every platform in use.",
+    "Test each hook with malformed payloads and bypass variants (other spellings, paths, shells).",
+    "Example, Claude Code permissions: only Read(...) and Edit(...) path rules are consulted, so a rule naming Write, NotebookEdit, Glob or MultiEdit is accepted and protects nothing; a Read deny blocks edits but not notebook edits; a rule path with one leading slash is relative to the settings file, and an absolute path needs two; a path that must stay unreadable also needs the sandbox, since scripts and recursive greps bypass the rules.",
+    "Example, a repository set up with Earned Green: the git pre-push hook runs the secret scan (it stops the push, and fails closed) and the test integrity, client identifier and dependency name checks (they warn); the eg-required CI job runs gitleaks, a dependency audit, Semgrep and Bandit and an Alembic migration check; the Claude Code Stop hook nudges once on a failing fast check. A CI check stops a merge only where a server side rule requires it (rule-merge-gate-is-server-side)."
+  ],
+  "check": [
+    {
+      "text": "Each hard boundary the task relies on is enforced by a tested mechanism, not only stated in instructions.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "A generic command deny regex is not a sufficient boundary on its own.",
+    "The Claude Code permission semantics were checked against its permissions documentation on 2026-09-26 and can change between releases.",
+    "Owner rule D6 (release 0.7.4) narrows fail closed for Earned Green's own hooks: they never permanently block a person, ask about borderline commands, and fail open on their own errors, except the secret scan; the protect-files hook still fails closed because it guards secrets. Since release 0.7.7 a machine with no PowerShell (neither powershell nor pwsh) gets a one time notice and its hook calls go through, except protect-files, which still blocks Edit and Write and says what to install."
+  ],
+  "claims": [
+    {
+      "text": "Guidance is not enforcement.",
+      "source": {
+        "path": "Core/knowledge-modules/security-boundaries.md",
+        "locator": "Security Boundaries",
+        "quote": "Distinguish guidance from enforcement. Use sandbox, permissions, CI and tested hooks for hard boundaries."
+      },
+      "section_hash": "c3547f3c39137309"
+    },
+    {
+      "text": "Owner rule D6: hooks deny clear harm, ask about borderline actions and fail open on errors except secret protection, with platform and bypass tests.",
+      "source": {
+        "path": "Core/knowledge-modules/security-boundaries.md",
+        "locator": "Security Boundaries",
+        "quote": "a hook denies only clear harm, asks the person about borderline actions and fails open on its own errors, except where it guards secrets"
+      },
+      "section_hash": "c3547f3c39137309"
+    },
+    {
+      "text": "No deny regex alone.",
+      "source": {
+        "path": "Core/knowledge-modules/security-boundaries.md",
+        "locator": "Security Boundaries",
+        "quote": "Do not use a generic command deny regex as the only security boundary."
+      },
+      "section_hash": "c3547f3c39137309"
+    },
+    {
+      "text": "A Claude Code path rule written for Write, NotebookEdit, Glob or MultiEdit is accepted and then ignored, so a deny rule written that way protects nothing.",
+      "source": {
+        "path": "Core/knowledge-modules/security-boundaries.md",
+        "locator": "Claude Code permission rules",
+        "quote": "A path rule written for `Write`, `NotebookEdit`, `Glob` or `MultiEdit` is accepted and then ignored, so a deny rule written that way protects nothing"
+      },
+      "section_hash": "fe23f01735fb3e1c"
+    },
+    {
+      "text": "A Read deny rule does not block notebook edits.",
+      "source": {
+        "path": "Core/knowledge-modules/security-boundaries.md",
+        "locator": "Claude Code permission rules",
+        "quote": "also blocks edits and writes to that path, but not notebook edits"
+      },
+      "section_hash": "fe23f01735fb3e1c"
+    },
+    {
+      "text": "Unreadable paths need the sandbox.",
+      "source": {
+        "path": "Core/knowledge-modules/security-boundaries.md",
+        "locator": "Claude Code permission rules",
+        "quote": "For a path that must stay unreadable, use the sandbox."
+      },
+      "section_hash": "fe23f01735fb3e1c"
+    },
+    {
+      "text": "A rule path with one leading slash is relative to the settings file; an absolute path needs two.",
+      "source": {
+        "path": "Core/knowledge-modules/security-boundaries.md",
+        "locator": "Claude Code permission rules",
+        "quote": "`/path` is relative to the settings file's location, not the drive root. An absolute path needs `//path`."
+      },
+      "section_hash": "fe23f01735fb3e1c"
+    },
+    {
+      "text": "Claude Code checks file access against Read(path) and Edit(path) rules only.",
+      "source": {
+        "path": "Core/knowledge-modules/security-boundaries.md",
+        "locator": "Claude Code permission rules",
+        "quote": "File access is checked against `Read(path)` and `Edit(path)` rules only."
+      },
+      "section_hash": "fe23f01735fb3e1c"
+    },
+    {
+      "text": "The permission rules do not stop a script that opens files itself, or a command such as a recursive grep that reads files without naming them.",
+      "source": {
+        "path": "Core/knowledge-modules/security-boundaries.md",
+        "locator": "Claude Code permission rules",
+        "quote": "These rules do not stop a script that opens files itself, or a command that reads files without naming them (`grep -r` from the parent folder)"
+      },
+      "section_hash": "fe23f01735fb3e1c"
+    },
+    {
+      "text": "The Claude Code permission rules were checked against its permissions documentation on 2026-09-26.",
+      "source": {
+        "path": "Core/knowledge-modules/security-boundaries.md",
+        "locator": "Claude Code permission rules",
+        "quote": "Checked against [Configure permissions](https://code.claude.com/docs/en/permissions) on 2026-09-26."
+      },
+      "section_hash": "fe23f01735fb3e1c"
+    },
+    {
+      "text": "Release 0.7.4: the pre-push hook runs the secret scan and test integrity on each pushed ref.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.4.md",
+        "locator": "Release 0.7.4",
+        "quote": "For each pushed ref it runs awbp/secret_scan.py and awbp/test_integrity.py on the change."
+      },
+      "section_hash": "1529051aa8d26ee1"
+    },
+    {
+      "text": "A secret finding stops the push, and a scan that cannot run does too.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.4.md",
+        "locator": "Release 0.7.4",
+        "quote": "A secret finding stops the push, and so does a secret scan that cannot run (it fails closed)."
+      },
+      "section_hash": "1529051aa8d26ee1"
+    },
+    {
+      "text": "A test integrity finding is a warning and the push goes on.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.4.md",
+        "locator": "Release 0.7.4",
+        "quote": "A test integrity finding is printed and logged as a warning and the push goes on."
+      },
+      "section_hash": "1529051aa8d26ee1"
+    },
+    {
+      "text": "The Stop hook tells Claude a failing check once.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.4.md",
+        "locator": "Release 0.7.4",
+        "quote": "then a failing check is told to Claude once, with the command and the end of its output."
+      },
+      "section_hash": "1529051aa8d26ee1"
+    },
+    {
+      "text": "Owner rule D6: hooks never permanently block developers.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.4.md",
+        "locator": "Release 0.7.4",
+        "quote": "D6: hooks never permanently block developers and stay as quiet as possible."
+      },
+      "section_hash": "1529051aa8d26ee1"
+    },
+    {
+      "text": "Hooks fail open on their own errors, except the secret scan.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.4.md",
+        "locator": "Release 0.7.4",
+        "quote": "Hooks fail open on their own errors, except the secret scan."
+      },
+      "section_hash": "1529051aa8d26ee1"
+    },
+    {
+      "text": "The protect-files hook still fails closed, because it guards secrets.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.4.md",
+        "locator": "Release 0.7.4",
+        "quote": "The hook still refuses secrets, hidden eval material and the Stable governance surface, and still fails closed, because it guards secrets."
+      },
+      "section_hash": "1529051aa8d26ee1"
+    },
+    {
+      "text": "The CI template's job is one eg-required job running every check.",
+      "source": {
+        "path": "awbp/ci_templates.py",
+        "locator": "catalogue",
+        "quote": "\"reusable workflow: one eg-required job running every check\"),"
+      },
+      "section_hash": "5173a49189e12d7c"
+    },
+    {
+      "text": "Release 0.7.5: the pre-push hook also runs the client identifier and dependency name checks, which warn and let the push go on.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.5.md",
+        "locator": "Release 0.7.5",
+        "quote": "A listed client value, a client branch or a UUID literal, and a missing, brand new or lookalike package, are printed with the check's own lines, logged as a warning in the local event log, and the push goes on"
+      },
+      "section_hash": "74f922bfb31365c6"
+    },
+    {
+      "text": "Release 0.7.7: hooks no longer stop people who have no PowerShell.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.7.md",
+        "locator": "Release 0.7.7",
+        "quote": "and hooks that no longer stop people who have no PowerShell."
+      },
+      "section_hash": "7a4d5b3d6de7f8cb"
+    },
+    {
+      "text": "With no PowerShell the hooks let the call through and show a notice once.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.7.md",
+        "locator": "What changes for developers and agents",
+        "quote": "Now the hooks let the call through and show a notice once, as owner rule D6 asks."
+      },
+      "section_hash": "7b85b65091da1724"
+    },
+    {
+      "text": "Without PowerShell protect-files still blocks Edit and Write and says why.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.7.md",
+        "locator": "What changes for developers and agents",
+        "quote": "The one exception is protect-files, which keeps agents out of secret files: it still blocks Edit and Write and says why and what to install."
+      },
+      "section_hash": "7b85b65091da1724"
+    }
+  ],
+  "related": [
+    "rule-contain-mistakes",
+    "deadend-prose-instruction-inert",
+    "rule-merge-gate-is-server-side",
+    "tool-secret-scan",
+    "tool-eg-ci-workflow"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-distinguish-guidance-enforcement",
+    "rule-hard-boundaries-need-enforcement",
+    "rule-hooks-fail-closed-tested",
+    "rule-no-deny-regex-only-boundary"
+  ],
+  "tool": null,
+  "last_review": "2026-10-09"
+}

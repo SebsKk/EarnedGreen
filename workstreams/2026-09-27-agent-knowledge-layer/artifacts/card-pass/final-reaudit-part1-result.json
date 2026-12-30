@@ -1,0 +1,127 @@
+{
+ "cards": [
+  {
+   "id": "deadend-notes-transfer-style-only",
+   "ok": false,
+   "problems": [
+    "limits[1]: 'in both, a model author read the note, so executable lessons were tried too' misstates what was run. The two seed notes were prose naming error classes, routed by code into the check author's brief ('notes as code' is the routing), not executable checks. Evidence: Research/candidate-packages/2026-07-14-adaptive-agent-modes-v2/evidence/notes-transfer-test-predictions.json what_is_injected ('error CLASSES only'), notes-transfer-test-observed.json ('executable-routed institutional knowledge, phrased as error classes'), CAPABILITIES.md:59 ('prose lessons for models'). Read as written it says executable lessons failed, which undercuts do[0] (turn the mistake into a mechanical check).",
+    "title/summary: 'carried between tasks' is stated as measured, but the one run was a within-task test: the same pre-registration says 'This is a WITHIN-TASK transfer test: the seed notes were derived from oracle feedback on THIS fixture' and 'cross-task generalization needs the next task family'. BENCHMARKS.md 'Null 3' gives 'between tasks' as The idea, not as what was measured. The card already relies on this run record for its sample size (limits[0]).",
+    "do[0] (minor omission): the alternative it offers, 'a tool-consumed fact' (facts_store), is itself unmeasured: CAPABILITIES.md section C files facts_store as wired, unmeasured ('new')."
+   ],
+   "fix": "title: 'Lessons carried forward as notes transferred style, not predicate strength'. summary: 'Carrying written lessons forward to the next author so an agent stops repeating mistakes transferred the form of the lesson but not its strength: the author applied the note's style and still wrote a predicate weaker than the rule the note encoded.' limits[0]: 'One author call on one task, per the candidate package's run record; the Stable documents give no sample size. It was a within-task test: both seed notes came from earlier trials on the same fixture, and the pre-registration calls it a within-task transfer test, so transfer to a different task was not measured.' limits[1]: 'BENCHMARKS.md calls the measured mechanism executable lessons (notes as code), CAPABILITIES.md prose lessons. Both describe the same run: two prose notes naming error classes, routed by code (awbp/notes_bank.py) into a model check author's brief, which the author read before writing its checks. The note was not itself an executable check.' Add limits[2]: 'facts_store, the tool-consumed alternative, is filed in CAPABILITIES.md section C (wired, unmeasured); nothing has yet measured that it prevents repeats.'"
+  },
+  {
+   "id": "definition-eg-check-kinds",
+   "ok": true,
+   "problems": [],
+   "fix": ""
+  },
+  {
+   "id": "finding-forcing-loop-hard-families",
+   "ok": false,
+   "problems": [
+    "do[0]: the derive command gives the capture as the literal relative path capture.py. derive runs the capture inside a temporary git worktree of each ref (awbp/oracle_cli.py cmd_derive and Worktree, capture(args.capture, before_ws)), so it fails unless capture.py is committed at every ref. Setup/oracle-guide.md says 'give the capture's absolute path unless the capture file is committed at every ref' and writes <capture.py>. Reproduced on a throwaway repo with an untracked capture.py: 'capture command exited 2 in ...oracle-worktree-...: can't open file ...capture.py', exit 1; the same command with an absolute path: exit 0 (admitted 14, relational 6)."
+   ],
+   "fix": "do[0]: '... --relational --output pins.json --capture \"{python}\" <capture.py> (<valid> is another commit whose behaviour is also correct; give one whenever history has one, since without it nothing filters predicates that pin incidental choices and the pins file carries a warning instead; <capture.py> is the capture's absolute path, because derive runs it inside a temporary checkout of each ref, unless the capture is committed at every ref; --capture takes the rest of the line, so it goes last).'"
+  },
+  {
+   "id": "finding-strategy-comparison-n1-no-winner",
+   "ok": true,
+   "problems": [],
+   "fix": ""
+  },
+  {
+   "id": "lesson-verify-refactor-by-differential",
+   "ok": false,
+   "problems": [
+    "do[0]: '--capture <capture command> (--capture last; {python} stands for the interpreter)' never says {python} must be written \"{python}\" in double quotes. Setup/oracle-guide.md: 'written \"{python}\" with double quotes: PowerShell reads a bare {python} as a script block and refuses the command'. Reproduced in Windows PowerShell: a bare {python} argument fails with ParameterBindingException ('ScriptBlock should only be specified as a value of the Command parameter'); quoted it passes through. The sibling cards tool-oracle-cli-guards and procedure-oracle-cli-pins already quote it."
+   ],
+   "fix": "do[0]: replace '--capture <capture command> (--capture last; {python} stands for the interpreter)' with '--capture \"{python}\" <capture.py> (--capture goes last; \"{python}\" stands for the interpreter and needs the double quotes, because Windows PowerShell refuses a bare {python})'."
+  },
+  {
+   "id": "procedure-clone-to-ready-setup",
+   "ok": false,
+   "problems": [
+    "do[0] and limits[1]: setup.ps1 and Setup/benchmark.ps1 are named relative to the current folder, so the commands run only from the clone's root, and the card never says so (Setup/README.md prefaces them with 'From a fresh clone on Windows'). From another folder: 'The argument 'setup.ps1' to the -File parameter does not exist.' Both scripts resolve their own paths from PSScriptRoot, so <earned-green>/setup.ps1 runs from anywhere (verified on a scratch copy, exit 0)."
+   ],
+   "fix": "do[0]: 'powershell -ExecutionPolicy Bypass -File <earned-green>/setup.ps1 -InstallCodex -GlobalPointers; then powershell -ExecutionPolicy Bypass -File <earned-green>/setup.ps1 -LoginCodex (interactive); then powershell -ExecutionPolicy Bypass -File <earned-green>/setup.ps1 with no options. ...' and in limits[1] 'powershell -ExecutionPolicy Bypass -File <earned-green>/Setup/benchmark.ps1 -RefreshProviderCatalog' (or keep the relative paths and start do[0] with 'From the root of the clone:')."
+  },
+  {
+   "id": "procedure-maintain-earned-green",
+   "ok": false,
+   "problems": [
+    "limits[2] and claims[8]: 'Under Python 3.12.3 in WSL Ubuntu with no PowerShell and no pytest two suites fail today' is stale against the code. CONTRIBUTING.md 'The Python suites' names test_owner_repo_tests_baseline.py as one of the two, but P3-tests.json item 1 (after O7) made it print 'SKIP: pytest cannot run here ...' and run_all reports SKIP (awbp/tests/test_owner_repo_tests_baseline.py docstring lines 29-30 and line 455; reproduced in WSL Ubuntu, Python 3.12.3, no pytest). At most test_mcp_capabilities.py still fails there; no current source states the WSL count. The CONTRIBUTING.md paragraph is itself stale (doc owner).",
+    "do[4]: the tools/promote-candidate.ps1 run has no macOS/Linux form, against the rule that every .ps1 run gives the pwsh form too; CONTRIBUTING.md 'The Evals and the release gate (PowerShell)' says 'On macOS and Linux use pwsh in place of powershell', and rule-research-promotion do[1] carries it for the same command."
+   ],
+   "fix": "1) Delete claims[8]. 2) limits[2]: 'On Windows a TEMP path about 100 characters deep makes git fail inside several suites (Filename too long), so keep TEMP short.' 3) do[4]: after '... -Candidate <id>' add ' (pwsh in place of powershell on macOS and Linux)', and add the claim {\"text\": \"pwsh on macOS and Linux.\", \"source\": {\"path\": \"CONTRIBUTING.md\", \"locator\": \"The Evals and the release gate (PowerShell)\", \"quote\": \"On macOS and Linux use `pwsh` in place of `powershell`;\"}, \"section_hash\": \"02bb76910430f10b\"}. Lead: flag CONTRIBUTING.md 'The Python suites' WSL paragraph to its doc owner."
+  },
+  {
+   "id": "procedure-preregister-comparisons",
+   "ok": true,
+   "problems": [],
+   "fix": ""
+  },
+  {
+   "id": "rule-eg-frozen-suite-add-only",
+   "ok": true,
+   "problems": [],
+   "fix": ""
+  },
+  {
+   "id": "rule-preflight-environment-before-paid-runs",
+   "ok": true,
+   "problems": [],
+   "fix": ""
+  },
+  {
+   "id": "rule-research-promotion",
+   "ok": true,
+   "problems": [],
+   "fix": ""
+  },
+  {
+   "id": "tool-api-catalog",
+   "ok": false,
+   "problems": [
+    "evidence.detail (minor): 'CAPABILITIES.md lists it as infrastructure, activated only through eg_api_catalog on request' adds 'only', which is false and contradicts the card's own do[0] and tool.cli (the CLI python <earned-green>/awbp/api_catalog.py --repo <repo> runs it; exercised on throwaway FastAPI layouts). CAPABILITIES.md section E, column 'activates today', says '`eg_api_catalog`, on request'."
+   ],
+   "fix": "evidence.detail: replace 'activated only through eg_api_catalog on request' with 'which activates today through eg_api_catalog, on request (the CLI runs it too)'."
+  },
+  {
+   "id": "tool-awbp-task",
+   "ok": true,
+   "problems": [],
+   "fix": ""
+  },
+  {
+   "id": "tool-eg-doctor",
+   "ok": true,
+   "problems": [],
+   "fix": ""
+  },
+  {
+   "id": "tool-fact-ledger",
+   "ok": true,
+   "problems": [],
+   "fix": ""
+  },
+  {
+   "id": "tool-mcp-server",
+   "ok": true,
+   "problems": [],
+   "fix": ""
+  },
+  {
+   "id": "tool-pre-submit-gate",
+   "ok": false,
+   "problems": [
+    "summary, do[0] and applies_when: since the Q-pack-derived fix an advisory (read-only) task has no pre-submit gate: its pack holds no run-pre-submit.ps1/.sh or enforcement.json, and task --finish and status say 'Last gate not applicable: an advisory (read-only) task has no pre-submit gate' (awbp/awbp.py advisory_pack, ADVISORY_NO_GATE, next_steps; reproduced on a throwaway repo: advisory pack = agent_prompt_appendix.txt, execution-strategy.json, mode-decision.json, oracle-plan.json, project.json, task.lock, task.md). The card tells every harness task to run 'the pre-submit gate awbp.py task wrote into the .agentic folder' and never names this case, so in an advisory task it sends the agent to a script that does not exist (the defect Q-pack-derived item 1 removed from the CLI's own Next list)."
+   ],
+   "fix": "Add limits[3]: 'An advisory (read-only) task has no gate: its pack holds no run-pre-submit script or enforcement.json, and python -B <earned-green>/awbp/awbp.py task --finish and status report the gate as not applicable (tool-awbp-task).' with the claim {\"text\": \"An advisory task has no pre-submit gate.\", \"source\": {\"path\": \"awbp/awbp.py\", \"locator\": \"ADVISORY_NO_GATE\", \"quote\": \"ADVISORY_NO_GATE = \\\"not applicable: an advisory (read-only) task has no pre-submit gate\\\"\"}, \"section_hash\": \"265d4f2ac9b31456\"} (same quote and hash tool-awbp-task claims[18] uses)."
+  }
+ ],
+ "summary": {
+  "n": 17,
+  "all_ok": false
+ }
+}

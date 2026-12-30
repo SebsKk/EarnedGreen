@@ -1,0 +1,544 @@
+{
+  "auditor": "independent",
+  "slice": "A8-procedures-definitions",
+  "method": "Every claim's quote was re-located at its locator and re-hashed with awbp/knowledge.py's own located_section/section_hash (all 89 claims found, all hashes current; validate_card clean on all 28). Commands checked against the code and, where read-only, run: awbp.py --help/init/task/check/admit --help, resolve_capability_profile.py (success and risk-floor refusal), objective_compiler.py, commit_miner.py, oracle_cli.py derive/guards/evaluate --help, adaptive_router.py --help; tools/*.ps1, setup.ps1 and Setup/bootstrap/setup.ps1 read for params and writes.",
+  "cards": [
+    {
+      "id": "procedure-awbp-harness-workflow",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [
+        "Nit (practical): do[0] tells the agent to look for the literal 'baseline run GREEN', but project_detect.py prints f'baseline run   {GREEN|RED} (exit N)' with three spaces; a literal search fails. awbp init's own verdict line ('Ready. The repo's own tests pass today' / 'NOT READY') and exit code are the robust signal.",
+        "Nit: limits[0] contains a stray '.;' ('may itself modify files.; probe runs...').",
+        "Nit (self_contained): 'See ISSUES.md issue-...' - the file is Knowledge/ISSUES.md, not at the repository root (a root-level ISSUES.md does not exist)."
+      ],
+      "fix": "do[0]: 'rely on the suite only when init ends with Ready (exit 0) and printed no PROBLEM line; NOT READY means the repo's own tests are red'. Fix the '.;' typo. Write 'Knowledge/ISSUES.md' in the known-defect limits.",
+      "padded_covers": []
+    },
+    {
+      "id": "procedure-benchmark-environment",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [
+        "Minor: limits says 'the status file records booleans only'; Setup/README.md says 'No credentials, account identifiers or raw authentication output are written to the repository' and that doctor verifies 'both authentication booleans'. The status file is not stated to hold only booleans. preflight -Mode benchmark also writes Evals/local/preflight-status.json (unless -NoWrite), not stated."
+      ],
+      "fix": "limits: 'No credentials, account ids or raw authentication output are written to the repository; login state is recorded as booleans. preflight writes Evals/local/preflight-status.json unless -NoWrite.'",
+      "padded_covers": []
+    },
+    {
+      "id": "procedure-clone-to-ready-setup",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": false,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [
+        "labels: evidence.strength 'stable-rule' rests only on Setup/README.md (a human cheatsheet the manifest does not reference) plus code reading; stable-rule is for promoted Core/manifest rules. Everything else checks out against Setup/bootstrap/setup.ps1: 'wsl -d Ubuntu' hard-coded (lines 6-10), -GlobalPointers runs tools/init.ps1 -Global only, Evals/test-wsl-isolation.ps1, release-gate -Mode infrastructure unless -SkipSelfTest, Evals/local/*.json writes.",
+        "Minor: -InstallCodex downloads Codex and Node from npm (network), not stated as a side effect."
+      ],
+      "fix": "evidence.strength -> mechanism. limits[0]: add 'and downloads them from npm (network)'.",
+      "padded_covers": []
+    },
+    {
+      "id": "procedure-earned-green-startup",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [
+        "Minor: issues.json issue-startup-steps-differ says this card 'lists both sequences', but do[] merges them into the bootstrap order (preflight first, doctor only on failure) and never states that Core/runtime.md Startup says run doctor, objective check and router at startup. The divergence is only named in evidence.detail. Note also that preflight -Mode core itself invokes tools/doctor.ps1 -Json (preflight.ps1 line 34), which partly reconciles the two."
+      ],
+      "fix": "Add to limits: 'Core/runtime.md Startup says run doctor, the objective check and the router at startup; the bootstraps run preflight (which calls doctor) first and doctor again only on failure; this card follows the bootstraps (issue-startup-steps-differ).'",
+      "padded_covers": []
+    },
+    {
+      "id": "procedure-locate-awbp",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "procedure-loop-manifest",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": false,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [
+        "labels: 'stable-rule' is the Core loop-control rule (create a manifest, stop conditions), but every do step and the summary describe tools/loop-checkpoint.ps1, a tool the Core module does not mention; the card's own detail says 'Not measured'. The tool description is a mechanism.",
+        "Missing practical hedge verified in the script: budgets are read with [int]/[double] casts, so an omitted max_iterations or max_seconds becomes 0 and the very first call stops the loop (iterations 0 >= 0, elapsed >= 0); max_cost 0 disables the cost budget; max_failures stops only when failures EXCEED it ('-gt'), the others at '-ge'."
+      ],
+      "fix": "evidence.strength -> mechanism (keep the Core claims as the rule it serves). limits: add 'Every budget except max_cost must be set: a missing max_iterations or max_seconds stops the loop on the first call; max_cost 0 means no cost budget.'",
+      "padded_covers": []
+    },
+    {
+      "id": "procedure-measure-silent-defect-rate",
+      "faithful": false,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": null,
+      "problems": [
+        "Summary adds an unsourced claim: 'because it can separate arms that the score does not'. BENCHMARKS.md says only that it is a second axis and 'the one that saturates last'; no source shows a campaign where the score failed to separate arms while silent_defect_rate did (on medi-ny the score axis is withheld as leaky, on the citation-rendering family both axes tied: all 92, 0.125 every arm).",
+        "evidence.detail calls the medi-ny arm '0.25 bare baseline'; BENCHMARKS.md says bare, README.md says well-configured (recorded in finding-silent-defect-rate-medi-ny 'Sources disagree'); the hedge is dropped here.",
+        "Covers mechanism-silent-defect-rate-second-axis, also covered by finding-silent-defect-rate-medi-ny."
+      ],
+      "fix": "summary: '... record silent_defect_rate (the share of required behaviours broken at the moment the agent reports done) beside the score; it is the axis that saturates last, and it separated arms on one campaign (medi-ny) only.' detail: '0.25 baseline (bare per BENCHMARKS.md, well-configured per README.md) versus 0.00'.",
+      "padded_covers": []
+    },
+    {
+      "id": "procedure-model-decision-order",
+      "faithful": true,
+      "current": false,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [
+        "current: a headline card states 'Automatic switching stays recommendation-only until A/B evals' as settled, but since release 0.6.4 prepare_context writes concrete selectors (lite/low -> haiku, standard/medium -> sonnet, critical -> opus) into every pack with automation_allowed true unless the catalogue expired; issues.json D-model-switching-vs-pack-selectors records this as an open owner question. The eight profile cards and rule-model-switching-recommendation-only name the tension; this card does not.",
+        "Minor labels note: Models/README.md calls itself 'Stable policy' but is not referenced by the manifest; accepted as stable-rule.",
+        "Verified: resolve_capability_profile.py flags (--provider, --profile, --risk, --explicit-selector) exist, it only reads Models/*.json, eg_resolve_model exists in mcp_capabilities.py, and a risk above the profile's max_risk raises 'capability profile is below the task risk floor'."
+      ],
+      "fix": "Add to limits: 'Since release 0.6.4 every awbp task pack carries resolved selectors with automation_allowed true by default; whether that is still recommendation-only is an open question (D-model-switching-vs-pack-selectors).'",
+      "padded_covers": []
+    },
+    {
+      "id": "procedure-oracle-cli-pins",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [
+        "Minor side effect: do[3] runs commit_miner.py without -B; it describes itself as read-only but writes __pycache__ into <earned-green>/awbp on a clean clone (issue-report-only-tools-write says cards show -B).",
+        "Verified: evaluate --pins --tree exits 0/1 (SystemExit on capture failure also exits 1 with a message); derive uses 'git worktree add --detach' in a mkdtemp folder and removes it; --capture consumes the rest of the line."
+      ],
+      "fix": "do[3]: 'python -B <earned-green>/awbp/commit_miner.py --repo <repo>'.",
+      "padded_covers": []
+    },
+    {
+      "id": "procedure-preregister-comparisons",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": null,
+      "problems": [
+        "Duplicate of lesson-preregister-predictions (title 'Write predictions and arm definitions down before spending on a comparison' vs this card's 'Write predictions and arm definitions down before running a comparison'); both cover mechanism-preregistration-benchmarks. mechanism-difficulty-canary-gate is also covered by lesson-easy-tasks-cannot-show-lift.",
+        "Minor: detail says the scope rule 'narrowed the globex-era-v3-gen4 claim to one family'; true at that step, but the same 0.6.2 delta later records replication on portal-insights-era-v1 (two families). Read alone it suggests the claim still stands on one family."
+      ],
+      "fix": "Merge with lesson-preregister-predictions (keep the stopping-rule and gray-zone-canary content here, drop one card, point the other's covers at the survivor). detail: '...narrowed the claim to one family until portal-insights-era-v1 replicated it'.",
+      "padded_covers": []
+    },
+    {
+      "id": "procedure-report-from-harness",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [
+        "Minor: do[2] says a gate FAIL blocks completion; after awbp admit the gate fails permanently on 'suite freeze digest does not match the enforcement record' (issue-awbp-refreeze-breaks-gate). An agent following only this card cannot tell that FAIL from a real one. Overlaps lesson-lead-the-report-with-the-gap on the gap-first order."
+      ],
+      "fix": "limits: add 'Known defect: after awbp admit the gate fails on a suite-digest mismatch; report that line as the known defect, never edit enforcement.json.'",
+      "padded_covers": []
+    },
+    {
+      "id": "procedure-requirement-ledger",
+      "faithful": false,
+      "current": true,
+      "attribution_ok": false,
+      "labels_ok": false,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [
+        "evidence.detail: 'Release 0.6.0 notes that green tests cover only what they exercise.' No such statement exists in the manifest notes or any delta (grep 'exercise' in manifest.json: 0 hits). The idea is Core/runtime.md rule 6 / rule-green-covers-only-what-it-exercises, not release 0.6.0.",
+        "labels: stable-rule, yet the card is about objective_compiler.py, which the card itself and CAPABILITIES.md section E call infrastructure, not measured; the Core rule it serves (ledger rows before implementation) is rule-requirement-ledger's. A tool description is a mechanism.",
+        "Minor: 'picks normative lines by keyword' - the compiler's own strategy string is 'explicit list items, task objective and normative prose outside code fences'; bullets are taken regardless of keywords."
+      ],
+      "fix": "Delete the 0.6.0 sentence (or cite Core/runtime.md rule 6). evidence.strength -> mechanism. summary/limits: 'it takes explicit list items, the task objective and prose with normative keywords outside code fences, so requirements stated implicitly must be added by hand'.",
+      "padded_covers": []
+    },
+    {
+      "id": "procedure-write-capture",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "definition-adversary-verdicts",
+      "faithful": false,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": null,
+      "problems": [
+        "Dropped hedge on the very thing the card is for (reading a verdict): limits is empty, and nothing says what checks-held does NOT mean. Setup/earned-green.md 'What this does not do': 'The adversary bounds the suite, it does not certify it. checks-held means this attack failed', and an attack that died on an unrelated check 'failed by accident and proves little'. do[2] defers checks-held to tool-awbp-adversary, so this card alone lets a reader take checks-held as proof the suite is strong.",
+        "Verified in check_adversary.py: exactly these four verdicts; awbp adversary exits 1 only on suite-defeated."
+      ],
+      "fix": "limits: 'checks-held means only that this one attack failed; read which checks caught it, since an attack that died on an unrelated check proves little. No verdict certifies the suite.'",
+      "padded_covers": []
+    },
+    {
+      "id": "definition-awbp-no-model-calls",
+      "faithful": true,
+      "current": false,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [
+        "Incomplete against today's tool: summary says the only model calls are 'the author and adversary subagents'. awbp.py now also has 'support' ('emit briefs for the declared reviewer/council roles', cmd_support: 'so the driving agent can dispatch them as subagents'), a third source of subagent spend. START-HERE.md's 'steps 3 and 6' predates it."
+      ],
+      "fix": "summary/do: 'the only model calls are subagents the driving agent chooses to spawn for the briefs awbp writes (author, adversary, and support reviewer/council roles)'.",
+      "padded_covers": []
+    },
+    {
+      "id": "definition-earned-green",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [
+        "Nit: '(the attack was held)' leaves unclear whether no-divergence or inconclusive satisfies adversarial review; the source does not say either, so the card could state that rather than imply checks-held only."
+      ],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "definition-eg-check-kinds",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": null,
+      "problems": [
+        "Verified: harness_checks.py dispatches acceptance/differential/symbol-sweep/property/e2e/derived; pre_submit_gate.py executable_kinds = {acceptance, differential, property, finding} with the quoted lean-mode failure."
+      ],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "definition-eg-modes",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [
+        "Minor: lite gets 'completion gate' per the guide, but in awbp an advisory lite task returns before run-pre-submit.* is written (prepare_context.py line 173) and a mutating lite task gets no snapshot or suite (issue-awbp-lite-task-no-suite). Worth one limit since readers of 'which mode a task was given' hit exactly this.",
+        "Verified: 'heuristic, not a measured threshold' matches Runtime/adaptive-modes.json trivial_boundary.note; the file's status is 'candidate'; adaptive_router.py --task writes only with --output."
+      ],
+      "fix": "limits: 'In awbp, a lite task gets no baseline snapshot or check suite, and an advisory one gets no gate script (issue-awbp-lite-task-no-suite).'",
+      "padded_covers": []
+    },
+    {
+      "id": "definition-necessity-probe",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "definition-profile-adversarial-review",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [
+        "Verified against Models/profiles.json profiles/5 and the resolver; the reviewed-unverified limit is from release 0.6.3 but has no claim cited on this card (minor)."
+      ],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "definition-profile-architecture-high-risk",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "definition-profile-balanced-daily",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [
+        "Verified: '--risk high' raises 'capability profile is below the task risk floor' (run)."
+      ],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "definition-profile-creative-design",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [
+        "Verified: openai-codex resolves to current-frontier-creative (run); anthropic-claude-code to fable."
+      ],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "definition-profile-deep-implementation",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "definition-profile-fast-low-risk",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "definition-profile-research-synthesizer",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "definition-profile-research-worker",
+      "faithful": true,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [],
+      "fix": "",
+      "padded_covers": []
+    },
+    {
+      "id": "definition-vacuity-gate",
+      "faithful": false,
+      "current": true,
+      "attribution_ok": true,
+      "labels_ok": true,
+      "self_contained": true,
+      "one_idea": true,
+      "tags_ok": true,
+      "covers_honest": true,
+      "practical": true,
+      "runnable": true,
+      "problems": [
+        "Hedges dropped: limits is empty, while Setup/earned-green.md 'What this does not do' states 'The vacuity gate proves a check DISCRIMINATES, not that it is CORRECT' and 'Pure refactors have no \"red before\". The gate degrades to differential + necessity probe there.' tool-awbp-author-admit carries both; this card, which defines the gate, does not.",
+        "do[2] sends the agent to run admit without the known defect that the pre-submit gate then fails permanently (issue-awbp-refreeze-breaks-gate).",
+        "Near-duplicate of tool-awbp-author-admit, whose summary and do[1] state the same red-before/green-before/suspicious-red rule."
+      ],
+      "fix": "limits: 'Admission proves a check discriminates, not that it is correct.' 'Pure refactors have no red-before state; the gate relies on differential checks and the necessity probe there.' 'Known defect: after admit the pre-submit gate fails on a suite-digest mismatch (issue-awbp-refreeze-breaks-gate).' Or merge into tool-awbp-author-admit.",
+      "padded_covers": []
+    }
+  ],
+  "summary": {
+    "n": 28,
+    "all_ok": 20,
+    "faithful": 24,
+    "current": 26,
+    "attribution_ok": 27,
+    "labels_ok": 25,
+    "self_contained": 28,
+    "one_idea": 28,
+    "tags_ok": 28,
+    "covers_honest": 28,
+    "practical": 28
+  },
+  "duplicates": [
+    [
+      "procedure-preregister-comparisons",
+      "lesson-preregister-predictions"
+    ],
+    [
+      "definition-vacuity-gate",
+      "tool-awbp-author-admit"
+    ]
+  ],
+  "patterns": [
+    "Quotes are sound: all 89 claims in the slice are found verbatim at their locators and every section_hash is current; the defects are in authored text (summary, detail, limits), not in citations.",
+    "Definition cards drop the source's 'what this does not do' hedges that the matching tool card keeps (vacuity gate: discriminates-not-correct, pure refactors; adversary verdicts: checks-held is not certification). A definition retrieved alone then reads stronger than the source.",
+    "stable-rule is used for procedure cards whose content is a tool (loop-checkpoint.ps1, objective_compiler.py) or a non-manifest guide (Setup/README.md clone-to-ready); the Core rule they serve already has its own rule-* card, so these should be mechanism.",
+    "Known tool defects are carried on some cards but not on sibling cards that send the agent down the same path: the admit-breaks-gate defect is absent from definition-vacuity-gate and procedure-report-from-harness; the lite-mode no-suite defect is absent from definition-eg-modes.",
+    "Evidence details occasionally attribute a statement to a release that does not contain it (procedure-requirement-ledger: 'Release 0.6.0 notes that green tests cover only what they exercise').",
+    "Inventory items are double-covered across card pairs (mechanism-preregistration-benchmarks, mechanism-silent-defect-rate-second-axis, mechanism-difficulty-canary-gate, mechanism-model-resolution-soft-loud-failure), a signal of duplicate or overlapping cards.",
+    "The eight definition-profile-* cards are faithful but ~90% identical boilerplate (same evidence.detail, same do, same limit); a single profile-table card would carry the same content with less retrieval noise.",
+    "'See ISSUES.md' in known-defect limits points to a root file that does not exist; the file is Knowledge/ISSUES.md."
+  ]
+}

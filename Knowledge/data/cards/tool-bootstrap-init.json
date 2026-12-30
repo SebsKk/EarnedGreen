@@ -1,0 +1,307 @@
+{
+  "id": "tool-bootstrap-init",
+  "type": "tool",
+  "title": "Set up a repository with Earned Green from a clone (tools/init.ps1)",
+  "summary": "Connecting a repository or machine to Earned Green: tools/init.ps1 writes the pointer block and, by default, the Claude Code hooks, the pre-push hook, the CI templates and a setup manifest, through the one setup planner; it refreshes only Earned Green files nobody edited.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Setup/quickstart.md, Guidance pointers for fresh sessions (optional); release 0.7.4 item (10): init is a thin wrapper over awbp/repo_setup.py, hooks and CI templates are on by default (owner decision O4), and init gives the same plan as the planner and eg_repo_setup on 5 fixture repositories in 8 variants. Its test runs -WhatIf on a target and checks that it names both files and writes neither. Run in this round on throwaway repositories (-WhatIf, a default run, a settings conflict with and without -InstallHooks, -NoHooks -NoCI, -PlanJson, a second run). Not measured."
+  },
+  "tier": "reference",
+  "scope": "earned-green-internal",
+  "applies_when": "connecting a repository or machine to Earned Green from a local clone: its startup pointer block, and in a repository its hooks, pre-push hook and CI templates",
+  "concerns": [
+    "environment-setup",
+    "instruction-conflict"
+  ],
+  "phases": [
+    "configure"
+  ],
+  "do": [
+    "See the plan first: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/init.ps1 -TargetRepo <repo> -WhatIf lists every file with its action (create, update, same, conflict) and writes nothing; -PlanJson prints the whole plan with content. Run it without -WhatIf to write the create and update files, then diff them. -NoHooks leaves out the hooks and the pre-push hook, -NoCI the CI and security templates; -Global writes only the global pointers, CLAUDE.md under ~/.claude and AGENTS.md under ~/.codex. On macOS, Linux and WSL the run is pwsh -NoProfile -File <earned-green>/tools/init.ps1 -TargetRepo <repo> -WhatIf (no run recorded).",
+    "When init reports a conflict on .claude/settings.json, merge the permissions and hooks of Claude/templates/settings.json into it by hand (then run init again), or move it aside; with -InstallHooks a settings conflict stops init before it writes anything."
+  ],
+  "check": [
+    {
+      "text": "A second run lists every file as same apart from conflicts kept on purpose, and the repository's existing rules are unchanged apart from the managed block.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "Writes by default, in a repository: the pointer block, .claude/settings.json, Claude/hooks/, the pre-push hook in the clone's hooks folder, the CI and security templates fitted to the stack, and last .earned-green/setup-manifest.json with the sha256 of each file it wrote (the pointer files excepted). It always refreshes the managed block; the settings file, a hook file, the pre-push hook or a CI template it refreshes only while that file still hashes to its record. One edited since, or one that differs with no record (a repository set up before the manifest), is a conflict and is kept, and with a settings conflict no Claude hook file is written. Needs Python 3.11 or newer; written for Windows PowerShell, and on macOS, Linux and WSL it needs PowerShell 7 (the pwsh command above), with no run recorded there.",
+    "CLAUDE.md is left alone when one of its lines is @AGENTS.md alone (spaces around it allowed), as in Earned Green's own; a CLAUDE.md that mentions @AGENTS.md inside a sentence gets its own block. A missing AGENTS.md or CLAUDE.md, or its folder, is created, and an empty (0-byte) one gets the block alone.",
+    "The block rewrite trims whitespace around the block and writes UTF-8 without BOM in the file's own line ending (LF for an LF file, CRLF for a new or CRLF file), so a diff can show whitespace changes beside the block."
+  ],
+  "claims": [
+    {
+      "text": "Idempotent managed block; existing repository rules remain.",
+      "source": {
+        "path": "Setup/quickstart.md",
+        "locator": "Guidance pointers for fresh sessions (PowerShell, optional)",
+        "quote": "(idempotent; the repository's existing rules remain)."
+      },
+      "section_hash": "10d1ceb0d5c51c64"
+    },
+    {
+      "text": "macOS and Linux need PowerShell 7, with no recorded run there.",
+      "source": {
+        "path": "Setup/quickstart.md",
+        "locator": "Guidance pointers for fresh sessions (PowerShell, optional)",
+        "quote": "need PowerShell 7 (`pwsh` in place of `powershell`); no run there is recorded yet."
+      },
+      "section_hash": "10d1ceb0d5c51c64"
+    },
+    {
+      "text": "Setup runs tools/init.ps1 for the global pointers only when given -GlobalPointers.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "`repo-pointers`: `tools/init.ps1` exited 0 (the repository's pointers, or with `-GlobalPointers` the global ones only)."
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "A test runs init.ps1 -WhatIf on a target and checks that it names both files and writes neither.",
+      "source": {
+        "path": "awbp/tests/test_org_platform_r_small_fixes.py",
+        "locator": "test_init",
+        "quote": "check(\"... names both files and writes neither\","
+      },
+      "section_hash": "5962a408486f3e70"
+    },
+    {
+      "text": "A test expects CLAUDE.md left alone when @AGENTS.md is alone on its line with spaces around it.",
+      "source": {
+        "path": "awbp/tests/test_org_platform_r_small_fixes.py",
+        "locator": "test_init",
+        "quote": "(\"alone with spaces around it\", b\"# claude\\n  @AGENTS.md  \\n\", True),"
+      },
+      "section_hash": "5962a408486f3e70"
+    },
+    {
+      "text": "A test expects a CLAUDE.md with @AGENTS.md inside a sentence not to be left alone.",
+      "source": {
+        "path": "awbp/tests/test_org_platform_r_small_fixes.py",
+        "locator": "test_init",
+        "quote": "(\"inside a sentence\", b\"Read @AGENTS.md first.\\n\", False),"
+      },
+      "section_hash": "5962a408486f3e70"
+    },
+    {
+      "text": "init.ps1 is a thin wrapper over awbp/repo_setup.py, which eg_repo_setup also uses, so both give the same plan.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.4.md",
+        "locator": "Release 0.7.4",
+        "quote": "tools/init.ps1 is now a thin wrapper over awbp/repo_setup.py, the one setup planner, which the hosted read only tool eg_repo_setup also uses, so both give the same plan for the same repository."
+      },
+      "section_hash": "1529051aa8d26ee1"
+    },
+    {
+      "text": "Hooks are installed by default; -NoHooks opts out.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.4.md",
+        "locator": "Release 0.7.4",
+        "quote": "Hooks are installed by default when a repository is set up: .claude/settings.json, Claude/hooks/ and the pre-push hook; -NoHooks opts out."
+      },
+      "section_hash": "1529051aa8d26ee1"
+    },
+    {
+      "text": "Release 0.7.4: a different existing settings file was never overwritten; with -InstallHooks init stopped before writing.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.4.md",
+        "locator": "Release 0.7.4",
+        "quote": "A different existing .claude/settings.json is never overwritten: by default init keeps it, installs no Claude hook files, prints the merge to do by hand and still writes the pointer block and the pre-push hook; with -InstallHooks named it stops before writing anything, as before."
+      },
+      "section_hash": "1529051aa8d26ee1"
+    },
+    {
+      "text": "The CI and security templates are written by default, fitted to the repository; -NoCI opts out.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.4.md",
+        "locator": "Release 0.7.4",
+        "quote": "The CI and security templates are written by default too, fitted to the repository, and -NoCI opts out."
+      },
+      "section_hash": "1529051aa8d26ee1"
+    },
+    {
+      "text": "-PlanJson prints the whole plan and writes nothing.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.4.md",
+        "locator": "Release 0.7.4",
+        "quote": "-PlanJson prints the whole plan and writes nothing."
+      },
+      "section_hash": "1529051aa8d26ee1"
+    },
+    {
+      "text": "init needs Python 3.11 or newer.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.4.md",
+        "locator": "Release 0.7.4",
+        "quote": "init now needs Python 3.11 or newer."
+      },
+      "section_hash": "1529051aa8d26ee1"
+    },
+    {
+      "text": "A test runs init.ps1 on 0-byte AGENTS.md and CLAUDE.md and expects each to get exactly the managed block.",
+      "source": {
+        "path": "awbp/tests/test_org_platform_r_small_fixes.py",
+        "locator": "test_init",
+        "quote": "check(\"init.ps1 on 0-byte AGENTS.md and CLAUDE.md: exit 0, each gets exactly the managed block\","
+      },
+      "section_hash": "5962a408486f3e70"
+    },
+    {
+      "text": "The block keeps the file's line ending: LF for an LF file, CRLF for a new or CRLF file.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "merge_block",
+        "quote": "nl = \"\\n\" if (\"\\n\" in existing and \"\\r\\n\" not in existing) else \"\\r\\n\""
+      },
+      "section_hash": "124d2f2c44564df6"
+    },
+    {
+      "text": "Text before a replaced block has its trailing whitespace trimmed.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "merge_block",
+        "quote": "prefix = _net_strip_end(existing[:match.start()])"
+      },
+      "section_hash": "124d2f2c44564df6"
+    },
+    {
+      "text": "Text after a replaced block has its leading whitespace trimmed.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "merge_block",
+        "quote": "suffix = _net_strip_start(existing[match.end():])"
+      },
+      "section_hash": "124d2f2c44564df6"
+    },
+    {
+      "text": "A missing file is merged as empty text.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "_pointer_row",
+        "quote": "text = \"\" if existing is None else existing[\"content\"]"
+      },
+      "section_hash": "cfab5d67c098e777"
+    },
+    {
+      "text": "A leading BOM is dropped and the file is written as UTF-8 without one.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "_pointer_row",
+        "quote": "# init read it as text (no BOM) and wrote UTF-8 without one"
+      },
+      "section_hash": "cfab5d67c098e777"
+    },
+    {
+      "text": "A missing folder is created before a file is written.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "apply",
+        "quote": "path.parent.mkdir(parents=True, exist_ok=True)"
+      },
+      "section_hash": "09d99af35159c4b6"
+    },
+    {
+      "text": "A settings, hook, pre-push or CI file that differs is an update only while it still hashes to its setup manifest record.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "_owned",
+        "quote": "pre-push hook, a CI or security template): an existing different file is an update when it still hashes to its"
+      },
+      "section_hash": "77e6140d25c48adb"
+    },
+    {
+      "text": "A settings, hook, pre-push or CI file edited since Earned Green wrote it is kept.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "_owned",
+        "quote": "reason = (f\"{path} was edited in this repository since Earned Green wrote it (it no longer hashes to the \""
+      },
+      "section_hash": "77e6140d25c48adb"
+    },
+    {
+      "text": "A pre-push hook Earned Green did not write is kept.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "_pre_push",
+        "quote": "already exists and Earned Green did not write it, so it is kept"
+      },
+      "section_hash": "0be2463f801dc034"
+    },
+    {
+      "text": "The setup manifest is .earned-green/setup-manifest.json.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "MANIFEST_PATH",
+        "quote": "MANIFEST_PATH = \".earned-green/setup-manifest.json\""
+      },
+      "section_hash": "1aee847a78d370b1"
+    },
+    {
+      "text": "The setup manifest is written last.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "apply",
+        "quote": "+ [r for r in result[\"files\"] if r[\"group\"] == \"manifest\"])          # the manifest last"
+      },
+      "section_hash": "09d99af35159c4b6"
+    },
+    {
+      "text": "Release 0.7.7: running init again refreshes a file that still matches its setup record and keeps an edited one.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.7.md",
+        "locator": "What to do after promotion",
+        "quote": "A file that still matches its setup record is refreshed. An edited one is kept and named."
+      },
+      "section_hash": "ae0ebfca97535a33"
+    },
+    {
+      "text": "Release 0.7.8: after promotion run tools/init.ps1 again in each product repository to get the new eg-required.yml, and move the Earned Green pin.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.8.md",
+        "locator": "What to do after promotion",
+        "quote": "Then run tools/init.ps1 again in each product repository to get the new eg-required.yml, and move the Earned Green pin in its workflow."
+      },
+      "section_hash": "09a5ab0847e2a02d"
+    },
+    {
+      "text": "Release 0.7.9: after promotion, product repositories that call the shared workflow move the pin in eg-ci.yml to the promotion commit.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.9.md",
+        "locator": "What to do after promotion",
+        "quote": "move the pin in eg-ci.yml to that commit"
+      },
+      "section_hash": "e2d86cdbe80272d6"
+    },
+    {
+      "text": "Release 0.7.9: a repository with its own copy of the workflow runs tools/init.ps1 again.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.9.md",
+        "locator": "What to do after promotion",
+        "quote": "A repository with its own copy runs tools/init.ps1 again."
+      },
+      "section_hash": "e2d86cdbe80272d6"
+    }
+  ],
+  "related": [
+    "tool-agentic-dispatcher",
+    "rule-instruction-precedence",
+    "tool-repo-setup",
+    "tool-eg-ci-workflow"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-ps1-init"
+  ],
+  "tool": {
+    "cli": "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/init.ps1 [-TargetRepo DIR] [-Global] [-NoHooks] [-NoCI] [-InstallHooks] [-PlanJson] [-WhatIf]",
+    "mcp_tool": null,
+    "read_only": false,
+    "platform": "windows"
+  },
+  "last_review": "2026-10-09"
+}

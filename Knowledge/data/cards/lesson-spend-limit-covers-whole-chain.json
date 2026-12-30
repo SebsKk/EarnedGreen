@@ -1,0 +1,88 @@
+{
+  "id": "lesson-spend-limit-covers-whole-chain",
+  "type": "lesson",
+  "title": "A spending limit must cover retries, fallbacks and hidden paid calls",
+  "summary": "Setting or relying on a budget for paid AI calls: price the whole chain, with every retry and fallback, and find what starts paid work without looking like it. In one company test a cut off answer fell back to a dearer model at 13 times the estimate; in another, opening a page cost money.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Strength basis: two incidents on company products, 2026-12-13 and 2026-12-25."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "about to run paid model or API calls under a budget, set a fallback model, or look at a live system where a read or a page view may start paid work",
+  "situations": [
+    "add a stronger model as the fallback in case the cheap one fails",
+    "the estimate was one cent and the call cost fifteen",
+    "just open the live page and check how it looks",
+    "the owner said no paid tests, but reading should be fine",
+    "the retry ran on another model and nobody noticed",
+    "set a cap for tonight's batch of model calls"
+  ],
+  "concerns": [
+    "cost-control",
+    "observability"
+  ],
+  "phases": [
+    "plan",
+    "implement"
+  ],
+  "do": [
+    "Set the limit on the worst case of the whole chain: first call, retries and every fallback, at the highest price in it.",
+    "Inside a budgeted run, fall back only to a model that costs the same or less, or stop and report.",
+    "Before touching a live system under a no spending rule, find which reads and page views start paid work and block those too, not only writes.",
+    "After the run, read the real cost from the usage record (the AI meter at the company) and report it beside the estimate."
+  ],
+  "check": [
+    {
+      "text": "The limit check adds up every attempt in the chain, and a test with a failing first model stays under it.",
+      "kind": "mechanical"
+    },
+    {
+      "text": "The report gives the metered cost next to the estimate.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Incidents from company products, not a measurement. In production a dearer fallback can be right when quality matters more; the rule is for budgeted runs."
+  ],
+  "claims": [
+    {
+      "text": "A cut off cheap answer fell back to a dearer model: USD 0.148 against an estimate of USD 0.011.",
+      "source": {
+        "path": "Setup/working-lessons.md",
+        "locator": "Refusals and spending",
+        "quote": "a cheap model's answer was cut off, the retry was refused, and the call fell back to a dearer model: USD 0.148 against an estimate of USD 0.011."
+      },
+      "section_hash": "ef6e2cb981169a65"
+    },
+    {
+      "text": "The guard had priced each attempt alone, not the whole chain.",
+      "source": {
+        "path": "Setup/working-lessons.md",
+        "locator": "Refusals and spending",
+        "quote": "The guard had priced each attempt alone, not the whole chain."
+      },
+      "section_hash": "ef6e2cb981169a65"
+    },
+    {
+      "text": "Looking at a live page cost USD 1.23, because opening it started paid checks through GET requests.",
+      "source": {
+        "path": "Setup/working-lessons.md",
+        "locator": "Refusals and spending",
+        "quote": "looking at a live page cost USD 1.23, because opening it started paid checks through GET requests."
+      },
+      "section_hash": "ef6e2cb981169a65"
+    }
+  ],
+  "related": [
+    "rule-bound-automation",
+    "rule-canary-call-before-paid-comparison",
+    "lesson-running-a-suite-is-not-a-read"
+  ],
+  "superseded_by": null,
+  "covers": [],
+  "tool": null,
+  "last_review": "2026-12-26",
+  "retire_when": "The model gateway we use enforces one limit over a whole chain of attempts and marks every request that starts paid work"
+}
